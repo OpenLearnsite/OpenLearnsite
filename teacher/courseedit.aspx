@@ -2,6 +2,410 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link rel="stylesheet" type="text/css" href="/App_Themes/Teacher/courseshow.css" />
+    <link rel="stylesheet" type="text/css" href="/App_Themes/Teacher/courseedit.css" />
+    <style type="text/css">
+        .activity-plan-draft {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            white-space: normal;
+        }
+
+        .activity-plan-draft-meta {
+            padding: 0.75rem 0.85rem;
+            border-radius: 0.9rem;
+            background: rgba(99, 102, 241, 0.08);
+            color: #4338ca;
+            font-size: 0.82rem;
+            line-height: 1.6;
+        }
+
+        .activity-plan-card {
+            border: 1px solid rgba(99, 102, 241, 0.14);
+            border-radius: 0.95rem;
+            padding: 0.9rem;
+            background: #ffffff;
+            box-shadow: 0 10px 24px -22px rgba(79, 70, 229, 0.55);
+        }
+
+        .activity-plan-card.activity-plan-block-card {
+            border-color: rgba(79, 70, 229, 0.18);
+            background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+        }
+
+        .activity-plan-block-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .activity-plan-block-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.85rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .activity-plan-block-title-wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+
+        .activity-plan-block-order {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 2rem;
+            height: 2rem;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: #ffffff;
+            font-size: 0.82rem;
+            font-weight: 700;
+            box-shadow: 0 10px 18px -16px rgba(79, 70, 229, 0.8);
+        }
+
+        .activity-plan-block-meta-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .activity-plan-block-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.32rem 0.68rem;
+            border-radius: 999px;
+            background: rgba(79, 70, 229, 0.08);
+            color: #3730a3;
+            font-size: 0.76rem;
+            line-height: 1.4;
+        }
+
+        .activity-plan-block-meta strong {
+            color: #312e81;
+        }
+
+        .activity-plan-block-type-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.28rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(79, 70, 229, 0.1);
+            color: #4338ca;
+            font-size: 0.76rem;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        .activity-plan-block-card.is-quiz {
+            border-color: rgba(249, 115, 22, 0.22);
+            background: linear-gradient(180deg, #ffffff 0%, #fff7ed 100%);
+        }
+
+        .activity-plan-block-card.is-resource-study {
+            border-color: rgba(14, 165, 233, 0.22);
+            background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+        }
+
+        .activity-plan-block-card.is-web-courseware {
+            border-color: rgba(16, 185, 129, 0.22);
+            background: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%);
+        }
+
+        .activity-plan-block-card.is-guided-inquiry {
+            border-color: rgba(168, 85, 247, 0.24);
+            background: linear-gradient(180deg, #ffffff 0%, #faf5ff 100%);
+        }
+
+        .activity-plan-inquiry-summary {
+            margin-top: 0.85rem;
+            padding: 0.8rem 0.85rem;
+            border-radius: 0.9rem;
+            border: 1px solid rgba(168, 85, 247, 0.16);
+            background: rgba(250, 245, 255, 0.85);
+            color: #581c87;
+        }
+
+        .activity-plan-inquiry-summary-title {
+            margin: 0 0 0.45rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #6b21a8;
+        }
+
+        .activity-plan-inquiry-summary-text {
+            margin: 0;
+            font-size: 0.8rem;
+            line-height: 1.65;
+        }
+
+        .activity-plan-block-summary {
+            margin-bottom: 0.8rem;
+            color: #334155;
+            line-height: 1.7;
+        }
+
+        .activity-plan-type-preview {
+            margin-top: 0.85rem;
+            padding: 0.8rem 0.85rem;
+            border-radius: 0.9rem;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            background: rgba(255, 255, 255, 0.75);
+        }
+
+        .activity-plan-type-preview-title {
+            margin: 0 0 0.65rem;
+            font-size: 0.83rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .activity-plan-type-preview-list {
+            display: grid;
+            gap: 0.55rem;
+        }
+
+        .activity-plan-type-preview-item {
+            display: grid;
+            gap: 0.12rem;
+        }
+
+        .activity-plan-type-preview-label {
+            color: #6366f1;
+            font-size: 0.76rem;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        .activity-plan-type-preview-value {
+            color: #334155;
+            font-size: 0.82rem;
+            line-height: 1.65;
+            word-break: break-word;
+        }
+
+        .activity-plan-block-grid {
+            display: grid;
+            gap: 0.65rem;
+        }
+
+        .activity-plan-block-empty {
+            padding: 1rem;
+            border-radius: 0.9rem;
+            border: 1px dashed rgba(148, 163, 184, 0.8);
+            background: rgba(248, 250, 252, 0.95);
+            color: #475569;
+            font-size: 0.82rem;
+            line-height: 1.7;
+        }
+
+        .activity-plan-card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.65rem;
+        }
+
+        .activity-plan-card-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .activity-plan-card-head .activity-plan-card-title {
+            margin: 0;
+        }
+
+        .activity-plan-section-action {
+            border: 1px solid rgba(99, 102, 241, 0.18);
+            background: rgba(99, 102, 241, 0.06);
+            color: #4338ca;
+            border-radius: 999px;
+            padding: 0.35rem 0.75rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .activity-plan-section-action[disabled] {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .activity-plan-section-select {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.3rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.04);
+            color: #334155;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .activity-plan-section-select input {
+            margin: 0;
+        }
+
+        .activity-plan-section-status {
+            margin-top: 0.65rem;
+            font-size: 0.78rem;
+            line-height: 1.5;
+        }
+
+        .activity-plan-section-status.is-loading {
+            color: #4338ca;
+        }
+
+        .activity-plan-section-status.is-error {
+            color: #b91c1c;
+        }
+
+        .activity-plan-card-title {
+            margin: 0 0 0.65rem;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #312e81;
+        }
+
+        .activity-plan-list {
+            margin: 0;
+            padding-left: 1.1rem;
+            color: #334155;
+        }
+
+        .activity-plan-list li + li,
+        .activity-plan-step + .activity-plan-step {
+            margin-top: 0.6rem;
+        }
+
+        .activity-plan-step {
+            padding: 0.8rem;
+            border-radius: 0.85rem;
+            background: linear-gradient(180deg, #fafbfd 0%, #f8f7ff 100%);
+            border: 1px solid rgba(99, 102, 241, 0.1);
+        }
+
+        .activity-plan-step-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.75rem;
+            align-items: center;
+            margin-bottom: 0.65rem;
+        }
+
+        .activity-plan-step-title {
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .activity-plan-step-minutes {
+            color: #5b21b6;
+            font-size: 0.82rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .activity-plan-step-grid {
+            display: grid;
+            gap: 0.55rem;
+        }
+
+        .activity-plan-field-label {
+            display: block;
+            margin-bottom: 0.15rem;
+            color: #6366f1;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .activity-plan-field-value {
+            color: #334155;
+            line-height: 1.65;
+        }
+
+        .activity-plan-draft-banner {
+            display: none;
+            margin-bottom: 0.85rem;
+            padding: 0.85rem 0.95rem;
+            border-radius: 0.9rem;
+            border: 1px solid rgba(59, 130, 246, 0.16);
+            background: rgba(239, 246, 255, 0.95);
+            color: #1d4ed8;
+        }
+
+        .activity-plan-draft-banner-title {
+            margin: 0 0 0.25rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+
+        .activity-plan-draft-banner-text {
+            margin: 0;
+            font-size: 0.8rem;
+            line-height: 1.6;
+            color: #1e40af;
+        }
+
+        .activity-plan-draft-banner-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+            margin-top: 0.7rem;
+        }
+
+        .activity-plan-footer-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+        }
+
+        .activity-plan-publish-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            padding: 0.75rem 0.85rem;
+            border-radius: 0.9rem;
+            background: rgba(15, 23, 42, 0.04);
+            color: #334155;
+        }
+
+        .activity-plan-publish-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .activity-plan-publish-toggle input {
+            margin: 0;
+        }
+
+        .activity-plan-publish-note {
+            font-size: 0.78rem;
+            line-height: 1.6;
+            color: #475569;
+        }
+
+        .activity-plan-preview-note {
+            margin-top: 0.45rem;
+            font-size: 0.78rem;
+            line-height: 1.6;
+            color: #475569;
+        }
+
+    </style>
     
 
     <div class="course-edit-page">
@@ -19,22 +423,22 @@
 
             <section class="course-edit-panel">
                 <div class="course-edit-grid">
-                    <div class="course-edit-field course-edit-field-wide">
+                    <div class="course-edit-field course-edit-field-title course-edit-field-wide">
                         <label class="course-edit-label" for="<%= Texttitle.ClientID %>">学案名称</label>
                         <asp:TextBox ID="Texttitle" runat="server" SkinID="TextBoxNormal" CssClass="course-edit-input"></asp:TextBox>
                     </div>
 
-                    <div class="course-edit-field">
+                    <div class="course-edit-field course-edit-field-compact course-edit-field-class">
                         <label class="course-edit-label" for="<%= DDLclass.ClientID %>">学案分类</label>
                         <asp:DropDownList ID="DDLclass" runat="server" Font-Size="9pt" CssClass="course-edit-select"></asp:DropDownList>
                     </div>
 
-                    <div class="course-edit-field">
+                    <div class="course-edit-field course-edit-field-compact course-edit-field-grade">
                         <label class="course-edit-label" for="<%= DDLcobj.ClientID %>">授课年级</label>
                         <asp:DropDownList ID="DDLcobj" runat="server" Font-Size="9pt" CssClass="course-edit-select"></asp:DropDownList>
                     </div>
 
-                    <div class="course-edit-field">
+                    <div class="course-edit-field course-edit-field-compact">
                         <label class="course-edit-label" for="<%= DDLCterm.ClientID %>">学期设置</label>
                         <div class="course-edit-static">
                             第&nbsp;<asp:DropDownList ID="DDLCterm" runat="server" Font-Names="Arial" Font-Size="8pt" CssClass="course-edit-select">
@@ -45,7 +449,7 @@
                         </div>
                     </div>
 
-                    <div class="course-edit-field">
+                    <div class="course-edit-field course-edit-field-compact">
                         <label class="course-edit-label" for="<%= DDLCks.ClientID %>">课节</label>
                         <div class="course-edit-static">
                             第&nbsp;<asp:DropDownList ID="DDLCks" runat="server" Font-Size="8pt" Font-Names="Arial" CssClass="course-edit-select"></asp:DropDownList>
@@ -53,7 +457,7 @@
                         </div>
                     </div>
 
-                    <div class="course-edit-field">
+                    <div class="course-edit-field course-edit-field-compact course-edit-field-publish-wrap">
                         <span class="course-edit-label">发布设置</span>
                         <label class="course-edit-publish" for="<%= CheckPublish.ClientID %>">
                             <asp:CheckBox ID="CheckPublish" runat="server" Text="是否发布" Checked="True" />
@@ -90,17 +494,95 @@
                 <script src="../teacher/editor-upload-helper.js" type="text/javascript"></script>
                 
 
-                <div class="course-edit-editor-stage custom-scrollbar">
-                    <div id="wangeditor-wrap" style="display:none; width:100%; position:relative; border: 1px solid #ccc; z-index: 100;">
-                        <div id="wangeditor-toolbar" style="border-bottom: 1px solid #ccc;"></div>
-                        <div id="wangeditor-text" style="height: 350px;"></div>
+                <div class="editor-ai-layout course-edit-ai-layout">
+                    <div class="editor-container course-edit-main-editor">
+                        <div class="course-edit-editor-stage custom-scrollbar">
+                            <div id="wangeditor-wrap" style="display:none; width:100%; position:relative; border: 1px solid #ccc; z-index: 100;">
+                                <div id="wangeditor-toolbar" style="border-bottom: 1px solid #ccc;"></div>
+                                <div id="wangeditor-text" style="height: 350px;"></div>
+                            </div>
+
+                            <div id="vditor-wrap" style="display:none; width:100%; position:relative; margin-bottom: 10px;">
+                                <div id="vditor-container"></div>
+                            </div>
+
+                            <textarea id="mcontent" runat="server" style="width:100%; height:400px;"></textarea>
+                        </div>
                     </div>
 
-                    <div id="vditor-wrap" style="display:none; width:100%; position:relative; margin-bottom: 10px;">
-                        <div id="vditor-container"></div>
-                    </div>
-
-                    <textarea id="mcontent" runat="server" style="width:100%; height:400px;"></textarea>
+                    <aside class="ai-assistant-panel courseedit-plan-panel" id="courseedit-plan-panel">
+                        <div class="ai-panel-header">
+                            <span class="ai-panel-icon" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 3.6L18 8.4l-3 2.9.7 4.1-3.7-1.9-3.7 1.9.7-4.1-3-2.9 4.2-.8L12 3z"></path></svg>
+                            </span>
+                            <div class="ai-panel-heading">
+                                <strong class="ai-panel-title">活动计划助手</strong>
+                                <p class="ai-panel-desc">围绕当前主题快速生成课堂活动计划，保留学案编辑为主、计划辅助为辅。</p>
+                            </div>
+                        </div>
+                        <div class="ai-panel-body">
+                            <div class="ai-panel-tip">
+                                <span class="ai-panel-tip-badge">使用建议</span>
+                                <p class="ai-panel-tip-text">先输入主题或知识点，再按需补充年级、课时和教学目标。当前学案内容会自动作为支持背景发送。</p>
+                            </div>
+                            <div id="activity-plan-draft-banner" class="activity-plan-draft-banner" aria-live="polite">
+                                <p class="activity-plan-draft-banner-title">继续上次整课草案</p>
+                                <p id="activity-plan-draft-banner-text" class="activity-plan-draft-banner-text">当前课程存在已保存的整课活动计划草案，可选择继续编辑或重新开始。</p>
+                                <div class="activity-plan-draft-banner-actions">
+                                    <button type="button" id="activity-plan-resume-btn" class="ai-action-btn" onclick="resumeSavedActivityPlanDraft()">继续上次整课草案</button>
+                                </div>
+                            </div>
+                            <div class="ai-panel-group">
+                                <label class="ai-panel-label" for="activity-plan-topic">主题 / 知识点 <span style="color:#dc2626;">*</span></label>
+                                <textarea id="activity-plan-topic" class="ai-prompt-input" placeholder="例如：分数的初步认识"></textarea>
+                            </div>
+                            <div class="ai-panel-group">
+                                <button type="button" id="activity-plan-toggle" class="ai-action-btn" onclick="toggleActivityPlanFields()">展开可选信息</button>
+                            </div>
+                            <div id="activity-plan-fields" class="ai-panel-group" style="display:none;">
+                                <label class="ai-panel-label" for="activity-plan-grade">授课年级</label>
+                                <input id="activity-plan-grade" type="text" class="course-edit-input" placeholder="默认读取当前学案年级，可手动覆盖" />
+                                <label class="ai-panel-label" for="activity-plan-duration" style="margin-top:10px;">课时/时长</label>
+                                <input id="activity-plan-duration" type="text" class="course-edit-input" placeholder="例如：1课时 / 40分钟" />
+                                <label class="ai-panel-label" for="activity-plan-goals" style="margin-top:10px;">教学目标</label>
+                                <textarea id="activity-plan-goals" class="ai-prompt-input" placeholder="例如：理解分数含义，能结合情境表达分数"></textarea>
+                            </div>
+                            <button type="button" id="activity-plan-generate-btn" class="ai-generate-btn" onclick="generateActivityPlan()">
+                                <div id="activity-plan-loading" class="ai-loading-spinner"></div>
+                                <span id="activity-plan-btn-text">生成活动计划</span>
+                            </button>
+                            <div id="activity-plan-progress-wrap" class="ai-progress-wrap">
+                                <div class="ai-progress-header">
+                                    <span id="activity-plan-progress-text" class="ai-progress-text">准备生成</span>
+                                    <span id="activity-plan-progress-percent" class="ai-progress-percent">0%</span>
+                                </div>
+                                <div class="ai-progress-track">
+                                    <div id="activity-plan-progress-bar" class="ai-progress-bar"></div>
+                                </div>
+                                <div id="activity-plan-progress-note" class="ai-progress-note">输入主题后，系统会调用默认 AI Provider 生成活动计划。</div>
+                            </div>
+                            <div class="ai-panel-group">
+                                <label class="ai-panel-label" for="activity-plan-result">计划草案预览</label>
+                                <div id="activity-plan-preview-note" class="activity-plan-preview-note">整课模式会按顺序展示课堂环节卡片，并保留草案预览、保存与逐块调整，不会自动写入下方学案正文。</div>
+                                <div id="activity-plan-result" class="ai-result-area" aria-live="polite"></div>
+                            </div>
+                        </div>
+                        <div class="ai-panel-footer">
+                            <div class="activity-plan-footer-actions">
+                                <button type="button" class="ai-action-btn" onclick="copyActivityPlanResult()">复制草案</button>
+                                <button type="button" id="activity-plan-save-draft-btn" class="ai-action-btn" onclick="saveCurrentActivityPlanDraft()">保存草案</button>
+                                <button type="button" id="activity-plan-apply-selected-btn" class="ai-action-btn" onclick="applySelectedActivityPlanSections()">应用所选章节</button>
+                            </div>
+                            <div class="activity-plan-publish-row">
+                                <label class="activity-plan-publish-toggle" for="activity-plan-publish-toggle">
+                                    <input type="checkbox" id="activity-plan-publish-toggle" />
+                                    <span>同时发布给学生</span>
+                                </label>
+                                <div class="activity-plan-publish-note">活动默认保持隐藏，只有勾选后才会同步开放给学生查看。</div>
+                                <button type="button" id="activity-plan-publish-btn" class="ai-generate-btn" onclick="publishActivityPlan()">确认发布活动计划</button>
+                            </div>
+                        </div>
+                    </aside>
                 </div>
             </section>
 
@@ -180,6 +662,7 @@
         window.__courseeditConfig = {
             myCid: '<%=myCid() %>',
             mcontentId: '<%= mcontent.ClientID %>',
+            gradeId: '<%= DDLcobj.ClientID %>',
             hiddenBannerUrlId: '<%= HiddenBannerUrl.ClientID %>',
             hLbannerId: '<%= HLbanner.ClientID %>',
             hiddenCourseId: '<%= HiddenCourseId.ClientID %>',

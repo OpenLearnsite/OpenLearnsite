@@ -16,21 +16,82 @@ public partial class Student_uploadwork : System.Web.UI.Page
             try
             {
                 HttpPostedFile work_upload = Request.Files["Filedata"];
-                string Wlid = Request.QueryString["lid"].ToString();
+                string lidValue = Request.QueryString["lid"];
+                if (string.IsNullOrEmpty(lidValue) || !LearnSite.Common.WordProcess.IsNum(lidValue))
+                {
+                    Response.StatusCode = 200;
+                    Response.Write("活动参数错误!");
+                    Response.End();
+                    return;
+                }
+
+                string Wlid = lidValue;
                 LearnSite.BLL.ListMenu lbll = new LearnSite.BLL.ListMenu();
                 LearnSite.Model.ListMenu lmodel = new LearnSite.Model.ListMenu();
                 lmodel = lbll.GetModel(Int32.Parse(Wlid));
+                if (lmodel == null || !lmodel.Lxid.HasValue)
+                {
+                    Response.StatusCode = 200;
+                    Response.Write("此活动不存在!");
+                    Response.End();
+                    return;
+                }
 
                 string Wmid = lmodel.Lxid.Value.ToString();
                 //string Wnum = Request.QueryString["num"].ToString();
                 LearnSite.BLL.Mission mbll = new LearnSite.BLL.Mission();
                 LearnSite.Model.Mission mmodel = new LearnSite.Model.Mission();
                 mmodel = mbll.GetModel(lmodel.Lxid.Value);
+                if (mmodel == null)
+                {
+                    Response.StatusCode = 200;
+                    Response.Write("此活动不存在!");
+                    Response.End();
+                    return;
+                }
 
                 string Wcid = mmodel.Mcid.ToString();
                 string Wmsort = mmodel.Msort.ToString();
                 string Wfiletype = work_upload.FileName.Substring(work_upload.FileName.LastIndexOf(".") + 1).ToLower(); 
-               // string Wextention = mmodel.Mfiletype;
+                string Wextention = mmodel.Mfiletype;
+                string limitext = Wextention;
+                switch (Wextention)
+                {
+                    case "doc":
+                        limitext = "*.doc;*.docx";
+                        break;
+                    case "ppt":
+                        limitext = "*.ppt;*.pptx";
+                        break;
+                    case "xls":
+                        limitext = "*.xls;*.xlsx";
+                        break;
+                    case "office":
+                        limitext = "*.doc;*.docx;*.ppt;*.pptx;*.xls;*.xlsx";
+                        break;
+                    case "sb":
+                        limitext = "*.sb;*.sb2;*.sb3";
+                        break;
+                    case "iframe":
+                        limitext = "*.psd;*.iframe";
+                        break;
+                    case "png":
+                    case "jpg":
+                        limitext = "*.png;*.jpg;*.jpeg;*.gif";
+                        break;
+                    default:
+                        limitext = "*." + Wextention;
+                        break;
+                }
+
+                if (!(Wfiletype == Wextention || limitext.Contains(Wfiletype)))
+                {
+                    Response.StatusCode = 200;
+                    Response.Write("选择的文件类型错误!");
+                    Response.End();
+                    return;
+                }
+
                 int Wlength = work_upload.ContentLength;
                 //Syear | Sgrade | Sclass | Sid | Sname | Wip | Sterm | LoginTime
                 
@@ -161,15 +222,8 @@ public partial class Student_uploadwork : System.Web.UI.Page
                     {
                         ws.AddWorkUp(wmodel);//添加作品提交记录
 
-                        //添加课堂活动记录
-                        LearnSite.Model.MenuWorks kmodel = new LearnSite.Model.MenuWorks();
-                        kmodel.Klid = Int32.Parse(Wlid);
-                        kmodel.Ksid = Int32.Parse(Wsid);
-                        kmodel.Ktime = LearnSite.Common.Computer.GoneMinute(DateTime.Parse(LoginTime), Wdate);
-                        kmodel.Kseconds = Int32.Parse(LearnSite.Common.Computer.Datagone(DateTime.Parse(LoginTime), Wdate));
-                        kmodel.Kcheck = false;
-                        LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();
-                        kbll.Add(kmodel);
+                        //添加课堂活动记录，重复提交时仍保持一条完成记录
+                        ws.EnsureMenuWorksCompletion(Int32.Parse(Wsid), Int32.Parse(Wlid), DateTime.Parse(LoginTime), Wdate);
 
                         LearnSite.BLL.Signin sn = new LearnSite.BLL.Signin();
                         sn.UpdateQwork(Int32.Parse(Wsid), Int32.Parse(Wcid));//更新今天签到表中的作品数量
