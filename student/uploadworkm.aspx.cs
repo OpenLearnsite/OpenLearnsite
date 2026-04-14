@@ -24,15 +24,32 @@ public partial class Student_uploadworkm : System.Web.UI.Page
 
         if (work_upload != null)
         {
-            string Wlid = Request.QueryString["lid"].ToString();
+            string lidValue = Request.QueryString["lid"];
+            if (string.IsNullOrEmpty(lidValue) || !LearnSite.Common.WordProcess.IsNum(lidValue))
+            {
+                showError("活动参数错误!");
+                return;
+            }
+
+            string Wlid = lidValue;
             LearnSite.BLL.ListMenu lbll = new LearnSite.BLL.ListMenu();
             LearnSite.Model.ListMenu lmodel = new LearnSite.Model.ListMenu();
             lmodel = lbll.GetModel(Int32.Parse(Wlid));
+            if (lmodel == null || !lmodel.Lxid.HasValue)
+            {
+                showError("此活动不存在!");
+                return;
+            }
 
             string Wmid = lmodel.Lxid.Value.ToString();
             LearnSite.BLL.Mission mbll = new LearnSite.BLL.Mission();
             LearnSite.Model.Mission mmodel = new LearnSite.Model.Mission();
             mmodel = mbll.GetModel(lmodel.Lxid.Value);
+            if (mmodel == null)
+            {
+                showError("此活动不存在!");
+                return;
+            }
 
             string Wcid = lmodel.Lcid.ToString();
             string Wmsort = lmodel.Lsort.ToString();
@@ -69,7 +86,7 @@ public partial class Student_uploadworkm : System.Web.UI.Page
                 }
             if (Wfiletype == Wextention||limitext.Contains(Wfiletype))
             {
-                if (work_upload.InputStream != null || work_upload.InputStream.Length < maxSize)
+                if (work_upload.InputStream != null && work_upload.ContentLength < maxSize)
                 {
                     int Wlength = work_upload.ContentLength;
                     LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
@@ -193,15 +210,8 @@ public partial class Student_uploadworkm : System.Web.UI.Page
 
                         try
                         {
-                            //添加课堂活动记录
-                            LearnSite.Model.MenuWorks kmodel = new LearnSite.Model.MenuWorks();
-                            kmodel.Klid = Int32.Parse(Wlid);
-                            kmodel.Ksid = Int32.Parse(Wsid);
-                            kmodel.Ktime = LearnSite.Common.Computer.GoneMinute(DateTime.Parse(LoginTime), Wdate);
-                            kmodel.Kseconds = Int32.Parse(LearnSite.Common.Computer.Datagone(DateTime.Parse(LoginTime), Wdate));
-                            kmodel.Kcheck = false;
-                            LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();
-                            kbll.Add(kmodel);
+                            //添加课堂活动记录，重复提交时仍保持一条完成记录
+                            ws.EnsureMenuWorksCompletion(Int32.Parse(Wsid), Int32.Parse(Wlid), DateTime.Parse(LoginTime), Wdate);
                         }
                         catch (Exception ex)
                         {
