@@ -643,6 +643,45 @@
             };
 
             setMenuCollapsed(readStoredCollapsed());
+            
+            // 检查是否有更新
+            fetch('https://gitee.com/api/v5/repos/aymwoo/openlearnsite/releases/latest')
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.tag_name) {
+                        var latestVer = data.tag_name;
+                        var currentVerLabel = document.getElementById('<%= LabelVer.ClientID %>');
+                        if (!currentVerLabel) return;
+                        var currentVer = currentVerLabel.innerHTML.trim();
+                        if (currentVer.indexOf('版本') > -1) {
+                            currentVer = currentVer.replace('版本', '').trim();
+                        }
+                        if (latestVer !== currentVer && latestVer.length > 0 && currentVer.length > 0) {
+                            var v1 = latestVer.replace(/[^\d.]/g, '').split('.');
+                            var v2 = currentVer.replace(/[^\d.]/g, '').split('.');
+                            var isNewer = false;
+                            for(var j=0; j<Math.max(v1.length, v2.length); j++) {
+                                var n1 = parseInt(v1[j]) || 0;
+                                var n2 = parseInt(v2[j]) || 0;
+                                if (n1 > n2) { isNewer = true; break; }
+                                if (n1 < n2) { break; }
+                            }
+                            if (isNewer && data.assets && data.assets.length > 0) {
+                                var downloadUrl = data.assets[0].browser_download_url;
+                                var updateHtml = '<div style="margin-top: 5px; text-align: center;"><a href="' + downloadUrl + '" style="color: #dc2626; font-weight: bold; font-size: 11px; text-decoration: none; padding: 2px 6px; background: #fee2e2; border-radius: 4px; display: inline-block; max-width: 100%; white-space: normal;" title="' + data.name + '\\n更新说明: ' + (data.body||'').replace(/\\n/g, '').substring(0, 50) + '...">⭐ 发现新版 ' + latestVer + ' (下载)</a></div>';
+                                currentVerLabel.parentNode.insertAdjacentHTML('beforeend', updateHtml);
+                                
+                                // 取消隐藏，如果有更新尽量展示
+                                var menuDiv = document.getElementById('MenuDiv');
+                                if (menuDiv && menuDiv.classList.contains('is-collapsed')) {
+                                   menuDiv.classList.remove('is-collapsed');
+                                   document.documentElement.classList.remove('teacher-menu-collapsed');
+                                }
+                            }
+                        }
+                    }
+                })
+                .catch(e => console.log('Check update failed:', e));
         })();
         </script>
     </form>
