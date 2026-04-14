@@ -54,6 +54,7 @@
                 </div>
             </asp:Panel>
             <div id="Mcontent" style="color:#334155;line-height:1.85;font-size:1.05rem;word-wrap:break-word;word-break:break-word;" runat="server"></div>
+            <div id="McontentRenderer" style="display:none;"></div>
         </div>
     </div>
 
@@ -72,6 +73,16 @@
                 <script charset="utf-8" src="../kindeditor/lang/zh_CN.js"></script>
 
                 <div class="prog-btn-stack">
+                    <div class="prog-subpanel prog-toggle-card">
+                        <div class="prog-toggle-row">
+                            <div class="prog-toggle-copy">
+                                <div class="prog-toggle-title">交互式内容渲染</div>
+                                <div class="prog-toggle-desc">自动检测 HTML 练习题、交互式程序，使用独立环境完整执行 JavaScript。</div>
+                            </div>
+                            <button type="button" id="interactiveToggle" runat="server" class="prog-toggle-switch" aria-pressed="true" title="切换交互式渲染" onclick="toggleInteractiveRender()"><span class="prog-toggle-knob"></span></button>
+                        </div>
+                        <div id="interactiveToggleStatus" runat="server" class="prog-toggle-status">当前：开启</div>
+                    </div>
                     <div class="prog-subpanel prog-toggle-card">
                         <div class="prog-toggle-row">
                             <div class="prog-toggle-copy">
@@ -206,5 +217,128 @@
     };
 </script>
 <script type="text/javascript" src="../js/content-show-markdown.js"></script>
+<script type="text/javascript" src="../js/content-renderer.js"></script>
 <script src="../js/showmission.js" type="text/javascript"></script>
+<script type="text/javascript">
+    (function() {
+        var interactiveEnabled = true;
+        var originalContent = '';
+        var mcontentEl = null;
+        var rendererContainer = null;
+
+        function initInteractiveRender() {
+            mcontentEl = document.getElementById('<%= Mcontent.ClientID %>');
+            rendererContainer = document.getElementById('McontentRenderer');
+
+            if (!mcontentEl || !rendererContainer) return;
+
+            originalContent = mcontentEl.innerHTML || '';
+
+            if (originalContent.trim()) {
+                applyRendering();
+            }
+        }
+
+        function applyRendering() {
+            if (!mcontentEl || !rendererContainer) return;
+
+            var savedScrollY = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+
+            var content = originalContent;
+
+            if (interactiveEnabled) {
+                var detection = ContentRenderer.detectType(content);
+
+                console.log('🎯 交互式渲染检测:', detection);
+
+                if (detection.type === 'interactive' || detection.type === 'semi-interactive') {
+                    mcontentEl.style.display = 'none';
+                    rendererContainer.style.display = 'block';
+
+                    ContentRenderer.render(content, rendererContainer, {
+                        source: 'showmission',
+                        lid: window.__showmissionConfig ? window.__showmissionConfig.lid : ''
+                    });
+
+                    updateToggleUI(true);
+                    
+                    if (savedScrollY > 0) {
+                        requestAnimationFrame(function() {
+                            window.scrollTo(0, savedScrollY);
+                            console.log('📍 恢复滚动位置到:', savedScrollY);
+                        });
+                    }
+                    return;
+                }
+            }
+
+            mcontentEl.style.display = 'block';
+            rendererContainer.style.display = 'none';
+            ContentRenderer.destroy(rendererContainer);
+            
+            if (savedScrollY > 0) {
+                setTimeout(function() {
+                    window.scrollTo(0, savedScrollY);
+                }, 50);
+            }
+        }
+
+        window.toggleInteractiveRender = function() {
+            interactiveEnabled = !interactiveEnabled;
+
+            var toggleBtn = document.getElementById('<%= interactiveToggle.ClientID %>');
+            var statusEl = document.getElementById('<%= interactiveToggleStatus.ClientID %>');
+
+            if (toggleBtn) {
+                toggleBtn.setAttribute('aria-pressed', interactiveEnabled.toString());
+            }
+
+            if (statusEl) {
+                statusEl.textContent = interactiveEnabled ? '当前：开启' : '当前：关闭';
+            }
+
+            applyRendering();
+
+            if (typeof localStorage !== 'undefined') {
+                localStorage.setItem('interactiveRender_' + (window.__showmissionConfig ? window.__showmissionConfig.lid : ''), interactiveEnabled ? '1' : '0');
+            }
+        };
+
+        function updateToggleUI(isInteractive) {
+            var badge = document.querySelector('.renderer-type-badge');
+            if (!badge && isInteractive) {
+                badge = document.createElement('span');
+                badge.className = 'renderer-type-badge';
+                badge.innerHTML = '🎮 交互模式已启用';
+                badge.style.cssText = 'display:inline-block;padding:4px 12px;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white;border-radius:12px;font-size:12px;font-weight:600;margin:8px 0;';
+                
+                if (rendererContainer && rendererContainer.parentNode) {
+                    rendererContainer.parentNode.insertBefore(badge, rendererContainer);
+                }
+            } else if (badge && !isInteractive) {
+                badge.remove();
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initInteractiveRender);
+        } else {
+            initInteractiveRender();
+        }
+
+        window.getContentRendererState = function() {
+            return {
+                enabled: interactiveEnabled,
+                hasContent: !!originalContent,
+                activeIframes: ContentRenderer.getAllActiveIframes().length
+            };
+        };
+
+        window.refreshInteractiveContent = function() {
+            if (interactiveEnabled && originalContent) {
+                applyRendering();
+            }
+        };
+    })();
+</script>
 </asp:Content>
