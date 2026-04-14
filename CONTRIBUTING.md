@@ -195,7 +195,7 @@ PR 描述至少包含以下内容：
 
 ## 6. Release Notes 写法约定
 
-对外发布或阶段性版本整理时，新增单独发布说明文件：`RELEASE_NOTES_YYYY-MM-DD.md`。
+对外发布或阶段性版本整理时，新增单独发布说明文件：`docs/releases/RELEASE_NOTES_YYYY-MM-DD.md`。
 
 建议结构：
 
@@ -225,7 +225,7 @@ PR 描述至少包含以下内容：
 要求：
 
 - `CHANGELOG.md` 偏内部持续记录
-- `RELEASE_NOTES_*.md` 偏一次发布的摘要说明
+- `docs/releases/RELEASE_NOTES_*.md` 偏一次发布的摘要说明
 - 两者内容可以相互提炼，但不要简单复制粘贴
 
 ## 7. 测试与验收约定
@@ -296,7 +296,7 @@ PR 描述至少包含以下内容：
 3. 更新 `CHANGELOG.md`
 4. 从 `dev` 合入 `main`
 5. 执行 `./build_release.sh` 或触发发布工作流
-6. 生成对应 `RELEASE_NOTES_YYYY-MM-DD.md`
+6. 生成对应 `docs/releases/RELEASE_NOTES_YYYY-MM-DD.md`
 7. 创建发布包与 Release
 
 补充说明：
@@ -313,7 +313,7 @@ PR 描述至少包含以下内容：
 - 是否影响数据库兼容性和升级路径
 - 是否修改了全局资源或公共母版页
 - 是否缺少测试、截图或升级说明
-- 是否需要更新 `CHANGELOG.md` 或 `RELEASE_NOTES_*.md`
+- 是否需要更新 `CHANGELOG.md` 或 `docs/releases/RELEASE_NOTES_*.md`
 
 ## 13. 文档维护约定
 
@@ -327,4 +327,4 @@ PR 描述至少包含以下内容：
 
 - 日常开发看 `CONTRIBUTING.md`
 - 持续变更记录看 `CHANGELOG.md`
-- 单次发版说明看 `RELEASE_NOTES_YYYY-MM-DD.md`
+- 单次发版说明看 `docs/releases/RELEASE_NOTES_YYYY-MM-DD.md`
