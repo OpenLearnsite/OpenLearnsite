@@ -429,6 +429,10 @@
                                 <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4"></path><path d="M8 3v4"></path><path d="M3 11h18"></path></svg></span>
                                 <span class="manage-link__text"><span class="manage-link__title">课表管理</span><span class="manage-link__desc">维护机房课程表与上课时间安排</span></span>
                             </asp:HyperLink>
+                            <asp:HyperLink ID="HLscoresettings" runat="server" NavigateUrl="~/teacher/scoresettings.aspx" CssClass="manage-link">
+                                <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg></span>
+                                <span class="manage-link__text"><span class="manage-link__title">学分计算</span><span class="manage-link__desc">设置综合得分比例与算分方式</span></span>
+                            </asp:HyperLink>
                         </div>
                     </div>
                 </section>
