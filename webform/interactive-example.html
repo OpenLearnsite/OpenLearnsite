@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交互式HTML练习题示例</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        .section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+        .question {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .question p {
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+        .options label {
+            display: block;
+            padding: 10px 15px;
+            margin: 8px 0;
+            background: #f0f4ff;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .options label:hover {
+            background: #e0e7ff;
+            transform: translateX(5px);
+        }
+        .options input[type="radio"] {
+            margin-right: 10px;
+            width: 18px;
+            height: 18px;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result.correct {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+        .result.incorrect {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #dc3545;
+        }
+        .score-board {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(17, 153, 142, 0.4);
+            z-index: 9999;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        input[type="text"], input[type="number"] {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            margin: 5px 0;
+            transition: border-color 0.2s;
+        }
+        input[type="text"]:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .info-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 交互式练习题示例</h1>
+        
+        <div class="info-box">
+            💡 <strong>提示：</strong>这是一个完整的交互式HTML示例，包含JavaScript逻辑、点击事件、分数计算等功能。<br>
+            如果你能看到这个页面并正常答题，说明<strong>ContentRenderer</strong> 工作正常！
+        </div>
+
+        <!-- 第一部分：单选题 -->
+        <div class="section">
+            <h2>📝 第一部分：单选题（点击选择）</h2>
+            
+            <div class="question" id="q1">
+                <p><strong>问题 1：</strong>下列哪个是 JavaScript 的数据类型？</p>
+                <div class="options">
+                    <label><input type="radio" name="q1" value="A"> A. string</label>
+                    <label><input type="radio" name="q1" value="B"> B. integer</label>
+                    <label><input type="radio" name="q1" value="C"> C. float</label>
+                    <label><input type="radio" name="q1" value="D"> D. char</label>
+                </div>
+                <button onclick="checkAnswer1()">提交答案</button>
+                <div id="result1" class="result"></div>
+            </div>
+
+            <div class="question" id="q2">
+                <p><strong>问题 2：</strong>HTML 中用于创建超链接的标签是？</p>
+                <div class="options">
+                    <label><input type="radio" name="q2" value="A"> A. &lt;link&gt;</label>
+                    <label><input type="radio" name="q2" value="B"> B. &lt;a&gt;</label>
+                    <label><input type="radio" name="q2" value="C"> C. &lt;href&gt;</label>
+                    <label><input type="radio" name="q2" value="D"> D. &lt;url&gt;</label>
+                </div>
+                <button onclick="checkAnswer2()">提交答案</button>
+                <div id="result2" class="result"></div>
+            </div>
+        </div>
+
+        <!-- 第二部分：填空题 -->
+        <div class="section">
+            <h2>✏️ 第二部分：填空题（输入答案）</h2>
+            
+            <div class="question" id="q3">
+                <p><strong>问题 3：</strong>CSS 用于设置网页的______样式。</p>
+                <input type="text" id="answer3" placeholder="请输入答案...">
+                <button onclick="checkAnswer3()">检查答案</button>
+                <div id="result3" class="result"></div>
+            </div>
+
+            <div class="question" id="q4">
+                <p><strong>问题 4：</strong>1 + 1 = <input type="number" id="answer4" style="width:80px;"></p>
+                <button onclick="checkAnswer4()">计算结果</button>
+                <div id="result4" class="result"></div>
+            </div>
+        </div>
+
+        <!-- 第三部分：互动计算器 -->
+        <div class="section">
+            <h2>🔢 第三部分：互动功能演示</h2>
+            
+            <div class="question">
+                <p><strong>简单计算器：</strong></p>
+                <input type="number" id="num1" placeholder="数字1" style="width:120px;">
+                <select id="operator" style="padding:10px;border-radius:6px;">
+                    <option value="+">+</option>
+                    <option value="-">-</option>
+                    <option value="*">×</option>
+                    <option value="/">÷</option>
+                </select>
+                <input type="number" id="num2" placeholder="数字2" style="width:120px;">
+                <button onclick="calculate()">= 计算</button>
+                <div id="calcResult" style="margin-top:15px;font-size:18px;font-weight:bold;color:#667eea;"></div>
+            </div>
+        </div>
+
+        <!-- 第四部分：总分统计 -->
+        <div class="section">
+            <h2>🏆 第四部分：提交并查看总分</h2>
+            
+            <div class="question">
+                <p>完成所有题目后，点击下方按钮查看你的总成绩！</p>
+                <button onclick="submitAll()" style="background:linear-gradient(135deg,#11998e 0%,#38ef7d 100%);font-size:18px;padding:15px 40px;">📊 提交所有答案</button>
+                <div id="finalResult" class="result" style="margin-top:20px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="score-board" id="scoreBoard" style="display:none;">
+        当前得分：<span id="currentScore">0</span> / 40 分
+    </div>
+
+    <script>
+        var totalScore = 0;
+        var maxScore = 40;
+
+        function checkAnswer1() {
+            var selected = document.querySelector('input[name="q1"]:checked');
+            var resultDiv = document.getElementById('result1');
+            
+            if (!selected) {
+                resultDiv.className = 'result';
+                resultDiv.innerHTML = '⚠️ 请先选择一个答案！';
+                resultDiv.style.display = 'block';
+                return;
+            }
+
+            if (selected.value === 'A') {
+                resultDiv.className = 'result correct';
+                resultDiv.innerHTML = '✅ 正确！string 是 JavaScript 的基本数据类型之一。';
+                updateScore(10);
+            } else {
+                resultDiv.className = 'result incorrect';
+                resultDiv.innerHTML = '❌ 错误！正确答案是 A. string';
+            }
+            resultDiv.style.display = 'block';
+        }
+
+        function checkAnswer2() {
+            var selected = document.querySelector('input[name="q2"]:checked');
+            var resultDiv = document.getElementById('result2');
+            
+            if (!selected) {
+                resultDiv.className = 'result';
+                resultDiv.innerHTML = '⚠️ 请先选择一个答案！';
+                resultDiv.style.display = 'block';
+                return;
+            }
+
+            if (selected.value === 'B') {
+                resultDiv.className = 'result correct';
+                resultDiv.innerHTML = '✅ 正确！&lt;a&gt; 标签用于创建超链接。';
+                updateScore(10);
+            } else {
+                resultDiv.className = 'result incorrect';
+                resultDiv.innerHTML = '❌ 错误！正确答案是 B. &lt;a&gt;';
+            }
+            resultDiv.style.display = 'block';
+        }
+
+        function checkAnswer3() {
+            var answer = document.getElementById('answer3').value.trim().toLowerCase();
+            var resultDiv = document.getElementById('result3');
+            
+            if (!answer) {
+                resultDiv.className = 'result';
+                resultDiv.innerHTML = '⚠️ 请输入答案！';
+                resultDiv.style.display = 'block';
+                return;
+            }
+
+            if (answer === '视觉' || answer === '表现' || answer === '外观' || answer === 'style') {
+                resultDiv.className = 'result correct';
+                resultDiv.innerHTML = '✅ 正确！CSS 确实用于设置网页的视觉样式。';
+                updateScore(10);
+            } else {
+                resultDiv.className = 'result incorrect';
+                resultDiv.innerHTML = '❌ 错误！正确答案是"视觉"、"表现"、"外观"或"style"';
+            }
+            resultDiv.style.display = 'block';
+        }
+
+        function checkAnswer4() {
+            var answer = parseInt(document.getElementById('answer4').value);
+            var resultDiv = document.getElementById('result4');
+            
+            if (isNaN(answer)) {
+                resultDiv.className = 'result';
+                resultDiv.innerHTML = '⚠️ 请输入一个数字！';
+                resultDiv.style.display = 'block';
+                return;
+            }
+
+            if (answer === 2) {
+                resultDiv.className = 'result correct';
+                resultDiv.innerHTML = '✅ 正确！1 + 1 = 2';
+                updateScore(10);
+            } else {
+                resultDiv.className = 'result incorrect';
+                resultDiv.innerHTML = '❌ 错误！1 + 1 应该等于 2，你填写的是 ' + answer;
+            }
+            resultDiv.style.display = 'block';
+        }
+
+        function calculate() {
+            var num1 = parseFloat(document.getElementById('num1').value);
+            var num2 = parseFloat(document.getElementById('num2').value);
+            var operator = document.getElementById('operator').value;
+            var resultDiv = document.getElementById('calcResult');
+
+            if (isNaN(num1) || isNaN(num2)) {
+                resultDiv.innerHTML = '<span style="color:#dc3545;">⚠️ 请输入有效的数字！</span>';
+                return;
+            }
+
+            var result;
+            switch(operator) {
+                case '+': result = num1 + num2; break;
+                case '-': result = num1 - num2; break;
+                case '*': result = num1 * num2; break;
+                case '/':
+                    if (num2 === 0) {
+                        resultDiv.innerHTML = '<span style="color:#dc3545;">❌ 除数不能为0！</span>';
+                        return;
+                    }
+                    result = num1 / num2;
+                    break;
+            }
+
+            resultDiv.innerHTML = `🎉 计算结果：<strong>${num1} ${operator} ${num2} = ${result.toFixed(2)}</strong>`;
+        }
+
+        function updateScore(points) {
+            totalScore += points;
+            document.getElementById('currentScore').textContent = totalScore;
+            document.getElementById('scoreBoard').style.display = 'block';
+
+            if (window.parentContentRenderer && window.parentContentRenderer.showScore) {
+                window.parentContentRenderer.showScore(totalScore, maxScore, `已完成 ${totalScore}/${maxScore} 分`);
+            }
+        }
+
+        function submitAll() {
+            var resultDiv = document.getElementById('finalResult');
+            var percentage = Math.round((totalScore / maxScore) * 100);
+
+            var message = '';
+            var className = '';
+
+            if (percentage >= 90) {
+                message = '🌟 太棒了！你是学习达人！';
+                className = 'correct';
+            } else if (percentage >= 70) {
+                message = '👍 做得不错！继续努力！';
+                className = 'correct';
+            } else if (percentage >= 60) {
+                message = '💪 及格了，但还可以更好！';
+                className = 'correct';
+            } else {
+                message = '📚 需要再复习一下哦！';
+                className = 'incorrect';
+            }
+
+            resultDiv.className = 'result ' + className;
+            resultDiv.innerHTML = `
+                <h3>${message}</h3>
+                <p style="font-size:24px;margin:15px 0;"><strong>最终得分：${totalScore} / ${maxScore} 分 (${percentage}%)</strong></p>
+                <p>完成时间：${new Date().toLocaleString()}</p>
+            `;
+            resultDiv.style.display = 'block';
+
+            if (window.parentContentRenderer && window.parentContentRenderer.showAlert) {
+                window.parentContentRenderer.showAlert(`测验完成！得分：${totalScore}/${maxScore}`, 'success');
+            }
+        }
+
+        window.addEventListener('load', function() {
+            console.log('✅ 交互式练习题示例加载成功！');
+            console.log('📝 包含功能：');
+            console.log('   - 单选题（带点击事件和即时反馈）');
+            console.log('   - 填空题（带输入验证）');
+            console.log('   - 计算器（动态计算）');
+            console.log('   - 分数统计系统');
+            console.log('   - 与父窗口通信（显示分数通知）');
+        });
+    </script>
+</body>
+</html>

@@ -371,3 +371,83 @@
         font-size: 12px;
         color: #64748b;
     }
+
+    /* Interactive Content Renderer Styles */
+    #McontentRenderer {
+        margin: 16px 0;
+    }
+
+    .renderer-type-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 12px;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.25);
+        animation: badgePulse 2s ease-in-out infinite;
+    }
+
+    @keyframes badgePulse {
+        0%, 100% { box-shadow: 0 4px 12px rgba(102, 126, 234, 0.25); }
+        50% { box-shadow: 0 4px 20px rgba(102, 126, 234, 0.45); }
+    }
+
+    .prog-card__body .content-renderer-iframe-wrapper {
+        border-color: #e2e8f0;
+        transition: all 0.3s ease;
+    }
+
+    .prog-card__body .content-renderer-iframe-wrapper:hover {
+        border-color: #667eea;
+        box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15);
+        transform: translateY(-2px);
+    }
+
+    .prog-card__body .content-renderer-toolbar {
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        border-radius: 11px 11px 0 0;
+    }
+
+    .prog-card__body .content-renderer-iframe-container {
+        border-radius: 0 0 11px 11px;
+        overflow: hidden;
+    }
+
+    @media (max-width: 768px) {
+        .content-renderer-toolbar {
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px 12px;
+        }
+
+        .content-renderer-badge {
+            font-size: 12px;
+            padding: 4px 10px;
+        }
+
+        .content-renderer-btn {
+            width: 28px;
+            height: 28px;
+            font-size: 14px;
+        }
+    }
+
+    @media print {
+        .content-renderer-iframe-wrapper {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .content-renderer-toolbar {
+            display: none !important;
+        }
+
+        .content-renderer-iframe {
+            min-height: 400px !important;
+        }
+    }
