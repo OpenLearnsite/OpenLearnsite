@@ -2,6 +2,9 @@
 
 ## 2026-04-14
 
+### 新功能
+- **在线版本更新检测与下载**：在项目根目录新增 `release.log` 存放本地版本，同时在教师后台与管理后台侧边栏底部的版本号处引入 Gitee 最新版本检测。当有新 release 时，会在版本号下方高亮提示并提供一键下载对应压缩包的入口。
+
 ### 问题修复
 - **页面全屏布局失效与干扰样式修复**：移除了 `manager/clearold.aspx`、`manager/copygood.aspx`、`manager/dbupgrade.aspx` 等页面错误引用的 `StylesheetTheme="Teacher"`，并彻底清理过期 `SkinID`，解决主题被启用时加载过多不相关 CSS 样式引发的宽度无法自适应全屏及排版冲刷问题。
 
