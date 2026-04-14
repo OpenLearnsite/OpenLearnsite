@@ -1,6 +1,7 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/manager/Manage.master"  StylesheetTheme="Teacher"   AutoEventWireup="true" CodeFile="clearold.aspx.cs" Inherits="Manager_clearold" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/manager/Manage.master" AutoEventWireup="true" CodeFile="clearold.aspx.cs" Inherits="Manager_clearold" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
+    <link href="../App_Themes/Teacher/clearold.css" rel="stylesheet" />
 
 
 <div class="co-wrap">
@@ -26,7 +27,7 @@
                     </asp:DropDownList>
                 </div>
                 <div class="co-alert co-alert--warn">包含：作品记录、签到记录、测验记录</div>
-                <asp:Button ID="ButtonClear" runat="server" SkinID="BtnNormal" Text="执行清理"
+                <asp:Button ID="ButtonClear" runat="server" Text="执行清理"
                     ToolTip="提示：将指定年前的作品记录、签到记录、讨论记录删除！"
                     onclick="ButtonClear_Click" CssClass="co-btn co-btn--orange" />
             </div>
@@ -39,10 +40,10 @@
                 <p class="co-card__desc">清除全校中文打字或指法练习的所有成绩记录。</p>
             </div>
             <div class="co-card__body">
-                <asp:Button ID="ButtonClearTyper" runat="server" SkinID="BtnLong" Text="清除全校中文打字成绩"
+                <asp:Button ID="ButtonClearTyper" runat="server" Text="清除全校中文打字成绩"
                     ToolTip="提示：将清除全校中文打字成绩！"
                     onclick="ButtonClearTyper_Click" CssClass="co-btn co-btn--green" />
-                <asp:Button ID="ButtonClearFinger" runat="server" SkinID="BtnLong" Text="清除全校指法练习成绩"
+                <asp:Button ID="ButtonClearFinger" runat="server" Text="清除全校指法练习成绩"
                     ToolTip="提示：将清除全校指法练习成绩！"
                     onclick="ButtonClearFinger_Click" CssClass="co-btn co-btn--green" />
             </div>
@@ -68,13 +69,13 @@
                     </div>
                     <div class="co-field">
                         <span class="co-label">学生数</span>
-                        <asp:TextBox ID="TextBoxcount" runat="server" SkinID="TextBoxaa" CssClass="co-input" ReadOnly="True"></asp:TextBox>
+                        <asp:TextBox ID="TextBoxcount" runat="server" CssClass="co-input" ReadOnly="True"></asp:TextBox>
                     </div>
                 </div>
                 <div class="co-alert co-alert--danger">清空后作品、签到、调查、讨论等记录将全部删除且无法恢复！</div>
                 <div class="co-row">
                     <asp:CheckBox ID="CheckBoxDel" runat="server" Text="确认操作" />
-                    <asp:Button ID="ButtonClearStudent" runat="server" SkinID="BtnLong" Text="清空该班级所有学生"
+                    <asp:Button ID="ButtonClearStudent" runat="server" Text="清空该班级所有学生"
                         ToolTip="提示：将清空该班级的所有学生及其作品、签到、调查、讨论等记录，无法恢复！"
                         onclick="ButtonClearStudent_Click" CssClass="co-btn co-btn--red" />
                 </div>
@@ -84,7 +85,7 @@
     </div>
 
     <div style="margin-top:20px;">
-        <asp:Label ID="Labelmsg" runat="server" SkinID="LabelMsgRed" CssClass="co-msg">清理前注意备份数据库！</asp:Label>
+        <asp:Label ID="Labelmsg" runat="server" CssClass="co-msg">清理前注意备份数据库！</asp:Label>
     </div>
 </div>
 </asp:Content>

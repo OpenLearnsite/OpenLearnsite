@@ -1,5 +1,13 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-04-14
+
+### 问题修复
+- **页面全屏布局失效与干扰样式修复**：移除了 `manager/clearold.aspx`、`manager/copygood.aspx`、`manager/dbupgrade.aspx` 等页面错误引用的 `StylesheetTheme="Teacher"`，并彻底清理过期 `SkinID`，解决主题被启用时加载过多不相关 CSS 样式引发的宽度无法自适应全屏及排版冲刷问题。
+
+### 涉及文件
+- 管理后台与升级页：`manager/clearold.aspx`、`manager/copygood.aspx`、`manager/dbupgrade.aspx`
+
 ## 2026-04-12
 
 ### 问题修复
