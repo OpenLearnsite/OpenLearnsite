@@ -38,6 +38,16 @@ namespace LearnSite.Common
         }
         public static string NewVersion()
         {
+            try
+            {
+                string logPath = HttpContext.Current.Server.MapPath("~/release.log");
+                if (File.Exists(logPath))
+                {
+                    string ver = File.ReadAllText(logPath).Trim();
+                    if (!string.IsNullOrEmpty(ver)) return ver;
+                }
+            }
+            catch {}
             return "v1.6.0.0";
         }
                 

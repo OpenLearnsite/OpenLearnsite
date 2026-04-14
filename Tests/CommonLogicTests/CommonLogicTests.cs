@@ -669,6 +669,1210 @@ public class CommonLogicTests : IDisposable
     }
 
     [Fact]
+    public void ActivityPlanPromptBuilder_RequiresTopicAndUsesTopicAsPrimaryIntent()
+    {
+        Assert.Throws<ArgumentException>(() => LearnSite.Common.AIActivityPlanPromptBuilder.Build(new LearnSite.Common.AIActivityPlanPromptRequest
+        {
+            Topic = "   "
+        }));
+
+        var prompt = LearnSite.Common.AIActivityPlanPromptBuilder.Build(new LearnSite.Common.AIActivityPlanPromptRequest
+        {
+            Topic = "认识分数"
+        });
+
+        Assert.Contains("主题/知识点", prompt, StringComparison.Ordinal);
+        Assert.Contains("认识分数", prompt, StringComparison.Ordinal);
+        Assert.Contains("只返回 JSON 对象", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanPromptBuilder_IncludesOptionalStructuredFieldsOnlyWhenProvided()
+    {
+        var prompt = LearnSite.Common.AIActivityPlanPromptBuilder.Build(new LearnSite.Common.AIActivityPlanPromptRequest
+        {
+            Topic = "认识分数",
+            Grade = "五年级",
+            Duration = "40分钟",
+            TeachingGoals = "理解真分数与假分数"
+        });
+
+        Assert.Contains("授课年级：五年级", prompt, StringComparison.Ordinal);
+        Assert.Contains("课时/时长：40分钟", prompt, StringComparison.Ordinal);
+        Assert.Contains("教学目标：理解真分数与假分数", prompt, StringComparison.Ordinal);
+
+        var minimalPrompt = LearnSite.Common.AIActivityPlanPromptBuilder.Build(new LearnSite.Common.AIActivityPlanPromptRequest
+        {
+            Topic = "认识分数"
+        });
+
+        Assert.DoesNotContain("授课年级：", minimalPrompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("课时/时长：", minimalPrompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("教学目标：", minimalPrompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanPromptBuilder_TreatsExistingContentAsSupportingBackground()
+    {
+        var prompt = LearnSite.Common.AIActivityPlanPromptBuilder.Build(new LearnSite.Common.AIActivityPlanPromptRequest
+        {
+            Topic = "认识分数",
+            ExistingCourseContent = "旧内容：小数加减法"
+        });
+
+        Assert.Contains("支持背景", prompt, StringComparison.Ordinal);
+        Assert.Contains("如果与当前输入的主题冲突，以教师刚输入的主题为准", prompt, StringComparison.Ordinal);
+        Assert.Contains("旧内容：小数加减法", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanPromptBuilder_DeclaresStructuredDraftSchema()
+    {
+        var prompt = LearnSite.Common.AIActivityPlanPromptBuilder.Build(new LearnSite.Common.AIActivityPlanPromptRequest
+        {
+            Topic = "认识分数"
+        });
+
+        Assert.Contains("只返回 JSON 对象", prompt, StringComparison.Ordinal);
+        Assert.Contains("teachingGoals", prompt, StringComparison.Ordinal);
+        Assert.Contains("activitySteps", prompt, StringComparison.Ordinal);
+        Assert.Contains("teacherReminder", prompt, StringComparison.Ordinal);
+        Assert.Contains("assessmentCheck", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanSkillBootstrap_UsesDedicatedActivityPlanScopeAndPrompt()
+    {
+        var model = LearnSite.BLL.AIActivityPlanSkillBootstrap.CreateDefaultSkillModel();
+
+        Assert.Equal("activity_plan_courseedit", model.SkillScope);
+        Assert.True(model.IsActive);
+        Assert.Contains("活动计划", model.SkillName, StringComparison.Ordinal);
+        Assert.Contains("活动计划", model.PromptContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("写作", model.PromptContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanPromptBuilder_BoundsOversizedSupportingFields()
+    {
+        var prompt = LearnSite.Common.AIActivityPlanPromptBuilder.Build(new LearnSite.Common.AIActivityPlanPromptRequest
+        {
+            Topic = new string('题', LearnSite.Common.AIActivityPlanPromptBuilder.MaxTopicLength + 20),
+            Grade = new string('年', LearnSite.Common.AIActivityPlanPromptBuilder.MaxGradeLength + 20),
+            Duration = new string('时', LearnSite.Common.AIActivityPlanPromptBuilder.MaxDurationLength + 20),
+            TeachingGoals = new string('目', LearnSite.Common.AIActivityPlanPromptBuilder.MaxTeachingGoalsLength + 50),
+            ExistingCourseContent = new string('内', 4500)
+        });
+
+        Assert.DoesNotContain(new string('题', LearnSite.Common.AIActivityPlanPromptBuilder.MaxTopicLength + 1), prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain(new string('年', LearnSite.Common.AIActivityPlanPromptBuilder.MaxGradeLength + 1), prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain(new string('时', LearnSite.Common.AIActivityPlanPromptBuilder.MaxDurationLength + 1), prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain(new string('目', LearnSite.Common.AIActivityPlanPromptBuilder.MaxTeachingGoalsLength + 1), prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain(new string('内', 4001), prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanDraftHelper_ParseDraft_ParsesStructuredJsonCodeFence()
+    {
+        string response = "```json\n{\n  \"teachingGoals\": [\"理解分数含义\", \"能结合情境表达分数\"],\n  \"activitySteps\": [\n    {\n      \"title\": \"情境导入\",\n      \"minutes\": 5,\n      \"teacherAction\": \"展示分蛋糕图片并提问\",\n      \"studentAction\": \"观察图片并回答\",\n      \"interactionMethod\": \"提问交流\",\n      \"resourceSuggestion\": \"蛋糕图片或实物卡片\",\n      \"assessmentCheck\": \"根据学生表述判断是否理解平均分\"\n    }\n  ],\n  \"resources\": [\"分数卡片\"],\n  \"assessment\": [\"观察学生是否能正确说出二分之一\"],\n  \"teacherReminder\": \"注意让学生先说生活例子。\"\n}\n```";
+
+        var draft = LearnSite.Common.AIActivityPlanDraftHelper.ParseDraft(response);
+
+        Assert.NotNull(draft);
+        Assert.True(LearnSite.Common.AIActivityPlanDraftHelper.IsValidDraft(draft));
+        Assert.Equal("5分钟", draft.ActivitySteps[0].Minutes);
+        Assert.Equal("情境导入", draft.ActivitySteps[0].Title);
+    }
+
+    [Fact]
+    public void ActivityPlanDraftHelper_ParseDraft_NormalizesCommonAlternateFieldNames()
+    {
+        string response = "{\n  \"goals\": \"1. 理解分数含义\\n2. 能说出分数\",\n  \"steps\": [\n    {\n      \"name\": \"合作探究\",\n      \"duration\": \"15分钟\",\n      \"teacher\": \"组织小组操作\",\n      \"student\": \"动手分一分并记录\",\n      \"interaction\": \"小组合作\",\n      \"resource\": \"纸条和圆片\",\n      \"check\": \"巡视学生是否会用分数表示结果\"\n    }\n  ],\n  \"resourceSuggestions\": \"1. 分数圆片；2. 投影示例\",\n  \"assessmentDesign\": \"1. 口头追问；2. 板演展示\",\n  \"teacherTip\": \"关注表述不完整的学生。\"\n}";
+
+        var draft = LearnSite.Common.AIActivityPlanDraftHelper.ParseDraft(response);
+
+        Assert.NotNull(draft);
+        Assert.Equal(2, draft.TeachingGoals.Count);
+        Assert.Single(draft.ActivitySteps);
+        Assert.Equal("合作探究", draft.ActivitySteps[0].Title);
+        Assert.Contains("分数圆片", draft.Resources[0], StringComparison.Ordinal);
+        Assert.Contains("口头追问", draft.Assessment[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanDraftHelper_ParseDraft_FailsWhenAnyReturnedStepRemainsInvalid()
+    {
+        string response = "{\n  \"teachingGoals\": [\"理解分数含义\"],\n  \"activitySteps\": [\n    {\n      \"title\": \"情境导入\",\n      \"minutes\": 5,\n      \"teacherAction\": \"展示分蛋糕图片并提问\",\n      \"studentAction\": \"观察图片并回答\",\n      \"interactionMethod\": \"提问交流\",\n      \"resourceSuggestion\": \"蛋糕图片或实物卡片\",\n      \"assessmentCheck\": \"根据学生表述判断是否理解平均分\"\n    },\n    {\n      \"title\": \"错误步骤\",\n      \"minutes\": 8,\n      \"teacherAction\": \"只给出教师动作\"\n    }\n  ],\n  \"resources\": [\"分数卡片\"],\n  \"assessment\": [\"观察学生是否能正确说出二分之一\"],\n  \"teacherReminder\": \"注意让学生先说生活例子。\"\n}";
+
+        var draft = LearnSite.Common.AIActivityPlanDraftHelper.ParseDraft(response);
+
+        Assert.Null(draft);
+    }
+
+    [Fact]
+    public void ActivityPlanDraftHelper_OnlyAllowsSupportedSectionTargets()
+    {
+        Assert.True(LearnSite.Common.AIActivityPlanDraftHelper.IsSupportedSectionTarget("teachingGoals"));
+        Assert.True(LearnSite.Common.AIActivityPlanDraftHelper.IsSupportedSectionTarget("activitySteps"));
+        Assert.True(LearnSite.Common.AIActivityPlanDraftHelper.IsSupportedSectionTarget("resources"));
+        Assert.True(LearnSite.Common.AIActivityPlanDraftHelper.IsSupportedSectionTarget("assessment"));
+        Assert.True(LearnSite.Common.AIActivityPlanDraftHelper.IsSupportedSectionTarget("teacherReminder"));
+        Assert.False(LearnSite.Common.AIActivityPlanDraftHelper.IsSupportedSectionTarget("fullDraft"));
+        Assert.False(LearnSite.Common.AIActivityPlanDraftHelper.IsSupportedSectionTarget("activitySteps[0]"));
+    }
+
+    [Fact]
+    public void ActivityPlanPromptBuilder_BuildSectionRegeneration_RestrictsPromptToOneTopLevelKey()
+    {
+        var prompt = LearnSite.Common.AIActivityPlanPromptBuilder.BuildSectionRegeneration(new LearnSite.Common.AIActivityPlanSectionRegenerationRequest
+        {
+            Topic = "认识分数",
+            SectionTarget = "activitySteps",
+            CurrentDraft = BuildValidActivityPlanDraft()
+        });
+
+        Assert.Contains("本次只允许重写的顶层字段：activitySteps", prompt, StringComparison.Ordinal);
+        Assert.Contains("返回 JSON 时只能包含一个顶层字段，且该字段名必须是 activitySteps", prompt, StringComparison.Ordinal);
+        Assert.Contains("不要返回完整草案", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanDraftHelper_MergeRegeneratedSection_ReplacesOnlyRequestedSection()
+    {
+        var currentDraft = BuildValidActivityPlanDraft();
+        string response = "{\"resources\":[\"分数圆片\",\"投影课件\"]}";
+
+        var mergedDraft = LearnSite.Common.AIActivityPlanDraftHelper.MergeRegeneratedSection(currentDraft, "resources", response);
+
+        Assert.NotNull(mergedDraft);
+        Assert.Equal(new[] { "分数圆片", "投影课件" }, mergedDraft.Resources);
+        Assert.Equal(currentDraft.TeacherReminder, mergedDraft.TeacherReminder);
+        Assert.Equal(currentDraft.TeachingGoals, mergedDraft.TeachingGoals);
+        Assert.Single(mergedDraft.ActivitySteps);
+    }
+
+    [Fact]
+    public void ActivityPlanDraftHelper_MergeRegeneratedSection_RejectsWrongKeyOrIncompleteContent()
+    {
+        var currentDraft = BuildValidActivityPlanDraft();
+
+        Assert.Null(LearnSite.Common.AIActivityPlanDraftHelper.MergeRegeneratedSection(currentDraft, "resources", "{\"assessment\":[\"口头追问\"]}"));
+        Assert.Null(LearnSite.Common.AIActivityPlanDraftHelper.MergeRegeneratedSection(currentDraft, "teacherReminder", "{\"teacherReminder\":\"   \"}"));
+        Assert.Null(LearnSite.Common.AIActivityPlanDraftHelper.MergeRegeneratedSection(currentDraft, "activitySteps", "{\"activitySteps\":[{\"title\":\"练习\",\"minutes\":\"10分钟\",\"teacherAction\":\"组织练习\"}]}"));
+    }
+
+    [Fact]
+    public void ActivityPlanSkillBootstrap_SelectsScopedSkillToActivate_WhenOnlyInactiveScopedRowsExist()
+    {
+        var skills = new List<LearnSite.Model.AICustomSkill>
+        {
+            new LearnSite.Model.AICustomSkill
+            {
+                Id = 2,
+                SkillName = "其他技能",
+                SkillScope = LearnSite.BLL.AIActivityPlanSkillBootstrap.ActivityPlanSkillScope,
+                IsActive = false
+            },
+            new LearnSite.Model.AICustomSkill
+            {
+                Id = 3,
+                SkillName = LearnSite.BLL.AIActivityPlanSkillBootstrap.CreateDefaultSkillModel().SkillName,
+                SkillScope = LearnSite.BLL.AIActivityPlanSkillBootstrap.ActivityPlanSkillScope,
+                IsActive = false
+            }
+        };
+
+        var skillToActivate = LearnSite.BLL.AIActivityPlanSkillBootstrap.GetScopedSkillToActivate(skills);
+
+        Assert.NotNull(skillToActivate);
+        Assert.Equal(3, skillToActivate.Id);
+        Assert.False(LearnSite.BLL.AIActivityPlanSkillBootstrap.HasAnyActiveScopedSkill(skills));
+    }
+
+    [Fact]
+    public void ActivityPlanSavedDraftHelper_BuildRecord_PersistsRequestContextAndDraftJson()
+    {
+        var draft = BuildValidActivityPlanDraft();
+
+        var record = LearnSite.Common.AIActivityPlanSavedDraftHelper.BuildRecord(12, 5, "认识分数", "五年级", "40分钟", "理解分数含义", "旧内容", draft);
+
+        Assert.NotNull(record);
+        Assert.Equal(12, record.Cid);
+        Assert.Equal(5, record.Hid);
+        Assert.Equal("认识分数", record.Topic);
+        Assert.Equal("五年级", record.Grade);
+        Assert.Equal("40分钟", record.Duration);
+        Assert.Contains("teachingGoals", record.DraftJson, StringComparison.Ordinal);
+
+        var loaded = LearnSite.Common.AIActivityPlanSavedDraftHelper.ParseRecord(record, 12, 5);
+
+        Assert.NotNull(loaded);
+        Assert.Equal("理解分数含义", loaded.TeachingGoals);
+        Assert.Equal("旧内容", loaded.ExistingCourseContent);
+        Assert.Equal(draft.TeacherReminder, loaded.Draft.TeacherReminder);
+    }
+
+    [Fact]
+    public void ActivityPlanSavedDraftHelper_ParseRecord_RevalidatesDraftJsonAndFailsClosed()
+    {
+        var record = new LearnSite.Model.CourseActivityPlanDraft
+        {
+            Cid = 12,
+            Hid = 5,
+            Topic = "认识分数",
+            DraftJson = "{\"teachingGoals\":[]}",
+            UpdatedAt = new DateTime(2026, 4, 10, 8, 30, 0)
+        };
+
+        Assert.Null(LearnSite.Common.AIActivityPlanSavedDraftHelper.ParseRecord(record, 12, 5));
+        Assert.Null(LearnSite.Common.AIActivityPlanSavedDraftHelper.ParseRecord(record, 99, 5));
+    }
+
+    [Fact]
+    public void ActivityPlanSavedDraftHelper_BuildRecord_RejectsMissingTopicOrCourseIdentifiers()
+    {
+        var draft = BuildValidActivityPlanDraft();
+
+        Assert.Null(LearnSite.Common.AIActivityPlanSavedDraftHelper.BuildRecord(0, 5, "认识分数", "", "", "", "", draft));
+        Assert.Null(LearnSite.Common.AIActivityPlanSavedDraftHelper.BuildRecord(12, 0, "认识分数", "", "", "", "", draft));
+        Assert.Null(LearnSite.Common.AIActivityPlanSavedDraftHelper.BuildRecord(12, 5, "   ", "", "", "", "", draft));
+        Assert.Null(LearnSite.Common.AIActivityPlanSavedDraftHelper.BuildRecord(12, 5, "认识分数", "", "", "", "", null));
+    }
+
+    [Fact]
+    public void ActivityPlanSavedDraftHelper_ParseRecord_UsesStoredContextFallbacks()
+    {
+        var record = LearnSite.Common.AIActivityPlanSavedDraftHelper.BuildRecord(12, 5, "认识分数", "五年级", "40分钟", "理解分数含义", "旧内容", BuildValidActivityPlanDraft());
+        record.Grade = "六年级";
+        record.Duration = "45分钟";
+        record.TeachingGoalsInput = "回退目标";
+        record.ExistingCourseContentSnapshot = "回退内容";
+        record.DraftJson = "{\"draft\":{" +
+            "\"teachingGoals\":[\"理解分数含义\"]," +
+            "\"activitySteps\":[{\"title\":\"情境导入\",\"minutes\":\"5分钟\",\"teacherAction\":\"展示图片\",\"studentAction\":\"回答问题\",\"interactionMethod\":\"提问交流\",\"resourceSuggestion\":\"图片\",\"assessmentCheck\":\"判断理解\"}]," +
+            "\"resources\":[\"分数卡片\"]," +
+            "\"assessment\":[\"口头追问\"]," +
+            "\"teacherReminder\":\"提醒学生联系生活。\"}}";
+
+        var loaded = LearnSite.Common.AIActivityPlanSavedDraftHelper.ParseRecord(record, 12, 5);
+
+        Assert.NotNull(loaded);
+        Assert.Equal("六年级", loaded.Grade);
+        Assert.Equal("45分钟", loaded.Duration);
+        Assert.Equal("回退目标", loaded.TeachingGoals);
+        Assert.Equal("回退内容", loaded.ExistingCourseContent);
+    }
+
+    [Fact]
+    public void FullLessonDraftHelper_ParseFullLessonDraft_RejectsMalformedOrPartialBlocks()
+    {
+        string response = "{\n  \"topic\": \"认识分数\",\n  \"lessonSummary\": \"围绕分数概念展开整课活动\",\n  \"totalMinutes\": \"40分钟\",\n  \"blocks\": [\n    {\n      \"blockKey\": \"opening-1\",\n      \"sort\": 1,\n      \"blockType\": \"mission\",\n      \"title\": \"情境导入\",\n      \"minutes\": 5,\n      \"teachingPurpose\": \"激活旧知\",\n      \"lessonPosition\": \"导入\",\n      \"teacherAction\": \"展示生活图片\",\n      \"studentAction\": \"观察并表达\",\n      \"materials\": [\"图片\"],\n      \"assessmentFocus\": \"能否联系生活\"\n    },\n    {\n      \"blockKey\": \"explore-1\",\n      \"sort\": 2,\n      \"title\": \"合作探究\",\n      \"minutes\": 15,\n      \"teacherAction\": \"发放操作材料\",\n      \"studentAction\": \"分组操作\",\n      \"materials\": [\"圆片\"],\n      \"assessmentFocus\": \"是否会表示二分之一\"\n    }\n  ]\n}";
+
+        var draft = LearnSite.Common.AIActivityPlanDraftHelper.ParseFullLessonDraft(response);
+
+        Assert.Null(draft);
+    }
+
+    [Fact]
+    public void FullLessonDraftHelper_ParseFullLessonDraft_RequiresStableBlockMetadataAndOrderedSort()
+    {
+        string response = "```json\n{\n  \"topic\": \"认识分数\",\n  \"lessonSummary\": \"围绕分数概念展开整课活动\",\n  \"totalMinutes\": 40,\n  \"blocks\": [\n    {\n      \"blockKey\": \"opening-1\",\n      \"sort\": 1,\n      \"blockType\": \"mission\",\n      \"title\": \"情境导入\",\n      \"minutes\": 5,\n      \"teachingPurpose\": \"激活旧知\",\n      \"lessonPosition\": \"导入\",\n      \"teacherAction\": \"展示生活图片\",\n      \"studentAction\": \"观察并表达\",\n      \"materials\": [\"图片\", \"分数卡\"],\n      \"assessmentFocus\": \"能否联系生活\"\n    },\n    {\n      \"blockKey\": \"practice-1\",\n      \"sort\": 2,\n      \"blockType\": \"quiz\",\n      \"title\": \"课堂练习\",\n      \"minutes\": \"10分钟\",\n      \"teachingPurpose\": \"检测理解\",\n      \"lessonPosition\": \"巩固\",\n      \"teacherAction\": \"组织抢答\",\n      \"studentAction\": \"独立作答\",\n      \"materials\": [\"练习单\"],\n      \"assessmentFocus\": \"判断是否掌握分数表示\",\n      \"quiz\": {\n        \"examName\": \"课堂练习\",\n        \"paperTitle\": \"分数基础练习\",\n        \"questionSummary\": \"选择与判断题各 3 道\",\n        \"duration\": 10,\n        \"ltype\": 39\n      }\n    }\n  ]\n}\n```";
+
+        var draft = LearnSite.Common.AIActivityPlanDraftHelper.ParseFullLessonDraft(response);
+
+        Assert.NotNull(draft);
+        Assert.True(LearnSite.Common.AIActivityPlanDraftHelper.IsValidFullLessonDraft(draft));
+        Assert.Equal("v1.2-full-lesson", draft.SchemaVersion);
+        Assert.Equal(2, draft.Blocks.Count);
+        Assert.Equal("opening-1", draft.Blocks[0].BlockKey);
+        Assert.Equal(1, draft.Blocks[0].Sort);
+        Assert.Equal("mission", draft.Blocks[0].BlockType);
+        Assert.Equal("激活旧知", draft.Blocks[0].TeachingPurpose);
+        Assert.Equal("导入", draft.Blocks[0].LessonPosition);
+        Assert.Equal("5分钟", draft.Blocks[0].Minutes);
+        Assert.NotNull(draft.Blocks[1].Quiz);
+        Assert.Equal(39, draft.Blocks[1].Quiz.Ltype);
+    }
+
+    [Fact]
+    public void FullLessonDraftHelper_ParseFullLessonDraft_RejectsQuizBlockWithoutLegacyPayload()
+    {
+        string response = "{\n  \"topic\": \"认识分数\",\n  \"lessonSummary\": \"围绕分数概念展开整课活动\",\n  \"totalMinutes\": \"40分钟\",\n  \"blocks\": [\n    {\n      \"blockKey\": \"practice-1\",\n      \"sort\": 1,\n      \"blockType\": \"quiz\",\n      \"title\": \"课堂练习\",\n      \"minutes\": \"10分钟\",\n      \"teachingPurpose\": \"检测理解\",\n      \"lessonPosition\": \"巩固\",\n      \"teacherAction\": \"组织抢答\",\n      \"studentAction\": \"独立作答\",\n      \"materials\": [\"练习单\"],\n      \"assessmentFocus\": \"判断是否掌握分数表示\",\n      \"quiz\": {\n        \"examName\": \"课堂练习\",\n        \"duration\": 10,\n        \"ltype\": 39\n      }\n    }\n  ]\n}";
+
+        var draft = LearnSite.Common.AIActivityPlanDraftHelper.ParseFullLessonDraft(response);
+
+        Assert.Null(draft);
+    }
+
+    [Fact]
+    public void FullLessonDraftHelper_ParseFullLessonDraft_PreservesResourceStudyPayloadInsideStableEnvelope()
+    {
+        string response = "{\n  \"topic\": \"认识分数\",\n  \"lessonSummary\": \"围绕分数概念展开整课活动\",\n  \"totalMinutes\": \"40分钟\",\n  \"blocks\": [\n    {\n      \"blockKey\": \"resource-study-1\",\n      \"sort\": 1,\n      \"blockType\": \"resource-study\",\n      \"title\": \"资源学习支持\",\n      \"minutes\": \"5分钟\",\n      \"teachingPurpose\": \"补充关键资源支持课堂推进\",\n      \"lessonPosition\": \"拓展\",\n      \"teacherAction\": \"引导学生结合资源完成巩固或拓展。\",\n      \"studentAction\": \"阅读资料并圈画重点\",\n      \"materials\": [\"学习单\"],\n      \"assessmentFocus\": \"关注学生对资源的理解与应用\",\n      \"resourceStudy\": {\n        \"mtitle\": \"资源学习支持\",\n        \"mcontent\": \"<h3>资源学习任务</h3><p>阅读教材并完成记录。</p>\",\n        \"mupload\": false,\n        \"ltype\": 6\n      }\n    }\n  ]\n}";
+
+        var draft = LearnSite.Common.AIActivityPlanDraftHelper.ParseFullLessonDraft(response);
+
+        Assert.NotNull(draft);
+        Assert.Single(draft.Blocks);
+        Assert.Equal("resource-study-1", draft.Blocks[0].BlockKey);
+        Assert.Equal("resource-study", draft.Blocks[0].BlockType);
+        Assert.NotNull(draft.Blocks[0].ResourceStudy);
+        Assert.Equal(6, draft.Blocks[0].ResourceStudy.Ltype);
+        Assert.False(draft.Blocks[0].ResourceStudy.Mupload);
+    }
+
+    [Fact]
+    public void FullLessonDraftHelper_ParseFullLessonDraft_AcceptsGuidedInquiryFallbackBlock()
+    {
+        string response = "{\n  \"topic\": \"认识分数\",\n  \"lessonSummary\": \"围绕分数概念展开整课活动\",\n  \"totalMinutes\": \"40分钟\",\n  \"blocks\": [\n    {\n      \"blockKey\": \"guided-inquiry-1\",\n      \"sort\": 1,\n      \"blockType\": \"guidedInquiry\",\n      \"title\": \"观察与讨论\",\n      \"minutes\": \"12分钟\",\n      \"teachingPurpose\": \"通过问题观察帮助学生形成分数概念\",\n      \"lessonPosition\": \"展开\",\n      \"teacherAction\": \"提出观察任务并组织小组交流\",\n      \"studentAction\": \"观察实物图并记录讨论结果\",\n      \"materials\": [\"分数图卡\", \"记录单\"],\n      \"assessmentFocus\": \"关注学生能否根据证据说明分数含义\",\n      \"guidedInquiry\": {\n        \"inquiryGoal\": \"根据平均分结果理解分数含义\",\n        \"inquiryPrompt\": \"为什么同样一块蛋糕平均分后可以用分数表示？\",\n        \"fallbackReason\": \"当前环节更适合通过问题观察与小组讨论推进。\",\n        \"submissionExpectation\": \"整理一份小组观察记录。\",\n        \"steps\": [\n          { \"sort\": 1, \"title\": \"提出问题\", \"prompt\": \"观察图片并提出发现。\" },\n          { \"sort\": 2, \"title\": \"小组讨论\", \"prompt\": \"结合记录单说明理由。\" }\n        ]\n      }\n    }\n  ]\n}";
+
+        var draft = LearnSite.Common.AIActivityPlanDraftHelper.ParseFullLessonDraft(response);
+
+        Assert.NotNull(draft);
+        Assert.Single(draft.Blocks);
+        Assert.Equal("guidedInquiry", draft.Blocks[0].BlockType);
+        Assert.NotNull(draft.Blocks[0].GuidedInquiry);
+        Assert.Equal("根据平均分结果理解分数含义", draft.Blocks[0].GuidedInquiry.InquiryGoal);
+        Assert.Equal(2, draft.Blocks[0].GuidedInquiry.Steps.Count);
+        Assert.Equal("小组讨论", draft.Blocks[0].GuidedInquiry.Steps[1].Title);
+    }
+
+    [Fact]
+    public void FullLessonDraftHelper_ParseFullLessonDraft_AcceptsRichWebCoursewarePayload()
+    {
+        string response = "{\n  \"topic\": \"认识分数\",\n  \"lessonSummary\": \"围绕分数概念展开整课活动\",\n  \"totalMinutes\": \"40分钟\",\n  \"blocks\": [\n    {\n      \"blockKey\": \"web-courseware-1\",\n      \"sort\": 1,\n      \"blockType\": \"webCourseware\",\n      \"title\": \"网页课件支持\",\n      \"minutes\": \"5分钟\",\n      \"teachingPurpose\": \"通过网页课件展示关键信息或交互资源\",\n      \"lessonPosition\": \"展开\",\n      \"teacherAction\": \"打开网页课件并组织学生按提示观察或操作。\",\n      \"studentAction\": \"根据网页内容完成观察、跟读或互动任务。\",\n      \"materials\": [\"网页课件链接\", \"投影设备\"],\n      \"assessmentFocus\": \"关注学生是否能从网页课件中提取关键信息\",\n      \"webCourseware\": {\n        \"mtitle\": \"网页课件支持\",\n        \"mcategory\": 38,\n        \"mfiletype\": \"ware\",\n        \"mback\": \"/ai/courseware/preview.html?topic=%E8%AE%A4%E8%AF%86%E5%88%86%E6%95%B0\",\n        \"mupload\": true,\n        \"ltype\": 38,\n        \"lessonSummary\": \"帮助学生理解分数的基本含义。\",\n        \"teachingGoals\": [\"说出分数含义\", \"结合示例说明依据\"],\n        \"explanationCards\": [\n          { \"title\": \"知识点讲解\", \"explanation\": \"理解平均分后的结果。\", \"example\": \"一个蛋糕平均分成两份。\" }\n        ],\n        \"keywords\": [\"分数\", \"平均分\"],\n        \"practiceItems\": [\n          { \"prompt\": \"哪一部分可以用二分之一表示？\", \"referenceAnswer\": \"平均分成两份后的其中一份。\" }\n        ],\n        \"lessonWrapUp\": \"用分数表示平均分后的结果。\"\n      }\n    }\n  ]\n}";
+
+        var draft = LearnSite.Common.AIActivityPlanDraftHelper.ParseFullLessonDraft(response);
+
+        Assert.NotNull(draft);
+        Assert.Single(draft.Blocks);
+        Assert.NotNull(draft.Blocks[0].WebCourseware);
+        Assert.Equal("帮助学生理解分数的基本含义。", draft.Blocks[0].WebCourseware.LessonSummary);
+        Assert.Equal(2, draft.Blocks[0].WebCourseware.TeachingGoals.Count);
+        Assert.Single(draft.Blocks[0].WebCourseware.ExplanationCards);
+        Assert.Single(draft.Blocks[0].WebCourseware.PracticeItems);
+        Assert.Equal("用分数表示平均分后的结果。", draft.Blocks[0].WebCourseware.LessonWrapUp);
+    }
+
+    [Fact]
+    public void FullLessonDraftHelper_ParseFullLessonDraft_RejectsGuidedInquiryBlockWithoutRequiredStepData()
+    {
+        string response = "{\n  \"topic\": \"认识分数\",\n  \"lessonSummary\": \"围绕分数概念展开整课活动\",\n  \"totalMinutes\": \"40分钟\",\n  \"blocks\": [\n    {\n      \"blockKey\": \"guided-inquiry-1\",\n      \"sort\": 1,\n      \"blockType\": \"guidedInquiry\",\n      \"title\": \"观察与讨论\",\n      \"minutes\": \"12分钟\",\n      \"teachingPurpose\": \"通过问题观察帮助学生形成分数概念\",\n      \"lessonPosition\": \"展开\",\n      \"teacherAction\": \"提出观察任务并组织小组交流\",\n      \"studentAction\": \"观察实物图并记录讨论结果\",\n      \"materials\": [\"分数图卡\"],\n      \"assessmentFocus\": \"关注学生能否根据证据说明分数含义\",\n      \"guidedInquiry\": {\n        \"inquiryPrompt\": \"为什么同样一块蛋糕平均分后可以用分数表示？\",\n        \"steps\": [\n          { \"sort\": 1, \"title\": \"提出问题\" }\n        ]\n      }\n    }\n  ]\n}";
+
+        var draft = LearnSite.Common.AIActivityPlanDraftHelper.ParseFullLessonDraft(response);
+
+        Assert.Null(draft);
+    }
+
+    [Fact]
+    public void FullLessonSavedDraftHelper_BuildRecord_RoundTripsTypedWebCoursewarePayload()
+    {
+        var draft = BuildValidFullLessonDraft();
+
+        var record = LearnSite.Common.AIActivityPlanSavedDraftHelper.BuildFullLessonRecord(12, 5, "认识分数", "五年级", "40分钟", "理解分数含义", "旧内容", draft);
+
+        Assert.NotNull(record);
+        Assert.Contains("\"webCourseware\"", record.DraftJson, StringComparison.Ordinal);
+        Assert.Contains("\"Mfiletype\":\"ware\"", record.DraftJson, StringComparison.Ordinal);
+        Assert.Contains("\"LessonSummary\"", record.DraftJson, StringComparison.Ordinal);
+        Assert.Contains("\"ExplanationCards\"", record.DraftJson, StringComparison.Ordinal);
+
+        var loaded = LearnSite.Common.AIActivityPlanSavedDraftHelper.ParseFullLessonRecord(record, 12, 5);
+
+        Assert.NotNull(loaded);
+        Assert.NotNull(loaded.FullLessonDraft);
+        Assert.Equal(5, loaded.FullLessonDraft.Blocks.Count);
+        Assert.NotNull(loaded.FullLessonDraft.Blocks[4].WebCourseware);
+        Assert.Equal(38, loaded.FullLessonDraft.Blocks[4].WebCourseware.Ltype);
+        Assert.Equal("ware", loaded.FullLessonDraft.Blocks[4].WebCourseware.Mfiletype);
+        Assert.NotEmpty(loaded.FullLessonDraft.Blocks[4].WebCourseware.TeachingGoals);
+        Assert.NotEmpty(loaded.FullLessonDraft.Blocks[4].WebCourseware.ExplanationCards);
+        Assert.NotEmpty(loaded.FullLessonDraft.Blocks[4].WebCourseware.PracticeItems);
+    }
+
+    [Fact]
+    public void FullLessonSavedDraftHelper_BuildRecord_RoundTripsServerOwnedBlockShape()
+    {
+        var draft = BuildValidFullLessonDraft();
+
+        var record = LearnSite.Common.AIActivityPlanSavedDraftHelper.BuildFullLessonRecord(12, 5, "认识分数", "五年级", "40分钟", "理解分数含义", "旧内容", draft);
+
+        Assert.NotNull(record);
+        Assert.Contains("\"draftType\":\"fullLesson\"", record.DraftJson, StringComparison.Ordinal);
+        Assert.Contains("\"fullLessonDraft\"", record.DraftJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"activitySteps\"", record.DraftJson, StringComparison.Ordinal);
+
+        var loaded = LearnSite.Common.AIActivityPlanSavedDraftHelper.ParseFullLessonRecord(record, 12, 5);
+
+        Assert.NotNull(loaded);
+        Assert.Equal("fullLesson", loaded.DraftType);
+        Assert.NotNull(loaded.FullLessonDraft);
+        Assert.Null(loaded.Draft);
+        Assert.Equal(5, loaded.FullLessonDraft.Blocks.Count);
+        Assert.Equal("opening-1", loaded.FullLessonDraft.Blocks[0].BlockKey);
+        Assert.Equal("导入", loaded.FullLessonDraft.Blocks[0].LessonPosition);
+        Assert.Equal("guidedInquiry", loaded.FullLessonDraft.Blocks[3].BlockType);
+        Assert.NotNull(loaded.FullLessonDraft.Blocks[3].GuidedInquiry);
+    }
+
+    [Fact]
+    public void ActivityPlanDraftMigration_Source_IncludesDedicatedTableAndUniqueCourseIndex()
+    {
+        string source = ReadRepoFile("App_Code", "Utility", "UpdateGrade.cs");
+
+        Assert.Contains("public static void UpdateTable1913()", source, StringComparison.Ordinal);
+        Assert.Contains("CREATE TABLE [dbo].[CourseActivityPlanDraft]", source, StringComparison.Ordinal);
+        Assert.Contains("[Cid] INT NOT NULL", source, StringComparison.Ordinal);
+        Assert.Contains("[DraftJson] NVARCHAR(MAX) NOT NULL", source, StringComparison.Ordinal);
+        Assert.Contains("create unique nonclustered index UX_CourseActivityPlanDraft_Cid on CourseActivityPlanDraft (Cid asc)", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanDraftMigrationRegistration_Source_RegistersUpgradeFlowEntry()
+    {
+        string source = ReadRepoFile("App_Code", "Utility", "DbMigration.cs");
+
+        Assert.Contains("Version = \"1.9.1.3\"", source, StringComparison.Ordinal);
+        Assert.Contains("Apply = UpdateGrade.UpdateTable1913", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanPublishRequest_Source_DefinesExplicitPublishContract()
+    {
+        string source = ReadRepoFile("App_Code", "Model", "AIActivityPlanPublishRequest.cs");
+
+        Assert.Contains("public int Cid", source, StringComparison.Ordinal);
+        Assert.Contains("public int Hid", source, StringComparison.Ordinal);
+        Assert.Contains("public string Topic", source, StringComparison.Ordinal);
+        Assert.Contains("public bool PublishToStudents", source, StringComparison.Ordinal);
+        Assert.Contains("public List<string> SelectedSectionKeys", source, StringComparison.Ordinal);
+        Assert.Contains("public LearnSite.Common.ActivityPlanDraft Draft", source, StringComparison.Ordinal);
+        Assert.Contains("public LearnSite.Common.FullLessonDraft FullLessonDraft", source, StringComparison.Ordinal);
+        Assert.Contains("public string ExistingCourseContent", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanPublishResult_Source_DefinesExplicitPublishResultContract()
+    {
+        string source = ReadRepoFile("App_Code", "Model", "AIActivityPlanPublishResult.cs");
+
+        Assert.Contains("public int MissionId", source, StringComparison.Ordinal);
+        Assert.Contains("public int ListMenuId", source, StringComparison.Ordinal);
+        Assert.Contains("public string MissionTitle", source, StringComparison.Ordinal);
+        Assert.Contains("public bool PublishedToStudents", source, StringComparison.Ordinal);
+        Assert.Contains("public string UpdatedCourseContent", source, StringComparison.Ordinal);
+        Assert.Contains("public bool IsFullLessonPublish", source, StringComparison.Ordinal);
+        Assert.Contains("public int? ListMenuType", source, StringComparison.Ordinal);
+        Assert.Contains("public string RuntimeRouteType", source, StringComparison.Ordinal);
+        Assert.Contains("public List<AIActivityPlanPublishedBlockResult> PublishedBlocks", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ComposedRuntimeHelper_BuildComposedRuntimeSummaries_ResolvesOrderedPublishedFullLessonBlocks()
+    {
+        var draft = BuildValidPublishedFullLessonDraft();
+        var publishLinks = BuildPublishedFullLessonLinks();
+        var payload = BuildPublishedFullLessonPayload(draft, publishLinks);
+        var listMenus = BuildPublishedFullLessonMenus();
+
+        var summaries = LearnSite.Common.AIActivityPlanComposedRuntimeHelper.BuildComposedRuntimeSummaries(
+            payload,
+            lid => listMenus.ContainsKey(lid) ? listMenus[lid] : null,
+            lid => null,
+            missionId => false);
+
+        Assert.NotNull(summaries);
+        Assert.Equal(5, summaries.Count);
+        Assert.Equal("opening-1", summaries[0].BlockKey);
+        Assert.Equal("mission", summaries[0].BlockType);
+        Assert.Equal("情境导入", summaries[0].Title);
+        Assert.Equal(200, summaries[0].ListMenuId);
+        Assert.Equal("showmission", summaries[0].RuntimeRouteType);
+        Assert.Equal("guided-inquiry-1", summaries[1].BlockKey);
+        Assert.Equal("guidedInquiry", summaries[1].BlockType);
+        Assert.Equal("观察与讨论", summaries[1].Title);
+        Assert.Equal(201, summaries[1].ListMenuId);
+        Assert.Equal("showmission", summaries[1].RuntimeRouteType);
+        Assert.Equal("resource-study-1", summaries[2].BlockKey);
+        Assert.Equal("description", summaries[2].RuntimeRouteType);
+        Assert.Equal("web-courseware-1", summaries[3].BlockKey);
+        Assert.Equal("ware", summaries[3].RuntimeRouteType);
+        Assert.Equal("practice-1", summaries[4].BlockKey);
+        Assert.Equal("preview", summaries[4].RuntimeRouteType);
+        Assert.True(summaries[4].IsRuntimeReady);
+    }
+
+    [Fact]
+    public void ComposedRuntimeHelper_BuildComposedRuntimeSummaries_UsesLegacyEvidenceAndFailsClosedForMissingPublishIds()
+    {
+        var draft = BuildValidPublishedFullLessonDraft();
+        var publishLinks = BuildPublishedFullLessonLinks();
+        publishLinks["resource-study-1"] = new ActivityPlanPublishLinkPayload
+        {
+            BlockKey = "resource-study-1",
+            BlockType = "resource-study",
+            MissionId = null,
+            ListMenuId = 202
+        };
+
+        var payload = BuildPublishedFullLessonPayload(draft, publishLinks);
+        var listMenus = BuildPublishedFullLessonMenus();
+
+        var summaries = LearnSite.Common.AIActivityPlanComposedRuntimeHelper.BuildComposedRuntimeSummaries(
+            payload,
+            lid => listMenus.ContainsKey(lid) ? listMenus[lid] : null,
+            lid => null,
+            missionId => missionId == 101);
+
+        Assert.NotNull(summaries);
+        Assert.Equal("incomplete", summaries[0].CompletionState);
+        Assert.Equal("none", summaries[0].CompletionEvidence);
+        Assert.True(summaries[0].IsRuntimeReady);
+        Assert.Equal("completed", summaries[1].CompletionState);
+        Assert.Equal("workPass", summaries[1].CompletionEvidence);
+        Assert.True(summaries[1].IsRuntimeReady);
+        Assert.Equal("unknown", summaries[2].CompletionState);
+        Assert.Equal("missingLinkedIds", summaries[2].CompletionEvidence);
+        Assert.False(summaries[2].IsRuntimeReady);
+        Assert.Equal(string.Empty, summaries[2].RuntimeUrl);
+    }
+
+    [Fact]
+    public void DraftHelper_IsSupportedPublishedBlockType_AcceptsMissionForMixedFullLessonPublish()
+    {
+        Assert.True(LearnSite.Common.AIActivityPlanDraftHelper.IsSupportedPublishedBlockType("mission"));
+        Assert.True(LearnSite.Common.AIActivityPlanDraftHelper.IsSupportedPublishedBlockType("guidedInquiry"));
+        Assert.False(LearnSite.Common.AIActivityPlanDraftHelper.IsSupportedPublishedBlockType("discussion"));
+    }
+
+    [Fact]
+    public void ComposedRuntimeHelper_BuildComposedRuntimeSummaries_RejectsDriftedFullLessonPublishLinks()
+    {
+        var draft = BuildValidPublishedFullLessonDraft();
+        var publishLinks = BuildPublishedFullLessonLinks();
+        publishLinks["guided-inquiry-1"].BlockType = "quiz";
+
+        var payload = BuildPublishedFullLessonPayload(draft, publishLinks);
+
+        var summaries = LearnSite.Common.AIActivityPlanComposedRuntimeHelper.BuildComposedRuntimeSummaries(
+            payload,
+            lid => null,
+            lid => null,
+            missionId => false);
+
+        Assert.Null(summaries);
+    }
+
+    [Fact]
+    public void FullLessonSavedDraftHelper_BuildRecord_PersistsBlockKeyPublishLinks()
+    {
+        var draft = BuildValidFullLessonDraft();
+        var publishLinks = new Dictionary<string, ActivityPlanPublishLinkPayload>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["guided-inquiry-1"] = new ActivityPlanPublishLinkPayload
+            {
+                BlockKey = "guided-inquiry-1",
+                BlockType = "guidedInquiry",
+                MissionId = 11,
+                ListMenuId = 21
+            },
+            ["practice-1"] = new ActivityPlanPublishLinkPayload
+            {
+                BlockKey = "practice-1",
+                BlockType = "quiz",
+                ExamId = 31,
+                PaperId = 41,
+                ListMenuId = 51
+            }
+        };
+
+        var record = LearnSite.Common.AIActivityPlanSavedDraftHelper.BuildFullLessonRecord(12, 5, "认识分数", "五年级", "40分钟", "理解分数含义", "旧内容", draft, null, null, publishLinks);
+
+        Assert.NotNull(record);
+        Assert.Contains("publishLinks", record.DraftJson, StringComparison.Ordinal);
+        Assert.Contains("guided-inquiry-1", record.DraftJson, StringComparison.Ordinal);
+        Assert.Contains("practice-1", record.DraftJson, StringComparison.Ordinal);
+
+        var loaded = LearnSite.Common.AIActivityPlanSavedDraftHelper.ParseFullLessonRecord(record, 12, 5);
+
+        Assert.NotNull(loaded);
+        Assert.NotNull(loaded.PublishLinks);
+        Assert.Equal(2, loaded.PublishLinks.Count);
+        Assert.Equal(11, loaded.PublishLinks["guided-inquiry-1"].MissionId);
+        Assert.Equal(31, loaded.PublishLinks["practice-1"].ExamId);
+        Assert.Equal(41, loaded.PublishLinks["practice-1"].PaperId);
+        Assert.Equal(51, loaded.PublishLinks["practice-1"].ListMenuId);
+    }
+
+    [Fact]
+    public void WebCoursewareRuntimePayloadResolver_ResolvesPublishedPayloadByListMenuIdOrMissionId()
+    {
+        var draft = BuildValidPublishedFullLessonDraft();
+        var publishLinks = BuildPublishedFullLessonLinks();
+        var payload = BuildPublishedFullLessonPayload(draft, publishLinks);
+
+        var byLid = LearnSite.Common.WebCoursewareRuntimePayloadResolver.Resolve(payload, 203, 0);
+        var byMid = LearnSite.Common.WebCoursewareRuntimePayloadResolver.Resolve(payload, 0, 103);
+
+        Assert.NotNull(byLid);
+        Assert.Equal("认识分数", byLid.Topic);
+        Assert.Equal("web-courseware-1", byLid.BlockKey);
+        Assert.Equal(203, byLid.ListMenuId);
+        Assert.Equal(103, byLid.MissionId);
+        Assert.NotNull(byLid.WebCourseware);
+        Assert.Equal("网页课件支持", byLid.WebCourseware.Mtitle);
+        Assert.Equal("帮助学生理解分数的基本含义，并能结合示例进行判断。", byLid.WebCourseware.LessonSummary);
+        Assert.NotNull(byMid);
+        Assert.Equal(byLid.WebCourseware.LessonWrapUp, byMid.WebCourseware.LessonWrapUp);
+        Assert.Null(LearnSite.Common.WebCoursewareRuntimePayloadResolver.Resolve(payload, 999, 0));
+    }
+
+    [Fact]
+    public void FullLessonPublishContentBuilder_BuildsReplaceableOrderedLessonSummary()
+    {
+        var builder = new LearnSite.Common.AIActivityPlanPublishContentBuilder();
+        string content = builder.BuildFullLessonLessonContent("认识分数", BuildValidFullLessonDraft());
+
+        Assert.Contains(LearnSite.Common.AIActivityPlanPublishContentBuilder.FullLessonPublishBeginMarker, content, StringComparison.Ordinal);
+        Assert.Contains(LearnSite.Common.AIActivityPlanPublishContentBuilder.FullLessonPublishEndMarker, content, StringComparison.Ordinal);
+        Assert.Contains("【AI整课主题】", content, StringComparison.Ordinal);
+        Assert.Contains("课堂练习", content, StringComparison.Ordinal);
+        Assert.Contains("资源学习", content, StringComparison.Ordinal);
+        Assert.Contains("引导探究", content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FullLessonPublishContentBuilder_BuildGuidedInquiryMissionContent_PreservesOrderedSteps()
+    {
+        var builder = new LearnSite.Common.AIActivityPlanPublishContentBuilder();
+        string missionContent = builder.BuildGuidedInquiryMissionContent("认识分数", BuildValidFullLessonDraft().Blocks[3]);
+
+        Assert.Contains("data-ai-activity-guide=\"guidedInquiry\"", missionContent, StringComparison.Ordinal);
+        Assert.Contains("学习目标", missionContent, StringComparison.Ordinal);
+        Assert.Contains("活动说明", missionContent, StringComparison.Ordinal);
+        Assert.Contains("任务步骤", missionContent, StringComparison.Ordinal);
+        Assert.Contains("提出问题", missionContent, StringComparison.Ordinal);
+        Assert.Contains("小组讨论", missionContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanPublishRequest_Source_KeepsAiFlowSeparateFromLegacyMissionPublishDefault()
+    {
+        string source = ReadRepoFile("teacher", "aiprovider_api.ashx");
+
+        Assert.DoesNotContain("CheckPublish.Checked", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanMissionView_BuildActivityGuideView_ExtractsGoalInstructionsAndOrderedSteps()
+    {
+        string missionContent = new LearnSite.Common.AIActivityPlanPublishContentBuilder().BuildMissionContent("认识分数", BuildValidActivityPlanDraft());
+
+        var result = LearnSite.Common.AIActivityPlanMissionViewHelper.BuildActivityGuideView(missionContent);
+
+        Assert.NotNull(result);
+        Assert.Contains("活动主题：认识分数", result.InstructionsHtml, StringComparison.Ordinal);
+        Assert.Contains("理解分数含义", result.GoalHtml, StringComparison.Ordinal);
+        Assert.Contains("准备资源：分数卡片", result.InstructionsHtml, StringComparison.Ordinal);
+        Assert.Contains("完成后检查：观察学生是否能正确说出二分之一", result.InstructionsHtml, StringComparison.Ordinal);
+        Assert.Contains("学习提示：注意让学生先说生活例子。", result.InstructionsHtml, StringComparison.Ordinal);
+        Assert.Contains("<ol>", result.StepsHtml, StringComparison.Ordinal);
+        Assert.Contains("情境导入", result.StepsHtml, StringComparison.Ordinal);
+        Assert.Contains("时长：5分钟", result.StepsHtml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanMissionView_BuildActivityGuideView_KeepsInstructionOrderStable()
+    {
+        string missionContent = new LearnSite.Common.AIActivityPlanPublishContentBuilder().BuildMissionContent("分数加法", BuildValidActivityPlanDraft());
+
+        var result = LearnSite.Common.AIActivityPlanMissionViewHelper.BuildActivityGuideView(missionContent);
+
+        Assert.NotNull(result);
+        int topicIndex = result.InstructionsHtml.IndexOf("活动主题：分数加法", StringComparison.Ordinal);
+        int resourceIndex = result.InstructionsHtml.IndexOf("准备资源：分数卡片", StringComparison.Ordinal);
+        int assessmentIndex = result.InstructionsHtml.IndexOf("完成后检查：观察学生是否能正确说出二分之一", StringComparison.Ordinal);
+        int reminderIndex = result.InstructionsHtml.IndexOf("学习提示：注意让学生先说生活例子。", StringComparison.Ordinal);
+
+        Assert.True(topicIndex >= 0, "Expected topic instruction.");
+        Assert.True(resourceIndex > topicIndex, "Expected resource guidance after topic.");
+        Assert.True(assessmentIndex > resourceIndex, "Expected assessment guidance after resources.");
+        Assert.True(reminderIndex > assessmentIndex, "Expected reminder after assessment guidance.");
+    }
+
+    [Fact]
+    public void ActivityPlanMissionView_BuildActivityGuideView_FailsClosedWhenActivityMarkersMissing()
+    {
+        var result = LearnSite.Common.AIActivityPlanMissionViewHelper.BuildActivityGuideView("<h2>普通活动</h2><p>没有结构化活动计划标记</p>");
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void ActivityPlanMissionView_Source_UsesPublishedMissionContentOnly()
+    {
+        string source = ReadRepoFile("App_Code", "Common", "AIActivityPlanMissionViewHelper.cs");
+
+        Assert.Contains("BuildActivityGuideView(string missionContent)", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("DraftJson", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("localStorage", source, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("teacher/", source, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ActivityPlanDraftRoute_Source_ExposesStatusSaveLoadAndDeleteActions()
+    {
+        string source = ReadRepoFile("teacher", "aiprovider_api.ashx");
+
+        Assert.Contains("case \"activityPlanDraftStatus\":", source, StringComparison.Ordinal);
+        Assert.Contains("case \"activityPlanSaveDraft\":", source, StringComparison.Ordinal);
+        Assert.Contains("case \"activityPlanLoadDraft\":", source, StringComparison.Ordinal);
+        Assert.Contains("case \"activityPlanDeleteDraft\":", source, StringComparison.Ordinal);
+        Assert.Contains("private bool TryGetAuthorizedCourse", source, StringComparison.Ordinal);
+        Assert.Contains("course.Chid.GetValueOrDefault() != tcook.Hid", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanDraftRoute_Source_KeepsSavedDraftFlowSeparateFromLessonBodyWrites()
+    {
+        string source = ReadRepoFile("teacher", "aiprovider_api.ashx");
+
+        Assert.Contains("AIActivityPlanSavedDraftHelper.BuildRecord", source, StringComparison.Ordinal);
+        Assert.Contains("draftBll.UpsertCurrent(record)", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("course.Ccontent =", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("coursesBll.Update(course)", source, StringComparison.Ordinal);
+    }
+
+    private static LearnSite.Common.ActivityPlanDraft BuildValidActivityPlanDraft()
+    {
+        return new LearnSite.Common.ActivityPlanDraft
+        {
+            TeachingGoals = new List<string> { "理解分数含义", "能结合情境表达分数" },
+            ActivitySteps = new List<LearnSite.Common.ActivityPlanDraftStep>
+            {
+                new LearnSite.Common.ActivityPlanDraftStep
+                {
+                    Sort = 1,
+                    Title = "情境导入",
+                    Minutes = "5分钟",
+                    TeacherAction = "展示分蛋糕图片并提问",
+                    StudentAction = "观察图片并回答",
+                    InteractionMethod = "提问交流",
+                    ResourceSuggestion = "蛋糕图片或实物卡片",
+                    AssessmentCheck = "根据学生表述判断是否理解平均分"
+                }
+            },
+            Resources = new List<string> { "分数卡片" },
+            Assessment = new List<string> { "观察学生是否能正确说出二分之一" },
+            TeacherReminder = "注意让学生先说生活例子。"
+        };
+    }
+
+    private static LearnSite.Common.FullLessonDraft BuildValidFullLessonDraft()
+    {
+        return new LearnSite.Common.FullLessonDraft
+        {
+            SchemaVersion = "v1.2-full-lesson",
+            Topic = "认识分数",
+            LessonSummary = "围绕分数概念展开整课活动",
+            TotalMinutes = "40分钟",
+            Blocks = new List<LearnSite.Common.FullLessonDraftBlock>
+            {
+                new LearnSite.Common.FullLessonDraftBlock
+                {
+                    BlockKey = "opening-1",
+                    Sort = 1,
+                    BlockType = "mission",
+                    Title = "情境导入",
+                    Minutes = "5分钟",
+                    TeachingPurpose = "激活旧知",
+                    LessonPosition = "导入",
+                    TeacherAction = "展示生活图片",
+                    StudentAction = "观察并表达",
+                    Materials = new List<string> { "图片", "分数卡" },
+                    AssessmentFocus = "能否联系生活",
+                    Status = "draft"
+                },
+                new LearnSite.Common.FullLessonDraftBlock
+                {
+                    BlockKey = "practice-1",
+                    Sort = 2,
+                    BlockType = "quiz",
+                    Title = "课堂练习",
+                    Minutes = "10分钟",
+                    TeachingPurpose = "检测理解",
+                    LessonPosition = "巩固",
+                    TeacherAction = "组织抢答",
+                    StudentAction = "独立作答",
+                    Materials = new List<string> { "练习单" },
+                    AssessmentFocus = "判断是否掌握分数表示",
+                    Status = "draft",
+                    Quiz = new LearnSite.Common.QuizBlockPayload
+                    {
+                        ExamName = "课堂练习",
+                        PaperTitle = "分数基础练习",
+                        QuestionSummary = "选择与判断题各 3 道",
+                        Duration = 10,
+                        Ltype = 39
+                    }
+                },
+                new LearnSite.Common.FullLessonDraftBlock
+                {
+                    BlockKey = "resource-study-1",
+                    Sort = 3,
+                    BlockType = "resource-study",
+                    Title = "资源学习支持",
+                    Minutes = "5分钟",
+                    TeachingPurpose = "补充关键资源支持课堂推进",
+                    LessonPosition = "拓展",
+                    TeacherAction = "引导学生结合资源完成巩固或拓展。",
+                    StudentAction = "阅读资料并圈画重点",
+                    Materials = new List<string> { "学习单" },
+                    AssessmentFocus = "关注学生对资源的理解与应用",
+                    Status = "draft",
+                    ResourceStudy = new LearnSite.Common.ResourceStudyBlockPayload
+                    {
+                        Mtitle = "资源学习支持",
+                        Mcontent = "<h3>资源学习任务</h3><p>阅读教材并完成记录。</p>",
+                        Mupload = false,
+                        Ltype = 6
+                    }
+                },
+                new LearnSite.Common.FullLessonDraftBlock
+                {
+                    BlockKey = "guided-inquiry-1",
+                    Sort = 4,
+                    BlockType = "guidedInquiry",
+                    Title = "观察与讨论",
+                    Minutes = "10分钟",
+                    TeachingPurpose = "通过问题观察帮助学生形成分数概念",
+                    LessonPosition = "展开",
+                    TeacherAction = "提出观察任务并组织小组交流",
+                    StudentAction = "观察实物图并记录讨论结果",
+                    Materials = new List<string> { "分数图卡", "记录单" },
+                    AssessmentFocus = "关注学生能否根据证据说明分数含义",
+                    Status = "draft",
+                    GuidedInquiry = new LearnSite.Common.GuidedInquiryBlockPayload
+                    {
+                        InquiryGoal = "根据平均分结果理解分数含义",
+                        InquiryPrompt = "为什么同样一块蛋糕平均分后可以用分数表示？",
+                        FallbackReason = "当前环节更适合通过问题观察与小组讨论推进。",
+                        SubmissionExpectation = "整理一份小组观察记录。",
+                        Steps = new List<LearnSite.Common.GuidedInquiryStepPayload>
+                        {
+                            new LearnSite.Common.GuidedInquiryStepPayload
+                            {
+                                Sort = 1,
+                                Title = "提出问题",
+                                Prompt = "观察图片并提出发现。"
+                            },
+                            new LearnSite.Common.GuidedInquiryStepPayload
+                            {
+                                Sort = 2,
+                                Title = "小组讨论",
+                                Prompt = "结合记录单说明理由。"
+                            }
+                        }
+                    }
+                },
+                new LearnSite.Common.FullLessonDraftBlock
+                {
+                    BlockKey = "web-courseware-1",
+                    Sort = 5,
+                    BlockType = "webCourseware",
+                    Title = "网页课件支持",
+                    Minutes = "5分钟",
+                    TeachingPurpose = "通过网页课件展示关键信息或交互资源",
+                    LessonPosition = "展开",
+                    TeacherAction = "打开网页课件并组织学生按提示观察或操作。",
+                    StudentAction = "根据网页内容完成观察、跟读或互动任务。",
+                    Materials = new List<string> { "网页课件链接", "投影设备" },
+                    AssessmentFocus = "关注学生是否能从网页课件中提取关键信息",
+                    Status = "draft",
+                    WebCourseware = new LearnSite.Common.WebCoursewareBlockPayload
+                    {
+                        Mtitle = "网页课件支持",
+                        Mcategory = 38,
+                        Mfiletype = "ware",
+                        Mback = "/ai/courseware/preview.html?topic=%E8%AE%A4%E8%AF%86%E5%88%86%E6%95%B0",
+                        Mupload = true,
+                        Ltype = 38,
+                        LessonSummary = "帮助学生理解分数的基本含义，并能结合示例进行判断。",
+                        TeachingGoals = new List<string> { "理解分数含义", "结合示例说明依据" },
+                        ExplanationCards = new List<LearnSite.Common.WebCoursewareExplanationCardPayload>
+                        {
+                            new LearnSite.Common.WebCoursewareExplanationCardPayload
+                            {
+                                Title = "知识点讲解",
+                                Explanation = "先理解平均分后的结果，再认识分数表示方式。",
+                                Example = "把一个蛋糕平均分成两份，其中一份可以表示为二分之一。"
+                            }
+                        },
+                        Keywords = new List<string> { "分数", "平均分" },
+                        PracticeItems = new List<LearnSite.Common.WebCoursewarePracticeItemPayload>
+                        {
+                            new LearnSite.Common.WebCoursewarePracticeItemPayload
+                            {
+                                Prompt = "哪一部分可以用二分之一表示？",
+                                ReferenceAnswer = "平均分成两份后的其中一份。"
+                            }
+                        },
+                        LessonWrapUp = "分数可以表示平均分后的结果。"
+                    }
+                }
+            }
+        };
+    }
+
+    private static LearnSite.Common.FullLessonDraft BuildValidPublishedFullLessonDraft()
+    {
+        return new LearnSite.Common.FullLessonDraft
+        {
+            SchemaVersion = "v1.2-full-lesson",
+            Topic = "认识分数",
+            LessonSummary = "围绕分数概念展开整课活动",
+            TotalMinutes = "35分钟",
+            Blocks = new List<LearnSite.Common.FullLessonDraftBlock>
+            {
+                new LearnSite.Common.FullLessonDraftBlock
+                {
+                    BlockKey = "opening-1",
+                    Sort = 1,
+                    BlockType = "mission",
+                    Title = "情境导入",
+                    Minutes = "5分钟",
+                    TeachingPurpose = "激活旧知",
+                    LessonPosition = "导入",
+                    TeacherAction = "展示生活图片",
+                    StudentAction = "观察并表达",
+                    Materials = new List<string> { "图片", "分数卡" },
+                    AssessmentFocus = "能否联系生活",
+                    Status = "published"
+                },
+                new LearnSite.Common.FullLessonDraftBlock
+                {
+                    BlockKey = "guided-inquiry-1",
+                    Sort = 2,
+                    BlockType = "guidedInquiry",
+                    Title = "观察与讨论",
+                    Minutes = "10分钟",
+                    TeachingPurpose = "通过问题观察帮助学生形成分数概念",
+                    LessonPosition = "展开",
+                    TeacherAction = "提出观察任务并组织小组交流",
+                    StudentAction = "观察实物图并记录讨论结果",
+                    Materials = new List<string> { "分数图卡", "记录单" },
+                    AssessmentFocus = "关注学生能否根据证据说明分数含义",
+                    Status = "published",
+                    GuidedInquiry = new LearnSite.Common.GuidedInquiryBlockPayload
+                    {
+                        InquiryGoal = "根据平均分结果理解分数含义",
+                        InquiryPrompt = "为什么同样一块蛋糕平均分后可以用分数表示？",
+                        FallbackReason = "当前环节更适合通过问题观察与小组讨论推进。",
+                        SubmissionExpectation = "整理一份小组观察记录。",
+                        Steps = new List<LearnSite.Common.GuidedInquiryStepPayload>
+                        {
+                            new LearnSite.Common.GuidedInquiryStepPayload
+                            {
+                                Sort = 1,
+                                Title = "提出问题",
+                                Prompt = "观察图片并提出发现。"
+                            }
+                        }
+                    }
+                },
+                new LearnSite.Common.FullLessonDraftBlock
+                {
+                    BlockKey = "resource-study-1",
+                    Sort = 3,
+                    BlockType = "resource-study",
+                    Title = "资源学习支持",
+                    Minutes = "5分钟",
+                    TeachingPurpose = "补充关键资源支持课堂推进",
+                    LessonPosition = "拓展",
+                    TeacherAction = "引导学生结合资源完成巩固或拓展。",
+                    StudentAction = "阅读资料并圈画重点",
+                    Materials = new List<string> { "学习单" },
+                    AssessmentFocus = "关注学生对资源的理解与应用",
+                    Status = "published",
+                    ResourceStudy = new LearnSite.Common.ResourceStudyBlockPayload
+                    {
+                        Mtitle = "资源学习支持",
+                        Mcontent = "<h3>资源学习任务</h3><p>阅读教材并完成记录。</p>",
+                        Mupload = false,
+                        Ltype = 6
+                    }
+                },
+                new LearnSite.Common.FullLessonDraftBlock
+                {
+                    BlockKey = "web-courseware-1",
+                    Sort = 4,
+                    BlockType = "webCourseware",
+                    Title = "网页课件支持",
+                    Minutes = "5分钟",
+                    TeachingPurpose = "通过网页课件展示关键信息或交互资源",
+                    LessonPosition = "展开",
+                    TeacherAction = "打开网页课件并组织学生按提示观察或操作。",
+                    StudentAction = "根据网页内容完成观察、跟读或互动任务。",
+                    Materials = new List<string> { "网页课件链接", "投影设备" },
+                    AssessmentFocus = "关注学生是否能从网页课件中提取关键信息",
+                    Status = "published",
+                    WebCourseware = new LearnSite.Common.WebCoursewareBlockPayload
+                    {
+                        Mtitle = "网页课件支持",
+                        Mcategory = 38,
+                        Mfiletype = "ware",
+                        Mback = "/ai/courseware/preview.html?topic=%E8%AE%A4%E8%AF%86%E5%88%86%E6%95%B0",
+                        Mupload = true,
+                        Ltype = 38,
+                        LessonSummary = "帮助学生理解分数的基本含义，并能结合示例进行判断。",
+                        TeachingGoals = new List<string> { "理解分数含义", "结合示例说明依据" },
+                        ExplanationCards = new List<LearnSite.Common.WebCoursewareExplanationCardPayload>
+                        {
+                            new LearnSite.Common.WebCoursewareExplanationCardPayload
+                            {
+                                Title = "知识点讲解",
+                                Explanation = "先理解平均分后的结果，再认识分数表示方式。",
+                                Example = "把一个蛋糕平均分成两份，其中一份可以表示为二分之一。"
+                            }
+                        },
+                        Keywords = new List<string> { "分数", "平均分" },
+                        PracticeItems = new List<LearnSite.Common.WebCoursewarePracticeItemPayload>
+                        {
+                            new LearnSite.Common.WebCoursewarePracticeItemPayload
+                            {
+                                Prompt = "哪一部分可以用二分之一表示？",
+                                ReferenceAnswer = "平均分成两份后的其中一份。"
+                            }
+                        },
+                        LessonWrapUp = "分数可以表示平均分后的结果。"
+                    }
+                },
+                new LearnSite.Common.FullLessonDraftBlock
+                {
+                    BlockKey = "practice-1",
+                    Sort = 5,
+                    BlockType = "quiz",
+                    Title = "课堂练习",
+                    Minutes = "10分钟",
+                    TeachingPurpose = "检测理解",
+                    LessonPosition = "巩固",
+                    TeacherAction = "组织抢答",
+                    StudentAction = "独立作答",
+                    Materials = new List<string> { "练习单" },
+                    AssessmentFocus = "判断是否掌握分数表示",
+                    Status = "published",
+                    Quiz = new LearnSite.Common.QuizBlockPayload
+                    {
+                        ExamName = "课堂练习",
+                        PaperTitle = "分数基础练习",
+                        QuestionSummary = "选择与判断题各 3 道",
+                        Duration = 10,
+                        Ltype = 39
+                    }
+                }
+            }
+        };
+    }
+
+    private static Dictionary<string, ActivityPlanPublishLinkPayload> BuildPublishedFullLessonLinks()
+    {
+        return new Dictionary<string, ActivityPlanPublishLinkPayload>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["opening-1"] = new ActivityPlanPublishLinkPayload
+            {
+                BlockKey = "opening-1",
+                BlockType = "mission",
+                MissionId = 100,
+                ListMenuId = 200
+            },
+            ["guided-inquiry-1"] = new ActivityPlanPublishLinkPayload
+            {
+                BlockKey = "guided-inquiry-1",
+                BlockType = "guidedInquiry",
+                MissionId = 101,
+                ListMenuId = 201
+            },
+            ["resource-study-1"] = new ActivityPlanPublishLinkPayload
+            {
+                BlockKey = "resource-study-1",
+                BlockType = "resource-study",
+                MissionId = 102,
+                ListMenuId = 202
+            },
+            ["web-courseware-1"] = new ActivityPlanPublishLinkPayload
+            {
+                BlockKey = "web-courseware-1",
+                BlockType = "webCourseware",
+                MissionId = 103,
+                ListMenuId = 203
+            },
+            ["practice-1"] = new ActivityPlanPublishLinkPayload
+            {
+                BlockKey = "practice-1",
+                BlockType = "quiz",
+                ExamId = 301,
+                PaperId = 401,
+                ListMenuId = 204
+            }
+        };
+    }
+
+    private static Dictionary<int, LearnSite.Model.ListMenu> BuildPublishedFullLessonMenus()
+    {
+        return new Dictionary<int, LearnSite.Model.ListMenu>
+        {
+            [200] = new LearnSite.Model.ListMenu { Lid = 200, Ltype = 1, Lxid = 100 },
+            [201] = new LearnSite.Model.ListMenu { Lid = 201, Ltype = 1, Lxid = 101 },
+            [202] = new LearnSite.Model.ListMenu { Lid = 202, Ltype = 6, Lxid = 102 },
+            [203] = new LearnSite.Model.ListMenu { Lid = 203, Ltype = 38, Lxid = 103 },
+            [204] = new LearnSite.Model.ListMenu { Lid = 204, Ltype = 39, Lxid = 301 }
+        };
+    }
+
+    private static LearnSite.Common.ActivityPlanSavedDraftPayload BuildPublishedFullLessonPayload(
+        LearnSite.Common.FullLessonDraft draft,
+        Dictionary<string, ActivityPlanPublishLinkPayload> publishLinks)
+    {
+        var record = LearnSite.Common.AIActivityPlanSavedDraftHelper.BuildFullLessonRecord(
+            12,
+            5,
+            "认识分数",
+            "五年级",
+            "30分钟",
+            "理解分数含义",
+            "旧内容",
+            draft,
+            null,
+            null,
+            publishLinks);
+
+        Assert.NotNull(record);
+
+        var payload = LearnSite.Common.AIActivityPlanSavedDraftHelper.ParseFullLessonRecord(record, 12, 5);
+
+        Assert.NotNull(payload);
+        return payload;
+    }
+
+    private static string ReadRepoFile(params string[] relativeSegments)
+    {
+        string current = AppContext.BaseDirectory;
+        DirectoryInfo dir = new DirectoryInfo(current);
+        while (dir != null)
+        {
+            string solutionPath = Path.Combine(dir.FullName, "openlearnsite.sln");
+            if (File.Exists(solutionPath))
+            {
+                string path = Path.Combine(new[] { dir.FullName }.Concat(relativeSegments).ToArray());
+                return File.ReadAllText(path);
+            }
+
+            dir = dir.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate repository root from test base directory.");
+    }
+
+    [Fact]
     public void BllDataTableMappers_MapSoftCategoryList_MapsCategoryFields()
     {
         DataTable dt = new DataTable();
@@ -832,6 +2036,31 @@ public class CommonLogicTests : IDisposable
         Assert.Equal(720, result[0].Kseconds);
         Assert.True(result[0].Kcheck);
         Assert.Equal(4, result[0].Kstar);
+    }
+
+    [Fact]
+    public void ActivityPlanCompletion_MenuWorksSource_ShouldExposeDuplicateSafeCompletionHelper()
+    {
+        string menuWorksBll = ReadRepoFile("App_Code", "Bll", "MenuWorks.cs");
+        string menuWorksDal = ReadRepoFile("App_Code", "Dal", "MenuWorks.cs");
+        string worksBll = ReadRepoFile("App_Code", "Bll", "Works.cs");
+
+        Assert.Contains("EnsureCompletion", menuWorksBll, StringComparison.Ordinal);
+        Assert.Contains("GetModelme", menuWorksBll, StringComparison.Ordinal);
+        Assert.Contains("EnsureMenuWorksCompletion", worksBll, StringComparison.Ordinal);
+        Assert.Contains("Exists(model.Ksid.Value, model.Klid.Value)", menuWorksDal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActivityPlanCompletion_UploadHandlers_ShouldUseSharedMenuWorksCompletionRule()
+    {
+        string uploadWork = ReadRepoFile("student", "uploadwork.aspx.cs");
+        string uploadWorkM = ReadRepoFile("student", "uploadworkm.aspx.cs");
+
+        Assert.Contains("ws.EnsureMenuWorksCompletion", uploadWork, StringComparison.Ordinal);
+        Assert.Contains("ws.EnsureMenuWorksCompletion", uploadWorkM, StringComparison.Ordinal);
+        Assert.DoesNotContain("AICompletion", uploadWork, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("AICompletion", uploadWorkM, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
