@@ -11,7 +11,7 @@
                     <div>
                         <span class="course-eyebrow">Teacher Workspace</span>
                         <h1 class="course-title">学案管理</h1>
-                        <p class="course-subtitle">集中查看、筛选与维护当前年级学案，保留原有业务流程与数据操作，只优化页面布局、视觉层次和交互反馈。</p>
+                        <p class="course-subtitle">集中查看、筛选与维护当前年级学案。</p>
                     </div>
                     <div class="course-hero-action">
                         <asp:Button ID="Btnadd" runat="server" Text="添加学案" onclick="Btnadd_Click" CssClass="course-primary-btn" />
