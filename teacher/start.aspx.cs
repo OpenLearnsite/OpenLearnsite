@@ -9,10 +9,6 @@ using LearnSite.DBUtility;
 public partial class Teacher_start : System.Web.UI.Page
 {
     LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
-    // 供学习状态AJAX轮询JS使用
-    protected string LsGrade = "0";
-    protected string LsClass = "0";
-    protected string LsCid = "0";
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
@@ -119,22 +115,6 @@ public partial class Teacher_start : System.Web.UI.Page
         }
     }
 
-    protected void Page_PreRender(object sender, EventArgs e)
-    {
-        if (DDLgrade != null && DDLgrade.Items.Count > 0)
-        {
-            LsGrade = DDLgrade.SelectedValue;
-        }
-        if (DDLclass != null && DDLclass.Items.Count > 0)
-        {
-            LsClass = DDLclass.SelectedValue;
-        }
-        if (DDLCid != null && DDLCid.Items.Count > 0)
-        {
-            LsCid = DDLCid.SelectedValue;
-        }
-    }
-
     private void showhouse()
     {
         string pcroom = tcook.Hroom;
@@ -166,8 +146,8 @@ public partial class Teacher_start : System.Web.UI.Page
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
         LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
-        LearnSite.Model.Room rmodel = rm.GetModel(Rgrade, Rclass);
-        if (rmodel == null) return;
+        LearnSite.Model.Room rmodel = new LearnSite.Model.Room();
+        rmodel = rm.GetModel(Rgrade, Rclass);
         CheckBoxip.Checked = rmodel.Rlock;
         CheckBoxOpen.Checked = rmodel.Ropen;
         CheckBoxRgauge.Checked = rmodel.Rgauge;
@@ -252,8 +232,12 @@ public partial class Teacher_start : System.Web.UI.Page
             TBpwd.ToolTip = "个人模式：学生使用个人密码登录";
         }
 
-        BtnaAllQuit.Visible = rmodel.Rset;
-        LessonQuitFooter.Visible = rmodel.Rset;
+        /*
+        if (LearnSite.Common.XmlHelp.GetSingleLogin())//如果是单点登录
+        {
+            BtnaAllQuit.Visible = true;
+        }
+         */
 
     }
 
@@ -836,10 +820,6 @@ public partial class Teacher_start : System.Web.UI.Page
     }
     protected void DLdonekc_ItemDataBound(object sender, DataListItemEventArgs e)
     {
-        if (e.Item.ItemType != ListItemType.Item && e.Item.ItemType != ListItemType.AlternatingItem)
-        {
-            return;
-        }
         int Wcid = Int32.Parse(DLdonekc.DataKeys[e.Item.ItemIndex].ToString());
         LearnSite.BLL.Works bll = new LearnSite.BLL.Works();
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
@@ -848,10 +828,6 @@ public partial class Teacher_start : System.Web.UI.Page
     }
     protected void DLnotline_ItemDataBound(object sender, DataListItemEventArgs e)
     {
-        if (e.Item.ItemType != ListItemType.Item && e.Item.ItemType != ListItemType.AlternatingItem)
-        {
-            return;
-        }
         Label hl = new Label();
         hl = (Label)e.Item.FindControl("lbQname");
         Label lb = new Label();
@@ -876,14 +852,10 @@ public partial class Teacher_start : System.Web.UI.Page
     }
     protected void DLnewkc_ItemDataBound(object sender, DataListItemEventArgs e)
     {
-        if (e.Item.ItemType != ListItemType.Item && e.Item.ItemType != ListItemType.AlternatingItem)
-        {
-            return;
-        }
         CheckBox cb = new CheckBox();
         cb = (CheckBox)e.Item.FindControl("Ck");
-        Button imgbtn = new Button();
-        imgbtn = (Button)e.Item.FindControl("PubSet");
+        ImageButton imgbtn = new ImageButton();
+        imgbtn = (ImageButton)e.Item.FindControl("PubSet");
         if (cb.Checked)
         {
             cb.ToolTip = "已发布";
@@ -960,7 +932,7 @@ public partial class Teacher_start : System.Web.UI.Page
         bool ropen = CheckBoxOpen.Checked;
         rm.UpdateRopen(Rgrade, Rclass, ropen);
     }
-    protected void Btnrefresh_Click(object sender, EventArgs e)
+    protected void Btnrefresh_Click(object sender, ImageClickEventArgs e)
     {
         if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
         {
@@ -1168,7 +1140,7 @@ public partial class Teacher_start : System.Web.UI.Page
                             imgurl = "~/images/mxgraph.png";
                             break;
                         case "11"://像素画
-                            imgurl = GetCustomActivityIconUrl("11");
+                            imgurl = "~/images/pixel.png";
                             break;
                         case "12"://单网页
                             imgurl = "~/images/html.png";
@@ -1186,67 +1158,67 @@ public partial class Teacher_start : System.Web.UI.Page
                             imgurl = "~/images/sheet.png";
                             break;
                         case "17"://二维码
-                            imgurl = GetCustomActivityIconUrl("17");
+                            imgurl = "~/images/qrcode.png";
                             break;
                         case "18"://在线文档
-                            imgurl = GetCustomActivityIconUrl("18");
+                            imgurl = "~/images/word.png";
                             break;
                         case "19"://在线演示文稿
-                            imgurl = GetCustomActivityIconUrl("19");
+                            imgurl = "~/images/pptist.png";
                             break;
                         case "20"://在线海报设计
-                            imgurl = GetCustomActivityIconUrl("20");
+                            imgurl = "~/images/poster.png";
                             break;
                         case "21"://风格迁移
-                            imgurl = GetCustomActivityIconUrl("21");
+                            imgurl = "~/images/style.png";
                             break;
                         case "22"://图像分类
-                            imgurl = GetCustomActivityIconUrl("22");
+                            imgurl = "~/images/mlimg.png";
                             break;
                         case "23"://人脸识别
-                            imgurl = GetCustomActivityIconUrl("23");
+                            imgurl = "~/images/face.png";
                             break;
                         case "24"://物联网
-                            imgurl = GetCustomActivityIconUrl("24");
+                            imgurl = "~/images/mqtt.png";
                             break;
                         case "25"://手绘画布
-                            imgurl = GetCustomActivityIconUrl("25");
+                            imgurl = "~/images/excalidraw.png";
                             break;
                         case "26"://推箱子地图
-                            imgurl = GetCustomActivityIconUrl("26");
+                            imgurl = "~/images/sokoban.png";
                             break;
                         case "27"://人工智能对话
-                            imgurl = GetCustomActivityIconUrl("27");
+                            imgurl = "~/images/ai.png";
                             break;
                         case "28"://人工智能对话
-                            imgurl = GetCustomActivityIconUrl("28");
+                            imgurl = "~/images/speek.png";
                             break;
                         case "29"://文字识别
-                            imgurl = GetCustomActivityIconUrl("29");
+                            imgurl = "~/images/ocr.png";
                             break;
                         case "30"://声音分析
-                            imgurl = GetCustomActivityIconUrl("30");
+                            imgurl = "~/images/sound.png";
                             break;
                         case "31"://井字棋
-                            imgurl = GetCustomActivityIconUrl("31");
+                            imgurl = "~/images/tic-tac-toe.png";
                             break;
                         case "32"://手写数字识别
-                            imgurl = GetCustomActivityIconUrl("32");
+                            imgurl = "~/images/handnum.png";
                             break;
                         case "33"://Markdown写作
-                            imgurl = GetCustomActivityIconUrl("33");
+                            imgurl = "~/images/markdown.png";
                             break;
                         case "34"://iframe嵌入网页
-                            imgurl = GetCustomActivityIconUrl("34");
+                            imgurl = "~/images/iframe.png";
                             break;
                         case "35"://文生图
-                            imgurl = GetCustomActivityIconUrl("35");
+                            imgurl = "~/images/text-to-image.png";
                             break;
                         case "36"://素材库
-                            imgurl = GetCustomActivityIconUrl("36");
+                            imgurl = "~/images/web.png";
                             break;
                         case "37"://网站设计
-                            imgurl = GetCustomActivityIconUrl("37");
+                            imgurl = "~/images/website.png";
                             break;
 
                         default://默认
@@ -1268,14 +1240,10 @@ public partial class Teacher_start : System.Web.UI.Page
 
     protected void DataListMenu_ItemDataBound(object sender, DataListItemEventArgs e)
     {
-        if (e.Item.ItemType != ListItemType.Item && e.Item.ItemType != ListItemType.AlternatingItem)
-        {
-            return;
-        }
         CheckBox cb = new CheckBox();
         cb = (CheckBox)e.Item.FindControl("CheckBoxShow");
-        LinkButton imgbtn = new LinkButton();
-        imgbtn = (LinkButton)e.Item.FindControl("imgBtn");
+        ImageButton imgbtn = new ImageButton();
+        imgbtn = (ImageButton)e.Item.FindControl("imgBtn");
         Label lt = new Label();
         lt = (Label)e.Item.FindControl("lableTitle");
         if (cb.Checked)
@@ -1302,43 +1270,6 @@ public partial class Teacher_start : System.Web.UI.Page
             showMenu();
         }
     }
-    protected void BtnMenuOpenAll_Click(object sender, EventArgs e)
-    {
-        BatchSetCurrentCourseMenuVisibility(true);
-    }
-    protected void BtnMenuCloseAll_Click(object sender, EventArgs e)
-    {
-        BatchSetCurrentCourseMenuVisibility(false);
-    }
-    private void BatchSetCurrentCourseMenuVisibility(bool isOpen)
-    {
-        string cid = DDLCid.SelectedValue;
-        if (String.IsNullOrEmpty(cid))
-        {
-            return;
-        }
-        LearnSite.BLL.ListMenu lbll = new LearnSite.BLL.ListMenu();
-        System.Data.DataTable dt = lbll.GetMenu(Int32.Parse(cid)).Tables[0];
-        int count = dt.Rows.Count;
-        for (int i = 0; i < count; i++)
-        {
-            int lid = Convert.ToInt32(dt.Rows[i]["Lid"]);
-            bool currentShow = Convert.ToBoolean(dt.Rows[i]["Lshow"]);
-            if (currentShow != isOpen)
-            {
-                if (isOpen)
-                {
-                    lbll.OpenLshow(lid);
-                }
-                else
-                {
-                    lbll.CloseLshow(lid);
-                }
-            }
-        }
-        System.Threading.Thread.Sleep(200);
-        showMenu();
-    }
     protected void CheckBoxPass_CheckedChanged(object sender, EventArgs e)
     {
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
@@ -1347,12 +1278,6 @@ public partial class Teacher_start : System.Web.UI.Page
         bool rpass = CheckBoxPass.Checked;
         rm.UpdateRpass(Rgrade, Rclass, rpass);
     }
-
-    private string GetCustomActivityIconUrl(string category)
-    {
-        return LearnSite.Common.CustomActivityCatalog.GetMeta(category).IconUrl;
-    }
-
     protected void Button1_Click(object sender, EventArgs e)
     {
         if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)

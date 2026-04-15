@@ -1,0 +1,582 @@
+/* ============================================
+   LearnSite Modern Theme Styles
+   优化版主题样式 - 基于重庆美化版
+   ============================================ */
+
+/* ============================================
+   主题变量定义
+   ============================================ */
+html[data-theme="modern"] {
+    /* 主色调 */
+    --primary-color: #6366f1;
+    --primary-light: #e0e7ff;
+    --primary-dark: #4f46e5;
+    
+    /* 渐变配色 */
+    --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --gradient-accent: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    --gradient-pink: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    
+    /* 背景色 */
+    --bg-primary: #f8fafc;
+    --bg-secondary: #f1f5f9;
+    --bg-card: #ffffff;
+    
+    /* 文字颜色 */
+    --text-primary: #1e293b;
+    --text-secondary: #64748b;
+    --text-muted: #94a3b8;
+    
+    /* 边框颜色 */
+    --border-color: #e2e8f0;
+    --border-light: #f1f5f9;
+    
+    /* 圆角 */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    
+    /* 阴影 */
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    
+    /* 过渡 */
+    --transition-fast: 0.18s ease;
+    --transition-base: 0.22s ease;
+    --transition-slow: 0.3s ease;
+}
+
+/* ============================================
+   全局样式重置
+   ============================================ */
+[data-theme="modern"] body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+}
+
+[data-theme="modern"] a {
+    color: var(--primary-color);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+}
+
+[data-theme="modern"] a:hover {
+    color: var(--primary-dark);
+}
+
+/* ============================================
+   左侧菜单美化 - 优化版
+   ============================================ */
+[data-theme="modern"] .menu {
+    background: linear-gradient(180deg, #f8faff 0%, #f3f5ff 55%, #eef2ff 100%);
+    position: fixed;
+    left: 0;
+    top: 110px;
+    width: 180px;
+    min-width: 180px;
+    height: calc(100% - 110px);
+    box-shadow: 8px 0 24px rgba(79, 70, 229, 0.08), inset -1px 0 0 rgba(255, 255, 255, 0.9);
+    overflow-x: hidden;
+    overflow-y: auto;
+    z-index: 1000;
+    border-right: 1px solid rgba(99, 102, 241, 0.14);
+    padding: 14px 8px 20px;
+    counter-reset: menu-counter;
+}
+
+[data-theme="modern"] body:has(.menu) {
+    padding-left: 180px;
+}
+
+/* 菜单链接样式 */
+[data-theme="modern"] .menu .nav a,
+[data-theme="modern"] .nav a {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 9px 12px 9px 10px !important;
+    color: #374151 !important;
+    text-decoration: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    border-radius: 10px !important;
+    border: 1px solid transparent !important;
+    transition: all var(--transition-base) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    background-color: rgba(255, 255, 255, 0.62) !important;
+    position: relative !important;
+    margin-bottom: 3px !important;
+    counter-increment: menu-counter;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+}
+
+/* 菜单编号 */
+[data-theme="modern"] .menu .nav a::before,
+[data-theme="modern"] .nav a::before {
+    content: counter(menu-counter) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: var(--primary-color) !important;
+    background: rgba(99, 102, 241, 0.1) !important;
+    border-radius: 8px !important;
+    flex-shrink: 0 !important;
+    transition: all var(--transition-fast);
+}
+
+[data-theme="modern"] .menu .nav a:hover,
+[data-theme="modern"] .nav a:hover {
+    background-color: #ffffff !important;
+    border-color: rgba(99, 102, 241, 0.22) !important;
+    color: #312e81 !important;
+    transform: translateX(4px);
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.14);
+}
+
+[data-theme="modern"] .menu .nav a:hover::before,
+[data-theme="modern"] .nav a:hover::before {
+    background: rgba(99, 102, 241, 0.2) !important;
+    color: #4338ca !important;
+    transform: scale(1.08);
+}
+
+/* 选中状态 */
+[data-theme="modern"] .nav a[style],
+[data-theme="modern"] .menu .nav a[style],
+[data-theme="modern"] .nav a.selected {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(139, 92, 246, 0.11) 100%) !important;
+    color: #4338ca !important;
+    font-weight: 600 !important;
+    border-color: rgba(99, 102, 241, 0.26) !important;
+    box-shadow: inset 3px 0 0 #4f46e5, 0 6px 16px rgba(99, 102, 241, 0.15) !important;
+}
+
+[data-theme="modern"] .nav a[style]::before,
+[data-theme="modern"] .menu .nav a[style]::before {
+    background: var(--primary-color) !important;
+    color: #fff !important;
+}
+
+/* 隐藏原始图标 */
+[data-theme="modern"] .menu .nav a img,
+[data-theme="modern"] .nav a img {
+    display: none !important;
+}
+
+/* ============================================
+   任务页面美化 (showmission.aspx)
+   ============================================ */
+[data-theme="modern"] #showcontent {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    animation: fadeIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+[data-theme="modern"] .missiontitle {
+    background: var(--gradient-primary) !important;
+    border-radius: 0 !important;
+    padding: 36px 40px !important;
+    text-align: center !important;
+    color: #ffffff !important;
+    font-size: 22pt !important;
+    font-weight: 600 !important;
+    font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif !important;
+    position: relative !important;
+    overflow: hidden !important;
+    border: none !important;
+    box-sizing: border-box !important;
+}
+
+[data-theme="modern"] .missiontitle::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+    animation: shimmer 3s infinite;
+}
+
+@keyframes shimmer {
+    0%, 100% {
+        transform: translate(-50%, -50%) rotate(0deg);
+    }
+    50% {
+        transform: translate(-50%, -50%) rotate(180deg);
+    }
+}
+
+[data-theme="modern"] .missiontitle label {
+    color: #ffffff !important;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    position: relative;
+    z-index: 1;
+}
+
+/* 任务内容区域 */
+[data-theme="modern"] .taskcontent {
+    background: #ffffff !important;
+    border-radius: 16px !important;
+    padding: 32px !important;
+    margin: 10px 0 !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04) !important;
+    line-height: 1.8 !important;
+    font-size: 15px !important;
+    color: #334155 !important;
+    min-height: 200px !important;
+    text-align: left !important;
+    word-wrap: break-word !important;
+    transition: box-shadow var(--transition-slow) !important;
+}
+
+[data-theme="modern"] .taskcontent:hover {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.06) !important;
+}
+
+[data-theme="modern"] .taskcontent img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+    margin: 16px 0;
+}
+
+[data-theme="modern"] .taskcontent table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="modern"] .taskcontent table td,
+[data-theme="modern"] .taskcontent table th {
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+[data-theme="modern"] .taskcontent table th {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    font-weight: 600;
+    color: #1e293b;
+}
+
+/* ============================================
+   侧边栏美化
+   ============================================ */
+[data-theme="modern"] .sidebar {
+    width: 280px !important;
+    top: 120px !important;
+    right: 20px !important;
+    position: fixed !important;
+    z-index: 100 !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    border-radius: 16px !important;
+    padding: 24px !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.05) !important;
+    border: none !important;
+    backdrop-filter: blur(10px) !important;
+    box-sizing: border-box !important;
+}
+
+[data-theme="modern"] .sidebar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--gradient-primary);
+    border-radius: 16px 16px 0 0;
+}
+
+/* 网盘按钮 */
+[data-theme="modern"] .sharedisk {
+    width: 100% !important;
+    height: 48px !important;
+    background: var(--gradient-primary) !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 12px !important;
+    color: #ffffff !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif !important;
+    cursor: pointer !important;
+    transition: all var(--transition-slow) !important;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3) !important;
+    padding: 0 !important;
+    line-height: 48px !important;
+    text-align: center !important;
+    margin-bottom: 16px !important;
+}
+
+[data-theme="modern"] .sharedisk:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4) !important;
+    background: linear-gradient(135deg, #764ba2 0%, #667eea 100%) !important;
+}
+
+/* 作品互评链接 */
+[data-theme="modern"] .sidebar a.txtszcenter {
+    display: block !important;
+    width: 100% !important;
+    height: 48px !important;
+    line-height: 48px !important;
+    text-align: center !important;
+    background: var(--gradient-pink) !important;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    border-radius: 12px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    margin: 16px 0 !important;
+    transition: all var(--transition-slow) !important;
+    box-shadow: 0 4px 12px rgba(245, 87, 108, 0.3) !important;
+}
+
+[data-theme="modern"] .sidebar a.txtszcenter:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4) !important;
+}
+
+/* 提交按钮 */
+[data-theme="modern"] #uploadButton,
+[data-theme="modern"] #uploadgroupButton {
+    width: 100% !important;
+    height: 48px !important;
+    background: var(--gradient-accent) !important;
+    border: none !important;
+    border-radius: 12px !important;
+    color: #ffffff !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif !important;
+    cursor: pointer !important;
+    transition: all var(--transition-slow) !important;
+    box-shadow: 0 4px 12px rgba(79, 172, 254, 0.3) !important;
+    margin: 16px 0 !important;
+}
+
+[data-theme="modern"] #uploadButton:hover,
+[data-theme="modern"] #uploadgroupButton:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4) !important;
+}
+
+/* ============================================
+   程序页面美化 (program.aspx)
+   ============================================ */
+[data-theme="modern"] #showcontent.pg {
+    display: block !important;
+    padding: 28px !important;
+    background: #f4f6fa !important;
+    animation: pgFadeUp .5s ease both;
+}
+
+@keyframes pgFadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+[data-theme="modern"] .pg .pg-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 28px;
+    align-items: start;
+}
+
+[data-theme="modern"] .pg .pg-header {
+    position: relative;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    overflow: hidden;
+}
+
+[data-theme="modern"] .pg .pg-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 60% 80% at 90% 10%, rgba(99,102,241,.35), transparent),
+        radial-gradient(ellipse 50% 70% at 10% 90%, rgba(14,165,233,.25), transparent);
+    pointer-events: none;
+}
+
+[data-theme="modern"] .pg .pg-header-inner {
+    position: relative;
+    z-index: 1;
+    padding: 32px 36px 28px;
+}
+
+[data-theme="modern"] .pg .pg-title label,
+[data-theme="modern"] .pg .pg-title span {
+    color: #f1f5f9 !important;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+[data-theme="modern"] .pg .pg-body {
+    margin-top: 24px;
+    border-radius: 20px;
+    background: #ffffff;
+    border: 1px solid #e8ecf2;
+    box-shadow: 0 1px 3px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.06);
+}
+
+[data-theme="modern"] .pg .pg-content {
+    margin: 0 !important;
+    padding: 36px 40px !important;
+    min-height: 480px;
+}
+
+[data-theme="modern"] .pg .pg-card {
+    background: #ffffff;
+    border: 1px solid #e8ecf2;
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(15,23,42,.04), 0 6px 18px rgba(15,23,42,.05);
+}
+
+[data-theme="modern"] .pg .pg-btn-accent {
+    background: #4f46e5 !important;
+    color: #fff !important;
+    box-shadow: 0 2px 8px rgba(79,70,229,.28);
+    border-radius: 12px !important;
+    border: none !important;
+    padding: 12px 24px !important;
+    font-weight: 600 !important;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+[data-theme="modern"] .pg .pg-btn-accent:hover {
+    background: #4338ca !important;
+    box-shadow: 0 4px 14px rgba(79,70,229,.35);
+    transform: translateY(-1px);
+}
+
+/* ============================================
+   响应式设计
+   ============================================ */
+@media (max-width: 1200px) {
+    [data-theme="modern"] .sidebar {
+        position: relative !important;
+        width: 100% !important;
+        top: auto !important;
+        right: auto !important;
+        margin: 24px 0 !important;
+    }
+    
+    [data-theme="modern"] .pg .pg-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    [data-theme="modern"] .menu {
+        width: 0;
+        overflow: hidden;
+        transition: width 0.3s ease;
+    }
+    
+    [data-theme="modern"] .menu.menu-open {
+        width: 200px;
+    }
+    
+    [data-theme="modern"] body:has(.menu) {
+        padding-left: 0;
+    }
+    
+    [data-theme="modern"] .missiontitle {
+        padding: 20px 24px !important;
+        font-size: 20pt !important;
+    }
+    
+    [data-theme="modern"] .taskcontent {
+        padding: 24px 20px !important;
+    }
+    
+    [data-theme="modern"] .sidebar {
+        padding: 20px 16px !important;
+    }
+    
+    [data-theme="modern"] #showcontent.pg {
+        padding: 14px 10px !important;
+    }
+}
+
+/* ============================================
+   主题切换按钮样式
+   ============================================ */
+[data-theme="modern"] [data-theme-toggle] {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(99, 102, 241, 0.1);
+    color: #6366f1;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+[data-theme="modern"] [data-theme-toggle]:hover {
+    background: rgba(99, 102, 241, 0.15);
+    border-color: rgba(99, 102, 241, 0.3);
+}
+
+/* ============================================
+   滚动条美化
+   ============================================ */
+[data-theme="modern"] ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+[data-theme="modern"] ::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+
+[data-theme="modern"] ::-webkit-scrollbar-thumb {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 4px;
+}
+
+[data-theme="modern"] ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+}
