@@ -49,8 +49,8 @@
         <div class="exam-form-shell">
             <section class="exam-form-hero">
                 <div>
-                    <h2 class="exam-form-title">编辑考试</h2>
-                    <p class="exam-form-subtitle">调整考试配置、时间窗口和参与范围。页面视觉已与考试列表和教师端其他管理页保持一致。</p>
+                    <h2 class="exam-form-title">编辑检测</h2>
+                    <p class="exam-form-subtitle">调整检测配置、时间窗口和参与范围。页面视觉已与检测列表和教师端其他管理页保持一致。</p>
                 </div>
                 <div class="hero-actions">
                     <a href="examlist.aspx" class="page-btn page-btn-secondary">返回列表</a>
@@ -65,8 +65,8 @@
             <section class="exam-form-card">
                 <h3 class="section-title">基础信息</h3>
                 <div class="form-group">
-                    <label><span class="required">*</span> 考试名称</label>
-                    <asp:TextBox ID="txtExamName" runat="server" CssClass="form-control" placeholder="请输入考试名称"></asp:TextBox>
+                    <label><span class="required">*</span> 检测名称</label>
+                    <asp:TextBox ID="txtExamName" runat="server" CssClass="form-control" placeholder="请输入检测名称"></asp:TextBox>
                 </div>
 
                 <div class="form-row">
@@ -75,10 +75,10 @@
                         <asp:DropDownList ID="ddlPaper" runat="server" CssClass="form-control"></asp:DropDownList>
                     </div>
                     <div class="form-group">
-                        <label>考试类型</label>
+                        <label>检测类型</label>
                         <asp:DropDownList ID="ddlExamType" runat="server" CssClass="form-control">
-                            <asp:ListItem Value="1">正式考试</asp:ListItem>
-                            <asp:ListItem Value="2">模拟考试</asp:ListItem>
+                            <asp:ListItem Value="1">正式检测</asp:ListItem>
+                            <asp:ListItem Value="2">模拟检测</asp:ListItem>
                             <asp:ListItem Value="3">练习模式</asp:ListItem>
                         </asp:DropDownList>
                     </div>
@@ -88,7 +88,7 @@
             <section class="exam-form-card">
                 <h3 class="section-title">时间与范围</h3>
                 <div class="form-group">
-                    <label>考试时间设置</label>
+                    <label>检测时间设置</label>
                     <div class="checkbox-list">
                         <label><asp:RadioButton ID="rbFixedTime" runat="server" GroupName="TimeMode" Checked="true" AutoPostBack="true" OnCheckedChanged="TimeMode_Changed" /> 固定时间段</label>
                         <label><asp:RadioButton ID="rbValidDays" runat="server" GroupName="TimeMode" AutoPostBack="true" OnCheckedChanged="TimeMode_Changed" /> 发布后有效期内</label>
@@ -113,7 +113,7 @@
                         <div class="form-group">
                             <label><span class="required">*</span> 发布时间</label>
                             <asp:TextBox ID="txtPublishTime" runat="server" CssClass="form-control" TextMode="DateTimeLocal"></asp:TextBox>
-                            <p class="help-text">考试从此时间开始生效。</p>
+                            <p class="help-text">检测从此时间开始生效。</p>
                         </div>
                         <div class="form-group">
                             <label><span class="required">*</span> 有效期限</label>
@@ -126,14 +126,14 @@
                                 <asp:ListItem Value="90">三个月内（90天）</asp:ListItem>
                                 <asp:ListItem Value="0">永久有效</asp:ListItem>
                             </asp:DropDownList>
-                            <p class="help-text">学生可在此期限内任意时间参加考试。</p>
+                            <p class="help-text">学生可在此期限内任意时间参加检测。</p>
                         </div>
                     </div>
                 </asp:Panel>
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label>考试时长（分钟）</label>
+                        <label>检测时长（分钟）</label>
                         <asp:TextBox ID="txtDuration" runat="server" CssClass="form-control" Text="60"></asp:TextBox>
                     </div>
                     <div class="form-group">
@@ -167,12 +167,12 @@
             <section class="exam-form-card">
                 <h3 class="section-title">发布与防作弊</h3>
                 <div class="form-group">
-                    <label>考试密码（留空则不需要密码）</label>
-                    <asp:TextBox ID="txtPassword" runat="server" CssClass="form-control" placeholder="设置考试密码"></asp:TextBox>
+                    <label>检测密码（留空则不需要密码）</label>
+                    <asp:TextBox ID="txtPassword" runat="server" CssClass="form-control" placeholder="设置检测密码"></asp:TextBox>
                 </div>
 
                 <div class="form-group">
-                    <label>考试设置</label>
+                    <label>检测设置</label>
                     <div class="checkbox-list">
                         <label><asp:CheckBox ID="chkShowAnswer" runat="server" /> 交卷后显示答案</label>
                         <label><asp:CheckBox ID="chkShowScore" runat="server" Checked="true" /> 交卷后显示分数</label>
