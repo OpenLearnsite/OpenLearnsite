@@ -491,7 +491,7 @@
             inner.insertBefore(homeEl, items);
             firstLi.parentNode.removeChild(firstLi);
 
-            /* ── 2. 返回按钮：移到 inner 最右，从 ul 中移除原始 li ── */
+            /* ── 2. 返回按钮：移到 inner 最右，从 ul 中移除原始 li ── 
             var returnDiv = document.createElement("div");
             returnDiv.className = "scm-nav-return";
             var returnA = document.createElement("a");
@@ -505,7 +505,7 @@
                 '<span>返回</span>';
             returnDiv.appendChild(returnA);
             inner.appendChild(returnDiv);
-            lastLi.parentNode.removeChild(lastLi);
+            lastLi.parentNode.removeChild(lastLi);*/
 
             /* ── 3. 选中态：li 上有内联 background-color，清除并标记链接 ── */
             var remainLis = menuUl.querySelectorAll("li");
