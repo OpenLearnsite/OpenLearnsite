@@ -36,6 +36,68 @@ public partial class Student_downfile : System.Web.UI.Page
     }
     private void ShowUpload()
     {
+        if (Request.QueryString["fid"] != null)
+        {
+            string ch = Labelclass.Text;
+            switch (ch)
+            {
+                case "微课":
+                case "教程":                    {
+                        Panelswfupload.Visible = true;
+                        string Fid = Request.QueryString["fid"].ToString();
+                        LearnSite.BLL.Autonomic abll = new LearnSite.BLL.Autonomic();
+                        LearnSite.Model.Autonomic amodel = new LearnSite.Model.Autonomic();
+                        amodel = abll.GetModel(cook.Sid, Int32.Parse(Fid));
+                        if (amodel != null)
+                        {
+                            if (amodel.Acheck)
+                                Panelswfupload.Visible = false;
+                            else
+                                Panelswfupload.Visible = true;
+
+                            upFileUrl.Visible = true;
+                            upFileType.Visible = true;
+                            upFileType.ImageUrl = "~/images/filetype/" + amodel.Atype.ToLower() + ".gif";
+                            upFileUrl.Text = Server.UrlDecode(amodel.Afilename);
+                            upFileUrl.NavigateUrl = "~/student/download.aspx?id=" + LearnSite.Common.EnDeCode.Encrypt(amodel.Aurl,"ls");
+                        }
+                        break;
+                    }
+                case "课程":
+                    {
+                        if (LBtnfile.Visible)
+                        {
+                            Panelswfupload.Visible = true;
+                            string Fid = Request.QueryString["fid"].ToString();
+
+                            LearnSite.BLL.Autonomic abll = new LearnSite.BLL.Autonomic();
+                            LearnSite.Model.Autonomic amodel = new LearnSite.Model.Autonomic();
+                            amodel = abll.GetModel(cook.Sid, Int32.Parse(Fid));
+                            if (amodel != null)
+                            {
+                                if (amodel.Acheck)
+                                    Panelswfupload.Visible = false;
+                                else
+                                    Panelswfupload.Visible = true;
+
+                                upFileUrl.Visible = true;
+                                upFileType.Visible = true;
+                                upFileType.ImageUrl = "~/images/filetype/" + amodel.Atype.ToLower() + ".gif";
+                                upFileUrl.Text = Server.UrlDecode(amodel.Afilename);
+                                upFileUrl.NavigateUrl = "~/student/download.aspx?id=" + LearnSite.Common.EnDeCode.Encrypt(amodel.Aurl, "ls");
+                            }
+                        }
+                        else
+                        {
+                            Panelswfupload.Visible = false;
+                        }
+                        break;
+                    }
+                default:
+                    Panelswfupload.Visible = false;
+                    break;
+            }
+        }
     }
     private void ShowTime()
     {
@@ -76,21 +138,20 @@ public partial class Student_downfile : System.Web.UI.Page
                         // 判断评分方式
                         if (requiredScore >= 10000)
                         {
-                            // 综合评分制
-                            LearnSite.BLL.StudentScoreService scoreService = new LearnSite.BLL.StudentScoreService();
-                            int comprehensiveScore = scoreService.GetComprehensiveScore(cook.Snum);
+                            // 综合评分制 - 使用本节课课程得分
+                            int courseScore = GetStudentCourseScore(cook.Snum);
                             int actualRequiredScore = requiredScore - 10000;
 
-                            if (comprehensiveScore >= actualRequiredScore)
+                            if (courseScore >= actualRequiredScore)
                             {
                                 LBtnfile.Visible = false;
                                 HLurl.Visible = true;
-                                Labelmsg.Text = "你的综合得分" + comprehensiveScore.ToString() + "分，已达到要求！";
+                                Labelmsg.Text = "你本节课的得分" + courseScore.ToString() + "分，已达到要求！";
                             }
                             else
                             {
                                 Labelcontent.Text = "<br/><br/><br/><div style='text-align: center'>隐藏内容</div><br/><br/><br/>";
-                                Labelmsg.Text = "你的综合得分" + comprehensiveScore.ToString() + "分，需要达到" + actualRequiredScore.ToString() + "分才能访问！";
+                                Labelmsg.Text = "你本节课的得分" + courseScore.ToString() + "分，需要达到" + actualRequiredScore.ToString() + "分才能访问！";
                                 LBtnfile.Visible = false;
                                 HLurl.Visible = false;
                             }
@@ -149,6 +210,36 @@ public partial class Student_downfile : System.Web.UI.Page
             return 0;
         }
     }
+
+    /// <summary>
+    /// 获取学生在当前课程中的得分
+    /// </summary>
+    /// <param name="snum">学生学号</param>
+    /// <returns>当前课程得分</returns>
+    private int GetStudentCourseScore(string snum)
+    {
+        try
+        {
+            // 从 Room 表中获取当前课程的 ID
+            LearnSite.BLL.Room roomBll = new LearnSite.BLL.Room();
+            string cidStr = roomBll.GetRcid(cook.Sgrade, cook.Sclass);
+            
+            if (string.IsNullOrEmpty(cidStr))
+            {
+                return 0;
+            }
+            
+            int cid = int.Parse(cidStr);
+            
+            // 使用 Courses 类的 GetStudentCourseScore 方法获取学生在当前课程中的得分
+            LearnSite.BLL.Courses coursesBll = new LearnSite.BLL.Courses();
+            return coursesBll.GetStudentCourseScore(cid, cook.Sgrade, cook.Sclass, snum);
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
+    }
     private void ShowFile()
     {
         if (Request.QueryString["fid"] != null)
@@ -174,10 +265,10 @@ public partial class Student_downfile : System.Web.UI.Page
                 }
                 ImageType.ImageUrl = "~/images/filetype/" + typestr.ToLower() + ".gif";
                 Labelclass.Text = smodel.Fclass;
-                HLurl.NavigateUrl = smodel.Furl;
-                HLurl.Target = "_blank";
+                HLurl.NavigateUrl = "javascript:void(0);";
+                HLurl.Attributes["data-fid"] = Fidstr;
+                HLurl.Attributes["onclick"] = "accessResource(" + Fidstr + "); return false;";
                 HLurl.Text = "访问资源";
-                HLurl.Visible = false;
 
                 ViewState["FopenValue"] = smodel.Fopen ?? 0;
 
