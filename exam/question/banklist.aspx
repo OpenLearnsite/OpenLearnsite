@@ -53,7 +53,7 @@
                 <asp:Panel ID="pnlNormalButtons" runat="server" CssClass="hero-actions">
                     <button type="button" class="page-btn page-btn-primary" onclick="showAddModal()">+ 新建题库</button>
                     <button type="button" class="page-btn page-btn-primary" onclick="showImportModal()">从课堂测验导入</button>
-                    <a href="../examlist.aspx" class="page-btn page-btn-secondary">返回考试</a>
+                    <a href="../examlist.aspx" class="page-btn page-btn-secondary">返回检测</a>
                 </asp:Panel>
                 <asp:Panel ID="pnlSelectButtons" runat="server" Visible="false" CssClass="hero-actions">
                     <a href="../paper/paperadd.aspx" class="page-btn page-btn-secondary">取消选择</a>

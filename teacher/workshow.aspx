@@ -14,7 +14,8 @@
     <form id="form1" runat="server">
     <asp:Image ID="Imagelogo" runat="server" ImageUrl="~/images/learnsite.gif" Height="1px" style="display:none" />
 
-    <div class="ws-shell">
+    <div class="ws-page">
+        <div class="ws-shell">
         <!-- Control Bar -->
         <div class="ws-control-bar">
             <div class="ws-control-title">
@@ -93,6 +94,7 @@
                             <asp:ListItem Value="2">IP 排序</asp:ListItem>
                             <asp:ListItem Value="3">小组排序</asp:ListItem>
                             <asp:ListItem Value="4">投票排序</asp:ListItem>
+                            <asp:ListItem Value="5">机号排序</asp:ListItem>
                         </Items>
                     </asp:RadioButtonList>
                 </div>
@@ -113,6 +115,8 @@
                             <asp:HyperLink ID="HyperLink1" runat="server" Text='<%# Eval("Sname") %>'
                                 ToolTip='<%# HttpUtility.HtmlDecode(Eval("Wself").ToString()) %>'
                                 Target="_blank" CssClass="workname"></asp:HyperLink>
+                            <asp:Label ID="LabelMachine" runat="server" Text='<%# Eval("Sseat") %>'
+                                ToolTip="机号" Font-Size="12px" ForeColor="#333333" style="margin-left:2px; background-color: #FFE4C4; padding: 2px 5px; border-radius: 3px; font-weight: bold;"></asp:Label>
                             <asp:CheckBox ID="CB" runat="server" Checked='<%# Eval("Wcheck") %>'
                                 EnableTheming="True"
                                 ToolTip="评价状态：取消则评分为0并可重新提交，选中则初始评分为0并不可重新提交"
@@ -196,8 +200,13 @@
                 <asp:DataList ID="DataListNoworks" runat="server" RepeatDirection="Horizontal"
                     RepeatColumns="8" CellPadding="0" CellSpacing="0">
                     <ItemTemplate>
-                        <span style="display:inline-block;background:#fef3c7;border:1px solid #fde68a;border-radius:6px;padding:2px 8px;font-size:0.8rem;color:#92400e;margin:2px;"
-                            title='<%# Eval("Sscore") %>'><%# Eval("Sname") %></span>
+                        <div style="display:inline-block;background:#fef3c7;border:1px solid #fde68a;border-radius:6px;padding:2px 8px;font-size:0.8rem;color:#92400e;margin:2px;"
+                            title='<%# Eval("Sscore") %>'>
+                            <%# Eval("Sname") %>
+                            <span style="margin-left:2px; background-color: #FFE4C4; padding: 2px 4px; border-radius: 3px; font-size:10px; color:#333333;">
+                                <%# Eval("Sseat") %>
+                            </span>
+                        </div>
                     </ItemTemplate>
                 </asp:DataList>
             </div>
@@ -209,6 +218,7 @@
                 OnClick="Btnreflash_Click"
                 CssClass="ws-btn ws-btn--slate" />
             每30秒自动刷新
+        </div>
         </div>
     </div>
 

@@ -62,7 +62,7 @@
         <section class="monitor-hero">
             <div>
                 <h2 class="monitor-title"><asp:Literal ID="ltlExamName" runat="server"></asp:Literal></h2>
-                <p class="monitor-subtitle">考试时间：<asp:Literal ID="ltlExamTime" runat="server"></asp:Literal></p>
+                <p class="monitor-subtitle">检测时间：<asp:Literal ID="ltlExamTime" runat="server"></asp:Literal></p>
             </div>
             <div class="hero-actions">
                 <asp:Button ID="btnRefresh" runat="server" Text="刷新" CssClass="page-btn page-btn-primary" OnClick="btnRefresh_Click" />
