@@ -1,6 +1,8 @@
 /* ── Reset & base ── */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; overflow: hidden;
+    /* Scoped to chat page only — do NOT use bare html/body selectors here
+       because ASP.NET StylesheetTheme loads ALL theme CSS on every page. */
+    .content .chatBox *, .content .chatBox *::before, .content .chatBox *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html:has(.chatBox), html:has(.chatBox) body { height: 100%; overflow: hidden;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     }
