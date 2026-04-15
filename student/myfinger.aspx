@@ -13,7 +13,7 @@
         <div id="Meanword" class="meandiv" >
         </div>
         <br />
-        <input id="InputWord" type="text"  class="inputtxt px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300"  onpaste= "return   false; "   ondragenter= "return   false;"   ondrop= "return   false;" tabindex="0"  autocomplete="off" />
+        <input id="InputWord" type="text"  class="inputtxt px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300 mx-auto block w-3/4"  onpaste= "return   false; "   ondragenter= "return   false;"   ondrop= "return   false;" tabindex="0"  autocomplete="off" />
         <br /><br />
     </div> 
 	<div id="keyhand"></div>
