@@ -126,7 +126,7 @@
         <section class="form-hero">
             <div>
                 <h2 class="form-title"><asp:Literal ID="ltlTitle" runat="server">添加题目</asp:Literal></h2>
-                <p class="form-subtitle">在当前题库中维护单选、多选、填空、简答和扩展题型，统一使用考试模块的新表单风格。</p>
+                <p class="form-subtitle">在当前题库中维护单选、多选、填空、简答和扩展题型，统一使用检测模块的新表单风格。</p>
             </div>
             <div class="hero-actions">
                 <a href="questionlist.aspx?bankId=<%= BankId %>" class="page-btn page-btn-secondary">返回题目列表</a>
