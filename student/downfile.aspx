@@ -202,7 +202,7 @@
     <div id="student">
         <div class="left">
             <br />
-            <asp:Label ID="Labeltitle" runat="server" SkinID="LabelLightBlue" Width="98%" CssClass="txts24center"
+            <asp:Label ID="LabeltitleOld" runat="server" SkinID="LabelLightBlue" Width="98%" CssClass="txts24center"
                 Height="24px"></asp:Label>
             <br />
             <div style="padding: 2px; margin: auto; border-bottom-style: dashed; border-width: 1px;
@@ -309,6 +309,7 @@
                                 <input type="button" id="uploadButton" value="作品保存" />                   
                         </div>
                     </div>
+                    </asp:Panel>
                 </div>
             </div>
         </div>
