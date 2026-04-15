@@ -6,7 +6,7 @@
         border: none;
         border-radius: 0;
         box-shadow: none;
-        overflow: hidden;
+        overflow-x: auto;
         margin-top: 0;
         margin-bottom: 1rem;
     }
@@ -63,6 +63,7 @@
         font-size: 1.05rem;
         color: #334155;
         line-height: 1.9;
+        overflow-x: auto;
     }
     @media (max-width: 640px) {
         .student-doc-body { padding: 30px 20px 60px 20px; }
@@ -74,6 +75,12 @@
         border-radius: 12px;
         box-shadow: 0 4px 12px rgba(0,0,0,0.05);
         margin: 1.5rem 0;
+    }
+    .student-doc-body table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
     .student-doc-body p { margin-bottom: 1.2rem; }
     .student-doc-body h1, .student-doc-body h2, .student-doc-body h3 {
