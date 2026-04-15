@@ -138,21 +138,20 @@ public partial class Student_downfile : System.Web.UI.Page
                         // 判断评分方式
                         if (requiredScore >= 10000)
                         {
-                            // 综合评分制
-                            LearnSite.BLL.StudentScoreService scoreService = new LearnSite.BLL.StudentScoreService();
-                            int comprehensiveScore = scoreService.GetComprehensiveScore(cook.Snum);
+                            // 综合评分制 - 使用本节课课程得分
+                            int courseScore = GetStudentCourseScore(cook.Snum);
                             int actualRequiredScore = requiredScore - 10000;
 
-                            if (comprehensiveScore >= actualRequiredScore)
+                            if (courseScore >= actualRequiredScore)
                             {
                                 LBtnfile.Visible = false;
                                 HLurl.Visible = true;
-                                Labelmsg.Text = "你的综合得分" + comprehensiveScore.ToString() + "分，已达到要求！";
+                                Labelmsg.Text = "你本节课的得分" + courseScore.ToString() + "分，已达到要求！";
                             }
                             else
                             {
                                 Labelcontent.Text = "<br/><br/><br/><div style='text-align: center'>隐藏内容</div><br/><br/><br/>";
-                                Labelmsg.Text = "你的综合得分" + comprehensiveScore.ToString() + "分，需要达到" + actualRequiredScore.ToString() + "分才能访问！";
+                                Labelmsg.Text = "你本节课的得分" + courseScore.ToString() + "分，需要达到" + actualRequiredScore.ToString() + "分才能访问！";
                                 LBtnfile.Visible = false;
                                 HLurl.Visible = false;
                             }
@@ -205,6 +204,36 @@ public partial class Student_downfile : System.Web.UI.Page
                 return Convert.ToInt32(result);
             }
             return 0;
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// 获取学生在当前课程中的得分
+    /// </summary>
+    /// <param name="snum">学生学号</param>
+    /// <returns>当前课程得分</returns>
+    private int GetStudentCourseScore(string snum)
+    {
+        try
+        {
+            // 从 Room 表中获取当前课程的 ID
+            LearnSite.BLL.Room roomBll = new LearnSite.BLL.Room();
+            string cidStr = roomBll.GetRcid(cook.Sgrade, cook.Sclass);
+            
+            if (string.IsNullOrEmpty(cidStr))
+            {
+                return 0;
+            }
+            
+            int cid = int.Parse(cidStr);
+            
+            // 使用 Courses 类的 GetStudentCourseScore 方法获取学生在当前课程中的得分
+            LearnSite.BLL.Courses coursesBll = new LearnSite.BLL.Courses();
+            return coursesBll.GetStudentCourseScore(cid, cook.Sgrade, cook.Sclass, snum);
         }
         catch (Exception)
         {
