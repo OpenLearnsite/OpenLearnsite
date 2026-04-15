@@ -255,6 +255,8 @@
         .mynum-list-card {
             padding: 1.25rem;
             overflow-x: auto;
+            max-height: 50vh;
+            overflow-y: auto;
         }
         .mynum-list-head {
             display: flex;
@@ -393,7 +395,7 @@
                 <div class="mynum-hero-body">
                     <div class="mynum-eyebrow">Student Finder</div>
                     <h1 class="mynum-title">学号查询</h1>
-                    <p class="mynum-subtitle">按年级和班级查看学生列表，快速获取登录密码。点击密码可直接复制，点击学生卡片可进入登录入口。</p>
+                    <p class="mynum-subtitle">点击密码可直接复制，点击学生卡片可进入登录入口。</p>
                 </div>
             </section>
 
@@ -417,10 +419,6 @@
 
             <section class="mynum-card mynum-list-card">
                 <div class="mynum-list-head">
-                    <div>
-                        <h2 class="mynum-list-title">学生列表</h2>
-                        <p class="mynum-list-desc">头像、机号和姓名会一起展示，方便快速核对学生身份。</p>
-                    </div>
                 </div>
                 <asp:DataList ID="DataListsnum" runat="server" RepeatDirection="Horizontal" RepeatColumns="10" CellPadding="8" OnItemDataBound="DataListsnum_ItemDataBound" HorizontalAlign="Center" CellSpacing="2">
                     <ItemTemplate>
