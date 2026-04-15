@@ -1,7 +1,7 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <LearnSite>
   <website>
-    <add key="Term" value="2" />
+    <add key="Term" value="1" />
     <add key="Downtime" value="30" />
     <add key="Downcan" value="True" />
     <add key="WebVote_Limit" value="False" />
