@@ -48,7 +48,15 @@
                 <span class="ws-stat-badge">
                     作品总数：<asp:Label ID="Labelcounts" runat="server"></asp:Label>
                 </span>
-                <asp:Label ID="Labelmsg" runat="server" CssClass="ws-grade-dist"></asp:Label>
+            </div>
+
+            <!-- Grade Distribution Chart -->
+            <div class="ws-grade-dist-container" id="gradeDistContainer">
+                <div class="ws-grade-dist-title">等级分布</div>
+                <div class="ws-grade-dist-chart" id="gradeDistChart"></div>
+                <div class="ws-grade-dist-legend" id="gradeDistLegend"></div>
+            </div>
+            <asp:Label ID="Labelmsg" runat="server" CssClass="ws-grade-dist" style="display:none"></asp:Label>
                 <asp:Image ID="ImageType" runat="server" style="height:20px" />
                 <asp:Button ID="ImgBtnFlasherror" runat="server"
                     Text="清除异常" OnClick="ImgBtnFlasherror_Click"
@@ -224,6 +232,53 @@
         };
     </script>
     <script type="text/javascript" src="../js/workcheck.js"></script>
+    <script type="text/javascript">
+        (function() {
+            var scoreDist = <%= HttpContext.Current.Session["ScoreDist"] != null ? HttpContext.Current.Session["ScoreDist"].ToString() : "null" %>;
+            if (scoreDist) {
+                renderGradeDistChart(scoreDist);
+            }
+
+            function renderGradeDistChart(data) {
+                if (!data || !data.total) return;
+
+                var grades = [
+                    { key: 'g', label: 'G', color: '#f59e0b', desc: '收藏' },
+                    { key: 'a', label: 'A', color: '#3b82f6', desc: '优秀' },
+                    { key: 'b', label: 'B', color: '#10b981', desc: '良好' },
+                    { key: 'c', label: 'C', color: '#fbbf24', desc: '一般' },
+                    { key: 'd', label: 'D', color: '#fb923c', desc: '落后' },
+                    { key: 'e', label: 'E', color: '#f43f5e', desc: '不及格' }
+                ];
+
+                var chart = document.getElementById('gradeDistChart');
+                var legend = document.getElementById('gradeDistLegend');
+                if (!chart || !legend) return;
+
+                var maxVal = Math.max(data.g, data.a, data.b, data.c, data.d, data.e, 1);
+
+                grades.forEach(function(g) {
+                    var count = data[g.key] || 0;
+                    var percent = data.total > 0 ? Math.round(count / data.total * 100) : 0;
+                    var barWidth = maxVal > 0 ? (count / maxVal * 100) : 0;
+
+                    var bar = document.createElement('div');
+                    bar.className = 'ws-grade-bar';
+                    bar.innerHTML = '<span class="ws-grade-bar-label" style="background:' + g.color + '">' + g.label + '</span>' +
+                        '<div class="ws-grade-bar-track">' +
+                        '<div class="ws-grade-bar-fill" style="width:' + barWidth + '%;background:' + g.color + '"></div>' +
+                        '</div>' +
+                        '<span class="ws-grade-bar-count">' + count + '</span>';
+                    chart.appendChild(bar);
+
+                    var legendItem = document.createElement('span');
+                    legendItem.className = 'ws-grade-legend-item';
+                    legendItem.innerHTML = '<span class="ws-grade-dot" style="background:' + g.color + '"></span>' + g.label + ':' + count + '(' + percent + '%)';
+                    legend.appendChild(legendItem);
+                });
+            }
+        })();
+    </script>
     </form>
 </body>
 </html>
