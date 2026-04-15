@@ -36,68 +36,6 @@ public partial class Student_downfile : System.Web.UI.Page
     }
     private void ShowUpload()
     {
-        if (Request.QueryString["fid"] != null)
-        {
-            string ch = Labelclass.Text;
-            switch (ch)
-            {
-                case "微课":
-                case "教程":                    {
-                        Panelswfupload.Visible = true;
-                        string Fid = Request.QueryString["fid"].ToString();
-                        LearnSite.BLL.Autonomic abll = new LearnSite.BLL.Autonomic();
-                        LearnSite.Model.Autonomic amodel = new LearnSite.Model.Autonomic();
-                        amodel = abll.GetModel(cook.Sid, Int32.Parse(Fid));
-                        if (amodel != null)
-                        {
-                            if (amodel.Acheck)
-                                Panelswfupload.Visible = false;
-                            else
-                                Panelswfupload.Visible = true;
-
-                            upFileUrl.Visible = true;
-                            upFileType.Visible = true;
-                            upFileType.ImageUrl = "~/images/filetype/" + amodel.Atype.ToLower() + ".gif";
-                            upFileUrl.Text = Server.UrlDecode(amodel.Afilename);
-                            upFileUrl.NavigateUrl = "~/student/download.aspx?id=" + LearnSite.Common.EnDeCode.Encrypt(amodel.Aurl,"ls");
-                        }
-                        break;
-                    }
-                case "课程":
-                    {
-                        if (LBtnfile.Visible)
-                        {
-                            Panelswfupload.Visible = true;
-                            string Fid = Request.QueryString["fid"].ToString();
-
-                            LearnSite.BLL.Autonomic abll = new LearnSite.BLL.Autonomic();
-                            LearnSite.Model.Autonomic amodel = new LearnSite.Model.Autonomic();
-                            amodel = abll.GetModel(cook.Sid, Int32.Parse(Fid));
-                            if (amodel != null)
-                            {
-                                if (amodel.Acheck)
-                                    Panelswfupload.Visible = false;
-                                else
-                                    Panelswfupload.Visible = true;
-
-                                upFileUrl.Visible = true;
-                                upFileType.Visible = true;
-                                upFileType.ImageUrl = "~/images/filetype/" + amodel.Atype.ToLower() + ".gif";
-                                upFileUrl.Text = Server.UrlDecode(amodel.Afilename);
-                                upFileUrl.NavigateUrl = "~/student/download.aspx?id=" + LearnSite.Common.EnDeCode.Encrypt(amodel.Aurl, "ls");
-                            }
-                        }
-                        else
-                        {
-                            Panelswfupload.Visible = false;
-                        }
-                        break;
-                    }
-                default:
-                    Panelswfupload.Visible = false;
-                    break;
-            }
-        }
     }
     private void ShowTime()
     {
@@ -236,10 +174,10 @@ public partial class Student_downfile : System.Web.UI.Page
                 }
                 ImageType.ImageUrl = "~/images/filetype/" + typestr.ToLower() + ".gif";
                 Labelclass.Text = smodel.Fclass;
-                HLurl.NavigateUrl = "javascript:void(0);";
-                HLurl.Attributes["data-fid"] = Fidstr;
-                HLurl.Attributes["onclick"] = "accessResource(" + Fidstr + "); return false;";
+                HLurl.NavigateUrl = smodel.Furl;
+                HLurl.Target = "_blank";
                 HLurl.Text = "访问资源";
+                HLurl.Visible = false;
 
                 ViewState["FopenValue"] = smodel.Fopen ?? 0;
 
