@@ -309,6 +309,7 @@
                                 <input type="button" id="uploadButton" value="作品保存" />                   
                         </div>
                     </div>
+                    </asp:Panel>
                 </div>
             </div>
         </div>
