@@ -133,6 +133,17 @@
         return document.getElementById(revealToggleStatusId);
     }
 
+    function syncToggleState(toggle, status, enabled, statusText) {
+        if (toggle) {
+            toggle.classList.toggle('is-on', enabled);
+            toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        }
+
+        if (status && typeof statusText === 'string') {
+            status.innerText = statusText;
+        }
+    }
+
     function getStoredFlagOrNull(key) {
         try {
             var stored = localStorage.getItem(key);
@@ -1029,13 +1040,7 @@
     function updateToggleUI(enabled) {
         var toggle = getToggleElement();
         var status = getToggleStatusElement();
-        if (!toggle || !status) {
-            return;
-        }
-
-        toggle.className = enabled ? 'prog-toggle-switch is-on' : 'prog-toggle-switch';
-        toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-        status.innerText = enabled ? '当前：开启' : '当前：关闭';
+        syncToggleState(toggle, status, enabled, enabled ? '当前：开启' : '当前：关闭');
     }
 
     function setToggleStatusText(text) {
@@ -1137,13 +1142,7 @@
     function updateRevealToggleUI(enabled) {
         var toggle = getRevealToggleElement();
         var status = getRevealStatusElement();
-        if (toggle) {
-            toggle.className = enabled ? 'prog-toggle-switch is-on' : 'prog-toggle-switch';
-            toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-        }
-        if (status) {
-            status.innerText = enabled ? '当前：开启' : '当前：关闭';
-        }
+        syncToggleState(toggle, status, enabled, enabled ? '当前：开启' : '当前：关闭');
     }
 
     function setRevealStatusText(text) {
