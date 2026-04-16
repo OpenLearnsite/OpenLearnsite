@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-16 - Completed quick task 260416-smv: 美化 student/showmission.aspx 上传入口按钮观感
+Last activity: 2026-04-16 - Completed quick task 260416-smw: 修复 student/showmission.aspx 上传按钮双层观感
 
 Progress: [██████████] 100%
 
@@ -71,6 +71,7 @@ Progress: [██████████] 100%
 - [quick 260416-sms]: `student/showmission.aspx` 其余开关与样式的契约同样依赖 `.prog-toggle-switch.is-on`；最小修复应统一复用按钮 UI 同步逻辑，并补上 Reveal 开关缺失的点击入口，避免再次出现文案、`aria-pressed` 与图像状态不一致。
 - [quick 260416-smu]: `student/showmission.aspx` 的作品提交区原本把状态提示、已交作品与上传入口混在一起；最小成体系重构应保留既有提交链路，只在页面局部拆出状态卡、已提交卡和上传动作区，并补上传中按钮反馈。
 - [quick 260416-smv]: `student/showmission.aspx` 上传入口的旧式观感根因在于 KindEditor 会隐藏原始 `input` 并插入新的文件上传 DOM；要真正统一视觉，最小修复应直接覆盖其生成的 `.ke-upload-area` / `.ke-button`，而不是只美化原始按钮节点。
+- [quick 260416-smw]: `student/showmission.aspx` 上传按钮的“双层按钮”观感不是原始 `input` 与 KindEditor 按钮重叠显示，而是 `showmission.css` 的 `.ke-button-common` 选择器过宽，同时命中了 KindEditor 的外层包裹节点和内层按钮输入框；最小修复应只让容器样式落在 `.ke-upload-area > .ke-button-common`。
 
 ### Pending Todos
 
@@ -93,9 +94,10 @@ Progress: [██████████] 100%
 | 260416-sms | 检查并修复 student/showmission.aspx 页面其余开关控件的 UI 状态同步问题 | 2026-04-16 | - | [260416-sms-student-showmission-toggle-ui-sync](./quick/260416-sms-student-showmission-toggle-ui-sync/) |
 | 260416-smu | 重构 student/showmission.aspx 页面右侧作品提交区，优化状态层级、已提交提示与上传交互反馈 | 2026-04-16 | - | [260416-smu-student-showmission-upload-panel-refresh](./quick/260416-smu-student-showmission-upload-panel-refresh/) |
 | 260416-smv | 美化 student/showmission.aspx 右侧“上传入口”中的“选择文件并提交”按钮，统一为更现代的上传按钮样式 | 2026-04-16 | - | [260416-smv-student-showmission-upload-button-polish](./quick/260416-smv-student-showmission-upload-button-polish/) |
+| 260416-smw | 修复 student/showmission.aspx 右侧上传按钮因 KindEditor 结构与 CSS 选择器过宽产生的“双层按钮”观感 | 2026-04-16 | - | [260416-smw-student-showmission-upload-button-double-layer-fix](./quick/260416-smw-student-showmission-upload-button-double-layer-fix/) |
 
 ## Session Continuity
 
 Last session: 2026-04-16
-Stopped at: Completed quick task 260416-smv: 美化 student/showmission.aspx 上传入口按钮观感
-Resume file: .planning/quick/260416-smv-student-showmission-upload-button-polish/260416-smv-SUMMARY.md
+Stopped at: Completed quick task 260416-smw: 修复 student/showmission.aspx 上传按钮双层观感
+Resume file: .planning/quick/260416-smw-student-showmission-upload-button-double-layer-fix/260416-smw-SUMMARY.md
