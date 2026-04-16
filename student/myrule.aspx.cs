@@ -22,8 +22,7 @@ public partial class Student_myrule : System.Web.UI.Page
             ShowFoot();
         }
 
-        Btnreturn.Attributes.Add("onclick", "window.opener=null;window.open('','_self'); window.close()");
-        this.Page.Title =LearnSite.Common.CookieHelp.SetMainPageTitle()+ " 课堂守则";
+        this.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + " 课堂守则";
     }
 
     private void ShowFoot()
