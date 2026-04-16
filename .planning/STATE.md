@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-16 - Completed quick task 260416-sms: 检查并修复 student/showmission.aspx 页面其余开关控件的 UI 状态同步问题
+Last activity: 2026-04-16 - Completed quick task 260416-smu: 重构 student/showmission.aspx 页面右侧作品提交区的样式与交互层级
 
 Progress: [██████████] 100%
 
@@ -69,6 +69,7 @@ Progress: [██████████] 100%
 - [quick 260416-smr]: `student/showmission.aspx` 的“操作面板”没有稳定留在右侧，是因为 Student 主题遗留的全局 `#showcontent` flex 规则用 `!important` 覆盖了页面自己的 `.prog-grid`；最小修复应在 `showmission.css` 做局部高优先级覆盖，而不是继续扩大主题级改动。
 - [quick 260416-smi]: `student/showmission.aspx` 的“交互式内容渲染”开关图像没有随开启/关闭文案变化，是因为页面内脚本只更新了 `aria-pressed` 和状态文本，没有同步 `showmission.css` 依赖的 `is-on` 类；最小修复应只补前端状态同步。
 - [quick 260416-sms]: `student/showmission.aspx` 其余开关与样式的契约同样依赖 `.prog-toggle-switch.is-on`；最小修复应统一复用按钮 UI 同步逻辑，并补上 Reveal 开关缺失的点击入口，避免再次出现文案、`aria-pressed` 与图像状态不一致。
+- [quick 260416-smu]: `student/showmission.aspx` 的作品提交区原本把状态提示、已交作品与上传入口混在一起；最小成体系重构应保留既有提交链路，只在页面局部拆出状态卡、已提交卡和上传动作区，并补上传中按钮反馈。
 
 ### Pending Todos
 
@@ -89,9 +90,10 @@ Progress: [██████████] 100%
 | 260416-smr | 修复 student/showmission.aspx 页面中“操作面板”被 Student 主题遗留 `#showcontent` 布局规则覆盖后未稳定显示在右侧的问题 | 2026-04-16 | - | [260416-smr-student-showmission-right-sidebar](./quick/260416-smr-student-showmission-right-sidebar/) |
 | 260416-smi | 修复 student/showmission.aspx 页面“交互式内容渲染”开关文案变化但图像状态未同步的问题 | 2026-04-16 | - | [260416-smi-student-showmission-interactive-toggle-sync](./quick/260416-smi-student-showmission-interactive-toggle-sync/) |
 | 260416-sms | 检查并修复 student/showmission.aspx 页面其余开关控件的 UI 状态同步问题 | 2026-04-16 | - | [260416-sms-student-showmission-toggle-ui-sync](./quick/260416-sms-student-showmission-toggle-ui-sync/) |
+| 260416-smu | 重构 student/showmission.aspx 页面右侧作品提交区，优化状态层级、已提交提示与上传交互反馈 | 2026-04-16 | - | [260416-smu-student-showmission-upload-panel-refresh](./quick/260416-smu-student-showmission-upload-panel-refresh/) |
 
 ## Session Continuity
 
 Last session: 2026-04-16
-Stopped at: Completed quick task 260416-sms: 检查并修复 student/showmission.aspx 页面其余开关控件的 UI 状态同步问题
-Resume file: .planning/quick/260416-sms-student-showmission-toggle-ui-sync/260416-sms-SUMMARY.md
+Stopped at: Completed quick task 260416-smu: 重构 student/showmission.aspx 页面右侧作品提交区的样式与交互层级
+Resume file: .planning/quick/260416-smu-student-showmission-upload-panel-refresh/260416-smu-SUMMARY.md
