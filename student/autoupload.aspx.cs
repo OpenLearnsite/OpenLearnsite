@@ -25,9 +25,15 @@ public partial class Student_autoupload : System.Web.UI.Page
 
         if (work_upload != null)
         {
-            int ayid = Int32.Parse(Request.QueryString["yid"].ToString());
-            int afid = Int32.Parse(Request.QueryString["fid"].ToString());
-            int asid = Int32.Parse(Request.QueryString["sid"].ToString());
+            int ayid, afid, asid;
+            if (!int.TryParse(Request.QueryString["yid"], out ayid) ||
+                !int.TryParse(Request.QueryString["fid"], out afid) ||
+                !int.TryParse(Request.QueryString["sid"], out asid) ||
+                afid == 0 || asid == 0)
+            {
+                showError("参数无效，请重新打开页面后再上传！");
+                return;
+            }
 
             string atype = work_upload.FileName.Substring(work_upload.FileName.LastIndexOf(".") + 1).ToLower();
             string limitext = LearnSite.Common.XmlHelp.GetTypeName("WorksType");
