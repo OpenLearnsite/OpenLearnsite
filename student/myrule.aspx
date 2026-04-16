@@ -261,22 +261,28 @@
             justify-content: center;
         }
         .rule-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
             min-width: 9rem;
             min-height: 2.85rem;
-            padding: 0 1.2rem;
+            padding: 0 1.4rem;
             border-radius: 0.95rem;
-            border: 1px solid #cbd5e1;
-            background: #ffffff;
-            color: #475569;
+            border: none;
+            background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);
+            color: #ffffff;
             font-size: 0.92rem;
             font-weight: 700;
+            text-decoration: none;
             cursor: pointer;
+            box-shadow: 0 8px 20px -8px rgba(99, 102, 241, 0.6);
             transition: all 0.2s ease;
         }
         .rule-btn:hover {
-            background: #f8fafc;
-            color: #1e293b;
-            border-color: #94a3b8;
+            background: linear-gradient(135deg, #3730a3 0%, #4f46e5 100%);
+            box-shadow: 0 12px 24px -8px rgba(99, 102, 241, 0.7);
+            transform: translateY(-1px);
+            color: #ffffff;
         }
         @media (max-width: 640px) {
             .index-shell,
@@ -345,7 +351,12 @@
             </section>
 
             <div class="rule-actions">
-                <a href="../index.aspx" class="rule-btn">返回首页</a>
+                <a href="../index.aspx" class="rule-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+                    </svg>
+                    返回首页
+                </a>
             </div>
         </div>
     </div>
