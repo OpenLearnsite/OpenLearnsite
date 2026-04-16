@@ -11,15 +11,34 @@
     var cfg = window.__showmissionConfig || {};
     var lid = cfg.lid || '';
     var urlstr = "uploadworkm.aspx?lid=" + lid;
+
+    function setUploadButtonState(button, isUploading, uploadingText) {
+        if (!button) {
+            return;
+        }
+
+        var defaultText = button.getAttribute('data-upload-label') || button.value || '';
+        if (!button.getAttribute('data-upload-label')) {
+            button.setAttribute('data-upload-label', defaultText);
+        }
+
+        button.value = isUploading ? uploadingText : defaultText;
+        button.disabled = !!isUploading;
+        button.classList.toggle('is-uploading', !!isUploading);
+        button.setAttribute('aria-busy', isUploading ? 'true' : 'false');
+    }
+
     KindEditor.ready(function (K) {
         if (!K('#uploadButton')[0]) {
             return;
         }
+        var uploadButtonEl = K('#uploadButton')[0];
         var uploadbutton = K.uploadbutton({
-            button: K('#uploadButton')[0],
+            button: uploadButtonEl,
             fieldName: 'imgFile',
             url: urlstr,
             afterUpload: function (data) {
+                setUploadButtonState(uploadButtonEl, false, '正在提交...');
                 if (data.error === 0) {
                     if (window.LearnStatus && typeof window.LearnStatus.submitted === "function") {
                         window.LearnStatus.submitted();
@@ -29,9 +48,15 @@
                 }
                 else { alert(data.message); }
             },
-            afterError: function (str) { alert('出错信息: ' + str); }
+            afterError: function (str) {
+                setUploadButtonState(uploadButtonEl, false, '正在提交...');
+                alert('出错信息: ' + str);
+            }
         });
-        uploadbutton.fileBox.change(function (e) { uploadbutton.submit(); });
+        uploadbutton.fileBox.change(function (e) {
+            setUploadButtonState(uploadButtonEl, true, '正在提交...');
+            uploadbutton.submit();
+        });
     });
 })();
 
@@ -42,15 +67,34 @@
     var cfg = window.__showmissionConfig || {};
     var lid = cfg.lid || '';
     var gurlstr = "uploadgroupm.aspx?lid=" + lid;
+
+    function setUploadButtonState(button, isUploading, uploadingText) {
+        if (!button) {
+            return;
+        }
+
+        var defaultText = button.getAttribute('data-upload-label') || button.value || '';
+        if (!button.getAttribute('data-upload-label')) {
+            button.setAttribute('data-upload-label', defaultText);
+        }
+
+        button.value = isUploading ? uploadingText : defaultText;
+        button.disabled = !!isUploading;
+        button.classList.toggle('is-uploading', !!isUploading);
+        button.setAttribute('aria-busy', isUploading ? 'true' : 'false');
+    }
+
     KindEditor.ready(function (K) {
         if (!K('#uploadgroupButton')[0]) {
             return;
         }
+        var uploadGroupButtonEl = K('#uploadgroupButton')[0];
         var uploadgroupbutton = K.uploadbutton({
-            button: K('#uploadgroupButton')[0],
+            button: uploadGroupButtonEl,
             fieldName: 'imgFilegroup',
             url: gurlstr,
             afterUpload: function (data) {
+                setUploadButtonState(uploadGroupButtonEl, false, '正在提交小组作品...');
                 if (data.error === 0) {
                     if (window.LearnStatus && typeof window.LearnStatus.submitted === "function") {
                         window.LearnStatus.submitted();
@@ -60,9 +104,15 @@
                 }
                 else { alert(data.message); }
             },
-            afterError: function (str) { alert('出错信息: ' + str); }
+            afterError: function (str) {
+                setUploadButtonState(uploadGroupButtonEl, false, '正在提交小组作品...');
+                alert('出错信息: ' + str);
+            }
         });
-        uploadgroupbutton.fileBox.change(function (e) { uploadgroupbutton.submit(); });
+        uploadgroupbutton.fileBox.change(function (e) {
+            setUploadButtonState(uploadGroupButtonEl, true, '正在提交小组作品...');
+            uploadgroupbutton.submit();
+        });
     });
 })();
 

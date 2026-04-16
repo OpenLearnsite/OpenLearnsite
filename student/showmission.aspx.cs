@@ -95,6 +95,8 @@ public partial class Student_showmission : System.Web.UI.Page
                 LabelMsort.Text = sWmsort;
                 LabelMid.Text = lmodel.Lxid.ToString();
                 LabelLid.Text = Lid;
+                SetWorkStatus("待提交", "完成任务后即可在这里上传作品。", "is-info");
+                SetGroupStatus("小组协作", "组长可在这里查看组员作品并提交小组成果。", "is-neutral");
                 upFileTypeGroup.ImageUrl = "~/images/filetype/" + LabelMfiletype.Text.ToLower() + ".gif";
                 upFileUrlGroup.Text = "小组作品";
                 switch (sWfiletype)
@@ -131,6 +133,7 @@ public partial class Student_showmission : System.Web.UI.Page
                     string gurl = gbll.DoneGroupWorkUrl(sSnum, lmodel.Lxid.Value);
                     upFileTypeGroup.Visible = true;
                     upFileUrlGroup.Visible = true;
+                    PanelGroupSubmittedWork.Visible = true;
                     upFileUrlGroup.NavigateUrl = "~/student/download.aspx?id=" + LearnSite.Common.EnDeCode.Encrypt(gurl, "ls");
                     LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
                     if (sbll.IsLeader(sSnum))//如果是组长则显示小组面板
@@ -142,29 +145,33 @@ public partial class Student_showmission : System.Web.UI.Page
                             if (gbll.CheckGroupWork(sSnum, lmodel.Lxid.Value))
                             {
                                 PanelGroupUp.Visible = false;
-                                Labelgroupmsg.Text = "小组作品已评！<br/>不可再重新提交！";
+                                SetGroupStatus("已锁定", "小组作品已评！<br/>不可再重新提交！", "is-muted");
                             }
                             else
                             {
-                                Labelgroupmsg.Text = "小组作品未评！<br/>可修改后重新提交！";
+                                SetGroupStatus("已提交", "小组作品未评！<br/>可修改后重新提交！", "is-success");
                             }
                         }
                         else
                         {
                             upFileTypeGroup.Visible = false;
                             upFileUrlGroup.Visible = false;
+                            PanelGroupSubmittedWork.Visible = false;
+                            SetGroupStatus("待提交", "当前还没有小组作品，组长可准备后再上传。", "is-info");
                         }
                     }
                     else
                     {
                         Panelgroup.Visible = false;
                         upFileTypeGroup.Visible = false;
+                        PanelGroupSubmittedWork.Visible = false;
                     }
                 }
                 else
                 {
                     Panelgroup.Visible = false;
                     upFileTypeGroup.Visible = false;
+                    PanelGroupSubmittedWork.Visible = false;
                 }
 
                 if (!CkMupload.Checked)
@@ -280,6 +287,20 @@ public partial class Student_showmission : System.Web.UI.Page
         Panelworks.Visible = false;
         Panelgroup.Visible = false;
     }
+
+    private void SetWorkStatus(string title, string message, string cssClass)
+    {
+        LabelWorkStatusTitle.Text = title;
+        Labelmsg.Text = message;
+        PanelWorkStatus.CssClass = "prog-upload-status " + cssClass;
+    }
+
+    private void SetGroupStatus(string title, string message, string cssClass)
+    {
+        LabelGroupStatusTitle.Text = title;
+        Labelgroupmsg.Text = message;
+        PanelGroupStatus.CssClass = "prog-upload-status " + cssClass;
+    }
     private bool isTeacher(string Wid, string Snum)
     {
         if (Wid != "" && Snum.StartsWith("s"))
@@ -296,19 +317,19 @@ public partial class Student_showmission : System.Web.UI.Page
     {
         DateTime dt = DateTime.Now;
         string today = dt.Year.ToString() + "-" + dt.Month.ToString() + "-" + dt.Day;
-        Labelmsg.Text = today + "<br/>今天还没有提交作品，可先完成任务后上传结果！";
+        SetWorkStatus("待提交", today + "<br/>今天还没有提交作品，可先完成任务后上传结果！", "is-info");
         Panelswfupload.Visible = true;
     }
 
     private void ShowResubmitState()
     {
-        Labelmsg.Text = "你已经提交过该活动作品，可修改后重新提交！";
+        SetWorkStatus("已提交", "你已经提交过该活动作品，可修改后重新提交！", "is-success");
         Panelswfupload.Visible = true;
     }
 
     private void ShowLockedSubmissionState()
     {
-        Labelmsg.Text = "该活动作品已被老师评价，当前不能重新提交！";
+        SetWorkStatus("已锁定", "该活动作品已被老师评价，当前不能重新提交！", "is-muted");
         Panelswfupload.Visible = false;
     }
 
@@ -316,13 +337,15 @@ public partial class Student_showmission : System.Web.UI.Page
     {
         Panelswfupload.Visible = false;
         if (LabelMfiletype.Text != "htm")
-            Labelmsg.Text = SnumDone + "学号<br/>已在该IP提交作品！";
+            SetWorkStatus("暂不可提交", SnumDone + "学号<br/>已在该IP提交作品！", "is-warning");
+        else
+            SetWorkStatus("暂不可提交", "当前设备已提交过该作品，暂不能再次上传。", "is-warning");
     }
 
     private void ShowPreviousWorkRequiredState()
     {
         Panelswfupload.Visible = false;
-        Labelmsg.Text = "请先提交前面作品！";
+        SetWorkStatus("等待前序任务", "请先提交前面作品！", "is-warning");
     }
 
     private void ShowIpWorkDone()
@@ -353,6 +376,7 @@ public partial class Student_showmission : System.Web.UI.Page
                 {
                     upFileUrl.Visible = true;
                     upFileType.Visible = true;
+                    PanelSubmittedWork.Visible = true;
                     upFileType.ImageUrl = "~/images/filetype/" + LabelMfiletype.Text.ToLower() + ".gif";
                     upFileUrl.Text = Server.UrlDecode(Sname);
                     upFileUrl.NavigateUrl = "~/student/download.aspx?id=" + LearnSite.Common.EnDeCode.Encrypt(retureUrl, "ls");
@@ -365,6 +389,7 @@ public partial class Student_showmission : System.Web.UI.Page
             {
                 upFileUrl.Visible = true;
                 upFileType.Visible = true;
+                PanelSubmittedWork.Visible = true;
                 upFileType.ImageUrl = "~/images/filetype/" + LabelMfiletype.Text.ToLower() + ".gif";
                 upFileUrl.Text = Server.UrlDecode(Sname);
                 upFileUrl.NavigateUrl = "~/student/download.aspx?id=" + LearnSite.Common.EnDeCode.Encrypt(retureUrl, "ls");
