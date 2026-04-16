@@ -1,4 +1,42 @@
     .prog-wrap * { box-sizing: border-box; }
+    /* showmission 页面单独提升顶部学案导航可读性，不影响其它学生页 */
+    body:has(.prog-wrap) .scm-lessonav .scm-lessonav-inner {
+        min-height: 56px;
+    }
+    body:has(.prog-wrap) .scm-nav-home {
+        padding: 0.35rem 0.82rem 0.35rem 0.58rem;
+        font-size: 0.9rem;
+    }
+    body:has(.prog-wrap) .scm-nav-items a,
+    body:has(.prog-wrap) .scm-nav-items a:link,
+    body:has(.prog-wrap) .scm-nav-items a:visited {
+        padding: 0.36rem 0.82rem !important;
+        font-size: 0.9rem !important;
+        line-height: 1.45 !important;
+    }
+    body:has(.prog-wrap) .scm-nav-return a,
+    body:has(.prog-wrap) .scm-nav-return a:link,
+    body:has(.prog-wrap) .scm-nav-return a:visited {
+        padding: 0.34rem 0.76rem !important;
+        font-size: 0.875rem !important;
+    }
+    @media (max-width: 768px) {
+        body:has(.prog-wrap) .scm-lessonav .scm-lessonav-inner {
+            min-height: 52px;
+        }
+        body:has(.prog-wrap) .scm-nav-home {
+            padding: 0.32rem 0.7rem 0.32rem 0.52rem;
+            font-size: 0.84rem;
+        }
+        body:has(.prog-wrap) .scm-nav-items a,
+        body:has(.prog-wrap) .scm-nav-items a:link,
+        body:has(.prog-wrap) .scm-nav-items a:visited,
+        body:has(.prog-wrap) .scm-nav-return a,
+        body:has(.prog-wrap) .scm-nav-return a:link,
+        body:has(.prog-wrap) .scm-nav-return a:visited {
+            font-size: 0.82rem !important;
+        }
+    }
     #showcontent.prog-grid {
         display: grid !important;
         grid-template-columns: minmax(0, 1fr) 300px !important;
