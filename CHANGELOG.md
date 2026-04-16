@@ -5,8 +5,12 @@
 ### 新功能
 - **学案创建支持选择学期**：在学案创建页面将默认的当前学期文本替换为下拉选择，允许教师在创建时直接指定目标学期。
 
+### 问题修复
+- **脑图实例缺失时禁用无效链接**：`teacher/kitymindshow.aspx.cs` 在未配置实例文件时改为显示“暂无实例文件”，同时为教师端后台表单链接补充禁用态样式，避免页面继续渲染空跳转链接造成误点击和视觉混淆。
+
 ### 涉及文件
 - 教师端学案创建页：`teacher/coursecreate.aspx`、`teacher/coursecreate.aspx.cs`
+- 教师端脑图展示页：`teacher/kitymindshow.aspx.cs`、`App_Themes/Teacher/admin-form.css`
 
 ## 2026-04-14
 

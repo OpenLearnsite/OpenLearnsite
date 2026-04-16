@@ -53,10 +53,13 @@ public partial class teacher_kitymindshow : System.Web.UI.Page
                     string filename = LearnSite.Common.WordProcess.getshortfname(examurl);
                     Hlexample.Text = filename;
                     Hlexample.NavigateUrl = examurl;
+                    Hlexample.CssClass = "admin-form-link";
                 }
                 else
                 {
-                    Hlexample.Text = "";
+                    Hlexample.Text = "暂无实例文件";
+                    Hlexample.NavigateUrl = "";
+                    Hlexample.CssClass = "admin-form-link admin-form-link--disabled";
                 }
             }
             else
