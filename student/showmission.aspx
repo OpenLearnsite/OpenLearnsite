@@ -226,6 +226,20 @@
         var mcontentEl = null;
         var rendererContainer = null;
 
+        function updateInteractiveToggleUI() {
+            var toggleBtn = document.getElementById('<%= interactiveToggle.ClientID %>');
+            var statusEl = document.getElementById('<%= interactiveToggleStatus.ClientID %>');
+
+            if (toggleBtn) {
+                toggleBtn.className = interactiveEnabled ? 'prog-toggle-switch is-on' : 'prog-toggle-switch';
+                toggleBtn.setAttribute('aria-pressed', interactiveEnabled.toString());
+            }
+
+            if (statusEl) {
+                statusEl.textContent = interactiveEnabled ? '当前：开启' : '当前：关闭';
+            }
+        }
+
         function initInteractiveRender() {
             mcontentEl = document.getElementById('<%= Mcontent.ClientID %>');
             rendererContainer = document.getElementById('McontentRenderer');
@@ -233,6 +247,7 @@
             if (!mcontentEl || !rendererContainer) return;
 
             originalContent = mcontentEl.innerHTML || '';
+            updateInteractiveToggleUI();
 
             if (originalContent.trim()) {
                 applyRendering();
@@ -285,17 +300,7 @@
 
         window.toggleInteractiveRender = function() {
             interactiveEnabled = !interactiveEnabled;
-
-            var toggleBtn = document.getElementById('<%= interactiveToggle.ClientID %>');
-            var statusEl = document.getElementById('<%= interactiveToggleStatus.ClientID %>');
-
-            if (toggleBtn) {
-                toggleBtn.setAttribute('aria-pressed', interactiveEnabled.toString());
-            }
-
-            if (statusEl) {
-                statusEl.textContent = interactiveEnabled ? '当前：开启' : '当前：关闭';
-            }
+            updateInteractiveToggleUI();
 
             applyRendering();
 
