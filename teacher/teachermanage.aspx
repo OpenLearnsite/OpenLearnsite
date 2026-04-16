@@ -1,6 +1,8 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="teachermanage.aspx.cs" Inherits="Teacher_teachermanage" %>
 
 <asp:Content ID="HeadContent" ContentPlaceHolderID="head" runat="server">
+    <link href="../js/tinybox.css" rel="stylesheet" type="text/css" />
+    <script src="../js/tinybox.js" type="text/javascript"></script>
 </asp:Content>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
@@ -477,6 +479,33 @@
     <script type="text/javascript" src="../js/student.js"></script>
     <script type="text/javascript">
         (function () {
+            window.openLessonModal = function (url, title, width, height) {
+                if (typeof TINY === 'undefined' || !TINY.box) {
+                    window.location.href = url;
+                    return;
+                }
+
+                TINY.box.show({
+                    iframe: url,
+                    boxid: 'frameless',
+                    width: width || 700,
+                    height: height || 520,
+                    fixed: false,
+                    maskopacity: 60,
+                    close: true
+                });
+            };
+
+            window.notifyLessonModalSuccess = function (shouldRefresh) {
+                if (typeof TINY !== 'undefined' && TINY.box) {
+                    TINY.box.hide();
+                }
+
+                if (shouldRefresh) {
+                    window.location.reload();
+                }
+            };
+
             var section = document.querySelector('.manage-student-panel');
             var btn = document.getElementById('toggleStudentPanel');
             if (!section || !btn) return;

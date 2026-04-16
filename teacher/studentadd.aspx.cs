@@ -49,8 +49,15 @@ public partial class Teacher_studentadd : System.Web.UI.Page
                 int NewSid = stubll.AddStudent(student);
 
                 System.Threading.Thread.Sleep(500);
-                string url = "~/teacher/studentshow.aspx?sid=" + NewSid.ToString() + "&modal=1";
-                Response.Redirect(url, false);
+                if (Request.QueryString["modal"] == "1")
+                {
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "closemodal", "window.parent.notifyLessonModalSuccess(true);", true);
+                }
+                else
+                {
+                    string url = "~/teacher/studentshow.aspx?sid=" + NewSid.ToString() + "&modal=1";
+                    Response.Redirect(url, false);
+                }
             }
             else
             {
