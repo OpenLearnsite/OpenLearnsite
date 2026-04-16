@@ -1,6 +1,6 @@
     .prog-wrap * { box-sizing: border-box; }
     .prog-grid { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; width: 100%; }
-    @media (max-width: 1024px) { .prog-grid { grid-template-columns: 1fr; } .prog-sidebar { position: static !important; } }
+    @media (max-width: 1280px) { .prog-grid { grid-template-columns: 1fr; } .prog-sidebar { position: static !important; } }
     .prog-card { border: 1px solid #dbe6f5; border-radius: 0.75rem; background: rgba(255,255,255,0.97); box-shadow: 0 12px 30px rgba(15,23,42,0.05); min-width: 0; }
     .prog-sidebar { position: sticky; top: 116px; }
     .prog-sidebar-card { background: linear-gradient(160deg, #ffffff 0%, #eef2ff 100%); }

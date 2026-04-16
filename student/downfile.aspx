@@ -1,7 +1,89 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/student/Stud.master" StylesheetTheme="Student"
+<%@ Page Title="" Language="C#" MasterPageFile="~/student/Stud.master"
     AutoEventWireup="true" CodeFile="downfile.aspx.cs" Inherits="Student_downfile" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cphs" runat="Server">
+<style>
+    #student { display: flex; gap: 1.5rem; align-items: flex-start; }
+    #student .left { flex: 1; min-width: 0; }
+    #student .right { flex-shrink: 0; width: 200px; }
+
+    /* 标题 */
+    .txts24center {
+        display: block; font-size: 1.25rem; font-weight: 700;
+        color: #1e293b; text-align: center; padding: 0.5rem 0 1rem;
+    }
+
+    /* 元信息栏 */
+    .df-meta {
+        display: flex; flex-wrap: wrap; gap: 0.4rem 1rem;
+        padding: 0.6rem 0.75rem; margin-bottom: 1rem;
+        background: #f8fafc; border-radius: 0.5rem;
+        border: 1px solid #e2e8f0; font-size: 0.8rem; color: #64748b;
+    }
+    .df-meta img { vertical-align: middle; margin: 0 2px; }
+
+    /* 内容区 */
+    .downcontent {
+        line-height: 1.8; font-size: 0.95rem; color: #334155;
+        word-wrap: break-word;
+    }
+    .downcontent img { max-width: 100% !important; height: auto !important; border-radius: 0.5rem; }
+
+    /* 消息 */
+    .txtszcenter { font-size: 0.9rem; color: #2563eb; }
+
+    /* 右栏 */
+    #student .right { text-align: center; }
+
+    /* 下载按钮 */
+    .df-download-btn {
+        display: inline-block; margin: 0.5rem 0;
+        padding: 0.5rem 1.2rem; border-radius: 0.5rem;
+        background: #2563eb; color: #fff; font-size: 0.85rem; font-weight: 600;
+        border: none; cursor: pointer; text-decoration: none;
+        transition: background 0.15s;
+    }
+    .df-download-btn:hover { background: #1d4ed8; }
+
+    /* 资源列表 GridView */
+    #GVSoft { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    #GVSoft th { background: #eff6ff; color: #1d4ed8; padding: 0.4rem 0.5rem; text-align: center; }
+    #GVSoft td { padding: 0.35rem 0.5rem; border-bottom: 1px solid #f1f5f9; }
+    #GVSoft tr:hover td { background: #f8fafc; }
+    #GVSoft a { color: #2563eb; text-decoration: none; }
+    #GVSoft a:hover { text-decoration: underline; }
+
+    /* 上传按钮 - 覆盖 KindEditor 样式 */
+    #swfu_container { margin: 0.5rem 0 !important; }
+    #uploadButton,
+    #uploadButton.ke-upload-button {
+        width: 100% !important; padding: 0.6rem 0.5rem !important; margin-top: 0.25rem !important;
+        border: none !important; border-radius: 0.6rem !important;
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%) !important;
+        color: #fff !important; font-size: 0.875rem !important; font-weight: 700 !important;
+        cursor: pointer !important; letter-spacing: 0.03em !important;
+        box-shadow: 0 4px 12px rgba(99,102,241,0.35) !important;
+        transition: all 0.15s !important;
+        position: relative !important;
+        text-align: center !important;
+        line-height: normal !important;
+    }
+    #uploadButton::before {
+        content: '📁 ';
+    }
+    #uploadButton:hover,
+    #uploadButton.ke-upload-button:hover {
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%) !important;
+        box-shadow: 0 6px 16px rgba(99,102,241,0.45) !important;
+        transform: translateY(-1px) !important;
+    }
+    #uploadButton:active { transform: translateY(0) !important; box-shadow: none !important; }
+
+    @media (max-width: 640px) {
+        #student { flex-direction: column; }
+        #student .right { width: 100%; }
+    }
+</style>
     <script type="text/javascript">
         // 页面加载后检查是否有游戏链接需要跳转
         window.onload = function() {
@@ -180,8 +262,7 @@
             <asp:Label ID="Labeltitle" runat="server" SkinID="LabelLightBlue" Width="98%" CssClass="txts24center"
                 Height="24px"></asp:Label>
             <br />
-            <div style="padding: 2px; margin: auto; border-bottom-style: dashed; border-width: 1px;
-                border-color: #CCCCCC">
+            <div class="df-meta">
                 属性：<asp:Label ID="Labelclass" runat="server" SkinID="LabelFileShow"></asp:Label>
                 格式：<asp:Image ID="ImageType" runat="server" />
                 <asp:Label ID="Labelfiletype" runat="server" SkinID="LabelFileShow"></asp:Label>
@@ -260,10 +341,9 @@
                 <br />
                 <br />
                 <asp:Panel ID="Panelswfupload" runat="server">
-                    <link href="../kindeditor/themes/me/me.css" rel="stylesheet" type="text/css" />
                     <script type="text/javascript" charset="utf-8" src="../kindeditor/kindeditor-min.js"></script>
                     <script type="text/javascript" charset="utf-8" src="../kindeditor/lang/zh_CN.js"></script>
-                    <div id="swfu_container" style="margin: 0px 30px;">
+                    <div id="swfu_container">
                         <div style="text-align: center; margin: auto">
                             <script type="text/javascript">
                                 KindEditor.ready(function (K) {
@@ -286,7 +366,24 @@
                                     uploadbutton.fileBox.change(function (e) {
                                         uploadbutton.submit();
                                     });
-                                });
+                                    // KindEditor 初始化后美化生成的按钮和容器
+                                    var wrap = document.querySelector('#swfu_container .ke-inline-block');
+                                    if (wrap) wrap.style.cssText = 'display:block;width:100%;';
+                                    var area = document.querySelector('#swfu_container .ke-upload-area, #swfu_container .ke-form');
+                                    if (area) area.style.cssText = 'display:block;width:100%;padding:0;border:none;';
+                                    // .ke-button 是实际可见的"选择并上传"按钮
+                                    var keBtns = document.querySelectorAll('#swfu_container .ke-button');
+                                    var btnStyles = [
+                                        { bg: 'linear-gradient(135deg,#6366f1,#8b5cf6)', label: '📁 选择文件' },
+                                        { bg: 'linear-gradient(135deg,#10b981,#059669)', label: '✅ 作品保存' }
+                                    ];
+                                    keBtns.forEach(function(b, i) {
+                                        var style = btnStyles[i] || btnStyles[0];
+                                        b.style.cssText = 'display:block;width:100%;padding:0.55rem 0.5rem;margin-bottom:0.4rem;border:none;border-radius:0.6rem;background:' + style.bg + ';color:#fff;font-size:0.875rem;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.15);transition:all 0.15s;box-sizing:border-box;';
+                                        b.value = style.label;
+                                        b.onmouseover = function() { this.style.opacity='0.88'; this.style.transform='translateY(-1px)'; };
+                                        b.onmouseout  = function() { this.style.opacity='1';    this.style.transform=''; };
+                                    });                                });
                             </script>                            
                                 <input type="button" id="uploadButton" value="作品保存" />                   
                         </div>
@@ -299,8 +396,6 @@
                 <br />
             </div>
             <div>
-                <link href="../js/tinybox.css" rel="stylesheet" type="text/css" />
-                <script src="../js/tinybox.js" type="text/javascript"></script>
                 <script type="text/javascript">
                     function showShare() {
                         var urlat = "../student/groupshare.aspx";
