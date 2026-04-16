@@ -133,8 +133,9 @@
                             </asp:Panel>
                             <asp:Panel ID="Panelswfupload" runat="server" CssClass="prog-upload-action">
                                 <div class="prog-upload-action-head">上传入口</div>
+                                <div class="prog-upload-action-copy">点击下方按钮后，沿用当前文件选择与自动提交流程。</div>
                                 <div id="swfu_container" class="prog-upload-button-wrap">
-                                    <input type="button" id="uploadButton" value="选择文件并提交" class="upload-btn" data-upload-label="选择文件并提交" />
+                                    <input type="button" id="uploadButton" value="选择文件并提交" class="upload-btn" data-upload-label="选择文件并提交" aria-label="选择文件并提交作品" />
                                 </div>
                                 <div class="prog-filetype">
                                     <asp:Image ID="ImageType" runat="server" CssClass="prog-filetype-icon" />
@@ -216,8 +217,9 @@
                             </asp:Panel>
                             <asp:Panel ID="PanelGroupUp" runat="server" CssClass="prog-upload-action">
                                 <div class="prog-upload-action-head">小组上传入口</div>
+                                <div class="prog-upload-action-copy">保留现有小组作品上传方式，选择文件后会直接提交。</div>
                                 <div id="swfu_containerTwo" class="prog-upload-button-wrap">
-                                    <input type="button" id="uploadgroupButton" value="选择文件并提交" class="upload-btn" data-upload-label="选择文件并提交" />
+                                    <input type="button" id="uploadgroupButton" value="选择文件并提交" class="upload-btn" data-upload-label="选择文件并提交" aria-label="选择文件并提交小组作品" />
                                 </div>
                             </asp:Panel>
                         </div>

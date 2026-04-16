@@ -17,6 +17,7 @@
             return;
         }
 
+        var wrap = button.parentNode;
         var defaultText = button.getAttribute('data-upload-label') || button.value || '';
         if (!button.getAttribute('data-upload-label')) {
             button.setAttribute('data-upload-label', defaultText);
@@ -26,6 +27,34 @@
         button.disabled = !!isUploading;
         button.classList.toggle('is-uploading', !!isUploading);
         button.setAttribute('aria-busy', isUploading ? 'true' : 'false');
+
+        if (wrap && wrap.classList) {
+            wrap.classList.toggle('is-uploading', !!isUploading);
+        }
+    }
+
+    function enhanceUploadButton(K, button) {
+        if (!button) {
+            return null;
+        }
+
+        var uploadWrap = button.parentNode;
+        var inlineWrap = uploadWrap ? uploadWrap.querySelector('.ke-inline-block') : null;
+        var visualButton = inlineWrap ? inlineWrap.querySelector('.ke-button') : null;
+
+        if (visualButton) {
+            visualButton.setAttribute('aria-hidden', 'true');
+        }
+
+        if (uploadWrap && inlineWrap) {
+            uploadWrap.classList.add('is-enhanced');
+        }
+
+        return {
+            uploadWrap: uploadWrap,
+            inlineWrap: inlineWrap,
+            visualButton: visualButton
+        };
     }
 
     KindEditor.ready(function (K) {
@@ -53,6 +82,7 @@
                 alert('出错信息: ' + str);
             }
         });
+        enhanceUploadButton(K, uploadButtonEl);
         uploadbutton.fileBox.change(function (e) {
             setUploadButtonState(uploadButtonEl, true, '正在提交...');
             uploadbutton.submit();
@@ -73,6 +103,7 @@
             return;
         }
 
+        var wrap = button.parentNode;
         var defaultText = button.getAttribute('data-upload-label') || button.value || '';
         if (!button.getAttribute('data-upload-label')) {
             button.setAttribute('data-upload-label', defaultText);
@@ -82,6 +113,34 @@
         button.disabled = !!isUploading;
         button.classList.toggle('is-uploading', !!isUploading);
         button.setAttribute('aria-busy', isUploading ? 'true' : 'false');
+
+        if (wrap && wrap.classList) {
+            wrap.classList.toggle('is-uploading', !!isUploading);
+        }
+    }
+
+    function enhanceUploadButton(K, button) {
+        if (!button) {
+            return null;
+        }
+
+        var uploadWrap = button.parentNode;
+        var inlineWrap = uploadWrap ? uploadWrap.querySelector('.ke-inline-block') : null;
+        var visualButton = inlineWrap ? inlineWrap.querySelector('.ke-button') : null;
+
+        if (visualButton) {
+            visualButton.setAttribute('aria-hidden', 'true');
+        }
+
+        if (uploadWrap && inlineWrap) {
+            uploadWrap.classList.add('is-enhanced');
+        }
+
+        return {
+            uploadWrap: uploadWrap,
+            inlineWrap: inlineWrap,
+            visualButton: visualButton
+        };
     }
 
     KindEditor.ready(function (K) {
@@ -109,6 +168,7 @@
                 alert('出错信息: ' + str);
             }
         });
+        enhanceUploadButton(K, uploadGroupButtonEl);
         uploadgroupbutton.fileBox.change(function (e) {
             setUploadButtonState(uploadGroupButtonEl, true, '正在提交小组作品...');
             uploadgroupbutton.submit();
