@@ -1,12 +1,10 @@
-<%@ Page Language="C#"  StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="workcheck.aspx.cs" Inherits="Teacher_workcheck" ResponseEncoding="utf-8" %>
+<%@ Page Language="C#" AutoEventWireup="true" CodeFile="workcheck.aspx.cs" Inherits="Teacher_workcheck" ResponseEncoding="utf-8" %>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head id="Head1" runat="server">
-        <meta charset="utf-8" />
-<title>作品展示</title>
-    <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
-    
+    <meta charset="utf-8" />
+    <title>作品展示</title>
     <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/workcheck.css" />
 </head>
 <body>
@@ -69,16 +67,16 @@
                     <asp:Button ID="BtnCheck" runat="server" Text="批量设为已评" OnClick="BtnCheck_Click"
                         ToolTip="将本班自动得分作品全部设置为已评"
                         CssClass="ws-btn ws-btn-warning" />
-                    <asp:Button ID="BtnA" runat="server" Text="一键评A" SkinID="BtnSmall"
+                    <asp:Button ID="BtnA" runat="server" Text="一键评A"
                         onclick="BtnA_Click" ToolTip="将本班该活动未评的作品，全部评为A"
                         CssClass="ws-btn ws-btn-primary" />
-                    <asp:Button ID="BtnB" runat="server" Text="一键评B" SkinID="BtnSmall"
+                    <asp:Button ID="BtnB" runat="server" Text="一键评B"
                         onclick="BtnB_Click" ToolTip="将本班该活动未评的作品，全部评为B"
                         CssClass="ws-btn ws-btn-primary" />
-                    <asp:Button ID="BtnCk" runat="server" Text="一键已评" SkinID="BtnSmall"
+                    <asp:Button ID="BtnCk" runat="server" Text="一键已评"
                         onclick="BtnCk_Click" ToolTip="不用给分的作品，一健全评为０"
                         CssClass="ws-btn ws-btn-success" />
-                    <asp:Button ID="BtnWp" runat="server" Text="一键未评" SkinID="BtnSmall"
+                    <asp:Button ID="BtnWp" runat="server" Text="一键未评"
                         onclick="BtnWp_Click" ToolTip="所有作品一键未评"
                         CssClass="ws-btn ws-btn-neutral" />
                     <asp:HyperLink ID="HLautoplay" runat="server" Target="_blank"
@@ -87,7 +85,7 @@
                     <asp:HyperLink ID="HLgroupplay" runat="server" Target="_blank"
                         ToolTip="小组作品自动展播"
                         CssClass="ws-btn ws-btn-info">[HLgroupplay]</asp:HyperLink>
-                    <asp:Button ID="Btnreturn" runat="server" Text="关闭窗口" SkinID="BtnSmall"
+                    <asp:Button ID="Btnreturn" runat="server" Text="关闭窗口"
                         CssClass="ws-btn ws-btn-danger" />
                 </div>
             </div>
