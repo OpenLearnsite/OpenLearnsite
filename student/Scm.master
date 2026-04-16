@@ -210,7 +210,7 @@
             white-space: nowrap !important;
             padding: 0.3rem 0.75rem !important;
             border-radius: 6px !important;
-            font-size: 0.8125rem !important;
+            font-size: 1.0625rem !important;
             font-weight: 600 !important;
             color: #475569 !important;
             text-decoration: none !important;
