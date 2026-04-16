@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-16 - Completed quick task 260416-smw: 修复 student/showmission.aspx 上传按钮双层观感
+Last activity: 2026-04-16 - Completed quick task 260416-smx: 调整 student/showmission.aspx 顶部学案导航文字尺寸
 
 Progress: [██████████] 100%
 
@@ -72,6 +72,7 @@ Progress: [██████████] 100%
 - [quick 260416-smu]: `student/showmission.aspx` 的作品提交区原本把状态提示、已交作品与上传入口混在一起；最小成体系重构应保留既有提交链路，只在页面局部拆出状态卡、已提交卡和上传动作区，并补上传中按钮反馈。
 - [quick 260416-smv]: `student/showmission.aspx` 上传入口的旧式观感根因在于 KindEditor 会隐藏原始 `input` 并插入新的文件上传 DOM；要真正统一视觉，最小修复应直接覆盖其生成的 `.ke-upload-area` / `.ke-button`，而不是只美化原始按钮节点。
 - [quick 260416-smw]: `student/showmission.aspx` 上传按钮的“双层按钮”观感不是原始 `input` 与 KindEditor 按钮重叠显示，而是 `showmission.css` 的 `.ke-button-common` 选择器过宽，同时命中了 KindEditor 的外层包裹节点和内层按钮输入框；最小修复应只让容器样式落在 `.ke-upload-area > .ke-button-common`。
+- [quick 260416-smx]: `student/showmission.aspx` 顶部“首页 / word作业 / 返回”来自 `student/Scm.master` 的学案导航条；针对本页的最小修复应继续落在 `showmission.css` 局部覆盖，温和提升字号与内边距，而不是改动母版导航结构或全站字号基线。
 
 ### Pending Todos
 
@@ -95,9 +96,10 @@ Progress: [██████████] 100%
 | 260416-smu | 重构 student/showmission.aspx 页面右侧作品提交区，优化状态层级、已提交提示与上传交互反馈 | 2026-04-16 | - | [260416-smu-student-showmission-upload-panel-refresh](./quick/260416-smu-student-showmission-upload-panel-refresh/) |
 | 260416-smv | 美化 student/showmission.aspx 右侧“上传入口”中的“选择文件并提交”按钮，统一为更现代的上传按钮样式 | 2026-04-16 | - | [260416-smv-student-showmission-upload-button-polish](./quick/260416-smv-student-showmission-upload-button-polish/) |
 | 260416-smw | 修复 student/showmission.aspx 右侧上传按钮因 KindEditor 结构与 CSS 选择器过宽产生的“双层按钮”观感 | 2026-04-16 | - | [260416-smw-student-showmission-upload-button-double-layer-fix](./quick/260416-smw-student-showmission-upload-button-double-layer-fix/) |
+| 260416-smx | 调整 student/showmission.aspx 顶部学案导航区域文字尺寸，提升“首页 / word作业 / 返回”的可读性 | 2026-04-16 | - | [260416-smx-student-showmission-top-nav-font-size](./quick/260416-smx-student-showmission-top-nav-font-size/) |
 
 ## Session Continuity
 
 Last session: 2026-04-16
-Stopped at: Completed quick task 260416-smw: 修复 student/showmission.aspx 上传按钮双层观感
-Resume file: .planning/quick/260416-smw-student-showmission-upload-button-double-layer-fix/260416-smw-SUMMARY.md
+Stopped at: Completed quick task 260416-smx: 调整 student/showmission.aspx 顶部学案导航文字尺寸
+Resume file: .planning/quick/260416-smx-student-showmission-top-nav-font-size/260416-smx-SUMMARY.md
