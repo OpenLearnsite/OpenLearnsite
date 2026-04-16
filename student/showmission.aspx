@@ -79,7 +79,7 @@
                                 <div class="prog-toggle-title">交互式内容渲染</div>
                                 <div class="prog-toggle-desc">自动检测 HTML 练习题、交互式程序，使用独立环境完整执行 JavaScript。</div>
                             </div>
-                            <button type="button" id="interactiveToggle" runat="server" class="prog-toggle-switch" aria-pressed="true" title="切换交互式渲染" onclick="toggleInteractiveRender()"><span class="prog-toggle-knob"></span></button>
+                            <button type="button" id="interactiveToggle" runat="server" class="prog-toggle-switch is-on" aria-pressed="true" title="切换交互式渲染" onclick="toggleInteractiveRender()"><span class="prog-toggle-knob"></span></button>
                         </div>
                         <div id="interactiveToggleStatus" runat="server" class="prog-toggle-status">当前：开启</div>
                     </div>
@@ -89,7 +89,7 @@
                                 <div class="prog-toggle-title">Markdown 渲染</div>
                                 <div class="prog-toggle-desc">打开后，自动解析 Markdown、Mermaid、Reveal.js 和代码高亮。</div>
                             </div>
-                            <button type="button" id="markdownToggle" runat="server" class="prog-toggle-switch" aria-pressed="false" title="切换 Markdown 渲染" onclick="toggleMissionMarkdown()"><span class="prog-toggle-knob"></span></button>
+                            <button type="button" id="markdownToggle" runat="server" class="prog-toggle-switch is-on" aria-pressed="true" title="切换 Markdown 渲染" onclick="toggleMissionMarkdown()"><span class="prog-toggle-knob"></span></button>
                         </div>
                         <div id="markdownToggleStatus" runat="server" class="prog-toggle-status">当前：开启</div>
                     </div>
@@ -99,7 +99,7 @@
                                 <div class="prog-toggle-title">Reveal 演示文稿</div>
                                 <div class="prog-toggle-desc">检测到幻灯片分隔符时，允许按 Reveal.js 方式渲染。</div>
                             </div>
-                            <button type="button" id="revealToggle" runat="server" class="prog-toggle-switch" aria-pressed="false" title="切换 Reveal 演示文稿"><span class="prog-toggle-knob"></span></button>
+                            <button type="button" id="revealToggle" runat="server" class="prog-toggle-switch" aria-pressed="false" title="切换 Reveal 演示文稿" onclick="toggleMissionReveal()"><span class="prog-toggle-knob"></span></button>
                         </div>
                         <div id="revealToggleStatus" runat="server" class="prog-toggle-status">当前：关闭</div>
                     </div>
@@ -226,18 +226,22 @@
         var mcontentEl = null;
         var rendererContainer = null;
 
+        function syncToggleState(toggleBtn, statusEl, enabled, statusText) {
+            if (toggleBtn) {
+                toggleBtn.classList.toggle('is-on', enabled);
+                toggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+            }
+
+            if (statusEl) {
+                statusEl.textContent = statusText;
+            }
+        }
+
         function updateInteractiveToggleUI() {
             var toggleBtn = document.getElementById('<%= interactiveToggle.ClientID %>');
             var statusEl = document.getElementById('<%= interactiveToggleStatus.ClientID %>');
 
-            if (toggleBtn) {
-                toggleBtn.className = interactiveEnabled ? 'prog-toggle-switch is-on' : 'prog-toggle-switch';
-                toggleBtn.setAttribute('aria-pressed', interactiveEnabled.toString());
-            }
-
-            if (statusEl) {
-                statusEl.textContent = interactiveEnabled ? '当前：开启' : '当前：关闭';
-            }
+            syncToggleState(toggleBtn, statusEl, interactiveEnabled, interactiveEnabled ? '当前：开启' : '当前：关闭');
         }
 
         function initInteractiveRender() {
