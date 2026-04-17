@@ -269,13 +269,13 @@
         <div class="exam-stack">
             <section class="exam-hero">
                 <div class="exam-hero-text">
-                    <h2 class="exam-hero-title">考试管理</h2>
-                    <p class="exam-hero-subtitle">统一管理考试安排、试卷关联、发布节奏与考试结果。整体视觉和教师端其他页面保持一致，避免出现偏黄或偏灰的旧背景色。</p>
+                    <h2 class="exam-hero-title">检测管理</h2>
+                    <p class="exam-hero-subtitle">统一管理检测安排、试卷关联、发布节奏与检测结果。整体视觉和教师端其他页面保持一致，避免出现偏黄或偏灰的旧背景色。</p>
                 </div>
                 <div class="exam-actions">
                     <a href="paper/paperlist.aspx" class="exam-btn exam-btn-secondary">试卷管理</a>
                     <a href="question/banklist.aspx" class="exam-btn exam-btn-secondary">题库管理</a>
-                    <a href="examadd.aspx" class="exam-btn exam-btn-primary">+ 创建考试</a>
+                    <a href="examadd.aspx" class="exam-btn exam-btn-primary">+ 创建检测</a>
                 </div>
             </section>
 
@@ -288,7 +288,7 @@
                         <asp:ListItem Value="2">进行中</asp:ListItem>
                         <asp:ListItem Value="3">已结束</asp:ListItem>
                     </asp:DropDownList>
-                    <asp:TextBox ID="txtKeyword" runat="server" placeholder="搜索考试名称或考试编号"></asp:TextBox>
+                    <asp:TextBox ID="txtKeyword" runat="server" placeholder="搜索检测名称或检测编号"></asp:TextBox>
                     <asp:Button ID="btnSearch" runat="server" Text="搜索" OnClick="btnSearch_Click" />
                 </div>
             </section>
@@ -300,9 +300,9 @@
                             <table class="exam-table">
                                 <thead>
                                     <tr>
-                                        <th style="width:25%">考试名称</th>
+                                        <th style="width:25%">检测名称</th>
                                         <th style="width:12%">试卷</th>
-                                        <th style="width:25%">考试时间</th>
+                                        <th style="width:25%">检测时间</th>
                                         <th style="width:8%">时长</th>
                                         <th style="width:10%">提交情况</th>
                                         <th style="width:8%">状态</th>
@@ -334,13 +334,13 @@
                                         <asp:LinkButton ID="lbtnPublish" runat="server"
                                             CommandArgument='<%# Eval("ExamId") %>'
                                             OnCommand="lbtnPublish_Command"
-                                            OnClientClick="return confirm('确定发布考试吗？发布后不可修改！');">发布</asp:LinkButton>
+                                            OnClientClick="return confirm('确定发布检测吗？发布后不可修改！');">发布</asp:LinkButton>
                                     </asp:PlaceHolder>
                                     <asp:PlaceHolder ID="phDelete" runat="server" Visible='<%# (int)Eval("Status") == 0 %>'>
                                         <asp:LinkButton ID="lbtnDelete" runat="server"
                                             CommandArgument='<%# Eval("ExamId") %>'
                                             OnCommand="lbtnDelete_Command"
-                                            OnClientClick="return confirm('确定删除此考试吗？');"
+                                            OnClientClick="return confirm('确定删除此检测吗？');"
                                             style="color:#ff4d4f">删除</asp:LinkButton>
                                     </asp:PlaceHolder>
                                 </td>
@@ -350,7 +350,7 @@
                                 </tbody>
                             </table>
                             <asp:PlaceHolder ID="phEmpty" runat="server" Visible='<%# ((Repeater)Container.NamingContainer).Items.Count == 0 %>'>
-                                <div class="empty-data">暂无考试数据，点击右上角“创建考试”即可开始添加。</div>
+                                <div class="empty-data">暂无检测数据，点击右上角“创建检测”即可开始添加。</div>
                             </asp:PlaceHolder>
                         </FooterTemplate>
                     </asp:Repeater>

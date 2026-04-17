@@ -44,7 +44,7 @@
         <section class="form-hero">
             <div>
                 <h2 class="form-title">添加试卷</h2>
-                <p class="form-subtitle">设置试卷基础信息、分值和题目组成，整体风格与考试管理页、题库页保持一致。</p>
+                <p class="form-subtitle">设置试卷基础信息、分值和题目组成，整体风格与检测管理页、题库页保持一致。</p>
             </div>
             <div class="hero-actions">
                 <a href="paperlist.aspx" class="page-btn page-btn-secondary">返回列表</a>

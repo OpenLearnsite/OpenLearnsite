@@ -1,32 +1,89 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/student/Stud.master" StylesheetTheme="Student"
-    AutoEventWireup="true" CodeFile="downfile.aspx.cs" Inherits="Student_downfile" ResponseEncoding="utf-8" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/student/Stud.master"
+    AutoEventWireup="true" CodeFile="downfile.aspx.cs" Inherits="Student_downfile" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cphs" runat="Server">
-    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8 w-full max-w-full">
-        <!-- Main Content (Left Column) -->
-        <div class="lg:col-span-3 space-y-6 overflow-hidden min-w-0">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/60 p-6 sm:p-10">
-                <div class="text-center pb-6 border-b border-slate-100">
-                    <asp:Label ID="Labeltitle" runat="server" CssClass="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight"></asp:Label>
-                </div>
-                
-                <div class="flex flex-wrap gap-4 items-center justify-center py-4 bg-slate-50 mt-4 rounded-xl border border-slate-100 text-sm text-slate-600 shadow-inner">
-                    <div class="flex items-center gap-1.5"><span class="font-bold text-slate-500 text-xs uppercase tracking-wider">属性</span> <asp:Label ID="Labelclass" runat="server" CssClass="font-medium text-slate-800"></asp:Label></div>
-                    <div class="w-px h-4 bg-slate-300 hidden sm:block"></div>
-                    <div class="flex items-center gap-1.5"><span class="font-bold text-slate-500 text-xs uppercase tracking-wider">格式</span> <asp:Image ID="ImageType" runat="server" CssClass="w-4 h-4 inline-block" /> <asp:Label ID="Labelfiletype" runat="server" CssClass="font-medium text-slate-800"></asp:Label></div>
-                    <div class="w-px h-4 bg-slate-300 hidden sm:block"></div>
-                    <div class="flex items-center gap-1.5"><span class="font-bold text-slate-500 text-xs uppercase tracking-wider">点击率</span> <asp:Label ID="Labelhit" runat="server" CssClass="font-medium text-emerald-600"></asp:Label></div>
-                    <div class="w-px h-4 bg-slate-300 hidden sm:block"></div>
-                    <div class="flex items-center gap-1.5"><span class="font-bold text-slate-500 text-xs uppercase tracking-wider">更新日期</span> <asp:Label ID="Labeldate" runat="server" CssClass="font-medium text-slate-800"></asp:Label></div>
-                    <div class="w-px h-4 bg-slate-300 hidden sm:block"></div>
-                    <div class="flex items-center gap-1.5"><span class="font-bold text-slate-500 text-xs uppercase tracking-wider">学分</span> <asp:Label ID="Labelopen" runat="server" CssClass="font-bold text-orange-500"></asp:Label></div>
-                    
-                    <asp:Label ID="LabelFyid" runat="server" Visible="False"></asp:Label>
-                    <asp:Label ID="LabelFid" runat="server" Visible="False"></asp:Label>
-                    <asp:Label ID="LabelSid" runat="server" Visible="False"></asp:Label>
-                </div>
-                
-                <div class="mt-8 text-slate-700 leading-loose text-[1.1rem]">
+<style>
+    #student { display: flex; gap: 1.5rem; align-items: flex-start; }
+    #student .left { flex: 1; min-width: 0; }
+    #student .right { flex-shrink: 0; width: 200px; }
+
+    /* 标题 */
+    .txts24center {
+        display: block; font-size: 1.25rem; font-weight: 700;
+        color: #1e293b; text-align: center; padding: 0.5rem 0 1rem;
+    }
+
+    /* 元信息栏 */
+    .df-meta {
+        display: flex; flex-wrap: wrap; gap: 0.4rem 1rem;
+        padding: 0.6rem 0.75rem; margin-bottom: 1rem;
+        background: #f8fafc; border-radius: 0.5rem;
+        border: 1px solid #e2e8f0; font-size: 0.8rem; color: #64748b;
+    }
+    .df-meta img { vertical-align: middle; margin: 0 2px; }
+
+    /* 内容区 */
+    .downcontent {
+        line-height: 1.8; font-size: 0.95rem; color: #334155;
+        word-wrap: break-word;
+    }
+    .downcontent img { max-width: 100% !important; height: auto !important; border-radius: 0.5rem; }
+
+    /* 消息 */
+    .txtszcenter { font-size: 0.9rem; color: #2563eb; }
+
+    /* 右栏 */
+    #student .right { text-align: center; }
+
+    /* 下载按钮 */
+    .df-download-btn {
+        display: inline-block; margin: 0.5rem 0;
+        padding: 0.5rem 1.2rem; border-radius: 0.5rem;
+        background: #2563eb; color: #fff; font-size: 0.85rem; font-weight: 600;
+        border: none; cursor: pointer; text-decoration: none;
+        transition: background 0.15s;
+    }
+    .df-download-btn:hover { background: #1d4ed8; }
+
+    /* 资源列表 GridView */
+    #GVSoft { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    #GVSoft th { background: #eff6ff; color: #1d4ed8; padding: 0.4rem 0.5rem; text-align: center; }
+    #GVSoft td { padding: 0.35rem 0.5rem; border-bottom: 1px solid #f1f5f9; }
+    #GVSoft tr:hover td { background: #f8fafc; }
+    #GVSoft a { color: #2563eb; text-decoration: none; }
+    #GVSoft a:hover { text-decoration: underline; }
+
+    /* 上传按钮 - 覆盖 KindEditor 样式 */
+    #swfu_container { margin: 0.5rem 0 !important; }
+    #uploadButton,
+    #uploadButton.ke-upload-button {
+        width: 100% !important; padding: 0.6rem 0.5rem !important; margin-top: 0.25rem !important;
+        border: none !important; border-radius: 0.6rem !important;
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%) !important;
+        color: #fff !important; font-size: 0.875rem !important; font-weight: 700 !important;
+        cursor: pointer !important; letter-spacing: 0.03em !important;
+        box-shadow: 0 4px 12px rgba(99,102,241,0.35) !important;
+        transition: all 0.15s !important;
+        position: relative !important;
+        text-align: center !important;
+        line-height: normal !important;
+    }
+    #uploadButton::before {
+        content: '📁 ';
+    }
+    #uploadButton:hover,
+    #uploadButton.ke-upload-button:hover {
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%) !important;
+        box-shadow: 0 6px 16px rgba(99,102,241,0.45) !important;
+        transform: translateY(-1px) !important;
+    }
+    #uploadButton:active { transform: translateY(0) !important; box-shadow: none !important; }
+
+    @media (max-width: 640px) {
+        #student { flex-direction: column; }
+        #student .right { width: 100%; }
+    }
+</style>
     <script type="text/javascript">
         // 页面加载后检查是否有游戏链接需要跳转
         window.onload = function() {
@@ -205,8 +262,7 @@
             <asp:Label ID="Labeltitle" runat="server" SkinID="LabelLightBlue" Width="98%" CssClass="txts24center"
                 Height="24px"></asp:Label>
             <br />
-            <div style="padding: 2px; margin: auto; border-bottom-style: dashed; border-width: 1px;
-                border-color: #CCCCCC">
+            <div class="df-meta">
                 属性：<asp:Label ID="Labelclass" runat="server" SkinID="LabelFileShow"></asp:Label>
                 格式：<asp:Image ID="ImageType" runat="server" />
                 <asp:Label ID="Labelfiletype" runat="server" SkinID="LabelFileShow"></asp:Label>
@@ -223,21 +279,28 @@
                     <div class="downcontent">
                         <asp:Literal ID="Labelcontent" runat="server"></asp:Literal>
                     </div>
+                    <br />
+                    <br />
                 </div>
             </center>
             <br />
-            <asp:Label ID="Labelmsg" runat="server"></asp:Label>
-            <br />
-            <asp:Image ID="ImageDown" runat="server" ImageUrl="~/images/down1.gif" />
-            <asp:LinkButton ID="LBtnfile" runat="server" OnClick="LBtnfile_Click" Visible="False"
-                Font-Underline="False" BorderColor="#7DBF80" BorderStyle="Dashed" BorderWidth="1px"
-                CssClass="txtszcenter" Height="18px" BackColor="#E2F3E3" Width="80px">点击下载</asp:LinkButton>
-            <br />
-            <asp:HyperLink ID="HLurl" runat="server"></asp:HyperLink>
+            <center>
+                <asp:Label ID="Labelmsg" runat="server" CssClass="txts24center" ForeColor="#0066CC"></asp:Label>
+            </center>
             <br />
         </div>
         <div class="right">
             <div style="width: 170px">
+                <br />
+                <asp:Image ID="ImageDown" runat="server" ImageUrl="~/images/down1.gif" />
+                <br />
+                <asp:LinkButton ID="LBtnfile" runat="server" OnClick="LBtnfile_Click" Visible="False"
+                    Font-Underline="False" BorderColor="#7DBF80" BorderStyle="Dashed" BorderWidth="1px"
+                    CssClass="txtszcenter" Height="18px" BackColor="#E2F3E3" Width="80px">点击下载</asp:LinkButton>
+                <br />
+                <asp:HyperLink ID="HLurl" runat="server"></asp:HyperLink>
+                <br />
+                <br />
                 <br />
                 <asp:GridView ID="GVSoft" runat="server" AllowPaging="True" AutoGenerateColumns="False"
                     OnPageIndexChanging="GVSoft_PageIndexChanging" OnRowDataBound="GVSoft_RowDataBound"
@@ -278,10 +341,9 @@
                 <br />
                 <br />
                 <asp:Panel ID="Panelswfupload" runat="server">
-                    <link href="../kindeditor/themes/me/me.css" rel="stylesheet" type="text/css" />
                     <script type="text/javascript" charset="utf-8" src="../kindeditor/kindeditor-min.js"></script>
                     <script type="text/javascript" charset="utf-8" src="../kindeditor/lang/zh_CN.js"></script>
-                    <div id="swfu_container" style="margin: 0px 30px;">
+                    <div id="swfu_container">
                         <div style="text-align: center; margin: auto">
                             <script type="text/javascript">
                                 KindEditor.ready(function (K) {
@@ -304,101 +366,36 @@
                                     uploadbutton.fileBox.change(function (e) {
                                         uploadbutton.submit();
                                     });
-                                });
+                                    // KindEditor 初始化后美化生成的按钮和容器
+                                    var wrap = document.querySelector('#swfu_container .ke-inline-block');
+                                    if (wrap) wrap.style.cssText = 'display:block;width:100%;';
+                                    var area = document.querySelector('#swfu_container .ke-upload-area, #swfu_container .ke-form');
+                                    if (area) area.style.cssText = 'display:block;width:100%;padding:0;border:none;';
+                                    // .ke-button 是实际可见的"选择并上传"按钮
+                                    var keBtns = document.querySelectorAll('#swfu_container .ke-button');
+                                    var btnStyles = [
+                                        { bg: 'linear-gradient(135deg,#6366f1,#8b5cf6)', label: '📁 选择文件' },
+                                        { bg: 'linear-gradient(135deg,#10b981,#059669)', label: '✅ 作品保存' }
+                                    ];
+                                    keBtns.forEach(function(b, i) {
+                                        var style = btnStyles[i] || btnStyles[0];
+                                        b.style.cssText = 'display:block;width:100%;padding:0.55rem 0.5rem;margin-bottom:0.4rem;border:none;border-radius:0.6rem;background:' + style.bg + ';color:#fff;font-size:0.875rem;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.15);transition:all 0.15s;box-sizing:border-box;';
+                                        b.value = style.label;
+                                        b.onmouseover = function() { this.style.opacity='0.88'; this.style.transform='translateY(-1px)'; };
+                                        b.onmouseout  = function() { this.style.opacity='1';    this.style.transform=''; };
+                                    });                                });
                             </script>                            
                                 <input type="button" id="uploadButton" value="作品保存" />                   
                         </div>
                     </div>
-                </div>
+                </asp:Panel>
+                <br />
+                <br />                
+                <br />
+                <br />
+                <br />
             </div>
-        </div>
-        <!-- Sidebar (Right Column) -->
-        <div class="lg:col-span-1 space-y-6 self-start top-24 sticky">
-            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 shadow-sm overflow-hidden flex flex-col items-center">
-                <h4 class="w-full text-slate-700 font-bold mb-3 flex items-center gap-2 border-b border-slate-200 pb-2">
-                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
-                    相关软件下载
-                </h4>
-                
-                <div class="w-full overflow-x-auto min-w-0 mb-4 rounded border border-slate-200">
-                    <asp:GridView ID="GVSoft" runat="server" AllowPaging="True" AutoGenerateColumns="False"
-                        OnPageIndexChanging="GVSoft_PageIndexChanging" OnRowDataBound="GVSoft_RowDataBound"
-                        Width="100%" SkinID="GridViewInfo" EnableModelValidation="True" CellPadding="4"
-                        CssClass="w-full text-xs text-slate-700 min-w-min">
-                        <AlternatingRowStyle BackColor="#f8fafc" />
-                        <Columns>
-                            <asp:TemplateField HeaderText="标题">
-                                <ItemTemplate>
-                                    <asp:HyperLink ID="HyperLink1" runat="server" NavigateUrl='<%# Eval("fid", "downfile.aspx?Fid={0}") %>'
-                                        Text='<%# strcut( Eval("Ftitle").ToString()) %>' ToolTip='<%# Eval("Ftitle")%>'
-                                        CssClass="font-medium text-slate-800 hover:text-indigo-600 block truncate max-w-[200px]">
-                                    </asp:HyperLink>
-                                </ItemTemplate>
-                                <HeaderStyle HorizontalAlign="Left" CssClass="py-2 px-3 bg-slate-100 text-slate-600 font-semibold" />
-                                <ItemStyle HorizontalAlign="Left" CssClass="py-2 px-3 border-b border-slate-100" />
-                            </asp:TemplateField>
-                        </Columns>
-                        <PagerStyle HorizontalAlign="Center" CssClass="bg-slate-50 py-2 border-t border-slate-200" />
-                        <PagerTemplate>
-                            <div class="flex gap-2 justify-center py-1">
-                                <asp:LinkButton ID="btnFirst" runat="server" CausesValidation="False" CommandArgument="First"
-                                    CommandName="Page" CssClass="px-2 py-1 text-[10px] border border-slate-300 rounded hover:bg-slate-200" Text="首页" />
-                                <asp:LinkButton ID="btnPrev" runat="server" CausesValidation="False" CommandArgument="Prev"
-                                    CommandName="Page" CssClass="px-2 py-1 text-[10px] border border-slate-300 rounded hover:bg-slate-200" Text="上页" />
-                                <asp:LinkButton ID="btnNext" runat="server" CausesValidation="False" CommandArgument="Next"
-                                    CommandName="Page" CssClass="px-2 py-1 text-[10px] border border-slate-300 rounded hover:bg-slate-200" Text="下页" />
-                                <asp:LinkButton ID="btnLast" runat="server" CausesValidation="False" CommandArgument="Last"
-                                    CommandName="Page" CssClass="px-2 py-1 text-[10px] border border-slate-300 rounded hover:bg-slate-200" Text="尾页" />
-                            </div>
-                        </PagerTemplate>
-                        <RowStyle CssClass="hover:bg-slate-50 transition" />
-                    </asp:GridView>
-                </div>
-                
-                <div class="w-full flex flex-col items-center gap-3">
-                    <asp:Image runat="server" ID="upFileType" Visible="False" CssClass="w-8 h-8 object-contain" />
-                    <asp:HyperLink ID="upFileUrl" runat="server" Visible="False" Target="_blank" CssClass="px-4 py-2 bg-blue-50 text-blue-600 border border-blue-200 font-bold rounded-lg hover:bg-blue-100 transition duration-300 shadow-sm text-center w-full truncate">[upFileUrl]</asp:HyperLink>
-                    
-                    <asp:Panel ID="Panelswfupload" runat="server" CssClass="w-full">
-                        <link href="../kindeditor/themes/me/me.css" rel="stylesheet" type="text/css" />
-                        <script type="text/javascript" charset="utf-8" src="../kindeditor/kindeditor-min.js"></script>
-                        <script type="text/javascript" charset="utf-8" src="../kindeditor/lang/zh_CN.js"></script>
-                        <div id="swfu_container" class="w-full flex justify-center mt-2">
-                                <script type="text/javascript">
-                                    KindEditor.ready(function (K) {
-                                        var uploadbutton = K.uploadbutton({
-                                            button: K('#uploadButton')[0],
-                                            fieldName: 'imgFile',
-                                            url: 'autoupload.aspx?yid=<%=LabelFyid.Text %>&fid=<%=LabelFid.Text %>&sid=<%=LabelSid.Text %>',
-                                            afterUpload: function (data) {
-                                                if (data.error == 0) {
-                                                    alert(data.message);
-                                                    location.reload();
-                                                } else {
-                                                    alert(data.message);
-                                                }
-                                            },
-                                            afterError: function (str) {
-                                                alert('出错信息: ' + str);
-                                            }
-                                        });
-                                        uploadbutton.fileBox.change(function (e) {
-                                            uploadbutton.submit();
-                                        });
-                                    });
-                                </script>                            
-                                <input type="button" id="uploadButton" value="作品保存"  class="px-4 py-2 bg-emerald-500 text-white rounded hover:bg-emerald-600 transition duration-300 shadow-md border-0 w-full" />                   
-                        </div>
-                    </asp:Panel>
-                    
-                    <asp:HyperLink ID="Hltonomic" runat="server" ImageUrl="~/images/nomic.gif" NavigateUrl="~/student/autonomic.aspx"
-                        Target="_blank" BorderStyle="None" CssClass="mt-4 transform hover:scale-105 transition duration-300 drop-shadow-md rounded-xl overflow-hidden block w-full flex justify-center"></asp:HyperLink>
-                </div>
-            </div>
-            
-            <div class="hidden">
-                <link href="../js/tinybox.css" rel="stylesheet" type="text/css" />
-                <script src="../js/tinybox.js" type="text/javascript"></script>
+            <div>
                 <script type="text/javascript">
                     function showShare() {
                         var urlat = "../student/groupshare.aspx";

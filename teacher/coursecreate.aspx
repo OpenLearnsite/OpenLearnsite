@@ -134,10 +134,11 @@
                     </div>
 
                     <div class="course-create-field">
-                        <span class="course-create-label">当前学期</span>
-                        <div class="course-create-note">
-                            <asp:Label ID="Labelterm" runat="server" Text="Label"></asp:Label>
-                        </div>
+                        <label class="course-create-label" for="<%= DDLterm.ClientID %>">当前学期</label>
+                        <asp:DropDownList ID="DDLterm" runat="server" CssClass="course-create-select">
+                            <asp:ListItem Value="1">第一学期</asp:ListItem>
+                            <asp:ListItem Value="2">第二学期</asp:ListItem>
+                        </asp:DropDownList>
                     </div>
 
                     <div class="course-create-field course-create-field-full">

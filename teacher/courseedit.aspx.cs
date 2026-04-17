@@ -34,8 +34,15 @@ public partial class Teacher_courseedit : System.Web.UI.Page
     protected void Btnedit_Click(object sender, EventArgs e)
     {
         string fckstr = LearnSite.Common.MarkdownContentGuard.NormalizeCodeFences(mcontent.Value);
-            if (fckstr != "")
+            if (fckstr != null)
             {
+                fckstr = fckstr.Trim();
+                if (fckstr == "")
+                {
+                    Labelmsg.Text = "学案内容不能为空！";
+                    return;
+                }
+
                 if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
                 {
                     string Mcidstr = Request.QueryString["cid"].ToString();                

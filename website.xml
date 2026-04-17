@@ -1,7 +1,7 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <LearnSite>
   <website>
-    <add key="Term" value="2" />
+    <add key="Term" value="1" />
     <add key="Downtime" value="30" />
     <add key="Downcan" value="True" />
     <add key="WebVote_Limit" value="False" />
@@ -30,9 +30,9 @@
     <add key="HideName" value="True" />
     <add key="OfficePng" value="True" />
     <add key="EnablePreClassCheck" value="false" />
-    <add key="EnableGames" value="true" />
+    <add key="EnableGames" value="false" />
     <add key="EnableGroupChat" value="false" />
-    <add key="EnableSummary" value="true" />
+    <add key="EnableSummary" value="false" />
     <add key="EnableHonors" value="false" />
     <add key="EnableTyping" value="true" />
     <add key="AutoGameMode" value="true" />

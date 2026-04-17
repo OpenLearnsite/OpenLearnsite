@@ -13,7 +13,7 @@ public partial class Teacher_coursecreate : System.Web.UI.Page
         if (!IsPostBack)
         {
             Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "学案创建页面";
-            Labelterm.Text = "第" + LearnSite.Common.XmlHelp.GetTerm() + "学期";
+            DDLterm.SelectedValue = LearnSite.Common.XmlHelp.GetTerm();
             ShowTypename();
             Grade();
             CksMax();
@@ -54,7 +54,7 @@ public partial class Teacher_coursecreate : System.Web.UI.Page
                 course.Ctitle = ctitle;
                 course.Cclass = DDLclass.SelectedValue;
                 course.Cobj = Int32.Parse(DDLcobj.SelectedValue);
-                course.Cterm = Int32.Parse(LearnSite.Common.XmlHelp.GetTerm());
+                course.Cterm = Int32.Parse(DDLterm.SelectedValue);
                 course.Cks = Int32.Parse(DDLCks.SelectedValue);
                 course.Chid = tcook.Hid;//教师编号
                 course.Cdate = DateTime.Now;

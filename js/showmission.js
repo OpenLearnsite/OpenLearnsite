@@ -11,15 +11,63 @@
     var cfg = window.__showmissionConfig || {};
     var lid = cfg.lid || '';
     var urlstr = "uploadworkm.aspx?lid=" + lid;
+
+    function setUploadButtonState(button, isUploading, uploadingText) {
+        if (!button) {
+            return;
+        }
+
+        var wrap = button.parentNode;
+        var defaultText = button.getAttribute('data-upload-label') || button.value || '';
+        if (!button.getAttribute('data-upload-label')) {
+            button.setAttribute('data-upload-label', defaultText);
+        }
+
+        button.value = isUploading ? uploadingText : defaultText;
+        button.disabled = !!isUploading;
+        button.classList.toggle('is-uploading', !!isUploading);
+        button.setAttribute('aria-busy', isUploading ? 'true' : 'false');
+
+        if (wrap && wrap.classList) {
+            wrap.classList.toggle('is-uploading', !!isUploading);
+        }
+    }
+
+    function enhanceUploadButton(K, button) {
+        if (!button) {
+            return null;
+        }
+
+        var uploadWrap = button.parentNode;
+        var inlineWrap = uploadWrap ? uploadWrap.querySelector('.ke-inline-block') : null;
+        var visualButton = inlineWrap ? inlineWrap.querySelector('.ke-button') : null;
+
+        if (visualButton) {
+            visualButton.setAttribute('aria-hidden', 'true');
+        }
+
+        if (uploadWrap && inlineWrap) {
+            uploadWrap.classList.add('is-enhanced');
+        }
+
+        return {
+            uploadWrap: uploadWrap,
+            inlineWrap: inlineWrap,
+            visualButton: visualButton
+        };
+    }
+
     KindEditor.ready(function (K) {
         if (!K('#uploadButton')[0]) {
             return;
         }
+        var uploadButtonEl = K('#uploadButton')[0];
         var uploadbutton = K.uploadbutton({
-            button: K('#uploadButton')[0],
+            button: uploadButtonEl,
             fieldName: 'imgFile',
             url: urlstr,
             afterUpload: function (data) {
+                setUploadButtonState(uploadButtonEl, false, '正在提交...');
                 if (data.error === 0) {
                     if (window.LearnStatus && typeof window.LearnStatus.submitted === "function") {
                         window.LearnStatus.submitted();
@@ -29,9 +77,16 @@
                 }
                 else { alert(data.message); }
             },
-            afterError: function (str) { alert('出错信息: ' + str); }
+            afterError: function (str) {
+                setUploadButtonState(uploadButtonEl, false, '正在提交...');
+                alert('出错信息: ' + str);
+            }
         });
-        uploadbutton.fileBox.change(function (e) { uploadbutton.submit(); });
+        enhanceUploadButton(K, uploadButtonEl);
+        uploadbutton.fileBox.change(function (e) {
+            setUploadButtonState(uploadButtonEl, true, '正在提交...');
+            uploadbutton.submit();
+        });
     });
 })();
 
@@ -42,15 +97,63 @@
     var cfg = window.__showmissionConfig || {};
     var lid = cfg.lid || '';
     var gurlstr = "uploadgroupm.aspx?lid=" + lid;
+
+    function setUploadButtonState(button, isUploading, uploadingText) {
+        if (!button) {
+            return;
+        }
+
+        var wrap = button.parentNode;
+        var defaultText = button.getAttribute('data-upload-label') || button.value || '';
+        if (!button.getAttribute('data-upload-label')) {
+            button.setAttribute('data-upload-label', defaultText);
+        }
+
+        button.value = isUploading ? uploadingText : defaultText;
+        button.disabled = !!isUploading;
+        button.classList.toggle('is-uploading', !!isUploading);
+        button.setAttribute('aria-busy', isUploading ? 'true' : 'false');
+
+        if (wrap && wrap.classList) {
+            wrap.classList.toggle('is-uploading', !!isUploading);
+        }
+    }
+
+    function enhanceUploadButton(K, button) {
+        if (!button) {
+            return null;
+        }
+
+        var uploadWrap = button.parentNode;
+        var inlineWrap = uploadWrap ? uploadWrap.querySelector('.ke-inline-block') : null;
+        var visualButton = inlineWrap ? inlineWrap.querySelector('.ke-button') : null;
+
+        if (visualButton) {
+            visualButton.setAttribute('aria-hidden', 'true');
+        }
+
+        if (uploadWrap && inlineWrap) {
+            uploadWrap.classList.add('is-enhanced');
+        }
+
+        return {
+            uploadWrap: uploadWrap,
+            inlineWrap: inlineWrap,
+            visualButton: visualButton
+        };
+    }
+
     KindEditor.ready(function (K) {
         if (!K('#uploadgroupButton')[0]) {
             return;
         }
+        var uploadGroupButtonEl = K('#uploadgroupButton')[0];
         var uploadgroupbutton = K.uploadbutton({
-            button: K('#uploadgroupButton')[0],
+            button: uploadGroupButtonEl,
             fieldName: 'imgFilegroup',
             url: gurlstr,
             afterUpload: function (data) {
+                setUploadButtonState(uploadGroupButtonEl, false, '正在提交小组作品...');
                 if (data.error === 0) {
                     if (window.LearnStatus && typeof window.LearnStatus.submitted === "function") {
                         window.LearnStatus.submitted();
@@ -60,9 +163,16 @@
                 }
                 else { alert(data.message); }
             },
-            afterError: function (str) { alert('出错信息: ' + str); }
+            afterError: function (str) {
+                setUploadButtonState(uploadGroupButtonEl, false, '正在提交小组作品...');
+                alert('出错信息: ' + str);
+            }
         });
-        uploadgroupbutton.fileBox.change(function (e) { uploadgroupbutton.submit(); });
+        enhanceUploadButton(K, uploadGroupButtonEl);
+        uploadgroupbutton.fileBox.change(function (e) {
+            setUploadButtonState(uploadGroupButtonEl, true, '正在提交小组作品...');
+            uploadgroupbutton.submit();
+        });
     });
 })();
 
@@ -131,6 +241,17 @@
 
     function getRevealStatusElement() {
         return document.getElementById(revealToggleStatusId);
+    }
+
+    function syncToggleState(toggle, status, enabled, statusText) {
+        if (toggle) {
+            toggle.classList.toggle('is-on', enabled);
+            toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        }
+
+        if (status && typeof statusText === 'string') {
+            status.innerText = statusText;
+        }
     }
 
     function getStoredFlagOrNull(key) {
@@ -1029,13 +1150,7 @@
     function updateToggleUI(enabled) {
         var toggle = getToggleElement();
         var status = getToggleStatusElement();
-        if (!toggle || !status) {
-            return;
-        }
-
-        toggle.className = enabled ? 'prog-toggle-switch is-on' : 'prog-toggle-switch';
-        toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-        status.innerText = enabled ? '当前：开启' : '当前：关闭';
+        syncToggleState(toggle, status, enabled, enabled ? '当前：开启' : '当前：关闭');
     }
 
     function setToggleStatusText(text) {
@@ -1137,13 +1252,7 @@
     function updateRevealToggleUI(enabled) {
         var toggle = getRevealToggleElement();
         var status = getRevealStatusElement();
-        if (toggle) {
-            toggle.className = enabled ? 'prog-toggle-switch is-on' : 'prog-toggle-switch';
-            toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-        }
-        if (status) {
-            status.innerText = enabled ? '当前：开启' : '当前：关闭';
-        }
+        syncToggleState(toggle, status, enabled, enabled ? '当前：开启' : '当前：关闭');
     }
 
     function setRevealStatusText(text) {

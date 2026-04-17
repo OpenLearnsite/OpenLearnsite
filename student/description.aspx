@@ -24,6 +24,7 @@
         <!-- Content Area -->
         <div id="Mcontent" class="mt-8 text-slate-700 leading-loose text-lg" style="word-wrap:break-word; word-break:break-word;" runat="server">	
         </div>
+        <style>#Mcontent img { max-width: 100% !important; height: auto !important; }</style>
         
         <!-- Star Rating Section -->
         <div class="mt-8 pt-6 border-t border-slate-100">

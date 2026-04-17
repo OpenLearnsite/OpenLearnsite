@@ -13,14 +13,49 @@ var editor;
 		    KindEditor.ready(function (K) {
 		        editor = K.create('textarea[name="ctl00$Content$mcontent"]', {
 		            resizeType: 1,
-		            newlineTag: "br", 
+		            newlineTag: "br",
 				uploadJson : upjs,
 				fileManagerJson : fmjs,
 				allowFileManager : true,
                 filterMode : false,
-					afterCreate : function() {
+                htmlTags : {
+                    script: ['src', 'type', 'charset'],
+                    noscript: ['class'],
+                    style: ['type', 'type'],
+                    p: ['style', 'class', 'id'],
+                    br: [],
+                    div: ['style', 'class', 'id', 'align'],
+                    li: ['style', 'class'],
+                    table: ['style', 'class', 'id', 'border', 'cellspacing', 'cellpadding', 'width', 'height', 'align'],
+                    'tr': ['style', 'class', 'align'],
+                    'td': ['style', 'class', 'align', 'valign', 'width', 'height', 'colspan', 'rowspan'],
+                    'th': ['style', 'class', 'align'],
+                    img: ['src', 'width', 'height', 'border', 'alt', 'title', 'align', 'style', 'class'],
+                    hr: ['class', 'pagebreak'],
+                    embed: ['src', 'width', 'height', 'type', 'loop', 'autostart', 'quality', 'style', 'align', 'allowscriptaccess', '/'],
+                    video: ['src', 'width', 'height', 'controls', 'autoplay', 'loop', 'muted', 'poster', 'preload', 'style'],
+                    audio: ['src', 'controls', 'autoplay', 'loop', 'muted', 'preload', 'style'],
+                    source: ['src', 'type'],
+                    iframe: ['src', 'width', 'height', 'frameborder', 'scrolling', 'sandbox', 'allowfullscreen', 'style', 'class'],
+                    form: ['action', 'method', 'target', 'enctype', 'style', 'class', 'id'],
+                    input: ['type', 'name', 'value', 'placeholder', 'style', 'class', 'id', 'checked', 'disabled', 'readonly', 'maxlength', 'size', 'onclick', 'onchange', 'onfocus', 'onblur'],
+                    textarea: ['name', 'placeholder', 'style', 'class', 'id', 'rows', 'cols', 'disabled', 'readonly'],
+                    button: ['type', 'name', 'value', 'style', 'class', 'id', 'onclick', 'disabled'],
+                    select: ['name', 'style', 'class', 'id', 'multiple', 'size', 'onchange'],
+                    option: ['value', 'selected', 'disabled'],
+                    label: ['for', 'style', 'class'],
+                    canvas: ['id', 'width', 'height', 'style', 'class'],
+                    svg: ['viewBox', 'width', 'height', 'xmlns', 'style', 'class']
+                },
+				afterCreate : function() {
 						this.loadPlugin('autoheight');
                                 window.setTimeout(autoSelectInitialEditor, 0);
+					},
+                afterChange : function() {
+                    var html = this.html();
+                    if (window.__editorInteractiveCheck) {
+                        window.__editorInteractiveCheck(html);
+                    }
 					}
 			        });
 		    });

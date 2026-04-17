@@ -6,6 +6,44 @@ var editor;
                     var lastVditorHtml = '';
                     var vditorReady = false;
                     var pendingVditorHtml = null;
+                    var htmladdToastTimer = null;
+                    var htmladdToastIcons = {
+                        success: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M16.5 5.5 8 14 3.5 9.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>',
+                        error: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 6v4" stroke-linecap="round"></path><circle cx="10" cy="13.5" r="0.8" fill="currentColor" stroke="none"></circle><path d="M8.7 3.8 2.9 14a1.5 1.5 0 0 0 1.3 2.2h11.6a1.5 1.5 0 0 0 1.3-2.2L11.3 3.8a1.5 1.5 0 0 0-2.6 0Z" stroke-linejoin="round"></path></svg>',
+                        info: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 8.2v4.3" stroke-linecap="round"></path><circle cx="10" cy="5.6" r="0.9" fill="currentColor" stroke="none"></circle><circle cx="10" cy="10" r="7" stroke-linecap="round"></circle></svg>'
+                    };
+
+                    function showToast(message, type) {
+                        var toast = document.getElementById('htmladd-toast');
+                        var toastIcon = document.getElementById('htmladd-toast-icon');
+                        var toastMessage = document.getElementById('htmladd-toast-message');
+                        var toastType = type === 'success' ? 'success' : (type === 'info' ? 'info' : 'error');
+                        var duration = toastType === 'success' ? 2200 : (toastType === 'info' ? 2400 : 3400);
+
+                        if (!toast || !message) {
+                            return;
+                        }
+
+                        toast.className = 'htmladd-toast';
+                        toast.classList.add('is-visible');
+                        toast.classList.add('is-' + toastType);
+
+                        if (toastIcon) {
+                            toastIcon.innerHTML = htmladdToastIcons[toastType];
+                        }
+
+                        if (toastMessage) {
+                            toastMessage.textContent = message;
+                        }
+
+                        if (htmladdToastTimer) {
+                            clearTimeout(htmladdToastTimer);
+                        }
+
+                        htmladdToastTimer = setTimeout(function () {
+                            toast.className = 'htmladd-toast';
+                        }, duration);
+                    }
                     var cid = window.__htmladdConfig.myCid;
                     var ty = "Course";
                     var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&ty=' + ty;
@@ -13,6 +51,7 @@ var editor;
                     KindEditor.ready(function (K) {
                         editor = K.create('textarea[name="textareaItem"]', {
                             resizeType: 1,
+                            width: '100%',
                             newlineTag: "br",
                             uploadJson: upjs,
                             fileManagerJson: fmjs,
@@ -175,7 +214,8 @@ var editor;
 
                      function syncContent() {
                          var field = document.getElementsByName('textareaItem')[0];
-                         if (!field) return true;
+                         var isCanceled = false;
+
                          if (currentEditor === 'kindeditor') {
                              if (editor) field.value = editor.html();
                          } else if (currentEditor === 'wangeditor') {
@@ -186,5 +226,26 @@ var editor;
                                  field.value = lastVditorMarkdown || '';
                              }
                          }
+
+                         var titleInput = document.querySelector('input[id$="Texttitle"]');
+                         var hasTitle = titleInput && titleInput.value.trim() !== '';
+                         var hasContent = field && field.value.trim() !== '' && getPreferredVditorValue(field.value.trim()) !== '';
+                         
+                         if (!hasTitle) {
+                             showToast('请填写网页主题！', 'error');
+                             isCanceled = true;
+                         } else if (!hasContent) {
+                             showToast('请填写完整的网页说明！', 'error');
+                             isCanceled = true;
+                         }
+
+                         if (isCanceled) {
+                             setTimeout(function() {
+                                 var feedback = document.getElementById('feedbackSection');
+                                 if (feedback) feedback.style.display = 'block';
+                             }, 100);
+                             return false;
+                         }
+
                          return true;
                      }
