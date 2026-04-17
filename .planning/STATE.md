@@ -75,6 +75,7 @@ Progress: [██████████] 100%
 - [quick 260416-smx]: `student/showmission.aspx` 顶部“首页 / word作业 / 返回”来自 `student/Scm.master` 的学案导航条；针对本页的最小修复应继续落在 `showmission.css` 局部覆盖，温和提升字号与内边距，而不是改动母版导航结构或全站字号基线。
 - [quick 260417-smy]: 在上一轮提升可读性的基础上，`student/showmission.aspx` 顶部学案导航仍需要继续校正字重、间距和激活态层级；最小修复仍应只在 `showmission.css` 做局部比例微调，保持母版导航结构、返回行为与移动端横向滚动不变。
 - [quick 260417-cnh]: `teacher/courseedit.aspx` 的保存缺陷根因是 `mcontent` 同时承担 WebForms 提交字段与 KindEditor 宿主，Vditor/WangEditor 保存后若不把隐藏编辑器状态一并对齐，真实提交阶段会被旧值覆盖；最小修复应统一“当前可见编辑器 -> mcontent -> 隐藏编辑器缓存”的提交同步入口，并覆盖 submit / __doPostBack 路径。
+- [quick 260417-d9e]: `teacher/missionedit.aspx` 的 Markdown 导入同样必须遵守“当前可见编辑器 -> mcontent / payload -> 隐藏编辑器缓存”的统一同步契约；最小修复是在确认覆盖后直接把 Markdown 设为 canonical content 并切到 `Vditor`，同时把空保存反馈卡片改为服务端显隐。
 
 ### Pending Todos
 
@@ -101,9 +102,10 @@ Progress: [██████████] 100%
 | 260416-smx | 调整 student/showmission.aspx 顶部学案导航区域文字尺寸，提升“首页 / word作业 / 返回”的可读性 | 2026-04-16 | - | [260416-smx-student-showmission-top-nav-font-size](./quick/260416-smx-student-showmission-top-nav-font-size/) |
 | 260417-smy | 继续优化 student/showmission.aspx 顶部学案导航样式，提升文字尺寸、字重、间距与激活态比例 | 2026-04-17 | - | [260417-smy-student-showmission-top-nav-proportion-polish](./quick/260417-smy-student-showmission-top-nav-proportion-polish/) |
 | 260417-cnh | 修复 teacher/courseedit.aspx 三种编辑器保存链路，确保 Vditor Markdown 与 KindEditor/WangEditor 的修改都能真正持久化 | 2026-04-17 | 6a55df2 | [260417-cnh-teacher-courseedit-aspx-vditor-markdown](./quick/260417-cnh-teacher-courseedit-aspx-vditor-markdown/) |
+| 260417-d9e | 优化 teacher/missionedit.aspx 保存反馈显隐，并增加 Markdown 文档导入到 Vditor 的覆盖式导入能力 | 2026-04-17 | 1d00df4 | [260417-d9e-teacher-missionedit-aspx-1-2-markdown-ma](./quick/260417-d9e-teacher-missionedit-aspx-1-2-markdown-ma/) |
 
 ## Session Continuity
 
 Last session: 2026-04-17
-Stopped at: Completed quick task 260417-cnh: 修复 teacher/courseedit.aspx 三种编辑器保存链路
-Resume file: .planning/quick/260417-cnh-teacher-courseedit-aspx-vditor-markdown/260417-cnh-SUMMARY.md
+Stopped at: Completed quick task 260417-d9e: 优化 teacher/missionedit.aspx 保存反馈显隐，并增加 Markdown 文档导入到 Vditor 的覆盖式导入能力
+Resume file: .planning/quick/260417-d9e-teacher-missionedit-aspx-1-2-markdown-ma/260417-d9e-SUMMARY.md
