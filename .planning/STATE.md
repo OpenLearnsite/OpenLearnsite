@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-17 - Completed quick task 260417-dqn: 清理 260417-d9e 本地提交链中误带入的无关 .docx 文件
+Last activity: 2026-04-17 - Completed quick task 260417-epw: 修正 teacher/missionedit.aspx 中 Vditor 工具栏按钮圆角样式
 
 Progress: [██████████] 100%
 
@@ -71,12 +71,13 @@ Progress: [██████████] 100%
 - [quick 260416-sms]: `student/showmission.aspx` 其余开关与样式的契约同样依赖 `.prog-toggle-switch.is-on`；最小修复应统一复用按钮 UI 同步逻辑，并补上 Reveal 开关缺失的点击入口，避免再次出现文案、`aria-pressed` 与图像状态不一致。
 - [quick 260416-smu]: `student/showmission.aspx` 的作品提交区原本把状态提示、已交作品与上传入口混在一起；最小成体系重构应保留既有提交链路，只在页面局部拆出状态卡、已提交卡和上传动作区，并补上传中按钮反馈。
 - [quick 260416-smv]: `student/showmission.aspx` 上传入口的旧式观感根因在于 KindEditor 会隐藏原始 `input` 并插入新的文件上传 DOM；要真正统一视觉，最小修复应直接覆盖其生成的 `.ke-upload-area` / `.ke-button`，而不是只美化原始按钮节点。
-- [quick 260416-smw]: `student/showmission.aspx` 上传按钮的“双层按钮”观感不是原始 `input` 与 KindEditor 按钮重叠显示，而是 `showmission.css` 的 `.ke-button-common` 选择器过宽，同时命中了 KindEditor 的外层包裹节点和内层按钮输入框；最小修复应只让容器样式落在 `.ke-upload-area > .ke-button-common`。
+- [quick 260416-smw]: `student/showmission.aspx` 上传按钮的“双层按钮”观感不是原始 `input` 与 KindEditor 按钮重叠显示，而是 `showmission.css` 的 `.ke-button-common` 选择器过宽，同时命中了 KindEditor 的外层包裹节点 and 内层按钮输入框；最小修复应只让容器样式落在 `.ke-upload-area > .ke-button-common`。
 - [quick 260416-smx]: `student/showmission.aspx` 顶部“首页 / word作业 / 返回”来自 `student/Scm.master` 的学案导航条；针对本页的最小修复应继续落在 `showmission.css` 局部覆盖，温和提升字号与内边距，而不是改动母版导航结构或全站字号基线。
 - [quick 260417-smy]: 在上一轮提升可读性的基础上，`student/showmission.aspx` 顶部学案导航仍需要继续校正字重、间距和激活态层级；最小修复仍应只在 `showmission.css` 做局部比例微调，保持母版导航结构、返回行为与移动端横向滚动不变。
 - [quick 260417-cnh]: `teacher/courseedit.aspx` 的保存缺陷根因是 `mcontent` 同时承担 WebForms 提交字段与 KindEditor 宿主，Vditor/WangEditor 保存后若不把隐藏编辑器状态一并对齐，真实提交阶段会被旧值覆盖；最小修复应统一“当前可见编辑器 -> mcontent -> 隐藏编辑器缓存”的提交同步入口，并覆盖 submit / __doPostBack 路径。
 - [quick 260417-d9e]: `teacher/missionedit.aspx` 的 Markdown 导入同样必须遵守“当前可见编辑器 -> mcontent / payload -> 隐藏编辑器缓存”的统一同步契约；最小修复是在确认覆盖后直接把 Markdown 设为 canonical content 并切到 `Vditor`，同时把空保存反馈卡片改为服务端显隐。
 - [quick 260417-dqn]: 本地历史卫生清理应只改写 `origin/dev` 之后未推送的提交；对误带入的单一路径二进制文件，优先用非交互式 `git filter-branch --index-filter` 精确剔除，并验证真实业务 diff 与自动化回归保持不变。
+- [quick 260417-epw]: `teacher/missionedit.aspx` 中 Vditor 工具栏按钮的异常圆角来自教师母版对 `main button` 的全局按钮样式覆盖；最小修复应只在 `missionedit.css` 中对本页 Vditor toolbar 做局部样式收口，不影响粘贴按钮和页面主操作按钮。
 
 ### Pending Todos
 
@@ -103,11 +104,12 @@ Progress: [██████████] 100%
 | 260416-smx | 调整 student/showmission.aspx 顶部学案导航区域文字尺寸，提升“首页 / word作业 / 返回”的可读性 | 2026-04-16 | - | [260416-smx-student-showmission-top-nav-font-size](./quick/260416-smx-student-showmission-top-nav-font-size/) |
 | 260417-smy | 继续优化 student/showmission.aspx 顶部学案导航样式，提升文字尺寸、字重、间距与激活态比例 | 2026-04-17 | - | [260417-smy-student-showmission-top-nav-proportion-polish](./quick/260417-smy-student-showmission-top-nav-proportion-polish/) |
 | 260417-cnh | 修复 teacher/courseedit.aspx 三种编辑器保存链路，确保 Vditor Markdown 与 KindEditor/WangEditor 的修改都能真正持久化 | 2026-04-17 | 6a55df2 | [260417-cnh-teacher-courseedit-aspx-vditor-markdown](./quick/260417-cnh-teacher-courseedit-aspx-vditor-markdown/) |
-| 260417-d9e | 优化 teacher/missionedit.aspx 保存反馈显隐，并增加 Markdown 文档导入到 Vditor 的覆盖式导入能力 | 2026-04-17 | 1d00df4 | [260417-d9e-teacher-missionedit-aspx-1-2-markdown-ma](./quick/260417-d9e-teacher-missionedit-aspx-1-2-markdown-ma/) |
-| 260417-dqn | 清理 260417-d9e 本地提交链中误带入的无关 .docx 文件 | 2026-04-17 | history-rewrite | [260417-dqn-docx-git](./quick/260417-dqn-docx-git/) |
+| 260417-d9e | 优化 teacher/missionedit.aspx 保存反馈显隐，并增加 Markdown 文档导入到 Vditor 的覆盖式导入能力 | 2026-04-17 | 6cbc24b | [260417-d9e-teacher-missionedit-aspx-1-2-markdown-ma](./quick/260417-d9e-teacher-missionedit-aspx-1-2-markdown-ma/) |
+| 260417-dqn | 清理 260417-d9e 本地提交链中误带入的无关 .docx 文件 | 2026-04-17 | 86010ee | [260417-dqn-docx-git](./quick/260417-dqn-docx-git/) |
+| 260417-epw | 修正 teacher/missionedit.aspx 中 Vditor 工具栏按钮圆角样式 | 2026-04-17 | cbea66c | [260417-epw-teacher-missionedit-aspx-vditor](./quick/260417-epw-teacher-missionedit-aspx-vditor/) |
 
 ## Session Continuity
 
 Last session: 2026-04-17
-Stopped at: Completed quick task 260417-dqn: 清理 260417-d9e 本地提交链中误带入的无关 .docx 文件
-Resume file: .planning/quick/260417-dqn-docx-git/260417-dqn-SUMMARY.md
+Stopped at: Completed quick task 260417-epw: 修正 teacher/missionedit.aspx 中 Vditor 工具栏按钮圆角样式
+Resume file: .planning/quick/260417-epw-teacher-missionedit-aspx-vditor/260417-epw-SUMMARY.md
