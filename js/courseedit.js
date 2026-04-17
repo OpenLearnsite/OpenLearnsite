@@ -1945,6 +1945,7 @@ function syncContent() {
                     window.__courseeditTestHooks.applyEditorSyncState = applyEditorSyncState;
                     window.__courseeditTestHooks.collectEditorSyncState = collectEditorSyncState;
                     window.__courseeditTestHooks.syncEditorsBeforeSubmit = syncEditorsBeforeSubmit;
+                    window.__courseeditTestHooks.switchEditor = switchEditor;
                     window.__courseeditTestHooks.wireUnifiedSubmitSync = wireUnifiedSubmitSync;
                     window.__courseeditTestHooks.setCourseEditContentValue = setCourseEditContentValue;
                     window.__courseeditTestHooks.setCurrentEditor = function (editorType) {
