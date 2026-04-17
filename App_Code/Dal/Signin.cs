@@ -1139,17 +1139,15 @@ namespace LearnSite.DAL
             qmodel.Qname = Qname;
             qmodel.Qclass = Qclass;
             qmodel.Qsyear = Qsyear;
-            // 如果教师未开始上课(cid为空)，清空课程标题和课时信息，避免显示错误的"信息技术"
+            // 始终记录课程标题和节次信息（从课程表或Room表获取）
+            qmodel.Qtitle = Qtitle;
+            qmodel.Qsession = Qsession;
             if (cid != "")
             {
-                qmodel.Qtitle = Qtitle;
-                qmodel.Qsession = Qsession;
                 qmodel.Qcid = Int32.Parse(cid);
             }
             else
             {
-                qmodel.Qtitle = "";
-                qmodel.Qsession = "";
                 qmodel.Qcid = 0;
             }
             
