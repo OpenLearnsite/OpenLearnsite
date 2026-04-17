@@ -29,6 +29,7 @@ public partial class Teacher_studentedit : System.Web.UI.Page
             int Sid = Int32.Parse(Request.QueryString["sid"].ToString());
             LearnSite.Model.Students student = new LearnSite.Model.Students();
             student.Sid = Sid;
+            student.Snum = HttpUtility.HtmlEncode(Tsnum.Text.Trim());
             student.Syear = Int32.Parse(Tsyear.Text.Trim());
             student.Sgrade = Int32.Parse(DDLgrade.SelectedValue);
             student.Sclass = Int32.Parse(DDLclass.SelectedValue);

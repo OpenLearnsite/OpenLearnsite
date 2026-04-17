@@ -1,6 +1,7 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" StylesheetTheme="Student" Validaterequest="false" AutoEventWireup="true" CodeFile="topicdiscuss.aspx.cs" Inherits="Student_topicdiscuss" ResponseEncoding="utf-8" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" StylesheetTheme="Student" Validaterequest="false" EnableEventValidation="false" AutoEventWireup="true" CodeFile="topicdiscuss.aspx.cs" Inherits="Student_topicdiscuss" ResponseEncoding="utf-8" %>
 <%@ Register Assembly="Anthem" Namespace="Anthem" TagPrefix="anthem" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
+			<asp:ScriptManager ID="ScriptManager1" runat="server"></asp:ScriptManager>
 			<asp:Label ID="LabelCid" runat="server" Visible="False"></asp:Label>
 			<asp:Label ID="LabelLid" runat="server" Visible="False"></asp:Label>
             <asp:Label ID="LabelTid" runat="server" Visible="False"></asp:Label> 
@@ -47,61 +48,68 @@
     
     <!-- Discussion Posts -->
     <div class="space-y-4">
-        <anthem:GridView ID="GVtopicDiscuss" runat="server" AutoGenerateColumns="False" 
-            CellPadding="0" Width="100%" 
-            onrowdatabound="GVtopicDiscuss_RowDataBound"  
-            DataKeyNames="rid" PageSize="5" CellSpacing="1" 
-            ShowHeader="False" GridLines="None" 
-            onrowcommand="GVtopicDiscuss_RowCommand" CssClass="w-full">
-             <Columns>
-                 <asp:TemplateField>
-                     <ItemTemplate>   
-                     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mb-4 hover:shadow-md transition">
-                         <div class="topichead">
-                             <div class="topicleft">
-                                 <anthem:Image ID="Imagestu" runat="server" CssClass="imgstu" />                                            
-                                 <anthem:Label ID="Labelsname" runat="server" Text='<%# Bind("Sname") %> ' CssClass="font-semibold text-slate-800"></anthem:Label>
-                                 <anthem:Image ID="Imageagree" runat="server" Visible="False" ImageUrl="~/images/good16.png" CssClass="w-4 h-4" />
-                                <anthem:CheckBox ID="Ckedit" runat="server" Checked='<%# Bind("Redit") %> ' Visible="False" />
-                                <anthem:Label ID="Labelsnum" runat="server" Text='<%# Bind("Rsnum") %> ' Visible="False"></anthem:Label>
-                                <anthem:CheckBox ID="CheckSleader" runat="server" Checked='<%# Bind("Sleader") %> ' Visible="False" />
+        <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional">
+            <ContentTemplate>
+                <anthem:GridView ID="GVtopicDiscuss" runat="server" AutoGenerateColumns="False" 
+                    CellPadding="0" Width="100%" 
+                    onrowdatabound="GVtopicDiscuss_RowDataBound"  
+                    DataKeyNames="rid" PageSize="5" CellSpacing="1" 
+                    ShowHeader="False" GridLines="None" 
+                    onrowcommand="GVtopicDiscuss_RowCommand" CssClass="w-full">
+                     <Columns>
+                         <asp:TemplateField>
+                             <ItemTemplate>   
+                             <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mb-4 hover:shadow-md transition">
+                                 <div class="topichead">
+                                     <div class="topicleft">
+                                         <anthem:Image ID="Imagestu" runat="server" CssClass="imgstu" />                                            
+                                         <anthem:Label ID="Labelsname" runat="server" Text='<%# Bind("Sname") %> ' CssClass="font-semibold text-slate-800"></anthem:Label>
+                                         <anthem:Image ID="Imageagree" runat="server" Visible="False" ImageUrl="~/images/good16.png" CssClass="w-4 h-4" />
+                                        <anthem:CheckBox ID="Ckedit" runat="server" Checked='<%# Bind("Redit") %> ' Visible="False" />
+                                        <anthem:Label ID="Labelsnum" runat="server" Text='<%# Bind("Rsnum") %> ' Visible="False"></anthem:Label>
+                                        <anthem:CheckBox ID="CheckSleader" runat="server" Checked='<%# Bind("Sleader") %> ' Visible="False" />
+                                     </div>
+                                     <div class="topicright">
+                                         <anthem:Image ID="Imagegroup" runat="server" ImageUrl="~/images/gcard.gif" CssClass="w-4 h-4" />
+                                         <anthem:Label ID="Labelscore" runat="server" Text='<%# Bind("Rscore") %> ' ToolTip="学分" CssClass="text-emerald-600 font-bold text-sm"></anthem:Label><span class="text-xs text-slate-400">学分</span>
+                                         <anthem:ImageButton ID="ImageButtonAgree" runat="server" 
+                                             CausesValidation="false" CommandArgument='<%# Bind("rid") %>'
+                                             CommandName="Agree" ImageUrl="~/images/good24.gif" ToolTip="点赞" CssClass="w-5 h-5 opacity-70 hover:opacity-100 transition cursor-pointer"></anthem:ImageButton>
+                                         <anthem:Label ID="Labelagree" runat="server" Text='<%# Bind("Ragree") %> ' CssClass="text-pink-500 font-medium text-sm"></anthem:Label><span class="text-xs text-slate-400">赞</span>
+                                         <anthem:Image ID="Imageflag" runat="server" ImageUrl="~/images/topicnormal.png" CssClass="w-4 h-4" />
+                                         <anthem:Label ID="Labelfloor" runat="server" CssClass="text-xs text-slate-500"></anthem:Label><span class="text-xs text-slate-400">楼</span>
+                                        <anthem:ImageButton ID="ImageButtonEdit" runat="server" 
+                                             CausesValidation="false" CommandArgument='<%# Bind("rid") %>'
+                                             CommandName="Reply" ImageUrl="~/images/edno.gif" CssClass="w-4 h-4 opacity-60 hover:opacity-100 transition cursor-pointer" />
+                                         <anthem:ImageButton ID="ImageButtonGood" runat="server" 
+                                             CausesValidation="false" CommandArgument='<%# Bind("rid") %>'
+                                             CommandName="Good" ImageUrl="~/images/right.gif" ToolTip="加2分" CssClass="w-4 h-4 opacity-60 hover:opacity-100 transition cursor-pointer" />
+                                         <anthem:ImageButton ID="ImageButtonless" runat="server" 
+                                             CausesValidation="false" CommandArgument='<%# Bind("rid") %>'
+                                             CommandName="Less" ImageUrl="~/images/ban.gif" ToolTip="减2分" CssClass="w-4 h-4 opacity-60 hover:opacity-100 transition cursor-pointer" />
+                                         <anthem:ImageButton ID="ImageButtonDel" runat="server" CausesValidation="false" 
+                                             CommandArgument='<%# Bind("rid") %>' CommandName="Del" 
+                                             ImageUrl="~/images/delete.gif" CssClass="w-4 h-4 opacity-60 hover:opacity-100 transition cursor-pointer" />
+                                     </div>
+                                 </div>
+                                 <div class="topictext">
+                                     <%# HttpUtility.HtmlDecode( Eval("Rwords").ToString())%>
+                                     <div class="text-right text-xs text-slate-400 mt-3 pt-2 border-t border-slate-100">
+                                         时间：<anthem:Label ID="Labeldate" runat="server" Text='<%# Bind("Rtime") %> '></anthem:Label> 
+                                         &nbsp; IP：<anthem:Label ID="Labelip" runat="server" Text='<%# Bind("Rip") %> '></anthem:Label>
+                                     </div>
+                                 </div>
                              </div>
-                             <div class="topicright">
-                                 <anthem:Image ID="Imagegroup" runat="server" ImageUrl="~/images/gcard.gif" CssClass="w-4 h-4" />
-                                 <anthem:Label ID="Labelscore" runat="server" Text='<%# Bind("Rscore") %> ' ToolTip="学分" CssClass="text-emerald-600 font-bold text-sm"></anthem:Label><span class="text-xs text-slate-400">学分</span>
-                                 <anthem:ImageButton ID="ImageButtonAgree" runat="server" 
-                                     CausesValidation="false" CommandArgument='<%# Bind("rid") %>'
-                                     CommandName="Agree" ImageUrl="~/images/good24.gif" ToolTip="点赞" CssClass="w-5 h-5 opacity-70 hover:opacity-100 transition cursor-pointer"></anthem:ImageButton>
-                                 <anthem:Label ID="Labelagree" runat="server" Text='<%# Bind("Ragree") %> ' CssClass="text-pink-500 font-medium text-sm"></anthem:Label><span class="text-xs text-slate-400">赞</span>
-                                 <anthem:Image ID="Imageflag" runat="server" ImageUrl="~/images/topicnormal.png" CssClass="w-4 h-4" />
-                                 <anthem:Label ID="Labelfloor" runat="server" CssClass="text-xs text-slate-500"></anthem:Label><span class="text-xs text-slate-400">楼</span>
-                                <anthem:ImageButton ID="ImageButtonEdit" runat="server" 
-                                     CausesValidation="false" CommandArgument='<%# Bind("rid") %>'
-                                     CommandName="Reply" ImageUrl="~/images/edno.gif" CssClass="w-4 h-4 opacity-60 hover:opacity-100 transition cursor-pointer" />
-                                 <anthem:ImageButton ID="ImageButtonGood" runat="server" 
-                                     CausesValidation="false" CommandArgument='<%# Bind("rid") %>'
-                                     CommandName="Good" ImageUrl="~/images/right.gif" ToolTip="加2分" CssClass="w-4 h-4 opacity-60 hover:opacity-100 transition cursor-pointer" />
-                                 <anthem:ImageButton ID="ImageButtonless" runat="server" 
-                                     CausesValidation="false" CommandArgument='<%# Bind("rid") %>'
-                                     CommandName="Less" ImageUrl="~/images/ban.gif" ToolTip="减2分" CssClass="w-4 h-4 opacity-60 hover:opacity-100 transition cursor-pointer" />
-                                 <anthem:ImageButton ID="ImageButtonDel" runat="server" CausesValidation="false" 
-                                     CommandArgument='<%# Bind("rid") %>' CommandName="Del" 
-                                     ImageUrl="~/images/delete.gif" CssClass="w-4 h-4 opacity-60 hover:opacity-100 transition cursor-pointer" />
-                             </div>
-                         </div>
-                         <div class="topictext">
-                             <%# HttpUtility.HtmlDecode( Eval("Rwords").ToString())%>
-                             <div class="text-right text-xs text-slate-400 mt-3 pt-2 border-t border-slate-100">
-                                 时间：<anthem:Label ID="Labeldate" runat="server" Text='<%# Bind("Rtime") %> '></anthem:Label> 
-                                 &nbsp; IP：<anthem:Label ID="Labelip" runat="server" Text='<%# Bind("Rip") %> '></anthem:Label>
-                             </div>
-                         </div>
-                     </div>
-                     </ItemTemplate>
-                 </asp:TemplateField>
-             </Columns>             
-             <HeaderStyle Font-Bold="False" />
-      </anthem:GridView>
+                             </ItemTemplate>
+                         </asp:TemplateField>
+                     </Columns>             
+                     <HeaderStyle Font-Bold="False" />
+              </anthem:GridView>
+            </ContentTemplate>
+            <Triggers>
+                <asp:AsyncPostBackTrigger ControlID="GVtopicDiscuss" EventName="RowCommand" />
+            </Triggers>
+        </asp:UpdatePanel>
     </div>
       
     <div id="bottom"></div>

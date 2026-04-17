@@ -32,7 +32,7 @@
 
     <div class="exam-list">
         <div class="list-header">
-            <h2>我的考试</h2>
+            <h2>我的检测</h2>
         </div>
 
         <div class="exam-tabs">
@@ -66,7 +66,7 @@
                             <span class="status status-ongoing">进行中</span>
                             <div class="actions">
                                 <asp:Panel ID="pnlNotSubmitted" runat="server">
-                                    <a href='<%# ResolveUrl("~/student/examstart.aspx?id=" + Eval("ExamId")) %>' class="btn btn-primary">进入考试</a>
+                                    <a href='<%# ResolveUrl("~/student/examstart.aspx?id=" + Eval("ExamId")) %>' class="btn btn-primary">进入检测</a>
                                 </asp:Panel>
                                 <asp:Panel ID="pnlSubmitted" runat="server" Visible="false">
                                     <span style="color:#52c41a;">已提交</span>
@@ -98,7 +98,7 @@
         </div>
 
         <asp:Panel ID="pnlEmpty" runat="server" Visible="false" CssClass="empty-state">
-            <div>暂无考试数据</div>
+            <div>暂无检测数据</div>
         </asp:Panel>
     </div>
 

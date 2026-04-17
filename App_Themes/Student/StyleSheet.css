@@ -169,6 +169,20 @@ img {
     margin: 0.5rem 0;
 }
 
+.mission-show-content {
+    line-height: 1.8;
+    word-break: break-word;
+}
+
+#Mcontent.mission-show-content img,
+.mission-show-content img {
+    max-width: none !important;
+    width: auto !important;
+    height: auto !important;
+    border-radius: var(--radius-md);
+    margin: 0.5rem 0;
+}
+
 .coursetitle {
     height: auto;
     font-size: 1.5rem;
@@ -385,7 +399,10 @@ img {
     gap: 0.5rem;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
-.topictext {
+.topictext,
+.w-full .topictext,
+table .topictext,
+td .topictext {
     padding: 1rem;
     white-space: normal;
     line-height: 1.75;
@@ -393,6 +410,23 @@ img {
     word-wrap: break-word;
     font-size: 0.95rem;
     color: #334155;
+    text-align: left !important;
+    cursor: default;
+}
+
+.w-full > tbody > tr,
+.w-full > tbody > tr > td,
+.w-full .bg-white.rounded-xl,
+.w-full .topichead,
+.w-full .topicleft,
+.w-full .topicright {
+    cursor: default;
+}
+
+.w-full .topicright input[type="image"],
+.w-full .topicright img[onclick],
+.w-full .topicright .cursor-pointer {
+    cursor: pointer;
 }
 .topictext:hover { background-color: #fffbeb; }
 .topictext img { height: auto; max-height: 200px; cursor: pointer; border-radius: var(--radius-sm); }
