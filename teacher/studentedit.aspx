@@ -63,7 +63,7 @@
                                 BackColor="Cornsilk" CssClass="admin-form-select"></asp:DropDownList>
                         </div>
                         <div class="admin-form-field">
-                            <label class="admin-form-label" for="<%= Tsheadtheacher.ClientID %>">主任</label>
+                            <label class="admin-form-label" for="<%= Tsheadtheacher.ClientID %>">班主任</label>
                             <asp:TextBox ID="Tsheadtheacher" runat="server" SkinID="TextBoxNormal"
                                 Width="110px" BackColor="Cornsilk" CssClass="admin-form-input"></asp:TextBox>
                         </div>
@@ -78,7 +78,7 @@
                                 BackColor="Cornsilk" CssClass="admin-form-select"></asp:DropDownList>
                         </div>
                         <div class="admin-form-field">
-                            <label class="admin-form-label" for="<%= Tsparents.ClientID %>">父母</label>
+                            <label class="admin-form-label" for="<%= Tsparents.ClientID %>">授课教师</label>
                             <asp:TextBox ID="Tsparents" runat="server" SkinID="TextBoxNormal"
                                 Width="110px" BackColor="Cornsilk" CssClass="admin-form-input"></asp:TextBox>
                         </div>
@@ -91,12 +91,12 @@
                             <asp:TextBox ID="Tsscore" runat="server" SkinID="TextBoxNormal" Width="110px" ReadOnly="True" ToolTip="成绩不可修改！" CssClass="admin-form-input admin-form-readonly"></asp:TextBox>
                         </div>
                         <div class="admin-form-field">
-                            <label class="admin-form-label" for="<%= Tsphone.ClientID %>">电话</label>
+                            <label class="admin-form-label" for="<%= Tsphone.ClientID %>">学校电话</label>
                             <asp:TextBox ID="Tsphone" runat="server" SkinID="TextBoxNormal"
                                 Width="110px" BackColor="Cornsilk" CssClass="admin-form-input"></asp:TextBox>
                         </div>
                         <div class="admin-form-field admin-form-field-wide">
-                            <label class="admin-form-label" for="<%= Tsaddress.ClientID %>">地址</label>
+                            <label class="admin-form-label" for="<%= Tsaddress.ClientID %>">学校地址</label>
                             <asp:TextBox ID="Tsaddress" runat="server" SkinID="TextBoxNormal"
                                 Width="510px" BackColor="Cornsilk" CssClass="admin-form-input"></asp:TextBox>
                         </div>
