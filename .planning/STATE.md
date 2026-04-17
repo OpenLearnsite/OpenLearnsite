@@ -74,6 +74,7 @@ Progress: [██████████] 100%
 - [quick 260416-smw]: `student/showmission.aspx` 上传按钮的“双层按钮”观感不是原始 `input` 与 KindEditor 按钮重叠显示，而是 `showmission.css` 的 `.ke-button-common` 选择器过宽，同时命中了 KindEditor 的外层包裹节点和内层按钮输入框；最小修复应只让容器样式落在 `.ke-upload-area > .ke-button-common`。
 - [quick 260416-smx]: `student/showmission.aspx` 顶部“首页 / word作业 / 返回”来自 `student/Scm.master` 的学案导航条；针对本页的最小修复应继续落在 `showmission.css` 局部覆盖，温和提升字号与内边距，而不是改动母版导航结构或全站字号基线。
 - [quick 260417-smy]: 在上一轮提升可读性的基础上，`student/showmission.aspx` 顶部学案导航仍需要继续校正字重、间距和激活态层级；最小修复仍应只在 `showmission.css` 做局部比例微调，保持母版导航结构、返回行为与移动端横向滚动不变。
+- [quick 260417-cnh]: `teacher/courseedit.aspx` 的保存缺陷根因是 `mcontent` 同时承担 WebForms 提交字段与 KindEditor 宿主，Vditor/WangEditor 保存后若不把隐藏编辑器状态一并对齐，真实提交阶段会被旧值覆盖；最小修复应统一“当前可见编辑器 -> mcontent -> 隐藏编辑器缓存”的提交同步入口，并覆盖 submit / __doPostBack 路径。
 
 ### Pending Todos
 
@@ -99,9 +100,10 @@ Progress: [██████████] 100%
 | 260416-smw | 修复 student/showmission.aspx 右侧上传按钮因 KindEditor 结构与 CSS 选择器过宽产生的“双层按钮”观感 | 2026-04-16 | - | [260416-smw-student-showmission-upload-button-double-layer-fix](./quick/260416-smw-student-showmission-upload-button-double-layer-fix/) |
 | 260416-smx | 调整 student/showmission.aspx 顶部学案导航区域文字尺寸，提升“首页 / word作业 / 返回”的可读性 | 2026-04-16 | - | [260416-smx-student-showmission-top-nav-font-size](./quick/260416-smx-student-showmission-top-nav-font-size/) |
 | 260417-smy | 继续优化 student/showmission.aspx 顶部学案导航样式，提升文字尺寸、字重、间距与激活态比例 | 2026-04-17 | - | [260417-smy-student-showmission-top-nav-proportion-polish](./quick/260417-smy-student-showmission-top-nav-proportion-polish/) |
+| 260417-cnh | 修复 teacher/courseedit.aspx 三种编辑器保存链路，确保 Vditor Markdown 与 KindEditor/WangEditor 的修改都能真正持久化 | 2026-04-17 | 6a55df2 | [260417-cnh-teacher-courseedit-aspx-vditor-markdown](./quick/260417-cnh-teacher-courseedit-aspx-vditor-markdown/) |
 
 ## Session Continuity
 
 Last session: 2026-04-17
-Stopped at: Completed quick task 260417-smy: 继续优化 student/showmission.aspx 顶部学案导航视觉比例
-Resume file: .planning/quick/260417-smy-student-showmission-top-nav-proportion-polish/260417-smy-SUMMARY.md
+Stopped at: Completed quick task 260417-cnh: 修复 teacher/courseedit.aspx 三种编辑器保存链路
+Resume file: .planning/quick/260417-cnh-teacher-courseedit-aspx-vditor-markdown/260417-cnh-SUMMARY.md
