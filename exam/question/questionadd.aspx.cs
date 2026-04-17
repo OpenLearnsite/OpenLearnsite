@@ -193,7 +193,7 @@ public partial class exam_question_questionadd : System.Web.UI.Page
                 {
                     try
                     {
-                        var scoreConfig = JsonConvert.DeserializeObject<ScoreConfig>(question.Options);
+                        var scoreConfig = JsonConvert.DeserializeObject<LearnSite.Model.ScoreConfig>(question.Options);
                         txtScoreMin.Text = scoreConfig.Min.ToString();
                         txtScoreMax.Text = scoreConfig.Max.ToString();
                         txtScoreDefault.Text = scoreConfig.Default.ToString();
@@ -710,7 +710,7 @@ public partial class exam_question_questionadd : System.Web.UI.Page
                 int scoreMin = int.TryParse(txtScoreMin.Text, out sm) ? sm : 1;
                 int scoreMax = int.TryParse(txtScoreMax.Text, out sx) ? sx : 5;
                 int scoreDef = int.TryParse(txtScoreDefault.Text, out sd) ? sd : 3;
-                optionsJson = JsonConvert.SerializeObject(new ScoreConfig { Min = scoreMin, Max = scoreMax, Default = scoreDef });
+                optionsJson = JsonConvert.SerializeObject(new LearnSite.Model.ScoreConfig { Min = scoreMin, Max = scoreMax, Default = scoreDef });
                 answer = scoreDef.ToString();
                 break;
 
