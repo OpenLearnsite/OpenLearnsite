@@ -409,7 +409,7 @@ namespace LearnSite.DAL
             return SqlHelper.ExecuteNonQuery(CommandType.Text, "UPDATE ExamQuestionBank SET Status = 0 WHERE BankId = @BankId", new SqlParameter("@BankId", bankId)) > 0;
         }
         public void UpdateQuestionCount(int bankId) {
-            SqlHelper.ExecuteNonQuery(CommandType.Text, "UPDATE ExamQuestionBank SET QuestionCount = (SELECT COUNT(*) FROM ExamQuestion WHERE BankId = @BankId) WHERE BankId = @BankId", new SqlParameter("@BankId", bankId));
+            SqlHelper.ExecuteNonQuery(CommandType.Text, "UPDATE ExamQuestionBank SET QuestionCount = (SELECT COUNT(*) FROM ExamQuestion WHERE BankId = @BankId AND Status = 1) WHERE BankId = @BankId", new SqlParameter("@BankId", bankId));
         }
     }
 
