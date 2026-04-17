@@ -34,7 +34,7 @@ public partial class Teacher_pixelshow : System.Web.UI.Page
         model = mn.GetModel(Int32.Parse(Mid));
         if (model != null)
         {
-            string category = model.Mcategory.HasValue ? model.Mcategory.Value.ToString() : "11";
+            string category = model.Mcategory > 0 ? model.Mcategory.ToString() : "11";
             LearnSite.Common.CustomActivityMeta meta = LearnSite.Common.CustomActivityCatalog.GetMeta(category);
             LabelMfiletype.Text = model.Mfiletype;
             LabelMtitle.Text = model.Mtitle;

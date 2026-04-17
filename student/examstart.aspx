@@ -255,7 +255,7 @@
                 }
                 if (remainingSeconds <= 0) {
                     clearInterval(timerInterval);
-                    alert('考试时间已到，系统将自动提交答卷！');
+                    alert('检测时间已到，系统将自动提交答卷！');
                     document.getElementById('<%= btnSubmit.ClientID %>').click();
                 }
             }, 1000);

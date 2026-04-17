@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主题切换测试</title>
+    <link href="App_Themes/Student/modern.css" rel="stylesheet" type="text/css" />
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 20px;
+            background-color: #f0f0f0;
+            transition: background-color 0.3s ease;
+        }
+        
+        h1 {
+            color: #333;
+            transition: color 0.3s ease;
+        }
+        
+        .test-button {
+            padding: 10px 20px;
+            margin: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #fff;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .test-button:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .info-box {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            background-color: #fff;
+            border-radius: 8px;
+        }
+        
+        /* 主题样式 */
+        html[data-theme="modern"] body {
+            background-color: #f8f9fa;
+        }
+        
+        html[data-theme="modern"] h1 {
+            color: #4f46e5;
+        }
+        
+        html[data-theme="modern"] .info-box {
+            border-color: #6366f1;
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.1);
+        }
+        
+        html[data-theme="original"] body {
+            background-color: #f0f0f0;
+        }
+        
+        html[data-theme="original"] h1 {
+            color: #333;
+        }
+        
+        .theme-indicator {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        html[data-theme="modern"] .theme-indicator {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        html[data-theme="original"] .theme-indicator {
+            background-color: #666;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>主题切换测试 <span class="theme-indicator" id="themeIndicator">加载中...</span></h1>
+    
+    <div>
+        <button class="test-button" data-theme-toggle>切换主题（按钮1）</button>
+        <button class="test-button" data-theme-toggle>切换主题（按钮2）</button>
+        <button class="test-button" onclick="setTheme('modern')">设置为优化版</button>
+        <button class="test-button" onclick="setTheme('original')">设置为原版</button>
+        <button class="test-button" onclick="showDebugInfo()">显示调试信息</button>
+    </div>
+    
+    <div class="info-box">
+        <h2>测试说明</h2>
+        <ul>
+            <li>点击「切换主题」按钮应该在原版和优化版之间切换</li>
+            <li>点击「设置为优化版」应该切换到优化版主题</li>
+            <li>点击「设置为原版」应该切换到原版主题</li>
+            <li>页面会在主题切换后自动刷新</li>
+            <li>标题颜色：优化版为紫色，原版为黑色</li>
+            <li>背景颜色：优化版为浅灰蓝，原版为浅灰</li>
+        </ul>
+        
+        <h3>调试信息</h3>
+        <div id="debugInfo" style="font-family: monospace; background: #f5f5f5; padding: 10px; border-radius: 4px;">
+            点击「显示调试信息」查看
+        </div>
+    </div>
+    
+    <script type="text/javascript">
+    (function() {
+        var THEME_ORIGINAL = 'original';
+        var THEME_MODERN = 'modern';
+        var COOKIE_NAME = 'learnsite_theme';
+        
+        function getCookie(name) {
+            var nameEQ = name + '=';
+            var ca = document.cookie.split(';');
+            for (var i = 0; i < ca.length; i++) {
+                var c = ca[i];
+                while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+                if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
+            }
+            return null;
+        }
+        
+        function setCookie(name, value, days) {
+            var expires = '';
+            if (days) {
+                var date = new Date();
+                date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+                expires = '; expires=' + date.toUTCString();
+            }
+            document.cookie = name + '=' + (value || '') + expires + '; path=/; SameSite=Lax';
+        }
+        
+        function getCurrentTheme() {
+            var cookieValue = getCookie(COOKIE_NAME);
+            if (cookieValue) return cookieValue;
+            return THEME_MODERN;
+        }
+        
+        function setTheme(theme) {
+            if (theme !== THEME_ORIGINAL && theme !== THEME_MODERN) {
+                theme = THEME_MODERN;
+            }
+            setCookie(COOKIE_NAME, theme, 365);
+            document.documentElement.setAttribute('data-theme', theme);
+            updateThemeIndicator();
+        }
+        
+        function toggleTheme() {
+            var currentTheme = getCurrentTheme();
+            var newTheme = currentTheme === THEME_ORIGINAL ? THEME_MODERN : THEME_ORIGINAL;
+            setTheme(newTheme);
+            window.location.reload();
+        }
+        
+        function updateThemeIndicator() {
+            var theme = getCurrentTheme();
+            var indicator = document.getElementById('themeIndicator');
+            if (indicator) {
+                indicator.textContent = theme === 'modern' ? '优化版' : '原版';
+            }
+        }
+        
+        function initTheme() {
+            var currentTheme = getCurrentTheme();
+            document.documentElement.setAttribute('data-theme', currentTheme);
+            updateThemeIndicator();
+            console.log('主题初始化:', currentTheme);
+        }
+        
+        function bindToggleButtons() {
+            var buttons = document.querySelectorAll('[data-theme-toggle]');
+            console.log('找到主题切换按钮数量:', buttons.length);
+            
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    console.log('主题切换按钮被点击');
+                    toggleTheme();
+                });
+            }
+        }
+        
+        // 暴露全局函数
+        window.setTheme = setTheme;
+        window.showDebugInfo = function() {
+            var theme = getCurrentTheme();
+            var cookie = getCookie(COOKIE_NAME);
+            var htmlAttr = document.documentElement.getAttribute('data-theme');
+            var debugInfo = document.getElementById('debugInfo');
+            debugInfo.innerHTML = 
+                '当前主题: ' + theme + '<br>' +
+                'Cookie值: ' + (cookie || '未设置') + '<br>' +
+                'HTML data-theme属性: ' + (htmlAttr || '未设置') + '<br>' +
+                '所有Cookie: ' + document.cookie;
+        };
+        
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() {
+                initTheme();
+                bindToggleButtons();
+            });
+        } else {
+            initTheme();
+            bindToggleButtons();
+        }
+    })();
+    </script>
+</body>
+</html>

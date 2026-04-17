@@ -175,6 +175,78 @@ body {
   box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
 }
 
+.ai-config .lesson-card__head .ai-btn--import {
+  border: 1px solid #15803d;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #f8fafc;
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.24);
+}
+
+.ai-config .lesson-card__head .ai-btn--import:hover {
+  border-color: #166534;
+  background: linear-gradient(135deg, #16a34a 0%, #166534 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(21, 128, 61, 0.3);
+}
+
+.ai-config .lesson-card__head .ai-btn--import:focus,
+.ai-config .lesson-card__head .ai-btn--import:focus-visible {
+  outline: none;
+  border-color: #166534;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.2), 0 6px 16px rgba(22, 163, 74, 0.24);
+}
+
+.ai-config .lesson-card__head .ai-btn--import:active {
+  background: linear-gradient(135deg, #15803d 0%, #166534 100%);
+  color: #ffffff;
+}
+
+.ai-import-modal__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border: 1px solid #15803d;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.24);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.ai-import-modal__submit:hover {
+  border-color: #166534;
+  background: linear-gradient(135deg, #16a34a 0%, #166534 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(21, 128, 61, 0.3);
+  transform: translateY(-1px);
+}
+
+.ai-import-modal__submit:focus,
+.ai-import-modal__submit:focus-visible {
+  outline: none;
+  border-color: #166534;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.2), 0 6px 16px rgba(22, 163, 74, 0.24);
+}
+
+.ai-import-modal__submit:active {
+  background: linear-gradient(135deg, #15803d 0%, #166534 100%);
+  color: #ffffff;
+  transform: translateY(0);
+}
+
+.ai-import-modal__submit svg {
+  color: currentColor;
+  flex-shrink: 0;
+}
+
 .ai-btn--teal {
   background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
   color: #ffffff;

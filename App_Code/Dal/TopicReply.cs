@@ -187,7 +187,7 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public bool UpdateAgree(int Rid)
         {
-            string mysql = "update TopicReply set Ragree=Ragree+1 where Rid=" + Rid;
+            string mysql = "update TopicReply set Ragree=Ragree+1, Rscore=Rscore+1 where Rid=" + Rid;
             int rowsAffected = DbHelperSQL.ExecuteSql(mysql);
             if (rowsAffected > 0)
             {

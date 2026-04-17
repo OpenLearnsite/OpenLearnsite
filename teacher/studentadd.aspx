@@ -151,7 +151,7 @@
                 <%-- 学号（只读） --%>
                 <div class="sa-f sa-f--3">
                     <label class="sa-label" for="<%= Tsnum.ClientID %>">学号</label>
-                    <asp:TextBox ID="Tsnum" runat="server" ReadOnly="True" CssClass="sa-input"></asp:TextBox>
+                    <asp:TextBox ID="Tsnum" runat="server" CssClass="sa-input"></asp:TextBox>
                 </div>
                 <%-- 姓名 --%>
                 <div class="sa-f sa-f--3">
@@ -178,24 +178,24 @@
                     <label class="sa-label" for="<%= DDLclass.ClientID %>">班级</label>
                     <asp:DropDownList ID="DDLclass" runat="server" CssClass="sa-select"></asp:DropDownList>
                 </div>
-                <%-- 主任 --%>
+                <%-- 班主任 --%>
                 <div class="sa-f sa-f--3">
-                    <label class="sa-label" for="<%= Tsheadtheacher.ClientID %>">主任</label>
+                    <label class="sa-label" for="<%= Tsheadtheacher.ClientID %>">班主任</label>
                     <asp:TextBox ID="Tsheadtheacher" runat="server" CssClass="sa-input"></asp:TextBox>
                 </div>
-                <%-- 父母 --%>
+                <%-- 授课教师 --%>
                 <div class="sa-f sa-f--3">
-                    <label class="sa-label" for="<%= Tsparents.ClientID %>">父母</label>
+                    <label class="sa-label" for="<%= Tsparents.ClientID %>">授课教师</label>
                     <asp:TextBox ID="Tsparents" runat="server" CssClass="sa-input"></asp:TextBox>
                 </div>
-                <%-- 电话 --%>
+                <%-- 学校电话 --%>
                 <div class="sa-f sa-f--6">
-                    <label class="sa-label" for="<%= Tsphone.ClientID %>">电话</label>
+                    <label class="sa-label" for="<%= Tsphone.ClientID %>">学校电话</label>
                     <asp:TextBox ID="Tsphone" runat="server" CssClass="sa-input"></asp:TextBox>
                 </div>
-                <%-- 地址 --%>
+                <%-- 学校地址 --%>
                 <div class="sa-f sa-f--6">
-                    <label class="sa-label" for="<%= Tsaddress.ClientID %>">地址</label>
+                    <label class="sa-label" for="<%= Tsaddress.ClientID %>">学校地址</label>
                     <asp:TextBox ID="Tsaddress" runat="server" CssClass="sa-input"></asp:TextBox>
                 </div>
                 <%-- 隐藏的只读字段，保持后端逻辑不变 --%>

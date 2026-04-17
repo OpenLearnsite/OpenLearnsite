@@ -41,13 +41,10 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
         }
         else
         {
-            if (rbll.ReplyCount(Int32.Parse(LabelTid.Text), rsid) > 0)
-            {
-                GVtopicDiscuss.DataSource = rbll.GetClassList(sgrade, sclass, Int32.Parse(LabelTid.Text));
-                GVtopicDiscuss.DataBind();
-                Labelreplycount.Text = "共" + GVtopicDiscuss.Rows.Count.ToString() + "贴";
-                Labelreplycountbtm.Text = Labelreplycount.Text;
-            }
+            GVtopicDiscuss.DataSource = rbll.GetClassList(sgrade, sclass, Int32.Parse(LabelTid.Text));
+            GVtopicDiscuss.DataBind();
+            Labelreplycount.Text = "共" + GVtopicDiscuss.Rows.Count.ToString() + "贴";
+            Labelreplycountbtm.Text = Labelreplycount.Text;
         }
         Labelnostu.Text = rbll.GetNoReplay(sgrade, sclass, Int32.Parse(LabelTid.Text));
     }
@@ -224,6 +221,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.Updatescore(index);
             System.Threading.Thread.Sleep(200);
             showreply();
+            UpdatePanel1.Update();
         }
         if (e.CommandName == "Less")
         {
@@ -231,6 +229,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.Lessscore(index);
             System.Threading.Thread.Sleep(200);
             showreply();
+            UpdatePanel1.Update();
         }
         if (e.CommandName == "Reply")
         {
@@ -238,6 +237,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.UpdateEdit(index);
             System.Threading.Thread.Sleep(200);
             showreply();
+            UpdatePanel1.Update();
         }
         if (e.CommandName == "Del")
         {
@@ -245,6 +245,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.Delete(index);
             System.Threading.Thread.Sleep(200);
             showreply();
+            UpdatePanel1.Update();
         }
         if (e.CommandName == "Agree")
         {
@@ -262,6 +263,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
                         rbll.UpdateAgree(index);
                         System.Threading.Thread.Sleep(200);
                         showreply();
+                        UpdatePanel1.Update();
                     }
                     else
                     {
@@ -279,6 +281,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
                 rbll.UpdateAgree(index);
                 System.Threading.Thread.Sleep(200);
                 showreply();
+                UpdatePanel1.Update();
             }
         }
     }
@@ -321,12 +324,14 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             ImageButton imbtnedit = (ImageButton)e.Row.FindControl("ImageButtonEdit");
             ImageButton imbtnless = (ImageButton)e.Row.FindControl("ImageButtonless");
             CheckBox ckbtn = (CheckBox)e.Row.FindControl("Ckedit");
+            ImageButton imgbtnagree = (ImageButton)e.Row.FindControl("ImageButtonAgree");
             if (isTeacher())
             {
                 imbtn.Visible = true;
                 imbtngood.Visible = true;
                 imbtnedit.Visible = false;
                 imbtnless.Visible = true;
+                imgbtnagree.Visible = false;
                 imbtnedit.ToolTip = "不允许学生修改！";
                 imbtngood.ToolTip = "加分！";
                 imbtn.ToolTip = "删除！";
@@ -346,7 +351,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
                 imbtngood.Visible = false;
                 imbtnedit.Visible = false;
                 imbtnless.Visible = false;
-                ImageButton imgbtnagree = (ImageButton)e.Row.FindControl("ImageButtonAgree");
+                imgbtnagree.Visible = true;
                 if (lbsnum.Text == mynum)
                 {
                     imgbtnagree.Enabled = false;
