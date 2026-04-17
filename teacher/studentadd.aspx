@@ -151,7 +151,7 @@
                 <%-- 学号（只读） --%>
                 <div class="sa-f sa-f--3">
                     <label class="sa-label" for="<%= Tsnum.ClientID %>">学号</label>
-                    <asp:TextBox ID="Tsnum" runat="server" ReadOnly="True" CssClass="sa-input"></asp:TextBox>
+                    <asp:TextBox ID="Tsnum" runat="server" CssClass="sa-input"></asp:TextBox>
                 </div>
                 <%-- 姓名 --%>
                 <div class="sa-f sa-f--3">
