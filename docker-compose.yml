@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   learnsite-web:
     build:
@@ -17,7 +15,7 @@ services:
     restart: always
 
   learnsite-db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.azure.cn/mssql/server:2022-latest
     environment:
       - ACCEPT_EULA=Y
       - MSSQL_SA_PASSWORD=${DB_PASSWORD:-learnsite@1234}
