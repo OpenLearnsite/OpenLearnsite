@@ -6,6 +6,12 @@ using System.Web.UI.WebControls;
 
 public partial class Teacher_missionedit : System.Web.UI.Page
 {
+    private void SetFeedbackMessage(string message)
+    {
+        Labelmsg.Text = message;
+        FeedbackSection.Visible = !string.IsNullOrWhiteSpace(message);
+    }
+
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
@@ -13,6 +19,7 @@ public partial class Teacher_missionedit : System.Web.UI.Page
         {
             if (!IsPostBack)
             {
+                SetFeedbackMessage(string.Empty);
                 Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "学案活动编辑页面";
                 ShowTypename();
                 ShowMgid();
@@ -124,20 +131,20 @@ public partial class Teacher_missionedit : System.Web.UI.Page
             }
             else
             {
-                Labelmsg.Text = "取不到活动编号Mid！";
+                SetFeedbackMessage("取不到活动编号Mid！");
             }
         }
         else
         {
             if (string.IsNullOrEmpty(title))
             {
-                Labelmsg.Text = "活动标题不能为空！";
+                SetFeedbackMessage("活动标题不能为空！");
             }
             else
             {
                 string syncSource = Request.Form["editorSyncSource"] ?? "unknown";
                 string syncLength = Request.Form["editorSyncLength"] ?? "0";
-                Labelmsg.Text = "活动说明不能为空！当前同步来源：" + syncSource + "，同步长度：" + syncLength + "，payload长度：" + payloadEditorContent.Length + "，form长度：" + formTextareaContent.Length + "，server长度：" + serverTextareaContent.Length + "。";
+                SetFeedbackMessage("活动说明不能为空！当前同步来源：" + syncSource + "，同步长度：" + syncLength + "，payload长度：" + payloadEditorContent.Length + "，form长度：" + formTextareaContent.Length + "，server长度：" + serverTextareaContent.Length + "。");
             }
         }
     }

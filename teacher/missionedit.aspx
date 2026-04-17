@@ -102,7 +102,7 @@
                 </div>
             </section>
 
-            <section class="content-add-feedback">
+            <section id="FeedbackSection" runat="server" class="content-add-feedback" visible="false">
                 <h2 class="content-add-section-title">保存反馈</h2>
                 <p class="content-add-section-desc">如果标题或活动说明为空，将在这里显示明确提示。</p>
                 <asp:Label ID="Labelmsg" runat="server" CssClass="missionedit-message"></asp:Label>
