@@ -467,6 +467,9 @@ public partial class exam_question_questionadd : System.Web.UI.Page
         if (imagePath.StartsWith("http://") || imagePath.StartsWith("https://"))
             return imagePath;
 
+        if (imagePath.StartsWith("/webform/uploads/"))
+            return imagePath;
+
         return "/webform/uploads/" + imagePath;
     }
 
