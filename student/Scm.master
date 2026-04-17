@@ -511,26 +511,101 @@
             inner.appendChild(returnDiv);
             lastLi.parentNode.removeChild(lastLi);*/
 
-            /* ── 3. 选中态：li 上有内联 background-color，清除并标记链接 ── */
+            /* ── 3. 选中态：优先按当前 URL/lid 匹配，内联 background-color 仅作兜底 ── */
+            function getQueryParam(search, key) {
+                if (!search || !key) {
+                    return "";
+                }
+                var pattern = new RegExp("(?:^|&)" + key + "=([^&]*)", "i");
+                var query = search.charAt(0) === "?" ? search.substring(1) : search;
+                var match = query.match(pattern);
+                return match ? decodeURIComponent(match[1]) : "";
+            }
+
+            function normalizePath(path) {
+                if (!path) {
+                    return "";
+                }
+                return path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+            }
+
+            function buildLinkMeta(href) {
+                var parser = document.createElement("a");
+                parser.href = href || "";
+                return {
+                    path: normalizePath(parser.pathname || ""),
+                    lid: getQueryParam(parser.search || "", "lid"),
+                    cid: getQueryParam(parser.search || "", "cid")
+                };
+            }
+
+            function clearSelectedState(link) {
+                if (!link) {
+                    return;
+                }
+                link.removeAttribute("data-selected");
+                link.removeAttribute("aria-current");
+                link.style.removeProperty("color");
+                link.style.removeProperty("background");
+                link.style.removeProperty("border-color");
+                link.style.removeProperty("font-weight");
+            }
+
+            function markSelected(link) {
+                if (!link) {
+                    return;
+                }
+                link.setAttribute("data-selected", "1");
+                link.setAttribute("aria-current", "page");
+                link.style.setProperty("color", "#1d4ed8", "important");
+                link.style.setProperty("background", "#dbeafe", "important");
+                link.style.setProperty("border-color", "#93c5fd", "important");
+                link.style.setProperty("font-weight", "700", "important");
+            }
+
+            var currentMeta = buildLinkMeta(window.location.href);
             var remainLis = menuUl.querySelectorAll("li");
             var scrollTarget = null;
+            var fallbackTarget = null;
+
             for (var i = 0; i < remainLis.length; i++) {
                 var li = remainLis[i];
+                var link = li.querySelector("a");
                 var bg = li.style.backgroundColor;
                 if (bg && bg !== "" && bg !== "transparent") {
                     li.style.backgroundColor = "transparent";
-                    var selA = li.querySelector("a");
-                    if (selA) {
-                        selA.setAttribute("data-selected", "1");
-                        selA.style.cssText +=
-                            ";color:#1d4ed8!important;" +
-                            "background:#dbeafe!important;" +
-                            "border-color:#93c5fd!important;" +
-                            "font-weight:700!important;";
-                        scrollTarget = selA;
-                    }
+                }
+                if (!link) {
+                    continue;
+                }
+
+                clearSelectedState(link);
+
+                if (link.getAttribute("href") === "#") {
+                    continue;
+                }
+
+                var linkMeta = buildLinkMeta(link.href);
+                var isCurrentByLid = currentMeta.lid !== "" && linkMeta.lid !== "" && currentMeta.lid === linkMeta.lid;
+                var isCurrentByPath = currentMeta.lid === "" && linkMeta.lid === "" && currentMeta.path !== "" && currentMeta.path === linkMeta.path;
+                var isFallbackSelected = bg && bg !== "" && bg !== "transparent";
+
+                if (!scrollTarget && (isCurrentByLid || isCurrentByPath)) {
+                    markSelected(link);
+                    scrollTarget = link;
+                    continue;
+                }
+
+                if (!fallbackTarget && isFallbackSelected) {
+                    fallbackTarget = link;
                 }
             }
+
+            if (!scrollTarget && fallbackTarget) {
+                markSelected(fallbackTarget);
+                scrollTarget = fallbackTarget;
+            }
+
             if (scrollTarget) {
                 setTimeout(function () {
                     scrollTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
