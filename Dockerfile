@@ -31,6 +31,8 @@ COPY . /app
 # 复制 docker 配置文件
 COPY web.config.docker /app/web.config
 
+RUN chmod +x /app/entrypoint.sh
+
 # 修复 Mono SqlClient 非阻塞 Socket 异常的环境变量
 ENV MONO_THREADS_PER_CPU=50
 ENV MONO_TLS_PROVIDER=btls
@@ -41,4 +43,4 @@ ENV MONO_DISABLE_AIO=1
 EXPOSE 8080
 
 # 启动命令
-CMD ["xsp4", "--port", "8080", "--root", "/app", "--nonstop"]
+ENTRYPOINT ["/app/entrypoint.sh"]
