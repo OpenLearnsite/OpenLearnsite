@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: Completed quick task 260417-jcp: 课堂内容的主题应用栏目编辑出错，添加课堂内容选择主题应用后再次进入 teacher/pixelshow.aspx 会因 Mcategory 类型处理错误而编译失败
-last_updated: "2026-04-17T13:58:58+08:00"
+stopped_at: Completed quick task 260417-jid: 我想在所有页面切换到vditor的时候，都自动切换到分屏预览模式
+last_updated: "2026-04-17T14:15:35+08:00"
 last_activity: 2026-04-17
 progress:
   total_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-17 - Completed quick task 260417-jcp: 课堂内容的主题应用栏目编辑出错，添加课堂内容选择主题应用后再次进入 teacher/pixelshow.aspx 会因 Mcategory 类型处理错误而编译失败
+Last activity: 2026-04-17 - Completed quick task 260417-jid: 我想在所有页面切换到vditor的时候，都自动切换到分屏预览模式
 
 Progress: [██████████] 100%
 
@@ -114,9 +114,10 @@ Progress: [██████████] 100%
 | 260417-iv7 | 学生学案导航中的首页入口换成另一种颜色，与其他学习活动明显区分 | 2026-04-17 | 98c93ec | [260417-iv7-student-nav-home-color](./quick/260417-iv7-student-nav-home-color/) |
 | 260417-j28 | 课堂守则页面student/myrule.aspx 无法滚动下拉，主要考虑头部通过theme引入了过多多余的css导致 | 2026-04-17 | d361649 | [260417-j28-student-myrule-aspx-theme-css](./quick/260417-j28-student-myrule-aspx-theme-css/) |
 | 260417-jcp | 课堂内容的主题应用栏目编辑出错，添加课堂内容选择主题应用后再次进入 teacher/pixelshow.aspx 会因 Mcategory 类型处理错误而编译失败 | 2026-04-17 | 90b2908 | [260417-jcp-teacher-pixelshow-aspx-mcategory](./quick/260417-jcp-teacher-pixelshow-aspx-mcategory/) |
+| 260417-jid | 我想在所有页面切换到vditor的时候，都自动切换到分屏预览模式 | 2026-04-17 | d5e434b | [260417-jid-vditor](./quick/260417-jid-vditor/) |
 
 ## Session Continuity
 
 Last session: 2026-04-17
-Stopped at: Completed quick task 260417-jcp: 课堂内容的主题应用栏目编辑出错，添加课堂内容选择主题应用后再次进入 teacher/pixelshow.aspx 会因 Mcategory 类型处理错误而编译失败
-Resume file: .planning/quick/260417-jcp-teacher-pixelshow-aspx-mcategory/260417-jcp-SUMMARY.md
+Stopped at: Completed quick task 260417-jid: 我想在所有页面切换到vditor的时候，都自动切换到分屏预览模式
+Resume file: .planning/quick/260417-jid-vditor/260417-jid-SUMMARY.md
