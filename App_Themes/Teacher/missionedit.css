@@ -82,6 +82,40 @@
     background: #e0e7ff;
 }
 
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar {
+    border-radius: 0;
+}
+
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item {
+    float: left;
+    border-radius: 0;
+}
+
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item .vditor-tooltipped,
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item button,
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item input,
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__divider {
+    border-radius: 0;
+    box-shadow: none;
+    appearance: none;
+}
+
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item .vditor-tooltipped {
+    min-width: auto;
+    min-height: 0;
+    padding: 10px 5px;
+    background: transparent;
+}
+
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item .vditor-tooltipped:hover,
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item .vditor-tooltipped:focus {
+    transform: none;
+}
+
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__divider {
+    background: transparent;
+}
+
 @media (max-width: 1100px) {
     .missionedit-page .mission-add-toolbar-actions {
         align-items: flex-start;
