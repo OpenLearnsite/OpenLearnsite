@@ -1,17 +1,36 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Stud.master" StylesheetTheme="Student"  AutoEventWireup="true" CodeFile="myfinger.aspx.cs" Inherits="Student_myfinger" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cphs" Runat="Server">
+<script language="javascript" type="text/javascript">
+function autoPlay(typ, word) {
+    var myAuto = document.getElementById('myaudio');
+    myAuto.src = "http://dict.youdao.com/dictvoice?type=" + typ + "&audio=" + word;
+    myAuto.loop = false;
+    myAuto.play();
+}
+function closePlay() {
+    var myAuto = document.getElementById('myaudio');
+    myAuto.pause();
+    myAuto.load();
+}
+</script>
     <link href="../images/fingering/finger.css" rel="stylesheet" type="text/css" />
 <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 w-full max-w-full">
     <!-- Main Keyboard & Typing Area (Left) -->
     <div class="lg:col-span-3 space-y-6 overflow-hidden min-w-0">
         <div class="bg-indigo-900/5 border border-indigo-200/50 rounded-2xl shadow-inner p-6 flex flex-col items-center">
-            <div id="inputdiv" class="w-full max-w-3xl">
+            <div id="inputdiv" class="w-full max-w-3xl text-center">
                 <br />
         <div id="TextWord"  class="showtxt" ></div>
         <br />
-        <div id="Meanword" class="meandiv" >
+        <div id="Meanword" class="meandiv text-center text-lg text-gray-700 min-h-[40px] mx-auto" >
         </div>
+        <audio src="http://dict.youdao.com/dictvoice?type=1&audio=hello" id="myaudio" controls="controls" loop="false" hidden="true"></audio>
+        <div class="flex justify-center gap-3 mb-4">
+            <button onclick="autoPlay(0, TextWord.innerText)" class="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600 transition">🔊 美式发音</button>
+            <button onclick="autoPlay(1, TextWord.innerText)" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition">🔊 英式发音</button>
+        </div>
+        <span class="text-sm text-gray-500">光标放入下方输入框后，请切换为英文输入法</span>
         <br />
         <input id="InputWord" type="text"  class="inputtxt px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300 mx-auto block w-3/4"  onpaste= "return   false; "   ondragenter= "return   false;"   ondrop= "return   false;" tabindex="0"  autocomplete="off" />
         <br /><br />
@@ -59,9 +78,9 @@
     </div>
     
     <!-- Right Sidebar -->
-    <div class="lg:col-span-1 space-y-6 self-start top-24 sticky text-center flex flex-col items-center">
+    <div class="lg:col-span-1 space-y-6 self-start text-center flex flex-col items-center">
         <div class="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-5 shadow-sm overflow-hidden w-full flex flex-col items-center">
-        <div class="flex justify-center gap-3 mb-6 w-full pb-4 border-b border-indigo-200/60">
+        <div class="flex justify-center gap-3 mb-2 w-full pb-2 border-b border-indigo-200/60">
             <asp:HyperLink ID="HChinese" runat="server" ImageUrl="~/images/py.png" NavigateUrl="~/student/mychinese.aspx" CssClass="transform hover:scale-110 transition duration-300 drop-shadow-md rounded-full"></asp:HyperLink> 
             <asp:HyperLink ID="HkFinger" runat="server" ImageUrl="~/images/en.png" NavigateUrl="~/student/myfinger.aspx" CssClass="transform hover:scale-110 transition duration-300 drop-shadow-md rounded-full border-2 border-indigo-400"></asp:HyperLink>        
             <asp:HyperLink ID="HTyper" runat="server" ImageUrl="~/images/cn.png" NavigateUrl="~/student/mytype.aspx" CssClass="transform hover:scale-110 transition duration-300 drop-shadow-md rounded-full"></asp:HyperLink>       
@@ -90,9 +109,10 @@
             <div id="lsec" class="letter"></div>
             <div id="weid" class="letter"></div>
             <div class="letter"></div>    
+            <div id="oldspd" runat="server" class="letter text-yellow-400"></div> 
+            <div id="timemsg" class="letter text-amber-400"></div> 
         </div>
         
-        <div id="oldspd" runat="server" class="text-sm text-slate-500 mb-2 font-medium"></div> 
         <div id="msg" class="text-sm font-bold text-red-500 mb-4 h-5"></div>
         
         <div class="w-full flex flex-col gap-3">
