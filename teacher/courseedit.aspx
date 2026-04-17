@@ -591,7 +591,7 @@
             </section>
 
             <section class="course-edit-actions">
-                <asp:Button ID="Btnedit" runat="server" Text="保存学案" onclick="Btnedit_Click" OnClientClick="return syncContent();" CssClass="course-edit-primary-btn" />
+                <asp:Button ID="Btnedit" runat="server" Text="保存学案" onclick="Btnedit_Click" UseSubmitBehavior="true" OnClientClick="return syncEditorsBeforeSubmit();" CssClass="course-edit-primary-btn" />
                 <asp:Button ID="Btnreturn" runat="server" Text="返回列表" onclick="Btnreturn_Click" CssClass="course-edit-secondary-btn" />
             </section>
 
