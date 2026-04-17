@@ -160,16 +160,19 @@
             border-radius: 999px;
             font-size: 0.8rem;
             font-weight: 700;
-            color: #1d4ed8;
-            background: #dbeafe;
-            border: 1px solid #bfdbfe;
+            color: #b45309;
+            background: #fef3c7;
+            border: 1px solid #fcd34d;
             white-space: nowrap;
             text-decoration: none;
             flex-shrink: 0;
             transition: all 0.18s ease;
             margin-right: 6px;
         }
-        .scm-nav-home:hover { background: #bfdbfe; border-color: #93c5fd; }
+        .scm-nav-home:hover {
+            background: #fde68a;
+            border-color: #f59e0b;
+        }
         .scm-nav-home svg { width: 13px; height: 13px; flex-shrink: 0; }
 
         /* ── 导航条分隔箭头 ── */
