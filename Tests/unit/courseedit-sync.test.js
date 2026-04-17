@@ -52,6 +52,10 @@ function createVditorStub(initialMarkdown, initialHtml) {
   };
 }
 
+function getMcontentField() {
+  return document.getElementById('mcontent');
+}
+
 async function loadCourseEditHooks() {
   vi.resetModules();
 
@@ -192,5 +196,60 @@ describe('courseedit sync contract - 三编辑器统一保存契约', () => {
     expect(result.kindEditorValue).toBe('## 最新 Markdown\n- 要点');
     expect(result.vditorMarkdown).toBe('## 最新 Markdown\n- 要点');
     expect(result.vditorHtml).toBe('<h2>最新 Markdown</h2><ul><li>要点</li></ul>');
+  });
+
+  it('切换编辑器后直接保存时，统一提交流程会把当前可见编辑器内容落到真实字段', async () => {
+    const { hooks, wangEditorStub, kindEditorStub } = await loadCourseEditHooks();
+
+    hooks.wireUnifiedSubmitSync();
+    hooks.setCurrentEditor('wangeditor');
+    hooks.setEditorInstances({
+      wangEditor: wangEditorStub,
+      kindEditor: kindEditorStub,
+    });
+    wangEditorStub.setHtml('<p>switch-then-save</p>');
+    kindEditorStub.html('<p>kind-stale</p>');
+
+    const form = document.getElementById('courseedit-form');
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect(getMcontentField().value).toBe('<p>switch-then-save</p>');
+    expect(kindEditorStub.html()).toBe('<p>switch-then-save</p>');
+  });
+
+  it('活动计划助手追加正文后立即保存时，当前编辑器与提交字段保持同一份 canonical content', async () => {
+    const { hooks, kindEditorStub } = await loadCourseEditHooks();
+
+    hooks.setCurrentEditor('kindeditor');
+    hooks.setEditorInstances({
+      kindEditor: kindEditorStub,
+    });
+
+    getMcontentField().value = '<p>原正文</p>';
+    hooks.setCourseEditContentValue('## AI 活动计划\n- 步骤一');
+    hooks.syncEditorsBeforeSubmit();
+
+    expect(getMcontentField().value).toBe('## AI 活动计划\n- 步骤一');
+    expect(kindEditorStub.html()).toBe('## AI 活动计划\n- 步骤一');
+  });
+
+  it('空内容与纯 Markdown 语法内容保存时，不会被旧的隐藏编辑器状态覆盖', async () => {
+    const { hooks, vditorStub, kindEditorStub } = await loadCourseEditHooks();
+
+    hooks.setCurrentEditor('vditor');
+    hooks.setVditorReady(true);
+    hooks.setEditorInstances({
+      vditor: vditorStub,
+      kindEditor: kindEditorStub,
+    });
+
+    vditorStub.markdown = '```js\nconsole.log(1);\n```';
+    vditorStub.html = '<pre><code class="language-js">console.log(1);</code></pre>';
+    kindEditorStub.html('<p>stale html</p>');
+
+    hooks.syncEditorsBeforeSubmit();
+
+    expect(getMcontentField().value).toBe('```js\nconsole.log(1);\n```');
+    expect(kindEditorStub.html()).toBe('```js\nconsole.log(1);\n```');
   });
 });
