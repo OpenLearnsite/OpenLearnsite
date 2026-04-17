@@ -1,4 +1,31 @@
 window.LearnSiteEditorUploadHelper = (function () {
+    function ensureVditorSplitPreview(vditor) {
+        if (!vditor || !vditor.vditor || !vditor.vditor.options || !vditor.vditor.options.preview) {
+            return;
+        }
+
+        vditor.vditor.options.preview.mode = 'both';
+    }
+
+    function installVditorSplitPreviewPatch() {
+        if (!window.Vditor || !window.Vditor.prototype || typeof window.Vditor.prototype.setValue !== 'function') {
+            return;
+        }
+
+        if (window.Vditor.prototype.__learnSiteSplitPreviewPatched) {
+            return;
+        }
+
+        var originalSetValue = window.Vditor.prototype.setValue;
+        window.Vditor.prototype.setValue = function () {
+            ensureVditorSplitPreview(this);
+            var result = originalSetValue.apply(this, arguments);
+            ensureVditorSplitPreview(this);
+            return result;
+        };
+        window.Vditor.prototype.__learnSiteSplitPreviewPatched = true;
+    }
+
     function uploadToKindEditor(upjs, file, callback) {
         var formData = new FormData();
         formData.append('imgFile', file);
@@ -36,7 +63,10 @@ window.LearnSiteEditorUploadHelper = (function () {
         });
     }
 
+    installVditorSplitPreviewPatch();
+
     return {
+        ensureVditorSplitPreview: ensureVditorSplitPreview,
         uploadToKindEditor: uploadToKindEditor,
         insertUploadedLinkToWangEditor: insertUploadedLinkToWangEditor,
         handleVditorUpload: handleVditorUpload
