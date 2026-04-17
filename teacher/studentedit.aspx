@@ -41,7 +41,7 @@
                     <div class="admin-form-grid">
                         <div class="admin-form-field">
                             <label class="admin-form-label" for="<%= Tsnum.ClientID %>">学号</label>
-                            <asp:TextBox ID="Tsnum" runat="server" SkinID="TextBoxNormal" Width="110px" ReadOnly="True" ToolTip="学号不可修改！" CssClass="admin-form-input admin-form-readonly"></asp:TextBox>
+                            <asp:TextBox ID="Tsnum" runat="server" SkinID="TextBoxNormal" Width="110px" BackColor="Cornsilk" CssClass="admin-form-input"></asp:TextBox>
                         </div>
                         <div class="admin-form-field">
                             <label class="admin-form-label" for="<%= Tsname.ClientID %>">姓名</label>
