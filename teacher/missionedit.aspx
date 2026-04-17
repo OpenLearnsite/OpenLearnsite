@@ -57,18 +57,24 @@
                         <h2 class="content-add-section-title">活动说明</h2>
                         <p class="content-add-section-desc">支持 KindEditor、WangEditor 和 Vditor 三种编辑方式切换，保存时会自动同步当前编辑器内容。</p>
                     </div>
-                    <div class="mission-add-toolbar-actions">
-                        <label class="content-add-label" for="editorSelector">编辑器选择</label><br />
-                        <select id="editorSelector" onchange="switchEditor(this.value)" class="content-add-editor-select">
-                            <option value="kindeditor" selected>原生编辑器 (KindEditor)</option>
-                            <option value="wangeditor">富文本编辑器 (WangEditor)</option>
-                            <option value="vditor">Markdown编辑器 (Vditor)</option>
-                        </select>
-                        <div id="vditorPasteControls" class="mission-add-paste-controls" style="display:none;">
-                            <span class="mission-add-paste-label">Vditor 粘贴</span>
-                            <label class="mission-add-paste-option"><input type="radio" name="vditorPasteMode" value="keep" checked="checked" /> 保持原样</label>
-                            <label class="mission-add-paste-option"><input type="radio" name="vditorPasteMode" value="plain" /> 清理格式</label>
-                            <button type="button" class="mission-add-paste-btn" onclick="pastePlainTextToVditor()">粘贴纯文本</button>
+                     <div class="mission-add-toolbar-actions">
+                         <label class="content-add-label" for="editorSelector">编辑器选择</label><br />
+                         <select id="editorSelector" onchange="switchEditor(this.value)" class="content-add-editor-select">
+                             <option value="kindeditor" selected>原生编辑器 (KindEditor)</option>
+                             <option value="wangeditor">富文本编辑器 (WangEditor)</option>
+                             <option value="vditor">Markdown编辑器 (Vditor)</option>
+                         </select>
+                         <div class="missionedit-import-controls">
+                             <span class="missionedit-import-label">Markdown 导入</span>
+                             <label class="missionedit-import-button" for="markdownImportInput">导入 Markdown 文档</label>
+                             <input type="file" id="markdownImportInput" class="missionedit-import-input" accept=".md,text/markdown,text/plain,.markdown" />
+                             <p class="missionedit-import-note">导入前会明确提示：会整体覆盖当前活动说明内容。仅确认后才会切换到 Vditor 并覆盖正文。</p>
+                         </div>
+                         <div id="vditorPasteControls" class="mission-add-paste-controls" style="display:none;">
+                             <span class="mission-add-paste-label">Vditor 粘贴</span>
+                             <label class="mission-add-paste-option"><input type="radio" name="vditorPasteMode" value="keep" checked="checked" /> 保持原样</label>
+                             <label class="mission-add-paste-option"><input type="radio" name="vditorPasteMode" value="plain" /> 清理格式</label>
+                             <button type="button" class="mission-add-paste-btn" onclick="pastePlainTextToVditor()">粘贴纯文本</button>
                         </div>
                     </div>
                 </div>
