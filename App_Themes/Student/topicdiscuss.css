@@ -1,4 +1,4 @@
-.topictext { user-select: none; }
+.topictext { user-select: none; text-align: left !important; }
 	.topictext:hover { background-color:#FFF8EB; }
 	.topictext img {
 		max-height:200px; height:auto;
