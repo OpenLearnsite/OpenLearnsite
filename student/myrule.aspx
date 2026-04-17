@@ -8,11 +8,37 @@
     <link href="../App_Themes/student/StyleSheet.css" rel="stylesheet" type="text/css" />
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
     <style>
+        html.myrule-page,
+        html.myrule-page body {
+            height: auto !important;
+            min-height: 100vh;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
             -webkit-font-smoothing: antialiased;
             margin: 0;
             min-height: 100vh;
+        }
+        body.myrule-page {
+            width: 100%;
+            padding-left: 0 !important;
+            position: static !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }
+        body.myrule-page #form1,
+        body.myrule-page .compact-shell,
+        body.myrule-page main,
+        body.myrule-page .rule-page {
+            height: auto !important;
+            min-height: 0;
+            overflow: visible !important;
+        }
+        body.myrule-page main {
+            display: block;
+            flex: 1 0 auto;
         }
         .bg-pattern {
             background-color: #f3f4f6;
@@ -302,7 +328,10 @@
         }
     </style>
 </head>
-<body class="bg-pattern min-h-screen flex flex-col font-sans text-gray-800">
+<body class="myrule-page bg-pattern min-h-screen flex flex-col font-sans text-gray-800">
+    <script type="text/javascript">
+        document.documentElement.className += (document.documentElement.className ? " " : "") + "myrule-page";
+    </script>
     <form id="form1" runat="server" class="compact-shell flex-grow flex flex-col">
     <header class="index-header w-full bg-white border-b border-gray-200">
         <div class="index-shell max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex justify-between items-center">
