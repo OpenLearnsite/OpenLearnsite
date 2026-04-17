@@ -3372,7 +3372,7 @@ button.add-option-btn-new:hover {
     flex-direction: column;
     gap: 10px;
     z-index: 10;
-    width: 80px;
+    width: 98px;
 }
 
 .question-number-badge {
@@ -3406,26 +3406,42 @@ button.add-option-btn-new:hover {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    flex-wrap: nowrap;
+    gap: 4px;
     background: #f8f9fa;
-    padding: 4px 6px;
-    border-radius: 8px;
-    border: 1px solid #e1e8ed;
+    padding: 6px 8px;
+    border-radius: 12px;
+    border: 1px solid #dbeafe;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    transition: all 0.2s ease;
+}
+
+.score-control-compact:hover {
+    border-color: var(--primary-color);
+    background: #fff;
 }
 
 .score-input-compact {
-    width: 32px;
+    width: 52px;
+    min-width: 52px;
+    height: 24px;
+    line-height: 24px;
+    padding: 0;
+    flex-shrink: 0;
     border: none;
     background: transparent;
-    text-align: center;
-    font-size: 0.8rem;
-    font-weight: 600;
+    text-align: center; /* 居中对齐数字 */
+    font-size: 1.05rem;
+    font-weight: 700;
     color: var(--primary-color);
+    outline: none;
 }
 
 .score-label-compact {
-    font-size: 0.7rem;
-    color: #6c757d;
+    font-size: 0.85rem;
+    color: #64748b;
+    font-weight: 500;
+    flex-shrink: 0;
 }
 
 /* 移动控制按钮 - 水平排列并居中 */
@@ -3487,7 +3503,7 @@ button.add-option-btn-new:hover {
 
 /* 新版内容区域 - 移除悬浮工具栏后调整 */
 .question-content-new {
-    padding: 16px 16px 16px 110px; /* 增加左边距为左侧控制区域留出更多空间 */
+    padding: 16px 16px 16px 125px; /* 增加左边距为左侧控制区域留出更多空间 */
     min-height: 200px;
 }
 

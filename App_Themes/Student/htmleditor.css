@@ -1,4 +1,4 @@
-body {
+html:has(.html_banner) body {
 			margin: 0;
 			overflow: hidden;
 		}

@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" StylesheetTheme="Teacher" CodeFile="circleshow.aspx.cs" Inherits="Teacher_circleshow" ResponseEncoding="utf-8" %>
+<%@ Page Language="C#" AutoEventWireup="true" CodeFile="circleshow.aspx.cs" Inherits="Teacher_circleshow" ResponseEncoding="utf-8" %>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 
 <html xmlns="http://www.w3.org/1999/xhtml">
@@ -20,9 +20,9 @@
         <section class="circle-panel">
             <div class="circle-toolbar">
                 <div class="circle-controls">
-                    <asp:Button ID="Btnflash" runat="server" Text="刷新" onclick="Btnflash_Click" Width="40px" CssClass="circle-btn" />
-                    <asp:Button ID="Btnrestart" runat="server" Text="重新" onclick="Btnrestart_Click" Width="40px" CssClass="circle-btn" />
-                    <asp:Button ID="Btnstop" runat="server" Text="继续" onclick="Btnstop_Click" Width="40px" CssClass="circle-btn circle-btn--secondary" />
+                    <asp:Button ID="Btnflash" runat="server" Text="刷新" onclick="Btnflash_Click" CssClass="circle-btn" />
+                    <asp:Button ID="Btnrestart" runat="server" Text="重新" onclick="Btnrestart_Click" CssClass="circle-btn" />
+                    <asp:Button ID="Btnstop" runat="server" Text="继续" onclick="Btnstop_Click" CssClass="circle-btn circle-btn--secondary" />
                     <asp:Button ID="ImgBtnLeft" runat="server" Text="上一项" OnClick="ImgBtnLeft_Click" CssClass="circle-btn circle-btn--ghost" />
                     <asp:DropDownList ID="DDLstore" runat="server" Font-Bold="True" Width="100px" AutoPostBack="True" Font-Size="12pt" onselectedindexchanged="DDLstore_SelectedIndexChanged" CssClass="circle-select">
                         <asp:ListItem></asp:ListItem>
@@ -44,7 +44,7 @@
                 <asp:TextBox ID="TextBoxWself" runat="server" BorderColor="Silver" BorderStyle="Dashed" BorderWidth="1px" BackColor="#FDF5E3" CssClass="circle-input"></asp:TextBox>
                 <asp:Image ID="Image2" runat="server" ImageUrl="~/images/token.png" />
                 <span>加分：</span>
-                <asp:TextBox ID="TextBoxWdsocre" runat="server" MaxLength="2" Width="40px" BackColor="#FDF5E3" SkinID="TextBoxNum" Height="19px" CssClass="circle-select">0</asp:TextBox>
+                <asp:TextBox ID="TextBoxWdsocre" runat="server" MaxLength="2" Width="40px" BackColor="#FDF5E3" Height="19px" CssClass="circle-select">0</asp:TextBox>
                 <asp:RadioButtonList ID="RBLselect" runat="server" RepeatDirection="Horizontal" Visible="True" Font-Size="16pt" AutoPostBack="True" onselectedindexchanged="RBLselect_SelectedIndexChanged" RepeatLayout="Flow" CellPadding="0" CellSpacing="18" Width="240px">
                     <Items>
                         <asp:ListItem>G</asp:ListItem>

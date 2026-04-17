@@ -357,7 +357,10 @@ public partial class Teacher_workcheck : System.Web.UI.Page
                 }
             }
         }
+        int total = gc + ac + bc + cc + dc + ec;
         string rstr = "等级分布：G " + gc.ToString() + " .  A " + ac.ToString() + " .  B " + bc.ToString() + " .  C " + cc.ToString() + " .  D " + dc.ToString() + " .  E " + ec.ToString();
+        string json = "{\"g\":" + gc + ",\"a\":" + ac + ",\"b\":" + bc + ",\"c\":" + cc + ",\"d\":" + dc + ",\"e\":" + ec + ",\"total\":" + total + "}";
+        HttpContext.Current.Session["ScoreDist"] = json;
         return rstr;
     }
     protected void DataListgroup_ItemCommand(object source, DataListCommandEventArgs e)

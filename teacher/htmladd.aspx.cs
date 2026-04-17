@@ -82,7 +82,11 @@ public partial class teacher_htmladd : System.Web.UI.Page
         }
         else
         {
-            Labelmsg.Text = "请填写主题！";
+            feedbackSection.Visible = true;
+            Labelmsg.Text = "请填写主题和完整的网页说明！";
+            // 使用客户端脚本显示错误toast
+            string script = "setTimeout(function(){ showToast('请填写主题！', 'error'); }, 100);";
+            ClientScript.RegisterStartupScript(this.GetType(), "showErrorToast", script, true);
         }
     }
     protected void BtnCourse_Click(object sender, EventArgs e)

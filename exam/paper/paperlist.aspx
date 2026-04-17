@@ -39,7 +39,7 @@
             <section class="paper-hero">
                 <div>
                     <h2 class="paper-title-main">试卷管理</h2>
-                    <p class="paper-subtitle">集中管理考试试卷、题量、总分与发布时间，视觉风格与考试页和教师端管理页统一。</p>
+                    <p class="paper-subtitle">集中管理检测试卷、题量、总分与发布时间，视觉风格与检测页和教师端管理页统一。</p>
                 </div>
                 <div class="hero-actions">
                     <asp:Button ID="btnAdd" runat="server" Text="添加试卷" CssClass="page-btn page-btn-primary" OnClick="btnAdd_Click" />

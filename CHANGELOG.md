@@ -1,5 +1,19 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-04-16
+
+### 新功能
+- **学案创建支持选择学期**：在学案创建页面将默认的当前学期文本替换为下拉选择，允许教师在创建时直接指定目标学期。
+
+### 问题修复
+- **脑图实例缺失时禁用无效链接**：`teacher/kitymindshow.aspx.cs` 在未配置实例文件时改为显示“暂无实例文件”，同时为教师端后台表单链接补充禁用态样式，避免页面继续渲染空跳转链接造成误点击和视觉混淆。
+- **作品展示页皮肤干扰与滚动异常修复**：`teacher/workcheck.aspx` 移除旧的教师主题皮肤和 Tailwind utilities 依赖，改为完全使用独立样式表控制按钮与布局，并在 `workcheck.css` 补齐页面边距、滚动与基础间距规则，避免旧皮肤注入导致按钮样式混杂和页面滚动表现异常。
+
+### 涉及文件
+- 教师端学案创建页：`teacher/coursecreate.aspx`、`teacher/coursecreate.aspx.cs`
+- 教师端脑图展示页：`teacher/kitymindshow.aspx.cs`、`App_Themes/Teacher/admin-form.css`
+- 教师端作品展示页：`teacher/workcheck.aspx`、`App_Themes/Teacher/workcheck.css`
+
 ## 2026-04-14
 
 ### 新功能

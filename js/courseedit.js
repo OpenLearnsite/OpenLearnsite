@@ -209,19 +209,123 @@ var kindEditorObj;
                      }
 
 function syncContent() {
-                         var field = document.getElementById(window.__courseeditConfig.mcontentId);
-                         if (!field) return true;
-                         if (currentEditor === 'kindeditor') {
-                             if (kindEditorObj) field.value = kindEditorObj.html();
-                         } else if (currentEditor === 'wangeditor') {
-                             if (wangEditorObj) field.value = wangEditorObj.getHtml();
-                         } else if (currentEditor === 'vditor') {
-                             if (vditorObj) {
-                                 rememberVditorState();
-                                 field.value = lastVditorMarkdown || '';
-                             }
-                         }
+                          return syncEditorsBeforeSubmit();
+                       }
+
+                      function computeEditorSyncState(options) {
+                          var htmlToMarkdown = options && options.htmlToMarkdown ? options.htmlToMarkdown : getPreferredVditorValue;
+                          var currentMode = options && options.currentEditor ? options.currentEditor : 'kindeditor';
+                          var fieldValue = options && typeof options.currentFieldValue === 'string' ? options.currentFieldValue : '';
+                          var kindHtml = options && typeof options.kindHtml === 'string' ? options.kindHtml : '';
+                          var wangHtml = options && typeof options.wangHtml === 'string' ? options.wangHtml : '';
+                          var vditorMarkdown = options && typeof options.vditorMarkdown === 'string' ? options.vditorMarkdown : '';
+                          var vditorHtml = options && typeof options.vditorHtml === 'string' ? options.vditorHtml : '';
+                          var canonicalContent = fieldValue;
+
+                          if (currentMode === 'kindeditor') {
+                              canonicalContent = kindHtml;
+                          } else if (currentMode === 'wangeditor') {
+                              canonicalContent = wangHtml;
+                          } else if (currentMode === 'vditor') {
+                              canonicalContent = vditorMarkdown;
+                          }
+
+                          canonicalContent = canonicalContent || '';
+                          return {
+                              canonicalContent: canonicalContent,
+                              fieldValue: canonicalContent,
+                              kindEditorValue: canonicalContent,
+                              wangEditorValue: currentMode === 'vditor' ? htmlToMarkdown(vditorHtml || canonicalContent) : canonicalContent,
+                              vditorMarkdown: currentMode === 'vditor' ? canonicalContent : htmlToMarkdown(canonicalContent),
+                              vditorHtml: currentMode === 'vditor' ? (vditorHtml || '') : ''
+                          };
+                      }
+
+                      function applyEditorSyncState(syncState) {
+                          var field = document.getElementById(window.__courseeditConfig.mcontentId);
+                          if (!field || !syncState) {
+                              return true;
+                          }
+
+                          field.value = syncState.fieldValue || '';
+                          if (kindEditorObj) {
+                              kindEditorObj.html(syncState.kindEditorValue || '');
+                          }
+                          if (wangEditorObj) {
+                              wangEditorObj.setHtml(syncState.wangEditorValue || '');
+                          }
+
+                          lastVditorMarkdown = syncState.vditorMarkdown || '';
+                          lastVditorHtml = syncState.vditorHtml || '';
+
+                          if (vditorObj) {
+                              if (vditorReady) {
+                                  vditorObj.setValue(lastVditorMarkdown);
+                                  if (!lastVditorHtml && lastVditorMarkdown) {
+                                      lastVditorHtml = vditorObj.getHTML();
+                                  }
+                              } else {
+                                  pendingVditorHtml = lastVditorMarkdown;
+                              }
+                          }
+
                           return true;
+                      }
+
+                      function collectEditorSyncState() {
+                          var field = document.getElementById(window.__courseeditConfig.mcontentId);
+                          if (!field) {
+                              return null;
+                          }
+
+                          var currentFieldValue = field.value || '';
+                          var kindHtml = kindEditorObj ? kindEditorObj.html() : currentFieldValue;
+                          var wangHtml = wangEditorObj ? wangEditorObj.getHtml() : currentFieldValue;
+                          var vditorMarkdown = lastVditorMarkdown || '';
+                          var vditorHtml = lastVditorHtml || '';
+
+                          if (currentEditor === 'vditor' && vditorObj) {
+                              rememberVditorState();
+                              vditorMarkdown = lastVditorMarkdown || '';
+                              vditorHtml = lastVditorHtml || '';
+                          }
+
+                          return computeEditorSyncState({
+                              currentEditor: currentEditor,
+                              currentFieldValue: currentFieldValue,
+                              kindHtml: kindHtml,
+                              wangHtml: wangHtml,
+                              vditorMarkdown: vditorMarkdown,
+                              vditorHtml: vditorHtml,
+                              htmlToMarkdown: getPreferredVditorValue
+                          });
+                      }
+
+                      function syncEditorsBeforeSubmit() {
+                          var syncState = collectEditorSyncState();
+                          if (!syncState) {
+                              return true;
+                          }
+
+                          return applyEditorSyncState(syncState);
+                      }
+
+                      function wireUnifiedSubmitSync() {
+                          var form = document.forms && document.forms.length ? document.forms[0] : null;
+                          if (form && !form.__courseeditSyncBound) {
+                              form.addEventListener('submit', function () {
+                                  syncEditorsBeforeSubmit();
+                              }, true);
+                              form.__courseeditSyncBound = true;
+                          }
+
+                          if (typeof window.__doPostBack === 'function' && !window.__courseeditOriginalDoPostBack) {
+                              window.__courseeditOriginalDoPostBack = window.__doPostBack;
+                              window.__doPostBack = function (eventTarget, eventArgument) {
+                                  syncEditorsBeforeSubmit();
+                                  return window.__courseeditOriginalDoPostBack(eventTarget, eventArgument);
+                              };
+                          }
                       }
 
                       function getActivityPlanElements() {
@@ -1831,10 +1935,36 @@ function syncContent() {
 
                         navigator.clipboard.writeText(text).then(function () {
                             alert('已复制到剪贴板');
-                        }, function () {
-                            alert('复制失败，请手动复制');
-                        });
-                    }
+                         }, function () {
+                             alert('复制失败，请手动复制');
+                         });
+                     }
+
+                    window.__courseeditTestHooks = window.__courseeditTestHooks || {};
+                    window.__courseeditTestHooks.computeEditorSyncState = computeEditorSyncState;
+                    window.__courseeditTestHooks.applyEditorSyncState = applyEditorSyncState;
+                    window.__courseeditTestHooks.collectEditorSyncState = collectEditorSyncState;
+                    window.__courseeditTestHooks.syncEditorsBeforeSubmit = syncEditorsBeforeSubmit;
+                    window.__courseeditTestHooks.wireUnifiedSubmitSync = wireUnifiedSubmitSync;
+                    window.__courseeditTestHooks.setCourseEditContentValue = setCourseEditContentValue;
+                    window.__courseeditTestHooks.setCurrentEditor = function (editorType) {
+                        currentEditor = editorType;
+                    };
+                    window.__courseeditTestHooks.setVditorReady = function (ready) {
+                        vditorReady = !!ready;
+                    };
+                    window.__courseeditTestHooks.setEditorInstances = function (instances) {
+                        instances = instances || {};
+                        if (Object.prototype.hasOwnProperty.call(instances, 'kindEditor')) {
+                            kindEditorObj = instances.kindEditor;
+                        }
+                        if (Object.prototype.hasOwnProperty.call(instances, 'wangEditor')) {
+                            wangEditorObj = instances.wangEditor;
+                        }
+                        if (Object.prototype.hasOwnProperty.call(instances, 'vditor')) {
+                            vditorObj = instances.vditor;
+                        }
+                    };
 
 (function(){
         var config = window.__courseeditConfig || {};
@@ -1848,6 +1978,7 @@ function syncContent() {
             hiddenCourseId: config.hiddenCourseId,
             linkId: config.hLbannerId
         });
+        wireUnifiedSubmitSync();
         resetActivityPlanProgress();
         checkSavedActivityPlanDraftStatus();
     })();

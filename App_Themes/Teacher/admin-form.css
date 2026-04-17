@@ -221,6 +221,16 @@
     transform: translateY(-1px);
 }
 
+.admin-form-link--disabled,
+.admin-form-link--disabled:hover {
+    background: #e2e8f0;
+    color: #94a3b8;
+    box-shadow: none;
+    cursor: default;
+    transform: none;
+    pointer-events: none;
+}
+
 .admin-form-btn--secondary {
     border: 1px solid var(--admin-form-secondary-border, #c7d2fe);
     background: var(--admin-form-secondary-bg, #eef2ff);

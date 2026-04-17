@@ -55,7 +55,7 @@
         <section class="result-hero">
             <div>
                 <h2 class="result-title"><asp:Literal ID="ltlExamName" runat="server"></asp:Literal> - 成绩管理</h2>
-                <p class="result-subtitle">查看考试分布、成绩概况与学生答卷结果，整体视觉与教师端管理页保持统一。</p>
+                <p class="result-subtitle">查看检测分布、成绩概况与学生答卷结果，整体视觉与教师端管理页保持统一。</p>
             </div>
             <div class="hero-actions">
                 <asp:Button ID="btnExport" runat="server" Text="导出Excel" CssClass="page-btn" OnClick="btnExport_Click" />

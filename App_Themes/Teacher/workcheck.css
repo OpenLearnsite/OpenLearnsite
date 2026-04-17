@@ -1,4 +1,5 @@
-body { background: #f1f5f9; font-family: Arial, sans-serif; }
+body { margin: 0; padding: 0; background: #f1f5f9; font-family: Arial, sans-serif; overflow-y: auto; }
+.m-1 { margin: 0.25rem; }
 
         /* ===== Page Shell ===== */
         .ws-shell {
@@ -73,6 +74,88 @@ body { background: #f1f5f9; font-family: Arial, sans-serif; }
             border: 1px solid #e2e8f0;
             border-radius: 8px;
             padding: 0.35rem 0.75rem;
+        }
+        .ws-grade-dist-container {
+            margin-top: 0.75rem;
+            padding: 1rem 1.25rem;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .ws-grade-dist-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #f1f5f9;
+        }
+        .ws-grade-dist-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .ws-grade-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .ws-grade-bar-label {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #ffffff;
+            flex-shrink: 0;
+        }
+        .ws-grade-bar-track {
+            flex: 1;
+            height: 18px;
+            background: #e2e8f0;
+            border-radius: 9px;
+            overflow: hidden;
+            position: relative;
+        }
+        .ws-grade-bar-fill {
+            height: 100%;
+            border-radius: 9px;
+            transition: width 0.5s ease-out;
+            min-width: 2px;
+        }
+        .ws-grade-bar-count {
+            width: 32px;
+            text-align: right;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #475569;
+            flex-shrink: 0;
+        }
+        .ws-grade-dist-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem 1rem;
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid #f1f5f9;
+        }
+        .ws-grade-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        .ws-grade-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            flex-shrink: 0;
         }
         .ws-sort-group { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
         .ws-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }

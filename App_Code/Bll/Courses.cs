@@ -810,6 +810,116 @@ namespace LearnSite.BLL
             return dal.getPrework(Cid, Wnum, Wtype);
         }
 
+        /// <summary>
+        /// 获取学生在指定课程中的得分
+        /// </summary>
+        /// <param name="Cid">课程ID</param>
+        /// <param name="Sgrade">年级</param>
+        /// <param name="Sclass">班级</param>
+        /// <param name="Snum">学号</param>
+        /// <returns>学生在当前课程中的得分</returns>
+        public int GetStudentCourseScore(int Cid, int Sgrade, int Sclass, string Snum)
+        {
+            int totalScore = 0;
+
+            try
+            {
+                ListMenu lbll = new ListMenu();
+                DataTable dt = lbll.GetShowedMenu(Cid).Tables[0];
+                int dcount = dt.Rows.Count;
+
+                if (dcount > 0)
+                {
+                    Works wbll = new Works();
+                    SurveyFeedback fbll = new SurveyFeedback();
+                    TopicReply rbll = new TopicReply();
+                    TxtFormBack xbll = new TxtFormBack();
+                    Solves vbll = new Solves();
+
+                    for (int i = 0; i < dcount; i++)
+                    {
+                        string Ltype = dt.Rows[i]["Ltype"].ToString();
+                        int Lxid = Convert.ToInt32(dt.Rows[i]["Lxid"].ToString());
+
+                        switch (Ltype)
+                        {
+                            case "1":
+                            case "5":
+                            case "8":
+                            case "10":
+                            case "11":
+                            case "12":
+                            case "13":
+                            case "14":
+                                DataTable dtms = wbll.getScoreList(Lxid, Sgrade, Sclass);
+                                totalScore += GetStudentScoreFromTable(dtms, Snum);
+                                dtms.Dispose();
+                                break;
+                            case "2":
+                                DataTable dtsf = fbll.GetClassScore(Lxid, Sgrade, Sclass);
+                                totalScore += GetStudentScoreFromTable(dtsf, Snum);
+                                dtsf.Dispose();
+                                break;
+                            case "3":
+                                DataTable dttr = rbll.GetClassListScore(Sgrade, Sclass, Lxid);
+                                totalScore += GetStudentScoreFromTable(dttr, Snum);
+                                dttr.Dispose();
+                                break;
+                            case "4":
+                                DataTable dttx = xbll.GetClassTxtFormScore(Sgrade, Sclass, Lxid);
+                                totalScore += GetStudentScoreFromTable(dttx, Snum);
+                                dttx.Dispose();
+                                break;
+                            case "9":
+                                DataTable dttv = vbll.GetClassListScore(Sgrade, Sclass, Lxid);
+                                totalScore += GetStudentScoreFromTable(dttv, Snum);
+                                dttv.Dispose();
+                                break;
+                        }
+                    }
+                }
+                dt.Dispose();
+
+                Signin gbll = new Signin();
+                DataTable dtatd = gbll.GetClassListQattitude(Sgrade, Sclass, Cid);
+                totalScore += GetStudentScoreFromTable(dtatd, Snum);
+                dtatd.Dispose();
+            }
+            catch
+            {
+                totalScore = 0;
+            }
+
+            return totalScore;
+        }
+
+        /// <summary>
+        /// 从数据表中获取指定学生的得分
+        /// </summary>
+        /// <param name="dt">数据表</param>
+        /// <param name="Snum">学号</param>
+        /// <returns>学生的得分</returns>
+        private int GetStudentScoreFromTable(DataTable dt, string Snum)
+        {
+            int score = 0;
+            if (dt != null && dt.Rows.Count > 0)
+            {
+                foreach (DataRow row in dt.Rows)
+                {
+                    if (row["Snum"].ToString() == Snum)
+                    {
+                        string scoreStr = row["Score"].ToString();
+                        if (!string.IsNullOrEmpty(scoreStr))
+                        {
+                            int.TryParse(scoreStr, out score);
+                        }
+                        break;
+                    }
+                }
+            }
+            return score;
+        }
+
 		/// <summary>
         /// 获取课程进度数据
         /// </summary>

@@ -509,9 +509,14 @@ table {border-collapse:collapse;}
 {
     border-color: #F0F0F0;
     border-width: 1px;
-    vertical-align: middle;
-    width: 90px;
+    vertical-align: top;
+    width: 45px;
+    max-height: 40px;
     text-align: center;
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+    border-style: none;
 }
 .divvotebg
 {
@@ -562,6 +567,23 @@ table {border-collapse:collapse;}
     height: 14px;
     width: 80px;
     line-height: 14px;
+}
+.divunline .labelname
+{
+    display: inline;
+    width: auto;
+    max-width: 40px;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    font-size: 9px;
+    font-weight: normal;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .lockbtn
 {

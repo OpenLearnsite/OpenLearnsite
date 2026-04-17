@@ -1,7 +1,8 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="teachermanage.aspx.cs" Inherits="Teacher_teachermanage" %>
 
 <asp:Content ID="HeadContent" ContentPlaceHolderID="head" runat="server">
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/student.css" />
+    <link href="../js/tinybox.css" rel="stylesheet" type="text/css" />
+    <script src="../js/tinybox.js" type="text/javascript"></script>
 </asp:Content>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
@@ -236,135 +237,148 @@
                         </div>
                     </div>
                     <div class="manage-section__body manage-student-panel__content">
-                        <div class="stu-page" style="padding:0;">
-                            <div class="stu-shell">
-                                <div class="stu-hero">
-                                    <div class="stu-hero__content">
-                                        <div>
-                                            <h1 class="stu-hero__title">学生管理</h1>
-                                            <p class="stu-hero__subtitle">管理班级学生信息、分组、密码及权限设置</p>
-                                        </div>
-                                        <div class="filter-group">
-                                            <div class="filter-item">
-                                                <span class="filter-label">年级</span>
-                                                <asp:DropDownList ID="DDLgrade" runat="server" AutoPostBack="True" CssClass="filter-select" onselectedindexchanged="DDLgrade_SelectedIndexChanged"></asp:DropDownList>
-                                            </div>
-                                            <div style="width:1px;height:16px;background:rgba(255,255,255,0.2);"></div>
-                                            <div class="filter-item">
-                                                <span class="filter-label">班级</span>
-                                                <asp:DropDownList ID="DDLclass" runat="server" AutoPostBack="True" CssClass="filter-select" onselectedindexchanged="DDLclass_SelectedIndexChanged"></asp:DropDownList>
-                                            </div>
-                                        </div>
-                                    </div>
+                        <div class="roster-top-bar" style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; padding:16px 20px; border-radius:16px; border:1px solid #e2e8f0; margin-bottom:24px; flex-wrap:wrap; gap:16px;">
+                            <div style="display:flex; align-items:center; gap:16px;">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <span style="font-size:14px; font-weight:600; color:#64748b;">年级</span>
+                                    <asp:DropDownList ID="DDLgrade" runat="server" AutoPostBack="True" onselectedindexchanged="DDLgrade_SelectedIndexChanged" style="min-height:36px; padding:0 32px 0 12px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; font-weight:700; color:#0f172a; box-shadow:0 1px 2px rgba(0,0,0,0.05);"></asp:DropDownList>
                                 </div>
+                                <div style="width:1px; height:16px; background:#cbd5e1;"></div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <span style="font-size:14px; font-weight:600; color:#64748b;">班级</span>
+                                    <asp:DropDownList ID="DDLclass" runat="server" AutoPostBack="True" onselectedindexchanged="DDLclass_SelectedIndexChanged" style="min-height:36px; padding:0 32px 0 12px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; font-weight:700; color:#0f172a; box-shadow:0 1px 2px rgba(0,0,0,0.05);"></asp:DropDownList>
+                                </div>
+                            </div>
+                            <div>
+                                <asp:Label ID="Label1" runat="server" style="font-size:13px; color:#64748b; font-weight:600; margin-right:16px;"></asp:Label>
+                                <asp:HyperLink ID="HkaddStu" runat="server" style="display:inline-flex; align-items:center; height:36px; padding:0 16px; border-radius:10px; background:#4f46e5; color:#fff; font-size:13px; font-weight:700; text-decoration:none; box-shadow:0 4px 10px rgba(79,70,229,0.2); transition:all 0.2s;" onmouseover="this.style.background='#4338ca'" onmouseout="this.style.background='#4f46e5'">+ 添加学生</asp:HyperLink>
+                            </div>
+                        </div>
 
-                                <div class="stu-card">
-                                    <div class="stu-card__head">
-                                        <div>
-                                            <h2 class="stu-card__title">学生列表</h2>
-                                            <asp:Label ID="Label1" runat="server" CssClass="stu-card__desc"></asp:Label>
-                                        </div>
-                                        <asp:HyperLink ID="HkaddStu" runat="server" CssClass="stu-add-link">添加学生</asp:HyperLink>
-                                    </div>
-
-                                    <div class="stu-list">
-                                        <div class="stu-list-header">
-                                            <div class="stu-list-header-cell">序号</div>
-                                            <div class="stu-list-header-cell">学号</div>
-                                            <div class="stu-list-header-cell">密码</div>
-                                            <div class="stu-list-header-cell"></div>
-                                            <div class="stu-list-header-cell">年级</div>
-                                            <div class="stu-list-header-cell">班级</div>
-                                            <div class="stu-list-header-cell">姓名</div>
-                                            <div class="stu-list-header-cell">性别</div>
-                                            <div class="stu-list-header-cell"></div>
-                                            <div class="stu-list-header-cell">组号</div>
-                                            <div class="stu-list-header-cell">成绩</div>
-                                            <div class="stu-list-header-cell">作品</div>
-                                            <div class="stu-list-header-cell">表现</div>
-                                            <div class="stu-list-header-cell">操作</div>
-                                        </div>
+                        <div class="roster-card" style="background:#fff; border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 4px 12px rgba(15,23,42,0.03); overflow:hidden; margin-bottom:24px;">
+                            <div style="overflow-x:auto;">
+                                <table style="width:100%; min-width:960px; border-collapse:collapse; text-align:left;">
+                                    <thead style="background:#f8fafc; border-bottom:2px solid #e2e8f0;">
+                                        <tr>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b;">序号</th>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b;">学号</th>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b; text-align:center;">密码管理</th>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b; text-align:center;">年级</th>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b; text-align:center;">班级</th>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b;">姓名</th>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b; text-align:center;">性别</th>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b; text-align:center;">分组管理</th>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b; text-align:center;">成绩</th>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b; text-align:center;">作品</th>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b; text-align:center;">表现</th>
+                                            <th style="padding:14px 16px; font-size:13px; font-weight:700; color:#64748b; text-align:center;">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
                                         <asp:Repeater ID="RptStudent" runat="server" OnItemDataBound="RptStudent_ItemDataBound" OnItemCommand="RptStudent_ItemCommand">
                                             <ItemTemplate>
-                                                <div class="stu-list-row">
-                                                    <div class="stu-list-cell" style="color:#94a3b8;font-size:12px;"><asp:Label ID="LabelRowIndex" runat="server"></asp:Label></div>
-                                                    <div class="stu-list-cell stu-list-cell--snum" style="font-weight:700;color:#4f46e5;font-family:monospace;"><%# Eval("Snum") %></div>
-                                                    <div class="stu-list-cell" style="color:#94a3b8;"><asp:Label ID="Labelpwd" runat="server" Text="******" ToolTip='<%# Eval("Spwd") %>'></asp:Label></div>
-                                                    <div class="stu-list-cell"><asp:Button ID="ImageButton1" runat="server" CausesValidation="False" CommandArgument='<%# Eval("Sid") %>' CommandName="ChangePwd" Text="重置" ToolTip="自动更新密码" CssClass="stu-mini-btn" /></div>
-                                                    <div class="stu-list-cell"><%# Eval("Sgrade") %></div>
-                                                    <div class="stu-list-cell" style="font-weight:600;"><%# Eval("Sclass") %></div>
-                                                    <div class="stu-list-cell" style="text-align:left;"><asp:HyperLink ID="Hlname" runat="server" Text='<%# Eval("Sname") %>' ToolTip='<%# Eval("Sid") %>' CssClass="stu-name-link"></asp:HyperLink></div>
-                                                    <div class="stu-list-cell"><%# Eval("Sex") %></div>
-                                                    <div class="stu-list-cell"><asp:Button ID="ImageBtnGroup" runat="server" CausesValidation="False" CommandArgument='<%# Eval("Sid") %>' CommandName="ChangeGroup" Text="分组" CssClass="stu-mini-btn" /></div>
-                                                    <div class="stu-list-cell"><asp:LinkButton ID="LinkBtnQuit" runat="server" CausesValidation="false" CommandArgument='<%# Eval("Sid") %>' CommandName="QuitGroup" Text='<%# Eval("Sgroup") %>' style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:0.4rem;background:#f1f5f9;color:#475569;font-size:12px;font-weight:800;text-decoration:none;border:1px solid #e2e8f0;"></asp:LinkButton></div>
-                                                    <div class="stu-list-cell"><a href='<%# "studentwork.aspx?snum=" + Eval("Snum") %>' class="stu-link" target="_blank"><%# Eval("Sscore") %></a></div>
-                                                    <div class="stu-list-cell"><a href='<%# "studentworks.aspx?snum=" + Eval("Snum") %>' class="stu-link" target="_blank">浏览</a></div>
-                                                    <div class="stu-list-cell" style="color:#f43f5e;font-weight:700;"><%# Eval("Sattitude") %></div>
-                                                    <div class="stu-list-cell"><a href='<%# "studentdel.aspx?sid=" + Eval("Sid") + "&sgrade=" + Eval("Sgrade") + "&sclass=" + Eval("Sclass") %>' class="stu-link" style="color:#f43f5e;">删除</a></div>
+                                                <tr style="border-bottom:1px solid #f1f5f9; transition:background 0.2s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
+                                                    <td style="padding:12px 16px; font-size:13px; color:#94a3b8; font-weight:600;"><asp:Label ID="LabelRowIndex" runat="server"></asp:Label></td>
+                                                    <td style="padding:12px 16px; font-size:14px; font-weight:700; color:#4f46e5; font-family:monospace;"><%# Eval("Snum") %></td>
+                                                    <td style="padding:12px 16px; text-align:center; white-space:nowrap;">
+                                                        <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+                                                            <asp:Label ID="Labelpwd" runat="server" Text="******" ToolTip='<%# Eval("Spwd") %>' style="color:#94a3b8; font-size:13px;"></asp:Label>
+                                                            <asp:Button ID="ImageButton1" runat="server" CausesValidation="False" CommandArgument='<%# Eval("Sid") %>' CommandName="ChangePwd" Text="重置" ToolTip="自动更新密码" style="height:26px; padding:0 10px; border-radius:8px; border:1px solid #e2e8f0; background:#fff; color:#475569; font-size:12px; font-weight:600; cursor:pointer;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='#fff'" />
+                                                        </div>
+                                                    </td>
+                                                    <td style="padding:12px 16px; text-align:center; font-size:13px; color:#475569;"><%# Eval("Sgrade") %></td>
+                                                    <td style="padding:12px 16px; text-align:center; font-size:13px; font-weight:700; color:#0f172a;"><%# Eval("Sclass") %></td>
+                                                    <td style="padding:12px 16px; font-size:14px; font-weight:700;"><asp:HyperLink ID="Hlname" runat="server" Text='<%# Eval("Sname") %>' ToolTip='<%# Eval("Sid") %>' style="color:#0f172a; text-decoration:none;" onmouseover="this.style.color='#4f46e5'" onmouseout="this.style.color='#0f172a'"></asp:HyperLink></td>
+                                                    <td style="padding:12px 16px; text-align:center; font-size:13px; color:#475569;"><%# Eval("Sex") %></td>
+                                                    <td style="padding:12px 16px; text-align:center; white-space:nowrap;">
+                                                        <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+                                                            <asp:Button ID="ImageBtnGroup" runat="server" CausesValidation="False" CommandArgument='<%# Eval("Sid") %>' CommandName="ChangeGroup" Text="分组" style="height:26px; padding:0 10px; border-radius:8px; border:1px solid #e2e8f0; background:#fff; color:#475569; font-size:12px; font-weight:600; cursor:pointer;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='#fff'" />
+                                                            <asp:LinkButton ID="LinkBtnQuit" runat="server" CausesValidation="false" CommandArgument='<%# Eval("Sid") %>' CommandName="QuitGroup" Text='<%# Eval("Sgroup") %>' style="display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px; padding:0 6px; border-radius:8px; background:#f8fafc; color:#3b82f6; border:1px solid #bfdbfe; font-size:12px; font-weight:800; text-decoration:none;" onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background='#f8fafc'"></asp:LinkButton>
+                                                        </div>
+                                                    </td>
+                                                    <td style="padding:12px 16px; text-align:center;"><a href='<%# "studentwork.aspx?snum=" + Eval("Snum") %>' target="_blank" style="color:#10b981; font-weight:700; text-decoration:none;"><%# Eval("Sscore") %></a></td>
+                                                    <td style="padding:12px 16px; text-align:center;"><a href='<%# "studentworks.aspx?snum=" + Eval("Snum") %>' target="_blank" style="color:#6366f1; font-weight:600; text-decoration:none; font-size:13px;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">浏览</a></td>
+                                                    <td style="padding:12px 16px; text-align:center; color:#f43f5e; font-weight:700; font-size:13px;"><%# Eval("Sattitude") %></td>
+                                                    <td style="padding:12px 16px; text-align:center;"><a href='<%# "studentdel.aspx?sid=" + Eval("Sid") + "&sgrade=" + Eval("Sgrade") + "&sclass=" + Eval("Sclass") %>' style="color:#ef4444; font-size:13px; font-weight:600; text-decoration:none;" onmouseover="this.style.background='#fef2f2'; this.style.borderRadius='6px'; this.style.padding='4px 8px';" onmouseout="this.style.background='transparent'; this.style.padding='0';">删除</a></td>
                                                     <asp:Label ID="LabelSleader" runat="server" Text='<%# Eval("Sleader") %>' style="display:none;"></asp:Label>
                                                     <asp:Label ID="LabelSnum" runat="server" Text='<%# Eval("Snum") %>' style="display:none;"></asp:Label>
-                                                </div>
+                                                </tr>
                                             </ItemTemplate>
                                         </asp:Repeater>
-                                    </div>
-                                    <div id="PagerDiv" runat="server" class="pager-container">
-                                        <span>第 <asp:Label ID="LblPageIndex" runat="server" style="color:#4f46e5;font-weight:800;"></asp:Label> / <asp:Label ID="LblPageCount" runat="server"></asp:Label> 页</span>
-                                        <div class="pager-buttons">
-                                            <asp:LinkButton ID="btnFirst" runat="server" CommandName="Page" CommandArgument="First" CssClass="pager-btn" OnClick="Pager_Click">首页</asp:LinkButton>
-                                            <asp:LinkButton ID="btnPrev" runat="server" CommandName="Page" CommandArgument="Prev" CssClass="pager-btn" OnClick="Pager_Click">上一页</asp:LinkButton>
-                                            <asp:LinkButton ID="btnNext" runat="server" CommandName="Page" CommandArgument="Next" CssClass="pager-btn" OnClick="Pager_Click">下一页</asp:LinkButton>
-                                            <asp:LinkButton ID="btnLast" runat="server" CommandName="Page" CommandArgument="Last" CssClass="pager-btn" OnClick="Pager_Click">尾页</asp:LinkButton>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="stu-card">
-                                    <div class="stu-card__head">
-                                        <div>
-                                            <h2 class="stu-card__title">批量操作</h2>
-                                            <p class="stu-card__desc">密码管理、分组操作与数据导出</p>
-                                        </div>
-                                    </div>
-                                    <div class="stu-action-bar">
-                                        <div class="stu-action-group">
-                                            <div class="stu-input-group">
-                                                <span class="stu-input-group__label">初始密码</span>
-                                                <asp:TextBox ID="TextBoxPwd" runat="server" CssClass="stu-input-group__input">12345</asp:TextBox>
-                                            </div>
-                                            <asp:Button ID="BtnSpwdInit" runat="server" OnClick="BtnSpwdInit_Click" Text="初始化本班密码" ToolTip="将本班所有学生的密码初始为左侧自定义密码" CssClass="stu-btn stu-btn--amber" />
-                                            <asp:Button ID="BtnSpell" runat="server" OnClick="BtnSpell_Click" Text="转拼音缩写" ToolTip="将当前为原初始化密码的学生密码转换为其姓名拼音缩写" CssClass="stu-btn stu-btn--outline" />
-                                        </div>
-                                        <div class="stu-action-group">
-                                            <div class="stu-input-group">
-                                                <span class="stu-input-group__label">小组上限</span>
-                                                <asp:DropDownList ID="DDLgroupMax" runat="server" CssClass="stu-input-group__input" style="min-width:60px;font-weight:800;text-align:center;cursor:pointer;" AutoPostBack="True" onselectedindexchanged="DDLgroupMax_SelectedIndexChanged">
-                                                    <asp:ListItem>0</asp:ListItem><asp:ListItem>1</asp:ListItem><asp:ListItem>2</asp:ListItem><asp:ListItem>3</asp:ListItem><asp:ListItem>4</asp:ListItem><asp:ListItem>5</asp:ListItem><asp:ListItem Selected="True">6</asp:ListItem><asp:ListItem>7</asp:ListItem><asp:ListItem>8</asp:ListItem>
-                                                </asp:DropDownList>
-                                            </div>
-                                            <asp:Button ID="Btngroups" runat="server" Text="分组管理" onclick="Btngroups_Click" CssClass="stu-btn stu-btn--primary" />
-                                            <asp:Button ID="BtnNoGroup" runat="server" OnClick="BtnNoGroup_Click" Text="解除分组" ToolTip="一键将本班所有学生解除分组" CssClass="stu-btn stu-btn--danger" />
-                                            <asp:Button ID="BtnExcel" runat="server" OnClick="BtnExcel_Click" Text="导出学生" ToolTip="将所有学生的基本信息导出Excel" CssClass="stu-btn stu-btn--green" />
-                                            <asp:Button ID="BtnRevive" runat="server" Text="恢复学生" onclick="BtnRevive_Click" CssClass="stu-btn stu-btn--blue" />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="stu-perm-card">
-                                    <div class="stu-perm-row">
-                                        <span class="stu-perm-label">权限设置</span>
-                                        <div class="stu-perm-divider"></div>
-                                        <label class="stu-check-item"><asp:CheckBox ID="Ckreg" runat="server" oncheckedchanged="Ckreg_CheckedChanged" AutoPostBack="True" />允许在线注册</label>
-                                        <div class="stu-perm-divider"></div>
-                                        <span class="stu-perm-label">个人资料修改</span>
-                                        <label class="stu-check-item"><asp:CheckBox ID="Ckclass" runat="server" ToolTip="允许学生修改个人资料中的班级" oncheckedchanged="Ckclass_CheckedChanged" AutoPostBack="True" />改班级</label>
-                                        <label class="stu-check-item"><asp:CheckBox ID="Ckphoto" runat="server" ToolTip="允许学生修改个人资料中的相片" oncheckedchanged="Ckphoto_CheckedChanged" AutoPostBack="True" />改相片</label>
-                                        <label class="stu-check-item"><asp:CheckBox ID="Cksex" runat="server" ToolTip="允许学生修改个人资料中的性别" oncheckedchanged="Cksex_CheckedChanged" AutoPostBack="True" />改性别</label>
-                                        <label class="stu-check-item"><asp:CheckBox ID="Ckname" runat="server" ToolTip="允许学生修改个人资料中的姓名" oncheckedchanged="Ckname_CheckedChanged" AutoPostBack="True" />改姓名</label>
-                                    </div>
-                                </div>
-
-                                <asp:Label ID="Labelmsg" runat="server" CssClass="stu-msg"></asp:Label>
+                                    </tbody>
+                                </table>
                             </div>
+                            <div id="PagerDiv" runat="server" style="padding:16px 20px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+                                <span style="font-size:13px; font-weight:600; color:#64748b;">第 <asp:Label ID="LblPageIndex" runat="server" style="color:#4f46e5; font-weight:800;"></asp:Label> / <asp:Label ID="LblPageCount" runat="server"></asp:Label> 页</span>
+                                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                                    <asp:LinkButton ID="btnFirst" runat="server" CommandName="Page" CommandArgument="First" OnClick="Pager_Click" style="padding:6px 14px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#475569; font-size:12px; font-weight:600; text-decoration:none;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='#fff'">首页</asp:LinkButton>
+                                    <asp:LinkButton ID="btnPrev" runat="server" CommandName="Page" CommandArgument="Prev" OnClick="Pager_Click" style="padding:6px 14px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#475569; font-size:12px; font-weight:600; text-decoration:none;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='#fff'">上一页</asp:LinkButton>
+                                    <asp:LinkButton ID="btnNext" runat="server" CommandName="Page" CommandArgument="Next" OnClick="Pager_Click" style="padding:6px 14px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#475569; font-size:12px; font-weight:600; text-decoration:none;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='#fff'">下一页</asp:LinkButton>
+                                    <asp:LinkButton ID="btnLast" runat="server" CommandName="Page" CommandArgument="Last" OnClick="Pager_Click" style="padding:6px 14px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#475569; font-size:12px; font-weight:600; text-decoration:none;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='#fff'">尾页</asp:LinkButton>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:24px;">
+                            <div style="background:#fff; border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 4px 12px rgba(15,23,42,0.03); padding:24px;">
+                                <h3 style="margin:0 0 20px; font-size:16px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:10px;">
+                                    <svg width="20" height="20" fill="none" stroke="#4f46e5" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                                    数据管理
+                                </h3>
+                                <div style="display:flex; flex-direction:column; gap:16px;">
+                                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                                        <div style="display:flex; align-items:stretch; border:1px solid #cbd5e1; border-radius:10px; overflow:hidden;">
+                                            <span style="display:flex; align-items:center; padding:0 12px; background:#f8fafc; color:#475569; font-size:13px; font-weight:700; border-right:1px solid #cbd5e1;">初始密码</span>
+                                            <asp:TextBox ID="TextBoxPwd" runat="server" style="width:80px; border:none; padding:0 10px; background:#fff; text-align:center; font-weight:800; color:#0f172a; outline:none; font-size:14px;">12345</asp:TextBox>
+                                        </div>
+                                        <asp:Button ID="BtnSpwdInit" runat="server" OnClick="BtnSpwdInit_Click" Text="初始化本班" ToolTip="将本班所有学生的密码初始为左侧自定义密码" style="height:38px; padding:0 16px; border-radius:10px; background:#f59e0b; color:#fff; font-size:13px; font-weight:700; border:none; cursor:pointer; box-shadow:0 4px 10px rgba(245,158,11,0.2);" onmouseover="this.style.background='#d97706'" onmouseout="this.style.background='#f59e0b'" />
+                                        <asp:Button ID="BtnSpell" runat="server" OnClick="BtnSpell_Click" Text="转拼音缩写" ToolTip="将当前为原初始化密码的学生密码转换为其姓名拼音缩写" style="height:38px; padding:0 16px; border-radius:10px; background:#fff; border:1px solid #cbd5e1; color:#475569; font-size:13px; font-weight:700; cursor:pointer;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#fff'" />
+                                    </div>
+                                    
+                                    <div style="width:100%; height:1px; background:#f1f5f9; margin:4px 0;"></div>
+
+                                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                                        <asp:Button ID="BtnExcel" runat="server" OnClick="BtnExcel_Click" Text="导出学生信息" ToolTip="将所有学生的基本信息导出Excel" style="height:38px; padding:0 16px; border-radius:10px; background:#10b981; color:#fff; font-size:13px; font-weight:700; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 10px rgba(16,185,129,0.2);" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'" />
+                                        <asp:Button ID="BtnRevive" runat="server" Text="恢复已删学生" onclick="BtnRevive_Click" style="height:38px; padding:0 16px; border-radius:10px; background:#fff; border:1px solid #cbd5e1; color:#3b82f6; font-size:13px; font-weight:700; cursor:pointer;" onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background='#fff'" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="background:#fff; border-radius:16px; border:1px solid #e2e8f0; box-shadow:0 4px 12px rgba(15,23,42,0.03); padding:24px;">
+                                <h3 style="margin:0 0 20px; font-size:16px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:10px;">
+                                    <svg width="20" height="20" fill="none" stroke="#4f46e5" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                    分组与权限设置
+                                </h3>
+                                
+                                <div style="display:flex; flex-direction:column; gap:16px;">
+                                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                                        <div style="display:flex; align-items:center; gap:8px;">
+                                            <span style="font-size:13px; font-weight:700; color:#475569;">单组人数上限</span>
+                                            <asp:DropDownList ID="DDLgroupMax" runat="server" AutoPostBack="True" onselectedindexchanged="DDLgroupMax_SelectedIndexChanged" style="min-height:38px; padding:0 32px 0 12px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; font-weight:800; color:#0f172a; text-align:center;">
+                                                <asp:ListItem>0</asp:ListItem><asp:ListItem>1</asp:ListItem><asp:ListItem>2</asp:ListItem><asp:ListItem>3</asp:ListItem><asp:ListItem>4</asp:ListItem><asp:ListItem>5</asp:ListItem><asp:ListItem Selected="True">6</asp:ListItem><asp:ListItem>7</asp:ListItem><asp:ListItem>8</asp:ListItem>
+                                            </asp:DropDownList>
+                                        </div>
+                                        <asp:Button ID="Btngroups" runat="server" Text="进行分组" onclick="Btngroups_Click" style="height:38px; padding:0 20px; border-radius:10px; background:#4f46e5; color:#fff; font-size:13px; font-weight:700; border:none; cursor:pointer; box-shadow:0 4px 10px rgba(79,70,229,0.2);" onmouseover="this.style.background='#4338ca'" onmouseout="this.style.background='#4f46e5'" />
+                                        <asp:Button ID="BtnNoGroup" runat="server" OnClick="BtnNoGroup_Click" Text="一键解除分组" ToolTip="一键将本班所有学生解除分组" style="height:38px; padding:0 16px; border-radius:10px; background:#fef2f2; border:1px solid #fecaca; color:#ef4444; font-size:13px; font-weight:700; cursor:pointer;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'" />
+                                    </div>
+                                    
+                                    <div style="width:100%; height:1px; background:#f1f5f9; margin:4px 0;"></div>
+                                    
+                                    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap; background:#f8fafc; padding:12px 16px; border-radius:12px; border:1px solid #e2e8f0;">
+                                        <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#334155; cursor:pointer;"><asp:CheckBox ID="Ckreg" runat="server" oncheckedchanged="Ckreg_CheckedChanged" AutoPostBack="True" />允许自行注册</label>
+                                        <div style="width:1px; height:16px; background:#cbd5e1;"></div>
+                                        <span style="font-size:13px; font-weight:700; color:#64748b;">资料修改权限:</span>
+                                        <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#334155; cursor:pointer;"><asp:CheckBox ID="Ckclass" runat="server" oncheckedchanged="Ckclass_CheckedChanged" AutoPostBack="True" />班级</label>
+                                        <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#334155; cursor:pointer;"><asp:CheckBox ID="Ckphoto" runat="server" oncheckedchanged="Ckphoto_CheckedChanged" AutoPostBack="True" />相片</label>
+                                        <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#334155; cursor:pointer;"><asp:CheckBox ID="Cksex" runat="server" oncheckedchanged="Cksex_CheckedChanged" AutoPostBack="True" />性别</label>
+                                        <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#334155; cursor:pointer;"><asp:CheckBox ID="Ckname" runat="server" oncheckedchanged="Ckname_CheckedChanged" AutoPostBack="True" />姓名</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top:20px; text-align:center; min-height:24px;">
+                            <asp:Label ID="Labelmsg" runat="server" style="font-size:14px; font-weight:700; color:#10b981;"></asp:Label>
                         </div>
                     </div>
                 </section>
@@ -429,6 +443,10 @@
                                 <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4"></path><path d="M8 3v4"></path><path d="M3 11h18"></path></svg></span>
                                 <span class="manage-link__text"><span class="manage-link__title">课表管理</span><span class="manage-link__desc">维护机房课程表与上课时间安排</span></span>
                             </asp:HyperLink>
+                            <asp:HyperLink ID="HLscoresettings" runat="server" NavigateUrl="~/teacher/scoresettings.aspx" CssClass="manage-link">
+                                <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg></span>
+                                <span class="manage-link__text"><span class="manage-link__title">学分计算</span><span class="manage-link__desc">设置综合得分比例与算分方式</span></span>
+                            </asp:HyperLink>
                         </div>
                     </div>
                 </section>
@@ -461,6 +479,33 @@
     <script type="text/javascript" src="../js/student.js"></script>
     <script type="text/javascript">
         (function () {
+            window.openLessonModal = function (url, title, width, height) {
+                if (typeof TINY === 'undefined' || !TINY.box) {
+                    window.location.href = url;
+                    return;
+                }
+
+                TINY.box.show({
+                    iframe: url,
+                    boxid: 'frameless',
+                    width: width || 700,
+                    height: height || 520,
+                    fixed: false,
+                    maskopacity: 60,
+                    close: true
+                });
+            };
+
+            window.notifyLessonModalSuccess = function (shouldRefresh) {
+                if (typeof TINY !== 'undefined' && TINY.box) {
+                    TINY.box.hide();
+                }
+
+                if (shouldRefresh) {
+                    window.location.reload();
+                }
+            };
+
             var section = document.querySelector('.manage-student-panel');
             var btn = document.getElementById('toggleStudentPanel');
             if (!section || !btn) return;

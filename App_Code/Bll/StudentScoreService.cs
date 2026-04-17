@@ -6,30 +6,52 @@ using LearnSite.DBUtility;
 
 namespace LearnSite.BLL
 {
-    /// <summary>
-    /// 学生综合评分服务类
-    /// </summary>
     public class StudentScoreService
     {
-        /// <summary>
-        /// 获取学生综合得分（0-100分）
-        /// </summary>
-        /// <param name="studentNum">学号</param>
-        /// <returns>综合得分</returns>
+        public LearnSite.Model.ScoreWeightConfig GetCurrentWeightConfig()
+        {
+            try
+            {
+                ScoreConfig scoreConfigBll = new ScoreConfig();
+                return scoreConfigBll.GetCurrentConfig();
+            }
+            catch
+            {
+                LearnSite.Model.ScoreWeightConfig defaultConfig = new LearnSite.Model.ScoreWeightConfig();
+                defaultConfig.AttitudeWeight = 0.3m;
+                defaultConfig.WorkWeight = 0.4m;
+                defaultConfig.ExamWeight = 0.2m;
+                defaultConfig.SignInWeight = 0.1m;
+                return defaultConfig;
+            }
+        }
+
         public int GetComprehensiveScore(string studentNum)
         {
             try
             {
-                // 获取各项分数
                 double attitudeScore = GetAttitudeScore(studentNum);
                 double workScore = GetWorkScore(studentNum);
                 double examScore = GetExamScore(studentNum);
                 double signInScore = GetSignInScore(studentNum);
+
+                LearnSite.Model.ScoreWeightConfig config = GetCurrentWeightConfig();
                 
-                // 加权平均（表现分30% + 作业分40% + 测验分20% + 签到分10%）
-                double comprehensiveScore = attitudeScore * 0.3 + workScore * 0.4 + examScore * 0.2 + signInScore * 0.1;
+                double comprehensiveScore = 0;
                 
-                return Convert.ToInt32(comprehensiveScore);
+                if (config.CalculateType == "cumulative")
+                {
+                    comprehensiveScore = attitudeScore + workScore + examScore + signInScore;
+                }
+                else
+                {
+                    comprehensiveScore = attitudeScore * (double)config.AttitudeWeight + 
+                                       workScore * (double)config.WorkWeight + 
+                                       examScore * (double)config.ExamWeight + 
+                                       signInScore * (double)config.SignInWeight;
+                }
+                
+                return (int)Math.Round(comprehensiveScore);
             }
             catch (Exception ex)
             {
@@ -38,16 +60,10 @@ namespace LearnSite.BLL
             }
         }
         
-        /// <summary>
-        /// 获取学生表现分（最近30天）
-        /// </summary>
-        /// <param name="studentNum">学号</param>
-        /// <returns>表现分（0-100）</returns>
         public double GetAttitudeScore(string studentNum)
         {
             try
             {
-                // 获取最近30天的表现分
                 string sql = @"SELECT ISNULL(AVG(CAST(Qattitude AS DECIMAL(10,2))), 0) AS AvgAttitude
                                FROM Signin 
                                WHERE Qnum = @StudentNum 
@@ -62,10 +78,9 @@ namespace LearnSite.BLL
                 if (result != null && result != DBNull.Value)
                 {
                     double avgAttitude = Convert.ToDouble(result);
-                    // 直接返回表现分的平均值，因为 Qattitude 已经是 0-100 的分数
                     return avgAttitude;
                 }
-                return 50; // 默认50分
+                return 50;
             }
             catch (Exception ex)
             {
@@ -74,16 +89,10 @@ namespace LearnSite.BLL
             }
         }
         
-        /// <summary>
-        /// 获取学生作业分（最近30天）
-        /// </summary>
-        /// <param name="studentNum">学号</param>
-        /// <returns>作业分（0-100）</returns>
         public double GetWorkScore(string studentNum)
         {
             try
             {
-                // 获取最近30天的作业平均分
                 string sql = @"SELECT ISNULL(AVG(CAST(Wscore AS DECIMAL(10,2))), 0) AS AvgWorkScore
                                FROM Works 
                                WHERE Wnum = @StudentNum 
@@ -100,7 +109,7 @@ namespace LearnSite.BLL
                 {
                     return Convert.ToDouble(result);
                 }
-                return 50; // 默认50分
+                return 50;
             }
             catch (Exception ex)
             {
@@ -109,16 +118,10 @@ namespace LearnSite.BLL
             }
         }
         
-        /// <summary>
-        /// 获取学生测验分（最近30天）
-        /// </summary>
-        /// <param name="studentNum">学号</param>
-        /// <returns>测验分（0-100）</returns>
         public double GetExamScore(string studentNum)
         {
             try
             {
-                // 获取最近30天的测验平均分
                 string sql = @"SELECT ISNULL(AVG(CAST(Escore AS DECIMAL(10,2))), 0) AS AvgExamScore
                                FROM Examresult 
                                WHERE Enum = @StudentNum 
@@ -135,7 +138,7 @@ namespace LearnSite.BLL
                 {
                     return Convert.ToDouble(result);
                 }
-                return 50; // 默认50分
+                return 50;
             }
             catch (Exception ex)
             {
@@ -144,16 +147,10 @@ namespace LearnSite.BLL
             }
         }
         
-        /// <summary>
-        /// 获取学生签到分（最近30天）
-        /// </summary>
-        /// <param name="studentNum">学号</param>
-        /// <returns>签到分（0-100）</returns>
         public double GetSignInScore(string studentNum)
         {
             try
             {
-                // 获取最近30天的签到率
                 string sql = @"SELECT 
                                 COUNT(*) AS TotalDays,
                                 SUM(CASE WHEN Qnum IS NOT NULL THEN 1 ELSE 0 END) AS SignInDays
@@ -182,7 +179,7 @@ namespace LearnSite.BLL
                         return (double)signInDays / totalDays * 100;
                     }
                 }
-                return 50; // 默认50分
+                return 50;
             }
             catch (Exception ex)
             {
@@ -191,11 +188,6 @@ namespace LearnSite.BLL
             }
         }
         
-        /// <summary>
-        /// 获取学生综合得分详情
-        /// </summary>
-        /// <param name="studentNum">学号</param>
-        /// <returns>包含各项分数的字典</returns>
         public Dictionary<string, double> GetScoreDetails(string studentNum)
         {
             Dictionary<string, double> details = new Dictionary<string, double>();
@@ -209,12 +201,6 @@ namespace LearnSite.BLL
             return details;
         }
         
-        /// <summary>
-        /// 检查学生是否达到资源访问要求
-        /// </summary>
-        /// <param name="studentNum">学号</param>
-        /// <param name="requiredScore">需要的综合得分</param>
-        /// <returns>是否可以访问</returns>
         public bool CanAccessResource(string studentNum, int requiredScore)
         {
             int comprehensiveScore = GetComprehensiveScore(studentNum);

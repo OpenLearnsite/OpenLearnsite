@@ -804,6 +804,11 @@ namespace LearnSite.BLL
         {
             return dal.GetSubmitCount(examId, studentId);
         }
+
+        public List<Model.ExamAnswer> GetAllAnswers()
+        {
+            return dal.GetAllAnswers();
+        }
     }
 
     /// <summary>

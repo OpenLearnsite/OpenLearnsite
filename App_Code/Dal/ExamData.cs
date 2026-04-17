@@ -627,6 +627,17 @@ namespace LearnSite.DAL
             return Convert.ToInt32(SqlHelper.ExecuteScalar(CommandType.Text, sql, new SqlParameter[] {
                 new SqlParameter("@ExamId", examId), new SqlParameter("@StudentId", studentId) }));
         }
+        public List<Model.ExamAnswer> GetAllAnswers() {
+            var list = new List<Model.ExamAnswer>();
+            var sql = "SELECT ea.*, e.ExamName FROM ExamAnswer ea LEFT JOIN Exam e ON ea.ExamId = e.ExamId ORDER BY ea.StartTime DESC";
+            using (var reader = SqlHelper.ExecuteReader(CommandType.Text, sql))
+                while (reader.Read()) {
+                    var answer = ReaderToAnswer(reader);
+                    if (reader["ExamName"] != DBNull.Value) answer.ExamName = reader["ExamName"].ToString();
+                    list.Add(answer);
+                }
+            return list;
+        }
         private Model.ExamAnswer ReaderToAnswer(IDataReader reader) {
             return new Model.ExamAnswer {
                 AnswerId = reader["AnswerId"] != DBNull.Value ? Convert.ToInt64(reader["AnswerId"]) : 0,

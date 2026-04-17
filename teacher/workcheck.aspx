@@ -1,12 +1,10 @@
-<%@ Page Language="C#"  StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="workcheck.aspx.cs" Inherits="Teacher_workcheck" ResponseEncoding="utf-8" %>
+<%@ Page Language="C#" AutoEventWireup="true" CodeFile="workcheck.aspx.cs" Inherits="Teacher_workcheck" ResponseEncoding="utf-8" %>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head id="Head1" runat="server">
-        <meta charset="utf-8" />
-<title>作品展示</title>
-    <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
-    
+    <meta charset="utf-8" />
+    <title>作品展示</title>
     <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/workcheck.css" />
 </head>
 <body>
@@ -48,7 +46,15 @@
                 <span class="ws-stat-badge">
                     作品总数：<asp:Label ID="Labelcounts" runat="server"></asp:Label>
                 </span>
-                <asp:Label ID="Labelmsg" runat="server" CssClass="ws-grade-dist"></asp:Label>
+            </div>
+
+            <!-- Grade Distribution Chart -->
+            <div class="ws-grade-dist-container" id="gradeDistContainer">
+                <div class="ws-grade-dist-title">等级分布</div>
+                <div class="ws-grade-dist-chart" id="gradeDistChart"></div>
+                <div class="ws-grade-dist-legend" id="gradeDistLegend"></div>
+            </div>
+            <asp:Label ID="Labelmsg" runat="server" CssClass="ws-grade-dist" style="display:none"></asp:Label>
                 <asp:Image ID="ImageType" runat="server" style="height:20px" />
                 <asp:Button ID="ImgBtnFlasherror" runat="server"
                     Text="清除异常" OnClick="ImgBtnFlasherror_Click"
@@ -61,16 +67,16 @@
                     <asp:Button ID="BtnCheck" runat="server" Text="批量设为已评" OnClick="BtnCheck_Click"
                         ToolTip="将本班自动得分作品全部设置为已评"
                         CssClass="ws-btn ws-btn-warning" />
-                    <asp:Button ID="BtnA" runat="server" Text="一键评A" SkinID="BtnSmall"
+                    <asp:Button ID="BtnA" runat="server" Text="一键评A"
                         onclick="BtnA_Click" ToolTip="将本班该活动未评的作品，全部评为A"
                         CssClass="ws-btn ws-btn-primary" />
-                    <asp:Button ID="BtnB" runat="server" Text="一键评B" SkinID="BtnSmall"
+                    <asp:Button ID="BtnB" runat="server" Text="一键评B"
                         onclick="BtnB_Click" ToolTip="将本班该活动未评的作品，全部评为B"
                         CssClass="ws-btn ws-btn-primary" />
-                    <asp:Button ID="BtnCk" runat="server" Text="一键已评" SkinID="BtnSmall"
+                    <asp:Button ID="BtnCk" runat="server" Text="一键已评"
                         onclick="BtnCk_Click" ToolTip="不用给分的作品，一健全评为０"
                         CssClass="ws-btn ws-btn-success" />
-                    <asp:Button ID="BtnWp" runat="server" Text="一键未评" SkinID="BtnSmall"
+                    <asp:Button ID="BtnWp" runat="server" Text="一键未评"
                         onclick="BtnWp_Click" ToolTip="所有作品一键未评"
                         CssClass="ws-btn ws-btn-neutral" />
                     <asp:HyperLink ID="HLautoplay" runat="server" Target="_blank"
@@ -79,7 +85,7 @@
                     <asp:HyperLink ID="HLgroupplay" runat="server" Target="_blank"
                         ToolTip="小组作品自动展播"
                         CssClass="ws-btn ws-btn-info">[HLgroupplay]</asp:HyperLink>
-                    <asp:Button ID="Btnreturn" runat="server" Text="关闭窗口" SkinID="BtnSmall"
+                    <asp:Button ID="Btnreturn" runat="server" Text="关闭窗口"
                         CssClass="ws-btn ws-btn-danger" />
                 </div>
             </div>
@@ -224,6 +230,53 @@
         };
     </script>
     <script type="text/javascript" src="../js/workcheck.js"></script>
+    <script type="text/javascript">
+        (function() {
+            var scoreDist = <%= HttpContext.Current.Session["ScoreDist"] != null ? HttpContext.Current.Session["ScoreDist"].ToString() : "null" %>;
+            if (scoreDist) {
+                renderGradeDistChart(scoreDist);
+            }
+
+            function renderGradeDistChart(data) {
+                if (!data || !data.total) return;
+
+                var grades = [
+                    { key: 'g', label: 'G', color: '#f59e0b', desc: '收藏' },
+                    { key: 'a', label: 'A', color: '#3b82f6', desc: '优秀' },
+                    { key: 'b', label: 'B', color: '#10b981', desc: '良好' },
+                    { key: 'c', label: 'C', color: '#fbbf24', desc: '一般' },
+                    { key: 'd', label: 'D', color: '#fb923c', desc: '落后' },
+                    { key: 'e', label: 'E', color: '#f43f5e', desc: '不及格' }
+                ];
+
+                var chart = document.getElementById('gradeDistChart');
+                var legend = document.getElementById('gradeDistLegend');
+                if (!chart || !legend) return;
+
+                var maxVal = Math.max(data.g, data.a, data.b, data.c, data.d, data.e, 1);
+
+                grades.forEach(function(g) {
+                    var count = data[g.key] || 0;
+                    var percent = data.total > 0 ? Math.round(count / data.total * 100) : 0;
+                    var barWidth = maxVal > 0 ? (count / maxVal * 100) : 0;
+
+                    var bar = document.createElement('div');
+                    bar.className = 'ws-grade-bar';
+                    bar.innerHTML = '<span class="ws-grade-bar-label" style="background:' + g.color + '">' + g.label + '</span>' +
+                        '<div class="ws-grade-bar-track">' +
+                        '<div class="ws-grade-bar-fill" style="width:' + barWidth + '%;background:' + g.color + '"></div>' +
+                        '</div>' +
+                        '<span class="ws-grade-bar-count">' + count + '</span>';
+                    chart.appendChild(bar);
+
+                    var legendItem = document.createElement('span');
+                    legendItem.className = 'ws-grade-legend-item';
+                    legendItem.innerHTML = '<span class="ws-grade-dot" style="background:' + g.color + '"></span>' + g.label + ':' + count + '(' + percent + '%)';
+                    legend.appendChild(legendItem);
+                });
+            }
+        })();
+    </script>
     </form>
 </body>
 </html>

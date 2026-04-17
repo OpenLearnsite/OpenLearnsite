@@ -234,8 +234,15 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
     {
         if (sgrade != "" && sclass != "")
         {
-            string jsstradd = "stuAdd('" + sgrade + "', '" + sclass + "');";
-            HkaddStu.Attributes.Add("onclick", jsstradd);
+            string navigateUrl = ResolveUrl("~/teacher/studentadd.aspx?sgrade=" + sgrade + "&sclass=" + sclass + "&modal=1");
+            HkaddStu.NavigateUrl = navigateUrl;
+            HkaddStu.ToolTip = "为当前班级添加学生";
+            HkaddStu.Attributes["onclick"] = "openLessonModal(this.href, '添加学生', 700, 560); return false;";
+        }
+        else
+        {
+            HkaddStu.NavigateUrl = "#";
+            HkaddStu.Attributes.Remove("onclick");
         }
     }
 
