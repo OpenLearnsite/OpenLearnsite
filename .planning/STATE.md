@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: Completed Phase 11 Plan 02 execution
-last_updated: "2026-04-17T02:05:17+00:00"
+stopped_at: Completed quick task 260417-ini: 修复 webform/preview.aspx 学案导航当前活动高亮
+last_updated: "2026-04-17T05:30:33+00:00"
 last_activity: 2026-04-17
 progress:
   total_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-17 - Completed quick task 260417-gbz: teacher/aiconfig.aspx 导入 JSON 弹窗底部导入按钮文字仍不可见，检查原因并修复
+Last activity: 2026-04-17 - Completed quick task 260417-ini: 修复 webform/preview.aspx 学案导航当前活动高亮
 
 Progress: [██████████] 100%
 
@@ -78,6 +78,7 @@ Progress: [██████████] 100%
 - [quick 260417-d9e]: `teacher/missionedit.aspx` 的 Markdown 导入同样必须遵守“当前可见编辑器 -> mcontent / payload -> 隐藏编辑器缓存”的统一同步契约；最小修复是在确认覆盖后直接把 Markdown 设为 canonical content 并切到 `Vditor`，同时把空保存反馈卡片改为服务端显隐。
 - [quick 260417-dqn]: 本地历史卫生清理应只改写 `origin/dev` 之后未推送的提交；对误带入的单一路径二进制文件，优先用非交互式 `git filter-branch --index-filter` 精确剔除，并验证真实业务 diff 与自动化回归保持不变。
 - [quick 260417-epw]: `teacher/missionedit.aspx` 中 Vditor 工具栏按钮的异常圆角来自教师母版对 `main button` 的全局按钮样式覆盖；最小修复应只在 `missionedit.css` 中对本页 Vditor toolbar 做局部样式收口，不影响粘贴按钮和页面主操作按钮。
+- [quick 260417-ini]: `student/Scm.master` 的学案导航高亮原先只依赖 `asp:Menu` 在 `<li>` 上输出的内联 `background-color`，对 `webform/preview.aspx?lid=...` 等路由切换不稳定；最小修复应保留现有 `data-selected` 契约，但把当前项识别改为优先按当前 URL/lid 匹配、内联背景色仅作兜底。
 
 ### Pending Todos
 
@@ -109,9 +110,10 @@ Progress: [██████████] 100%
 | 260417-epw | 修正 teacher/missionedit.aspx 中 Vditor 工具栏按钮圆角样式 | 2026-04-17 | cbea66c | [260417-epw-teacher-missionedit-aspx-vditor](./quick/260417-epw-teacher-missionedit-aspx-vditor/) |
 | 260417-fwu | teacher/aiconfig.aspx页面中的导入 JSON 配置的导入按钮，文字和背景色一致，检查原因并修改为一个合适的背景色 | 2026-04-17 | 3c39957 | [260417-fwu-teacher-aiconfig-aspx-json](./quick/260417-fwu-teacher-aiconfig-aspx-json/) |
 | 260417-gbz | teacher/aiconfig.aspx 导入 JSON 弹窗底部导入按钮文字仍不可见，检查原因并修复 | 2026-04-17 | 39416a3 | [260417-gbz-teacher-aiconfig-aspx-json](./quick/260417-gbz-teacher-aiconfig-aspx-json/) |
+| 260417-ini | 修复 webform/preview.aspx 学案导航当前活动高亮 | 2026-04-17 | a9b9f38 | [260417-ini-webform-preview-aspx-id-ctl00-menuact-di](./quick/260417-ini-webform-preview-aspx-id-ctl00-menuact-di/) |
 
 ## Session Continuity
 
 Last session: 2026-04-17
-Stopped at: Completed quick task 260417-gbz: teacher/aiconfig.aspx 导入 JSON 弹窗底部导入按钮文字仍不可见，检查原因并修复
-Resume file: .planning/quick/260417-gbz-teacher-aiconfig-aspx-json/260417-gbz-SUMMARY.md
+Stopped at: Completed quick task 260417-ini: 修复 webform/preview.aspx 学案导航当前活动高亮
+Resume file: .planning/quick/260417-ini-webform-preview-aspx-id-ctl00-menuact-di/260417-ini-SUMMARY.md
