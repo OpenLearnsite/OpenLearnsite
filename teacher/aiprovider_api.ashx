@@ -194,15 +194,7 @@ public class aiprovider_api : IHttpHandler {
             LearnSite.Model.AIProvider oldModel = bll.GetModel(id);
             if (oldModel != null)
             {
-                // Do not overwrite API key if it's the obscured placeholder
-                if (!string.IsNullOrEmpty(apiKey) && apiKey.StartsWith("********"))
-                {
-                    model.ApiKey = oldModel.ApiKey;
-                }
-                else
-                {
-                    model.ApiKey = apiKey;
-                }
+                model.ApiKey = ResolveApiKeyForUpdate(apiKey, oldModel.ApiKey);
                 
                 model.Id = id;
                 model.IsDefault = oldModel.IsDefault;
@@ -273,21 +265,9 @@ public class aiprovider_api : IHttpHandler {
         string modelName = context.Request["modelName"];
         string idStr = context.Request["id"];
 
-        // If apiKey is the obscured placeholder, fetch the real key from DB
-        if (!string.IsNullOrEmpty(apiKey) && apiKey.StartsWith("********"))
-        {
-            int id = 0;
-            int.TryParse(idStr, out id);
-            if (id > 0)
-            {
-                var bll = new LearnSite.BLL.AIProvider();
-                var existing = bll.GetModel(id);
-                if (existing != null)
-                {
-                    apiKey = existing.ApiKey;
-                }
-            }
-        }
+        int id = 0;
+        int.TryParse(idStr, out id);
+        apiKey = ResolveApiKeyForTest(apiKey, id);
         
         if (string.IsNullOrEmpty(baseUrl))
         {
@@ -374,6 +354,34 @@ public class aiprovider_api : IHttpHandler {
             context.Response.Write("{\"success\":false,\"msg\":\"Test error: " + ex.Message.Replace("\"", "'").Replace("\r", "").Replace("\n", " ") + "\"}");
         }
     }
+
+    private string ResolveApiKeyForUpdate(string apiKey, string existingApiKey)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            return existingApiKey;
+        }
+
+        return apiKey;
+    }
+
+    private string ResolveApiKeyForTest(string apiKey, int id)
+    {
+        if (!string.IsNullOrWhiteSpace(apiKey) || id <= 0)
+        {
+            return apiKey;
+        }
+
+        LearnSite.BLL.AIProvider bll = new LearnSite.BLL.AIProvider();
+        LearnSite.Model.AIProvider existing = bll.GetModel(id);
+        if (existing == null)
+        {
+            return apiKey;
+        }
+
+        return existing.ApiKey;
+    }
+
     
     private void ImportConfig(HttpContext context)
     {

@@ -10,6 +10,9 @@ namespace CommonLogicTests;
 
 public class CommonLogicTests : IDisposable
 {
+    private static readonly string RepoRoot = GetRepoRoot();
+    private static readonly string TeacherRoot = Path.Combine(RepoRoot, "teacher");
+    private static readonly string ScriptRoot = Path.Combine(RepoRoot, "js");
     private readonly string _tempDir;
     private readonly string _xmlFile;
 
@@ -961,6 +964,46 @@ public class CommonLogicTests : IDisposable
         Assert.Equal("45分钟", loaded.Duration);
         Assert.Equal("回退目标", loaded.TeachingGoals);
         Assert.Equal("回退内容", loaded.ExistingCourseContent);
+    }
+
+    [Fact]
+    public void AIProviderEditContract_KeepsStoredApiKeyWhenEditFieldIsBlank()
+    {
+        var handler = File.ReadAllText(Path.Combine(TeacherRoot, "aiprovider_api.ashx"));
+
+        Assert.Contains("ResolveApiKeyForUpdate", handler, StringComparison.Ordinal);
+        Assert.Contains("string.IsNullOrWhiteSpace(apiKey)", handler, StringComparison.Ordinal);
+        Assert.Contains("return existingApiKey;", handler, StringComparison.Ordinal);
+        Assert.DoesNotContain("StartsWith(\"********\")", handler, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AIProviderEditScript_KeepsApiKeyInputEmptyUntilTeacherTypesNewValue()
+    {
+        var script = File.ReadAllText(Path.Combine(ScriptRoot, "aiconfig.js"));
+
+        Assert.Contains("$('#apiKey').val('');", script, StringComparison.Ordinal);
+        Assert.Contains("setApiKeyFieldForMode(true);", script, StringComparison.Ordinal);
+        Assert.Contains("appendApiKeyIfPresent(data)", script, StringComparison.Ordinal);
+        Assert.Contains("留空表示保持原值", script, StringComparison.Ordinal);
+    }
+
+    private static string GetRepoRoot()
+    {
+        string? current = AppContext.BaseDirectory;
+        while (!string.IsNullOrEmpty(current))
+        {
+            if (Directory.Exists(Path.Combine(current, "teacher")) &&
+                Directory.Exists(Path.Combine(current, "js")) &&
+                File.Exists(Path.Combine(current, "openlearnsite.sln")))
+            {
+                return current;
+            }
+
+            current = Directory.GetParent(current)?.FullName;
+        }
+
+        throw new DirectoryNotFoundException("Unable to locate repository root for CommonLogicTests.");
     }
 
     [Fact]

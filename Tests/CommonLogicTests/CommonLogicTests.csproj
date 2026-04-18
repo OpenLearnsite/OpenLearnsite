@@ -42,6 +42,7 @@
     <Compile Include="..\..\App_Code\Common\AIActivityPlanDraftHelper.cs" Link="AIActivityPlanDraftHelper.cs" />
     <Compile Include="..\..\App_Code\Common\AIActivityPlanSavedDraftHelper.cs" Link="AIActivityPlanSavedDraftHelper.cs" />
     <Compile Include="..\..\App_Code\Common\AIActivityPlanComposedRuntimeHelper.cs" Link="AIActivityPlanComposedRuntimeHelper.cs" />
+    <Compile Include="..\..\App_Code\Common\WebCoursewareRuntimePayloadResolver.cs" Link="WebCoursewareRuntimePayloadResolver.cs" />
     <Compile Include="..\..\App_Code\Common\AIActivityPlanPublishContentBuilder.cs" Link="AIActivityPlanPublishContentBuilder.cs" />
     <Compile Include="..\..\App_Code\Common\AIActivityPlanMissionViewHelper.cs" Link="AIActivityPlanMissionViewHelper.cs" />
     <Compile Include="..\..\App_Code\Bll\AIActivityPlanSkillBootstrap.cs" Link="AIActivityPlanSkillBootstrap.cs" />
