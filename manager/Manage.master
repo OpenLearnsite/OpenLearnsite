@@ -106,7 +106,7 @@
                 return '';
             }
 
-            var matched = String(version).trim().match(/v?\d+(?:\.\d+){0,3}/i);
+            var matched = String(version).trim().match(/v?\d+(?:\.\d+)*/i);
             if (!matched) {
                 return '';
             }
