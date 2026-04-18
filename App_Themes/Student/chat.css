@@ -14,7 +14,7 @@
     .chatBox {
         width: 100% !important;
         max-width: 900px;
-        height: clamp(480px, 88vh, 760px) !important;
+        height: clamp(460px, 88vh, 760px) !important;
         display: flex !important;
         flex-direction: row;
         border-radius: 20px;
