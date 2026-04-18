@@ -453,12 +453,25 @@ namespace LearnSite.DAL
             StringBuilder strSql = new StringBuilder();
             strSql.Append("select  Rid,Rtid,Rsnum,Rwords,Rtime,Rip,Rscore,Rban,Rgrade,Rterm,Redit,Ragree,Sname,Sgroup,Sleader ");
             strSql.Append(" FROM TopicReply,Students ");
-            string strWhere = " Rsnum=Snum and Rban=0 and Rtid=" + Rtid + " and Sgrade=" + Sgrade + " and Sclass=" + Sclass + " order by Sgroup desc,Sleader desc, Rtime desc";
+            string strWhere = " Rsnum=Snum and Rban=0 and Rtid=" + Rtid + " and Sgrade=" + Sgrade + " and Sclass=" + Sclass
+                + " and Rtime >= DATEADD(day,-30,GETDATE())"
+                + " order by Sgroup desc,Sleader desc, Rtime desc";
             if (strWhere.Trim() != "")
             {
                 strSql.Append(" where " + strWhere);
             }
             return DbHelperSQL.Query(strSql.ToString());
+        }
+        /// <summary>
+        /// 获取本班该主题30天内回复总数
+        /// </summary>
+        public int GetReplyCount(int Sgrade, int Sclass, int Rtid)
+        {
+            string sql = "select count(1) from TopicReply where Rban=0 and Rtid=" + Rtid
+                + " and Rgrade=" + Sgrade + " and Rclass=" + Sclass
+                + " and Rtime >= DATEADD(day,-30,GETDATE())";
+            object result = DbHelperSQL.GetSingle(sql);
+            return result == null ? 0 : Convert.ToInt32(result);
         }
         /// <summary>
         /// 获取本班未回复的同学姓名列表
