@@ -5,7 +5,7 @@
  <script src="../js/jquery.cookie.js" type="text/javascript"></script>
 <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 w-full max-w-full">
     <!-- Main Keyboard & Typing Area (Left) -->
-    <div class="lg:col-span-3 space-y-6 overflow-hidden min-w-0">
+    <div class="lg:col-span-3 space-y-6 min-w-0">
         <div class="bg-indigo-900/5 border border-indigo-200/50 rounded-2xl shadow-inner p-6 flex flex-col items-center">
             <div id="inputdiv" class="w-full max-w-3xl flex flex-col items-center">
         <div>
@@ -22,11 +22,20 @@
         <br />
         <asp:Label ID="Lbnid" runat="server" Text="0"  CssClass="unsee"></asp:Label>
         <br />
-        <br />
-        <br />
-            <div id="Typepingyin" class="typepy">
+        
+        <!-- 拼音打字使用说明 -->
+        <div style="background: linear-gradient(135deg, #fef3c7, #fde68a); border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 8px; margin-bottom: 12px; width: 100%;">
+            <div style="font-weight: bold; color: #92400e; margin-bottom: 8px;">📝 拼音打字说明：</div>
+            <div style="color: #78350f; line-height: 1.8;">
+                1、调整输入法为中文输入法，仔细看<span style="color: #dc2626; font-weight: bold;">拼音提示</span>，<span style="color: #dc2626; font-weight: bold;">在心里拼读一次</span>。<br/>
+                2、请通过按键盘上对应<span style="color: #dc2626; font-weight: bold;">序号选字</span>，<span style="color: #dc2626; font-weight: bold;">禁止使用鼠标选字</span>。<br/>
+                3、如果是词语，采用<span style="color: #2563eb; font-weight: bold;">简拼</span>：输入每个字的声母，词语极有可能就出现在了备选区。
             </div>
-            <div id="Typechinese" class="typecn">
+        </div>
+        
+            <div id="Typepingyin" class="typepy" style="font-size: 20px; color: #2563eb; font-weight: bold; text-align: center; min-height: 35px;">
+            </div>
+            <div id="Typechinese" class="typecn" style="font-size: 36px; text-align: center; font-weight: bold; color: #1e293b; min-height: 50px;">
             </div>
         <br />
         <br />
@@ -34,7 +43,7 @@
             <br />
         <br />
     </div>     
-    <div id="keyboard">
+    <div id="keyboard" style="overflow: visible !important;">
 <!--第一行-->
 	<div class="keyCom" id="keyDHSY">~<br />`</div><div class="keyCom" id="key1">!<br />1</div>
 	<div class="keyCom" id="key2">@<br />2</div><div class="keyCom" id="key3">#<br />3</div>
@@ -69,6 +78,9 @@
 	<div class="keyCom" id="keyXXWH">?<br />/</div><div class="shift keyText" id="shiftr">Shift</div>
 <!--第五行-->
 	<div class="ctrl keyText">Ctrl</div><div class="keymic keyText"></div>
+	<div class="alt keyText">Alt</div><div class="space keyText" id="keyKG"></div>
+	<div class="alt keyText">Alt</div><div class="keymic keyText"></div><div class="ctrl keyText">Ctrl</div>
+</div>
         </div>
     </div>
     
@@ -76,25 +88,34 @@
     <div class="lg:col-span-1 space-y-6 self-start top-24 sticky text-center flex flex-col items-center">
         <div class="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-5 shadow-sm overflow-hidden w-full flex flex-col items-center">
     <div>
-        <div class="flex justify-center gap-3 mb-6 w-full pb-4 border-b border-indigo-200/60">
+        <div class="flex justify-center gap-3 mb-4 w-full pb-2 border-b border-indigo-200/60">
             <asp:HyperLink ID="HChinese" runat="server" ImageUrl="~/images/py.png" NavigateUrl="~/student/mychinese.aspx" CssClass="transform hover:scale-110 transition duration-300 drop-shadow-md rounded-full border-2 border-indigo-400"></asp:HyperLink> 
             <asp:HyperLink ID="HkFinger" runat="server" ImageUrl="~/images/en.png" NavigateUrl="~/student/myfinger.aspx" CssClass="transform hover:scale-110 transition duration-300 drop-shadow-md rounded-full"></asp:HyperLink>        
             <asp:HyperLink ID="HTyper" runat="server" ImageUrl="~/images/cn.png" NavigateUrl="~/student/mytype.aspx" CssClass="transform hover:scale-110 transition duration-300 drop-shadow-md rounded-full"></asp:HyperLink>       
         </div>
         
-        <div id="oldspd" class="w-full bg-slate-800 text-slate-300 text-sm rounded-xl p-4 shadow-inner text-left font-mono mb-4 border border-slate-700 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <img src="../images/apple.gif" alt="apple" class="w-5 h-5"/>
-                <span>收集的苹果数：</span>
+        <div id="oldspd" class="letter"></div> 
+        
+        <div id="oldspd_apple" class="letter text-yellow-400" style="margin-top: 10px;"></div>
+        
+        <div id="apples" class="applecss bg-white border border-slate-200 rounded-xl p-3 w-full min-h-[80px] shadow-sm flex flex-wrap gap-2 justify-center items-center mt-3"></div>
+        
+        <div id="msg" class="text-sm font-bold text-red-500 h-5 mt-3"></div>
+        
+        <!-- 注意事项提示框 -->
+        <div style="background: linear-gradient(135deg, #dbeafe, #bfdbfe); border: 2px solid #3b82f6; border-radius: 10px; padding: 14px; margin-top: 16px; width: 100%;">
+            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+                <span style="font-size: 18px;">⚠️</span>
+                <strong style="color: #1e40af; font-size: 15px;">注意</strong>
             </div>
-            <span id="totalapples" class="text-orange-400 font-bold text-lg"></span>
-        </div> 
+            <div style="color: #1e40af; font-size: 13px; line-height: 1.7; text-align: left;">
+                • 此处打字，后台记录打字数量作为成绩。<br/>
+                • 切换到其他页面，自动记录成绩。<br/>
+                • 每20秒自动保存一次成绩。
+            </div>
+        </div>
         
-        <div id="apples" class="applecss bg-white border border-slate-200 rounded-xl p-3 w-full min-h-[100px] mb-4 shadow-sm flex flex-wrap gap-2 justify-center items-center"></div>
-        
-        <div id="msg" class="text-sm font-bold text-red-500 mb-4 h-5"></div>
-        
-        <div class="w-full flex flex-col gap-3">
+        <div class="w-full flex flex-col gap-3 mt-4">
             <asp:HyperLink ID="HLfinger" runat="server" NavigateUrl="~/student/allchinese.aspx" Target="_blank" 
                 CssClass="w-full flex justify-center py-2.5 text-sm bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-600 hover:to-indigo-700 transition duration-300 shadow-md">
                 👑 拼音输入英雄榜
@@ -104,8 +125,7 @@
         <div id="debug" class="text-xs text-slate-400 mt-4 break-all"></div>
         </div>
     </div>
-</div>
+    
     <script src="../js/pydic.js" type="text/javascript"></script>
     <script src="../js/Chinese.js" type="text/javascript"></script>
-</div>
 </asp:Content>

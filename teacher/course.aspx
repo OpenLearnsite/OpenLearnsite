@@ -49,7 +49,7 @@
                 <div class="course-table-header">
                     <div>
                         <h2 class="course-table-title">学案列表</h2>
-                        <p class="course-table-desc">支持发布、推荐、分析、编辑和转移操作，所有现有按钮事件与命令保持不变。</p>
+                        <p class="course-table-desc">支持发布、推荐、分析、编辑和转移操作。</p>
                     </div>
                     <span class="course-table-chip">最多每页 20 条</span>
                 </div>

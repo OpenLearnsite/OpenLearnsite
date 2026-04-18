@@ -157,46 +157,67 @@
     <script type="text/javascript">
         var uploadedImages = {};
         var imageCounter = 0;
-        
-        function getImageUrl(fileName) {
-            if (!fileName) return '';
-            if (fileName.indexOf('/') >= 0) return fileName;
-            return '../webform/uploads/' + fileName;
-        }
-        
-        function uploadImageFile(file, onSuccess, onError) {
-            if (!file || !file.type.startsWith('image/')) {
-                if (onError) onError('请选择有效的图片文件');
+
+        function uploadImage(file, successCallback, errorCallback) {
+            if (!file) {
+                if (errorCallback) errorCallback('请选择文件');
                 return;
             }
+
             if (file.size > 5 * 1024 * 1024) {
-                if (onError) onError('图片大小不能超过5MB');
+                if (errorCallback) errorCallback('文件大小不能超过5MB');
                 return;
             }
-            
+
+            var allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp'];
+            if (allowedTypes.indexOf(file.type) === -1) {
+                if (errorCallback) errorCallback('只支持 JPG、PNG、GIF、BMP 格式的图片');
+                return;
+            }
+
             var formData = new FormData();
             formData.append('file', file);
-            
+
             var xhr = new XMLHttpRequest();
-            xhr.open('POST', '../webform/upimg.ashx?action=image', true);
-            
+            xhr.open('POST', '/webform/upimg.ashx?action=image', true);
+
             xhr.onload = function() {
+                console.log('Upload response status:', xhr.status, 'response:', xhr.responseText);
                 if (xhr.status === 200) {
                     var response = xhr.responseText.trim();
-                    if (response && response.indexOf('ERROR') !== 0) {
-                        if (onSuccess) onSuccess(response);
+                    if (response.indexOf('ERROR:') === 0) {
+                        var errorMsg = response.replace('ERROR:', '');
+                        console.error('Server error:', errorMsg);
+                        if (errorCallback) {
+                            errorCallback(errorMsg);
+                        } else {
+                            alert('图片上传失败：' + errorMsg);
+                        }
                     } else {
-                        if (onError) onError(response || '上传失败');
+                        var imageUrl = '/webform/uploads/' + response;
+                        console.log('Image URL:', imageUrl);
+                        if (successCallback) successCallback(imageUrl, response);
                     }
                 } else {
-                    if (onError) onError('上传失败');
+                    var errorMsg = '网络错误：HTTP ' + xhr.status;
+                    console.error('HTTP error:', errorMsg);
+                    if (errorCallback) {
+                        errorCallback(errorMsg);
+                    } else {
+                        alert('图片上传失败 - ' + errorMsg);
+                    }
                 }
             };
-            
+
             xhr.onerror = function() {
-                if (onError) onError('网络错误');
+                console.error('Network error');
+                if (errorCallback) {
+                    errorCallback('网络连接失败');
+                } else {
+                    alert('图片上传失败 - 网络连接失败');
+                }
             };
-            
+
             xhr.send(formData);
         }
         
@@ -205,12 +226,12 @@
             return 'img' + String(imageCounter).padStart(3, '0');
         }
         
-        function addImageToList(code, fileName) {
+        function addImageToList(code, imageUrl, fileName) {
             var list = document.getElementById('uploadedImageList');
             var item = document.createElement('div');
             item.className = 'image-item';
             item.id = 'image-item-' + code;
-            item.innerHTML = '<img src="' + getImageUrl(fileName) + '" alt="' + code + '">' +
+            item.innerHTML = '<img src="' + imageUrl + '" alt="' + code + '">' +
                 '<button type="button" class="remove-btn" onclick="removeImage(\'' + code + '\')">×</button>' +
                 '<div class="image-name">' + code + '</div>';
             list.appendChild(item);
@@ -256,10 +277,10 @@
             
             for (var i = 0; i < files.length; i++) {
                 (function(file) {
-                    uploadImageFile(file, function(response) {
+                    uploadImage(file, function(imageUrl, fileName) {
                         var code = generateImageCode();
-                        addImageToList(code, response);
-                        console.log('图片上传成功:', code, response);
+                        addImageToList(code, imageUrl, fileName);
+                        console.log('图片上传成功:', code, imageUrl);
                     }, function(error) {
                         alert('图片上传失败：' + error);
                         console.error('图片上传失败:', error);

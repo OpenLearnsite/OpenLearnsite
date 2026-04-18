@@ -33,6 +33,8 @@
                         <p class="typing-admin-section-desc">支持浏览、编辑、删除和分页查看现有打字文章。</p>
                     </div>
                     <div class="typing-admin-action-row">
+                        <asp:Button ID="BtnChinese" runat="server" Text="拼音打字管理"
+                            PostBackUrl="~/teacher/typechinese.aspx" CssClass="typing-admin-btn typing-admin-btn--secondary" />
                         <asp:Button ID="BtnTypeSet" runat="server" Text="打字设置"
                             onclick="BtnTypeSet_Click" CssClass="typing-admin-btn typing-admin-btn--secondary" />
                         <asp:Button ID="BtnAdd" runat="server" Text="文章添加"

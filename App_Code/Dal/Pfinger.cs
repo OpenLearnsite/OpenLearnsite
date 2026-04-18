@@ -370,7 +370,7 @@ namespace LearnSite.DAL
                 int Pyear = nowdate.Year;
                 int Pmonth = nowdate.Month;
                 decimal Pspd = decimal.Parse(myspd);
-                if (Pspd > 30) return isok;//如果速度超过30,为作弊,不记录
+                if (Pspd > 50) return isok;
 
                 string pstr = ExistsPsnum(psnum);
                 int pterm = Int32.Parse(LearnSite.Common.XmlHelp.GetTerm());
