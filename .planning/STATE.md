@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: Completed quick task 260418-m34: 重新梳理版本检测与发布写入 release.log 的流程，并同步更新 CONTRIBUTING.md
-last_updated: "2026-04-18T16:08:41+08:00"
-last_activity: 2026-04-18
+stopped_at: "Completed quick task 260418-mli: 修复 teacher/manager 在线更新检测在 403 或非 JSON 响应下的控制台报错"
+last_updated: "2026-04-18T08:23:05.492Z"
+last_activity: "2026-04-18 - Completed quick task 260418-m34: 重新梳理版本检测与发布写入 release.log 的流程，并同步更新 CONTRIBUTING.md"
 progress:
   total_phases: 4
   completed_phases: 4
-  total_plans: 2
-  completed_plans: 6
+  total_plans: 8
+  completed_plans: 8
   percent: 100
 ---
 
@@ -130,6 +130,6 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-Last session: 2026-04-18
-Stopped at: Completed quick task 260418-m34: 重新梳理版本检测与发布写入 release.log 的流程，并同步更新 CONTRIBUTING.md
-Resume file: .planning/quick/260418-m34-https-gitee-com-nylon26-openlearnsite-re/260418-m34-SUMMARY.md
+Last session: 2026-04-18T08:23:05.489Z
+Stopped at: Completed quick task 260418-mli: 修复 teacher/manager 在线更新检测在 403 或非 JSON 响应下的控制台报错
+Resume file: None
