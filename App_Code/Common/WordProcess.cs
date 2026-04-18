@@ -34,7 +34,7 @@ namespace LearnSite.Common
         }
         public static string SystemVersion()
         {
-            return " 版本" + NewVersion();
+            return CurrentBuildInfo().GetVersionLabel();
         }
         public static string NewVersion()
         {
@@ -51,6 +51,42 @@ namespace LearnSite.Common
             catch {}
             // 仅作为 release.log 缺失或运行时无法读取时的最后兜底。
             return ReleaseLogHelper.ReleaseLogFallbackVersion;
+        }
+
+        public static SiteBuildInfo CurrentBuildInfo()
+        {
+            SiteBuildInfo buildInfo = new SiteBuildInfo();
+            buildInfo.Version = NewVersion();
+            buildInfo.Git = GitBuildInfoHelper.ReadFromWorkingTree(GetApplicationRootPath());
+            return buildInfo;
+        }
+
+        private static string GetApplicationRootPath()
+        {
+            try
+            {
+                if (HttpContext.Current != null)
+                {
+                    return HttpContext.Current.Server.MapPath("~/");
+                }
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                string baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
+                if (!String.IsNullOrEmpty(baseDirectory))
+                {
+                    return baseDirectory;
+                }
+            }
+            catch
+            {
+            }
+
+            return String.Empty;
         }
                 
 

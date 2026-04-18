@@ -1037,6 +1037,66 @@ public class CommonLogicTests : IDisposable
         Assert.Equal("v1.6.3", ReleaseLogHelper.NormalizeVersion("1.6.3"));
     }
 
+    [Fact]
+    public void GitBuildInfo_ReadFromWorkingTree_UsesHeadRefBranchAndLooseRefCommit()
+    {
+        string repoDir = Path.Combine(_tempDir, "repo-loose");
+        Directory.CreateDirectory(Path.Combine(repoDir, ".git", "refs", "heads", "dev"));
+        File.WriteAllText(Path.Combine(repoDir, ".git", "HEAD"), "ref: refs/heads/dev/main\n");
+        File.WriteAllText(Path.Combine(repoDir, ".git", "refs", "heads", "dev", "main"), "1234567890abcdef1234567890abcdef12345678\n");
+
+        var info = GitBuildInfoHelper.ReadFromWorkingTree(repoDir);
+
+        Assert.True(info.IsRepositoryCheckout);
+        Assert.Equal("dev/main", info.Branch);
+        Assert.Equal("1234567", info.CommitShort);
+        Assert.False(info.IsDetachedHead);
+    }
+
+    [Fact]
+    public void GitBuildInfo_ReadFromWorkingTree_UsesDetachedHeadCommitWhenHeadPointsDirectlyToSha()
+    {
+        string repoDir = Path.Combine(_tempDir, "repo-detached");
+        Directory.CreateDirectory(Path.Combine(repoDir, ".git"));
+        File.WriteAllText(Path.Combine(repoDir, ".git", "HEAD"), "abcdef1234567890abcdef1234567890abcdef12\n");
+
+        var info = GitBuildInfoHelper.ReadFromWorkingTree(repoDir);
+
+        Assert.True(info.IsRepositoryCheckout);
+        Assert.Equal("detached", info.Branch);
+        Assert.Equal("abcdef1", info.CommitShort);
+        Assert.True(info.IsDetachedHead);
+    }
+
+    [Fact]
+    public void GitBuildInfo_ReadFromWorkingTree_FallsBackToPackedRefsWhenLooseRefMissing()
+    {
+        string repoDir = Path.Combine(_tempDir, "repo-packed");
+        Directory.CreateDirectory(Path.Combine(repoDir, ".git"));
+        File.WriteAllText(Path.Combine(repoDir, ".git", "HEAD"), "ref: refs/heads/dev\n");
+        File.WriteAllText(Path.Combine(repoDir, ".git", "packed-refs"), "# pack-refs with: peeled fully-peeled\nabcdef1234567890abcdef1234567890abcdef12 refs/heads/dev\n");
+
+        var info = GitBuildInfoHelper.ReadFromWorkingTree(repoDir);
+
+        Assert.True(info.IsRepositoryCheckout);
+        Assert.Equal("dev", info.Branch);
+        Assert.Equal("abcdef1", info.CommitShort);
+    }
+
+    [Fact]
+    public void GitBuildInfo_ReadFromWorkingTree_ReturnsEmptyMetadataWhenGitMissing()
+    {
+        string repoDir = Path.Combine(_tempDir, "repo-missing");
+        Directory.CreateDirectory(repoDir);
+
+        var info = GitBuildInfoHelper.ReadFromWorkingTree(repoDir);
+
+        Assert.False(info.IsRepositoryCheckout);
+        Assert.False(info.HasBuildMetadata);
+        Assert.Equal(String.Empty, info.Branch);
+        Assert.Equal(String.Empty, info.CommitShort);
+    }
+
     private static string GetRepoRoot()
     {
         string? current = AppContext.BaseDirectory;
