@@ -13,6 +13,7 @@ public class CommonLogicTests : IDisposable
     private static readonly string RepoRoot = GetRepoRoot();
     private static readonly string TeacherRoot = Path.Combine(RepoRoot, "teacher");
     private static readonly string ScriptRoot = Path.Combine(RepoRoot, "js");
+    private static readonly string CommonRoot = Path.Combine(RepoRoot, "App_Code", "Common");
     private readonly string _tempDir;
     private readonly string _xmlFile;
 
@@ -1095,6 +1096,20 @@ public class CommonLogicTests : IDisposable
         Assert.False(info.HasBuildMetadata);
         Assert.Equal(String.Empty, info.Branch);
         Assert.Equal(String.Empty, info.CommitShort);
+    }
+
+    [Fact]
+    public void GitBuildInfo_AndReleaseLogContract_KeepsReleaseVersionAsTruthAndGitAsSupplement()
+    {
+        string wordProcess = File.ReadAllText(Path.Combine(CommonRoot, "WordProcess.cs"));
+        string gitBuildInfoHelper = File.ReadAllText(Path.Combine(CommonRoot, "GitBuildInfoHelper.cs"));
+
+        Assert.Contains("return ReleaseLogHelper.ReadCurrentVersion(logPath, ReleaseLogHelper.ReleaseLogFallbackVersion);", wordProcess, StringComparison.Ordinal);
+        Assert.Contains("buildInfo.Version = NewVersion();", wordProcess, StringComparison.Ordinal);
+        Assert.Contains("buildInfo.Git = GitBuildInfoHelper.ReadFromWorkingTree(GetApplicationRootPath());", wordProcess, StringComparison.Ordinal);
+        Assert.Contains("public static GitBuildInfo ReadFromWorkingTree", gitBuildInfoHelper, StringComparison.Ordinal);
+        Assert.Contains("return new GitBuildInfo();", gitBuildInfoHelper, StringComparison.Ordinal);
+        Assert.Contains("packed-refs", gitBuildInfoHelper, StringComparison.Ordinal);
     }
 
     private static string GetRepoRoot()
