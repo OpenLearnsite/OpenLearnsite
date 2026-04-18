@@ -897,6 +897,42 @@ public class TeacherRegressionTests
         Assert.Contains("TLS handshake failed", handler, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void VersionDetection_ShouldUseReleaseLogVersionContractAcrossTeacherAndManagerShells()
+    {
+        var teacherMaster = File.ReadAllText(Path.Combine(TeacherRoot, "Teach.master"));
+        var managerMaster = File.ReadAllText(Path.Combine(RepoRoot, "manager", "Manage.master"));
+        var teacherCodeBehind = File.ReadAllText(Path.Combine(TeacherRoot, "Teach.master.cs"));
+        var managerCodeBehind = File.ReadAllText(Path.Combine(RepoRoot, "manager", "Manage.master.cs"));
+        var wordProcess = File.ReadAllText(Path.Combine(CommonRoot, "WordProcess.cs"));
+        var releaseLogHelper = File.ReadAllText(Path.Combine(CommonRoot, "ReleaseLogHelper.cs"));
+
+        Assert.Contains("https://gitee.com/api/v5/repos/nylon26/openlearnsite/releases/latest", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("https://gitee.com/api/v5/repos/nylon26/openlearnsite/releases/latest", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("https://gitee.com/nylon26/openlearnsite/releases", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("https://gitee.com/nylon26/openlearnsite/releases", managerMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("aymwoo/openlearnsite", teacherMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("aymwoo/openlearnsite", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("data-current-version", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("data-current-version", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("getAttribute('data-current-version')", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("getAttribute('data-current-version')", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("normalizeVersion", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("normalizeVersion", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("compareVersions", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("compareVersions", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("browser_download_url", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("browser_download_url", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("release.html_url", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("release.html_url", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("console.warn('Check update failed:'", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("console.warn('Check update failed:'", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-version\"] = LearnSite.Common.WordProcess.NewVersion();", teacherCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-version\"] = LearnSite.Common.WordProcess.NewVersion();", managerCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("return ReleaseLogHelper.ReadCurrentVersion(logPath, ReleaseLogHelper.ReleaseLogFallbackVersion);", wordProcess, StringComparison.Ordinal);
+        Assert.Contains("public static class ReleaseLogHelper", releaseLogHelper, StringComparison.Ordinal);
+    }
+
 
     [Fact]
     public void CourseEdit_FullLessonBlockActions_ShouldStayScopedByBlockKeyAndKeepBodyUntouched()
