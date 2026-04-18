@@ -47,6 +47,7 @@
         #MenuDiv .menu-toggle {
             justify-content: center;
             background: transparent !important;
+            color: #334155 !important;
         }
         #MenuDiv .menu-version-meta {
             min-width: 0;
