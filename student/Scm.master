@@ -542,6 +542,39 @@
                 };
             }
 
+            function truncateNavLabel(text, maxLength) {
+                var normalizedText = (text || "").replace(/\s+/g, " ").trim();
+                var chars = Array.from(normalizedText);
+                if (chars.length <= maxLength) {
+                    return {
+                        text: normalizedText,
+                        truncated: false
+                    };
+                }
+                return {
+                    text: chars.slice(0, maxLength).join("") + "...",
+                    truncated: true,
+                    fullText: normalizedText
+                };
+            }
+
+            function applyNavLabel(link) {
+                if (!link) {
+                    return;
+                }
+                var labelResult = truncateNavLabel(link.textContent || "", 10);
+                if (!labelResult.text) {
+                    return;
+                }
+                link.textContent = labelResult.text;
+                if (labelResult.truncated) {
+                    link.setAttribute("data-full-label", labelResult.fullText);
+                    link.title = labelResult.fullText;
+                } else {
+                    link.removeAttribute("data-full-label");
+                }
+            }
+
             function clearSelectedState(link) {
                 if (!link) {
                     return;
@@ -583,6 +616,7 @@
                 }
 
                 clearSelectedState(link);
+                applyNavLabel(link);
 
                 if (link.getAttribute("href") === "#") {
                     continue;
@@ -619,7 +653,8 @@
             var allLinks = items.querySelectorAll("a");
             for (var j = 0; j < allLinks.length; j++) {
                 if (allLinks[j].getAttribute("href") === "#") {
-                    allLinks[j].title = "请先完成前一环节";
+                    var fullLabel = allLinks[j].getAttribute("data-full-label");
+                    allLinks[j].title = fullLabel ? (fullLabel + "（请先完成前一环节）") : "请先完成前一环节";
                     var lockSvg =
                         '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" ' +
                         'style="width:11px;height:11px;flex-shrink:0;margin-right:3px;opacity:0.55;">' +
