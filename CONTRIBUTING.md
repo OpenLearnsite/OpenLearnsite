@@ -289,20 +289,37 @@ PR 描述至少包含以下内容：
 
 ## 11. 发布流程约定
 
+当前对外发布仓库统一使用 `https://gitee.com/nylon26/openlearnsite`。
+`release.log` 是系统当前版本号的唯一权威来源：服务端页面展示版本、
+教师端/管理端在线更新检测、发布包内版本文件都以它为准。
+
 结合当前仓库脚本与 CI，建议发布顺序如下：
 
-1. 功能分支合入 `dev`
-2. 在 `dev` 完成集成测试与问题修复
-3. 更新 `CHANGELOG.md`
-4. 从 `dev` 合入 `main`
-5. 执行 `./build_release.sh` 或触发发布工作流
-6. 生成对应 `docs/releases/RELEASE_NOTES_YYYY-MM-DD.md`
-7. 创建发布包与 Release
+1. 功能分支合入 `dev`。
+2. 在 `dev` 完成集成测试与问题修复。
+3. 更新 `CHANGELOG.md` 与本次发布需要的说明文档。
+4. 从 `dev` 合入 `main`。
+5. 先更新 `release.log`，再执行 `scripts/build_release.sh <版本号>` 或
+   `RELEASE_VERSION=<版本号> scripts/build_release.sh`。脚本会在打包前
+   强制写入 `release.log`，避免发布包版本、页面版本和远端 release tag
+   脱节。
+6. 构建完成后，检查发布产物中的 `release.log` 非空，且版本号与本次
+   Gitee Release tag 完全一致。
+7. 访问教师端或管理端，确认页面显示版本来自 `release.log`，并验证在线
+   更新检测只指向 `nylon26/openlearnsite` 的 Gitee Release 接口：
+   - 远端有新版本时展示下载入口；
+   - 没有资源文件时回退到 release 页面；
+   - 接口失败时页面主流程不受影响。
+8. 生成对应 `docs/releases/RELEASE_NOTES_YYYY-MM-DD.md`。
+9. 创建 Gitee Release，并确保 release notes、release tag、`release.log`
+   与发布包内版本一致。
 
 补充说明：
 
-- `dev` 分支已有自动测试工作流，可作为日常集成检查基线
-- `main`/`master` 关联发布构建与多环境验证，进入前要确保变更已稳定
+- `dev` 分支已有自动测试工作流，可作为日常集成检查基线。
+- `main`/`master` 关联发布构建与多环境验证，进入前要确保变更已稳定。
+- 不再使用旧仓库地址 `aymwoo/openlearnsite`，也不要保留“按需更新版本
+  文件”这类模糊流程说明。
 
 ## 12. 建议的评审清单
 

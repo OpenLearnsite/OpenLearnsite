@@ -3,7 +3,7 @@
 # LearnSite 预编译脚本
 # 用于编译 App_Code 中的 C# 代码并准备发布包
 
-set -e
+set -euo pipefail
 
 echo "=========================================="
 echo "  LearnSite 预编译脚本"
@@ -11,8 +11,40 @@ echo "=========================================="
 echo ""
 
 # 项目根目录
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "$PROJECT_DIR"
+
+RELEASE_LOG_PATH="${PROJECT_DIR}/release.log"
+RELEASE_VERSION="${RELEASE_VERSION:-${1:-}}"
+
+normalize_release_version() {
+    local version="$1"
+    version="${version#v}"
+    version="${version#V}"
+    printf 'v%s' "$version"
+}
+
+prepare_release_log() {
+    if [ -z "$RELEASE_VERSION" ]; then
+        echo "[ERROR] 缺少发布版本号。请传入参数或设置 RELEASE_VERSION，例如："
+        echo "        scripts/build_release.sh v1.6.2"
+        echo "        RELEASE_VERSION=v1.6.2 scripts/build_release.sh"
+        exit 1
+    fi
+
+    RELEASE_VERSION="$(normalize_release_version "$RELEASE_VERSION")"
+    printf '%s\n' "$RELEASE_VERSION" > "$RELEASE_LOG_PATH"
+
+    if [ ! -s "$RELEASE_LOG_PATH" ]; then
+        echo "[ERROR] release.log 写入失败：$RELEASE_LOG_PATH"
+        exit 1
+    fi
+
+    echo "[INFO] 已写入 release.log 当前版本：$RELEASE_VERSION"
+}
+
+prepare_release_log
 
 # 输出目录
 OUTPUT_DIR="${PROJECT_DIR}/publish_output"
@@ -68,7 +100,7 @@ rm -f "$OUTPUT_DIR/package-lock.json" 2>/dev/null || true
 rm -f "$OUTPUT_DIR/run_tests.sh"
 rm -f "$OUTPUT_DIR/start_web.sh"
 rm -f "$OUTPUT_DIR/start_dev.sh"
-rm -f "$OUTPUT_DIR/build_release.sh"
+rm -f "$OUTPUT_DIR/scripts/build_release.sh"
 rm -f "$OUTPUT_DIR/Dockerfile"
 rm -f "$OUTPUT_DIR/web.config.docker"
 
