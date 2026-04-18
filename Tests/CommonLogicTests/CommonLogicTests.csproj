@@ -31,6 +31,7 @@
   <ItemGroup>
     <Compile Include="..\..\App_Code\Bll\BllDataTableMappers.cs" Link="BllDataTableMappers.cs" />
     <Compile Include="..\..\App_Code\Common\WordProcessCore.cs" Link="WordProcessCore.cs" />
+    <Compile Include="..\..\App_Code\Common\GitBuildInfoHelper.cs" Link="GitBuildInfoHelper.cs" />
     <Compile Include="..\..\App_Code\Common\ReleaseLogHelper.cs" Link="ReleaseLogHelper.cs" />
     <Compile Include="..\..\App_Code\Common\XmlHelpCore.cs" Link="XmlHelpCore.cs" />
     <Compile Include="..\..\App_Code\Common\FileNameInfo.cs" Link="FileNameInfo.cs" />
