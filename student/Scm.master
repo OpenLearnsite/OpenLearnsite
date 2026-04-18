@@ -616,6 +616,7 @@
                 }
 
                 clearSelectedState(link);
+                /* 先裁剪展示文案，再做选中态与锁定态处理，避免影响高亮、title 和滚动定位契约 */
                 applyNavLabel(link);
 
                 if (link.getAttribute("href") === "#") {
