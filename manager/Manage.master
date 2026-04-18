@@ -30,6 +30,8 @@
         .mgr-nav-icon { width: 1.5rem; height: 1.5rem; margin-bottom: 0.25rem; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-style: normal; }
         .mgr-sidebar-footer { padding: 1rem 0.5rem; border-top: 1px solid #e2e8f0; text-align: center; }
         .mgr-version { font-size: 0.625rem; color: #94a3b8; font-family: monospace; }
+        .mgr-build { margin-top: 0.35rem; font-size: 0.625rem; color: #64748b; font-family: monospace; word-break: break-word; }
+        .mgr-update-note { margin-top: 0.4rem; font-size: 11px; line-height: 1.4; color: #92400e; }
         .mgr-main { flex: 1; padding: 1rem; background: #f8fafc; overflow-y: auto; }
         .mgr-content { background: white; border-radius: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); min-height: calc(100vh - 8rem); }
     </style>
@@ -69,6 +71,7 @@
                 </nav>
                 <div class="mgr-sidebar-footer">
                     <asp:Label ID="LabelVer" runat="server" CssClass="mgr-version"></asp:Label>
+                    <asp:Label ID="LabelBuild" runat="server" CssClass="mgr-build" Visible="false"></asp:Label>
                 </div>
             </aside>
             <main class="mgr-main">
@@ -224,6 +227,22 @@
             currentVerLabel.parentNode.insertAdjacentHTML('beforeend', updateHtml);
         }
 
+        function isDevelopmentLine(currentVerLabel) {
+            if (!currentVerLabel) {
+                return false;
+            }
+
+            return currentVerLabel.getAttribute('data-is-development-line') === 'true';
+        }
+
+        function appendDevelopmentBranchNote(currentVerLabel) {
+            if (!currentVerLabel || currentVerLabel.parentNode.querySelector('.mgr-update-note')) {
+                return;
+            }
+
+            currentVerLabel.parentNode.insertAdjacentHTML('beforeend', '<div class="mgr-update-note">当前为开发分支构建，远端比较仅代表发布线版本。</div>');
+        }
+
         fetch(releaseLogUrl)
             .then(function (res) {
                 return readRemoteTextResponse(res);
@@ -238,6 +257,10 @@
 
                 var latestVer = parseRemoteReleaseVersion(releaseText);
                 var currentVer = normalizeVersion(currentVerLabel.getAttribute('data-current-version'));
+                if (isDevelopmentLine(currentVerLabel)) {
+                    appendDevelopmentBranchNote(currentVerLabel);
+                }
+
                 if (!latestVer || !currentVer || compareVersions(latestVer, currentVer) <= 0) {
                     return;
                 }

@@ -425,6 +425,12 @@
                                     <asp:HyperLink ID="HLsitelog" runat="server" NavigateUrl="~/teacher/sitelog.aspx" EnableTheming="False" EnableViewState="False" Target="_blank" ToolTip="请及时向温州水乡回复修正！" CssClass="sys-log-link">查看异常日志</asp:HyperLink>
                                 </div>
                             </div>
+                            <div class="sys-table__row">
+                                <div class="sys-table__cell sys-table__cell--label">当前实例来源</div>
+                                <div class="sys-table__cell"><div class="sys-table__value"><asp:Label ID="Label30" runat="server"></asp:Label></div></div>
+                                <div class="sys-table__cell sys-table__cell--label">当前分支 / 提交</div>
+                                <div class="sys-table__cell"><div class="sys-table__value"><asp:Label ID="Label31" runat="server"></asp:Label></div></div>
+                            </div>
                         </div>
                     </div>
                 </section>

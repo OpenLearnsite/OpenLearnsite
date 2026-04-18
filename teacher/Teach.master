@@ -59,6 +59,13 @@
             font-weight: 600;
             letter-spacing: 0.01em;
         }
+        #MenuDiv .menu-build-text {
+            color: #64748b !important;
+            font-size: 0.68rem !important;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            margin-top: 0.15rem;
+        }
         #MenuDiv .menu-version {
             padding: 0.55rem 0.7rem 0.65rem;
             border-top: 1px solid #e2e8f0;
@@ -122,9 +129,11 @@
         #MenuDiv.is-collapsed a.nav-item span,
         #MenuDiv.is-collapsed .menu-version-meta,
         #MenuDiv.is-collapsed .menu-version-text,
+        #MenuDiv.is-collapsed .menu-build-text,
         html.teacher-menu-collapsed #MenuDiv a.nav-item span,
         html.teacher-menu-collapsed #MenuDiv .menu-version-meta,
-        html.teacher-menu-collapsed #MenuDiv .menu-version-text {
+        html.teacher-menu-collapsed #MenuDiv .menu-version-text,
+        html.teacher-menu-collapsed #MenuDiv .menu-build-text {
             display: none;
         }
         #MenuDiv.is-collapsed .menu-toggle-icon,
@@ -262,6 +271,7 @@
                                         </button>
                                         <div class="menu-version-meta text-center">
                                             <asp:Label ID="LabelVer" runat="server" CssClass="menu-version-text block text-[9px] text-slate-500 font-mono transition-colors"></asp:Label>
+                                            <asp:Label ID="LabelBuild" runat="server" CssClass="menu-build-text block text-[9px] text-slate-400 font-mono transition-colors" Visible="false"></asp:Label>
                                         </div>
                                     </div>
                                 </div>
@@ -770,6 +780,23 @@
                    document.documentElement.classList.remove('teacher-menu-collapsed');
                 }
             }
+
+            function isDevelopmentLine(currentVerLabel) {
+                if (!currentVerLabel) {
+                    return false;
+                }
+
+                return currentVerLabel.getAttribute('data-is-development-line') === 'true';
+            }
+
+            function appendDevelopmentBranchNote(currentVerLabel) {
+                if (!currentVerLabel || currentVerLabel.parentNode.querySelector('.release-update-dev-note')) {
+                    return;
+                }
+
+                var noteHtml = '<div class="release-update-dev-note" style="margin-top: 5px; text-align: center; color: #92400e; font-size: 11px; line-height: 1.4;">当前为开发分支构建，远端比较仅代表发布线版本。</div>';
+                currentVerLabel.parentNode.insertAdjacentHTML('beforeend', noteHtml);
+            }
             
             // 检查是否有更新
             fetch(releaseLogUrl)
@@ -786,6 +813,10 @@
 
                     var latestVer = parseRemoteReleaseVersion(releaseText);
                     var currentVer = normalizeVersion(currentVerLabel.getAttribute('data-current-version'));
+                    if (isDevelopmentLine(currentVerLabel)) {
+                        appendDevelopmentBranchNote(currentVerLabel);
+                    }
+
                     if (!latestVer || !currentVer || compareVersions(latestVer, currentVer) <= 0) {
                         return;
                     }
