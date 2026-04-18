@@ -16,6 +16,7 @@ PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "$PROJECT_DIR"
 
 RELEASE_LOG_PATH="${PROJECT_DIR}/release.log"
+UPDATE_JSON_PATH="${PROJECT_DIR}/update.json"
 RELEASE_VERSION="${RELEASE_VERSION:-${1:-}}"
 
 normalize_release_version() {
@@ -44,7 +45,55 @@ prepare_release_log() {
     echo "[INFO] 已写入 release.log 当前版本：$RELEASE_VERSION"
 }
 
+validate_update_json() {
+    if [ ! -f "$UPDATE_JSON_PATH" ]; then
+        echo "[ERROR] 缺少 update.json：$UPDATE_JSON_PATH"
+        exit 1
+    fi
+
+    python - "$UPDATE_JSON_PATH" "$RELEASE_LOG_PATH" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+update_json_path = Path(sys.argv[1])
+release_log_path = Path(sys.argv[2])
+
+release_version = release_log_path.read_text(encoding='utf-8').strip()
+if not release_version:
+    raise SystemExit('release.log 不能为空')
+
+try:
+    data = json.loads(update_json_path.read_text(encoding='utf-8'))
+except json.JSONDecodeError as error:
+    raise SystemExit(f'update.json 不是合法 JSON: {error}')
+
+required_fields = ['version', 'downloadUrl', 'htmlUrl', 'notes', 'publishedAt']
+for field in required_fields:
+    if field not in data:
+        raise SystemExit(f'update.json 缺少字段: {field}')
+
+if data['version'] != release_version:
+    raise SystemExit(f"update.json.version({data['version']}) 与 release.log({release_version}) 不一致")
+
+if not str(data['downloadUrl'] or '').strip():
+    raise SystemExit('update.json.downloadUrl 不能为空')
+
+if not str(data['htmlUrl'] or '').strip():
+    raise SystemExit('update.json.htmlUrl 不能为空')
+
+if data['notes'] is None:
+    raise SystemExit('update.json.notes 不能为 null')
+
+if not str(data['publishedAt'] or '').strip():
+    raise SystemExit('update.json.publishedAt 不能为空')
+PY
+
+    echo "[INFO] 已校验 update.json 与 release.log 版本一致：$RELEASE_VERSION"
+}
+
 prepare_release_log
+validate_update_json
 
 # 输出目录
 OUTPUT_DIR="${PROJECT_DIR}/publish_output"

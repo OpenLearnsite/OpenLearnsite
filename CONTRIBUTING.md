@@ -292,6 +292,13 @@ PR 描述至少包含以下内容：
 当前对外发布仓库统一使用 `https://gitee.com/nylon26/openlearnsite`。
 `release.log` 是系统当前版本号的唯一权威来源：服务端页面展示版本、
 教师端/管理端在线更新检测、发布包内版本文件都以它为准。
+仓库根目录的 `update.json` 是在线更新元数据契约，至少维护以下字段：
+
+- `version`：必须与 `release.log` 完全一致，继续使用单行 `v1.6.1` 这类格式
+- `downloadUrl`：优先填写稳定下载直链；如暂时没有稳定直链，必须明确回退到 release 页面，不能留空
+- `htmlUrl`：发布页地址，至少指向 `https://gitee.com/nylon26/openlearnsite/releases`
+- `notes`：更新说明摘要，可以为空字符串，但不能省略或写成占位提示
+- `publishedAt`：本次版本发布时间，建议使用 ISO 8601 UTC 字符串
 
 结合当前仓库脚本与 CI，建议发布顺序如下：
 
@@ -299,20 +306,24 @@ PR 描述至少包含以下内容：
 2. 在 `dev` 完成集成测试与问题修复。
 3. 更新 `CHANGELOG.md` 与本次发布需要的说明文档。
 4. 从 `dev` 合入 `main`。
-5. 先更新 `release.log`，再执行 `scripts/build_release.sh <版本号>` 或
+5. 先同步维护仓库根目录的 `release.log` 与 `update.json`：
+   - 将 `update.json.version` 改成与本次版本完全一致；
+   - 将 `update.json.downloadUrl` 更新为稳定下载地址，若没有稳定直链则明确回退到 releases 页面；
+   - 将 `update.json.htmlUrl`、`notes`、`publishedAt` 更新为本次发布内容。
+6. 执行 `scripts/build_release.sh <版本号>` 或
    `RELEASE_VERSION=<版本号> scripts/build_release.sh`。脚本会在打包前
-   强制写入 `release.log`，避免发布包版本、页面版本和远端 release tag
-   脱节。
-6. 构建完成后，检查发布产物中的 `release.log` 非空，且版本号与本次
-   Gitee Release tag 完全一致。
-7. 访问教师端或管理端，确认页面显示版本来自 `release.log`，并验证在线
-   更新检测只指向 `nylon26/openlearnsite` 的 Gitee Release 接口：
-   - 远端有新版本时展示下载入口；
-   - 没有资源文件时回退到 release 页面；
-   - 接口失败时页面主流程不受影响。
-8. 生成对应 `docs/releases/RELEASE_NOTES_YYYY-MM-DD.md`。
-9. 创建 Gitee Release，并确保 release notes、release tag、`release.log`
-   与发布包内版本一致。
+   强制写入 `release.log`，并校验 `update.json.version` 与 `release.log`
+   一致，避免远端版本、页面版本和下载入口再次漂移。
+7. 构建完成后，检查发布产物中的 `release.log` 与 `update.json` 都非空，
+   且 `update.json.version` 与 `release.log`、本次发布版本完全一致。
+8. 访问教师端或管理端，确认页面显示版本来自 `release.log`，并验证在线
+   更新检测只读取以下 raw 文件：
+   - `https://gitee.com/nylon26/openlearnsite/raw/master/release.log`
+   - `https://gitee.com/nylon26/openlearnsite/raw/master/update.json`
+   同时确认远端版本更高时展示下载入口，字段缺失或网络失败时页面主流程不受影响。
+9. 生成对应 `docs/releases/RELEASE_NOTES_YYYY-MM-DD.md`。
+10. 发布完成后，确认仓库中的 `release.log`、`update.json`、发布页说明与
+    下载入口保持一致，不再依赖 Gitee release API 返回结构做页面解析。
 
 补充说明：
 
