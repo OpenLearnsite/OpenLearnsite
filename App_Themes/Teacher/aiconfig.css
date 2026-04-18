@@ -514,6 +514,8 @@ body {
 }
 
 .ai-config #providerModal .ai-provider-modal__footer-actions {
+  display: flex;
+  width: 100%;
   align-items: stretch;
 }
 
@@ -530,8 +532,14 @@ body {
   line-height: 1.2;
   text-decoration: none;
   appearance: none;
+  width: 100%;
+  white-space: nowrap;
   box-shadow: none;
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.ai-config #providerModal .ai-provider-modal__footer-actions button.ai-provider-modal__action {
+  flex: 1 1 0%;
 }
 
 .ai-config #providerModal button.ai-provider-modal__action:hover {
@@ -640,6 +648,20 @@ body {
   border-color: #2563eb;
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   color: #ffffff;
+}
+
+@media (min-width: 640px) {
+  .ai-config #providerModal button.ai-provider-modal__action {
+    width: auto;
+  }
+
+  .ai-config #providerModal .ai-provider-modal__footer-actions {
+    width: auto;
+  }
+
+  .ai-config #providerModal .ai-provider-modal__footer-actions button.ai-provider-modal__action {
+    flex: 0 0 auto;
+  }
 }
 
 @media (max-width: 768px) {
