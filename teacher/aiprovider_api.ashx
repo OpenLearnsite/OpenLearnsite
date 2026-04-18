@@ -624,7 +624,7 @@ public class aiprovider_api : IHttpHandler {
     private void ActivityPlanDraftStatus(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        if (!TryGetAuthorizedCourse(context, out cid, out LearnSite.Model.Courses unused))
         {
             return;
         }
@@ -689,7 +689,7 @@ public class aiprovider_api : IHttpHandler {
     private void ActivityPlanLoadDraft(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        if (!TryGetAuthorizedCourse(context, out cid, out LearnSite.Model.Courses unused))
         {
             return;
         }
@@ -740,7 +740,7 @@ public class aiprovider_api : IHttpHandler {
     private void ActivityPlanDeleteDraft(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        if (!TryGetAuthorizedCourse(context, out cid, out LearnSite.Model.Courses unused))
         {
             return;
         }
@@ -875,7 +875,7 @@ public class aiprovider_api : IHttpHandler {
     private void FullLessonRegenerateBlock(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        if (!TryGetAuthorizedCourse(context, out cid, out LearnSite.Model.Courses unused))
         {
             return;
         }
@@ -955,7 +955,7 @@ public class aiprovider_api : IHttpHandler {
     private void FullLessonDraftStatus(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        if (!TryGetAuthorizedCourse(context, out cid, out LearnSite.Model.Courses unused))
         {
             return;
         }
@@ -1021,7 +1021,7 @@ public class aiprovider_api : IHttpHandler {
     private void FullLessonLoadDraft(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        if (!TryGetAuthorizedCourse(context, out cid, out LearnSite.Model.Courses unused))
         {
             return;
         }
@@ -1128,7 +1128,7 @@ public class aiprovider_api : IHttpHandler {
     private void FullLessonDeleteDraft(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        if (!TryGetAuthorizedCourse(context, out cid, out LearnSite.Model.Courses unused))
         {
             return;
         }
