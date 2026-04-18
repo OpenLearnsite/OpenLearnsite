@@ -858,6 +858,21 @@ public class TeacherRegressionTests
         Assert.DoesNotContain("main button", css, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AIProviderHandler_ShouldEnableTlsInitializationAndRedactConnectionErrors()
+    {
+        var handler = File.ReadAllText(Path.Combine(TeacherRoot, "aiprovider_api.ashx"));
+
+        Assert.Contains("EnsureTestConnectionSecurityProtocol();", handler, StringComparison.Ordinal);
+        Assert.Contains("SecurityProtocolType.Tls12", handler, StringComparison.Ordinal);
+        Assert.Contains("request.ProtocolVersion = HttpVersion.Version11;", handler, StringComparison.Ordinal);
+        Assert.Contains("request.KeepAlive = false;", handler, StringComparison.Ordinal);
+        Assert.Contains("request.UserAgent = \"OpenLearnSite-AIProvider-Test/1.0\";", handler, StringComparison.Ordinal);
+        Assert.Contains("SanitizeProviderTestErrorMessage", handler, StringComparison.Ordinal);
+        Assert.Contains("message = message.Replace(apiKey, \"[redacted]\");", handler, StringComparison.Ordinal);
+        Assert.Contains("TLS handshake failed", handler, StringComparison.Ordinal);
+    }
+
 
     [Fact]
     public void CourseEdit_FullLessonBlockActions_ShouldStayScopedByBlockKeyAndKeepBodyUntouched()
