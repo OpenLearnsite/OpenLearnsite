@@ -78,7 +78,7 @@
                     <div class="chat02_bar">
                         <ul>
                             <li><div id="progress"></div></li>
-                            <li><button></button></li>
+                            <li><button>发送</button></li>
                         </ul>
                     </div>
                     <audio id="audio" hidden="true"></audio>
