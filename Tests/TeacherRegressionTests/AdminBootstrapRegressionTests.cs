@@ -68,6 +68,7 @@ public class AdminBootstrapRegressionTests
         Assert.Contains("EnsureDefaultAdminSeed", helperCode, StringComparison.Ordinal);
         Assert.Contains("if (adminCount == 0)", helperCode, StringComparison.Ordinal);
         Assert.Contains("duplicate admin rows detected", helperCode, StringComparison.Ordinal);
+        Assert.Contains("禁止再额外播种", helperCode, StringComparison.Ordinal);
     }
 
     private static AdminSeedState EnsureAdminSeed(AdminSeedState seed)
