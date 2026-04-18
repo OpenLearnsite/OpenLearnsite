@@ -853,8 +853,24 @@ public class TeacherRegressionTests
         Assert.Contains("ai-provider-modal__action--test", page, StringComparison.Ordinal);
         Assert.Contains("ai-provider-modal__action--secondary", page, StringComparison.Ordinal);
         Assert.Contains("ai-provider-modal__action--primary", page, StringComparison.Ordinal);
-        Assert.Contains(".ai-config #providerModal .ai-provider-modal__action", css, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-provider-modal__action ai-provider-modal__action--test", page, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-provider-modal__action ai-provider-modal__action--primary", page, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action", css, StringComparison.Ordinal);
         Assert.Contains(".ai-config #providerModal .ai-provider-modal__icon-btn", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--test", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--test:hover:not(:disabled)", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--test:focus", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--test:active:not(:disabled)", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--test:disabled", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--primary", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--primary:hover:not(:disabled)", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--primary:focus", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--primary:active:not(:disabled)", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--primary:disabled", css, StringComparison.Ordinal);
+        Assert.Contains("background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);", css, StringComparison.Ordinal);
+        Assert.Contains("background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);", css, StringComparison.Ordinal);
+        Assert.DoesNotContain("#providerModal .ai-provider-modal__action--test", css.Replace(".ai-config #providerModal .ai-provider-modal__action--test", string.Empty), StringComparison.Ordinal);
+        Assert.DoesNotContain("#providerModal .ai-provider-modal__action--primary", css.Replace(".ai-config #providerModal .ai-provider-modal__action--primary", string.Empty), StringComparison.Ordinal);
         Assert.DoesNotContain("main button", css, StringComparison.Ordinal);
     }
 
