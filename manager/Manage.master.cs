@@ -10,9 +10,18 @@ public partial class Manage : System.Web.UI.MasterPage
     {
         if (!IsPostBack)
         {
-            LabelVer.Text = LearnSite.Common.WordProcess.SystemVersion();
+            LearnSite.Common.SiteBuildInfo buildInfo = LearnSite.Common.WordProcess.CurrentBuildInfo();
+
+            LabelVer.Text = buildInfo.GetVersionLabel();
             LabelVer.ToolTip = LearnSite.Common.WordProcess.SysVerUpdate();
-            LabelVer.Attributes["data-current-version"] = LearnSite.Common.WordProcess.NewVersion();
+            LabelVer.Attributes["data-current-version"] = buildInfo.Version;
+            LabelVer.Attributes["data-current-branch"] = buildInfo.Git.Branch;
+            LabelVer.Attributes["data-current-commit"] = buildInfo.Git.CommitShort;
+            LabelVer.Attributes["data-is-development-line"] = buildInfo.Git.IsDevelopmentLine() ? "true" : "false";
+
+            LabelBuild.Text = buildInfo.GetBuildLabel();
+            LabelBuild.Visible = buildInfo.Git.HasBuildMetadata;
+            LabelBuild.ToolTip = buildInfo.Git.IsDevelopmentLine() ? "当前为开发分支构建，远端比较仅代表发布线版本。" : "当前实例构建摘要";
         }
     }
 

@@ -973,10 +973,51 @@ public class TeacherRegressionTests
         Assert.DoesNotContain("tag_name", managerMaster, StringComparison.Ordinal);
         Assert.DoesNotContain("browser_download_url", teacherMaster, StringComparison.Ordinal);
         Assert.DoesNotContain("browser_download_url", managerMaster, StringComparison.Ordinal);
-        Assert.Contains("LabelVer.Attributes[\"data-current-version\"] = LearnSite.Common.WordProcess.NewVersion();", teacherCodeBehind, StringComparison.Ordinal);
-        Assert.Contains("LabelVer.Attributes[\"data-current-version\"] = LearnSite.Common.WordProcess.NewVersion();", managerCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("开发分支构建，远端比较仅代表发布线版本", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("开发分支构建，远端比较仅代表发布线版本", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-version\"] = buildInfo.Version;", teacherCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-version\"] = buildInfo.Version;", managerCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-branch\"] = buildInfo.Git.Branch;", teacherCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-branch\"] = buildInfo.Git.Branch;", managerCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-commit\"] = buildInfo.Git.CommitShort;", teacherCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-commit\"] = buildInfo.Git.CommitShort;", managerCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelBuild.Text = buildInfo.GetBuildLabel();", teacherCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelBuild.Text = buildInfo.GetBuildLabel();", managerCodeBehind, StringComparison.Ordinal);
         Assert.Contains("return ReleaseLogHelper.ReadCurrentVersion(logPath, ReleaseLogHelper.ReleaseLogFallbackVersion);", wordProcess, StringComparison.Ordinal);
+        Assert.Contains("public static SiteBuildInfo CurrentBuildInfo()", wordProcess, StringComparison.Ordinal);
         Assert.Contains("public static class ReleaseLogHelper", releaseLogHelper, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BuildInfo_ShouldExposeBranchCommitAndSystemInfoInstanceSourceContracts()
+    {
+        var teacherMaster = File.ReadAllText(Path.Combine(TeacherRoot, "Teach.master"));
+        var managerMaster = File.ReadAllText(Path.Combine(RepoRoot, "manager", "Manage.master"));
+        var teacherCodeBehind = File.ReadAllText(Path.Combine(TeacherRoot, "Teach.master.cs"));
+        var managerCodeBehind = File.ReadAllText(Path.Combine(RepoRoot, "manager", "Manage.master.cs"));
+        var systemInfoPage = File.ReadAllText(Path.Combine(TeacherRoot, "systeminfo.aspx"));
+        var systemInfoCodeBehind = File.ReadAllText(Path.Combine(TeacherRoot, "systeminfo.aspx.cs"));
+        var gitBuildInfoHelper = File.ReadAllText(Path.Combine(CommonRoot, "GitBuildInfoHelper.cs"));
+
+        Assert.Contains("LabelBuild", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("LabelBuild", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("release-update-dev-note", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("mgr-update-note", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("data-is-development-line", teacherCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("data-is-development-line", managerCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("Label30", systemInfoPage, StringComparison.Ordinal);
+        Assert.Contains("Label31", systemInfoPage, StringComparison.Ordinal);
+        Assert.Contains("当前实例来源", systemInfoPage, StringComparison.Ordinal);
+        Assert.Contains("当前分支 / 提交", systemInfoPage, StringComparison.Ordinal);
+        Assert.Contains("GetInstanceSourceText", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("GetInstanceRefText", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("release.log 版本作为真值", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("源码工作区 / 开发分支构建", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("远端比较仅代表发布线版本", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("ReadFromWorkingTree", gitBuildInfoHelper, StringComparison.Ordinal);
+        Assert.Contains("packed-refs", gitBuildInfoHelper, StringComparison.Ordinal);
+        Assert.Contains("IsRepositoryCheckout", gitBuildInfoHelper, StringComparison.Ordinal);
+        Assert.Contains("IsDevelopmentLine", gitBuildInfoHelper, StringComparison.Ordinal);
     }
 
 
