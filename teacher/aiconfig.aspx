@@ -132,6 +132,7 @@
                     <div>
                         <label class="block text-gray-700 text-sm font-semibold mb-2" for="apiKey">API Key</label>
                         <input class="box-border w-full max-w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 outline-none" id="apiKey" type="password" placeholder="填写对应的 API Key">
+                        <p id="apiKeyHint" class="mt-2 text-xs text-slate-500">新建时填写对应的 API Key。</p>
                     </div>
 
                     <div>
