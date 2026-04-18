@@ -252,17 +252,23 @@ public partial class index : System.Web.UI.Page
                     int Sclass = Qclass;
                     LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
 
-                    // 获取课程标题（优先从课程表获取，找不到则从Room表获取）
+                    // 获取课程标题（多种方式获取，确保有值）
                     string Qtitle = string.Empty;
                     string teacherName = string.Empty;
 
-                    // 方法1：从课程表获取（用于常规课程）
-                    Qtitle = GetCourseTitleFromSchedule(Sgrade, Sclass, out teacherName);
+                    // 方法1：优先从Room表获取（教师点击开始上课后设置的课程）
+                    Qtitle = GetCourseTitleFromRoom(Sgrade, Sclass);
 
-                    // 方法2：从Room表获取（用于兴趣小组或其他临时课程）
+                    // 方法2：从课程表获取（用于常规课程，根据时间自动匹配）
                     if (string.IsNullOrEmpty(Qtitle))
                     {
-                        Qtitle = GetCourseTitleFromRoom(Sgrade, Sclass);
+                        Qtitle = GetCourseTitleFromSchedule(Sgrade, Sclass, out teacherName);
+                    }
+
+                    // 方法3：如果以上都没有获取到，使用默认课程标题
+                    if (string.IsNullOrEmpty(Qtitle))
+                    {
+                        Qtitle = "信息科技"; // 默认课程标题
                     }
                     //新增代码结束
                     if (LearnSite.Common.XmlHelp.GetSingleLogin())//如果是单点登录

@@ -200,6 +200,25 @@ namespace LearnSite.BLL
             else
                 return false;
         }
+        
+        /// <summary>
+        /// 保存成绩（带防作弊验证）
+        /// </summary>
+        /// <param name="myspd">速度</param>
+        /// <param name="lettercount">总字数</param>
+        /// <param name="letterright">正确字数</param>
+        /// <param name="lastminute">本次打字时间（分钟）</param>
+        /// <returns></returns>
+        public bool saveSpd(string myspd, int lettercount, int letterright, decimal lastminute)
+        {
+            LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+            if (cook != null)
+            {
+                return dal.saveSpd(cook.Snum, myspd, cook.Sgrade, lettercount, letterright, lastminute);
+            }
+            else
+                return false;
+        }
                 
         /// <summary>
         /// 显示年级段指法英雄榜记录
