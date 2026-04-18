@@ -12,6 +12,7 @@ public partial class Manage : System.Web.UI.MasterPage
         {
             LabelVer.Text = LearnSite.Common.WordProcess.SystemVersion();
             LabelVer.ToolTip = LearnSite.Common.WordProcess.SysVerUpdate();
+            LabelVer.Attributes["data-current-version"] = LearnSite.Common.WordProcess.NewVersion();
         }
     }
 

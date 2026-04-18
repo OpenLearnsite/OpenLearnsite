@@ -635,45 +635,97 @@
             };
 
             setMenuCollapsed(readStoredCollapsed());
+
+            var releaseApiUrl = 'https://gitee.com/api/v5/repos/nylon26/openlearnsite/releases/latest';
+            var releasePageUrl = 'https://gitee.com/nylon26/openlearnsite/releases';
+
+            function normalizeVersion(version) {
+                if (!version) {
+                    return '';
+                }
+
+                var matched = String(version).trim().match(/v?\d+(?:\.\d+){0,3}/i);
+                if (!matched) {
+                    return '';
+                }
+
+                var normalized = matched[0];
+                if (normalized.charAt(0).toLowerCase() !== 'v') {
+                    normalized = 'v' + normalized;
+                }
+
+                return normalized.toLowerCase();
+            }
+
+            function compareVersions(leftVersion, rightVersion) {
+                var left = normalizeVersion(leftVersion);
+                var right = normalizeVersion(rightVersion);
+                if (!left || !right) {
+                    return 0;
+                }
+
+                var leftParts = left.replace(/^v/i, '').split('.');
+                var rightParts = right.replace(/^v/i, '').split('.');
+                var maxLength = Math.max(leftParts.length, rightParts.length);
+                for (var index = 0; index < maxLength; index++) {
+                    var leftValue = parseInt(leftParts[index], 10) || 0;
+                    var rightValue = parseInt(rightParts[index], 10) || 0;
+                    if (leftValue > rightValue) {
+                        return 1;
+                    }
+                    if (leftValue < rightValue) {
+                        return -1;
+                    }
+                }
+
+                return 0;
+            }
+
+            function getReleaseDownloadUrl(release) {
+                if (release && release.assets && release.assets.length > 0 && release.assets[0].browser_download_url) {
+                    return release.assets[0].browser_download_url;
+                }
+
+                if (release && release.html_url) {
+                    return release.html_url;
+                }
+
+                return releasePageUrl;
+            }
             
             // 检查是否有更新
-            fetch('https://gitee.com/api/v5/repos/aymwoo/openlearnsite/releases/latest')
-                .then(res => res.json())
-                .then(data => {
+            fetch(releaseApiUrl)
+                .then(function (res) {
+                    if (!res.ok) {
+                        throw new Error('HTTP ' + res.status);
+                    }
+
+                    return res.json();
+                })
+                .then(function (data) {
                     if (data && data.tag_name) {
-                        var latestVer = data.tag_name;
+                        var latestVer = normalizeVersion(data.tag_name);
                         var currentVerLabel = document.getElementById('<%= LabelVer.ClientID %>');
                         if (!currentVerLabel) return;
-                        var currentVer = currentVerLabel.innerHTML.trim();
-                        if (currentVer.indexOf('版本') > -1) {
-                            currentVer = currentVer.replace('版本', '').trim();
-                        }
-                        if (latestVer !== currentVer && latestVer.length > 0 && currentVer.length > 0) {
-                            var v1 = latestVer.replace(/[^\d.]/g, '').split('.');
-                            var v2 = currentVer.replace(/[^\d.]/g, '').split('.');
-                            var isNewer = false;
-                            for(var j=0; j<Math.max(v1.length, v2.length); j++) {
-                                var n1 = parseInt(v1[j]) || 0;
-                                var n2 = parseInt(v2[j]) || 0;
-                                if (n1 > n2) { isNewer = true; break; }
-                                if (n1 < n2) { break; }
-                            }
-                            if (isNewer && data.assets && data.assets.length > 0) {
-                                var downloadUrl = data.assets[0].browser_download_url;
-                                var updateHtml = '<div style="margin-top: 5px; text-align: center;"><a href="' + downloadUrl + '" style="color: #dc2626; font-weight: bold; font-size: 11px; text-decoration: none; padding: 2px 6px; background: #fee2e2; border-radius: 4px; display: inline-block; max-width: 100%; white-space: normal;" title="' + data.name + '\\n更新说明: ' + (data.body||'').replace(/\\n/g, '').substring(0, 50) + '...">⭐ 发现新版 ' + latestVer + ' (下载)</a></div>';
-                                currentVerLabel.parentNode.insertAdjacentHTML('beforeend', updateHtml);
-                                
-                                // 取消隐藏，如果有更新尽量展示
-                                var menuDiv = document.getElementById('MenuDiv');
-                                if (menuDiv && menuDiv.classList.contains('is-collapsed')) {
-                                   menuDiv.classList.remove('is-collapsed');
-                                   document.documentElement.classList.remove('teacher-menu-collapsed');
-                                }
+                        var currentVer = normalizeVersion(currentVerLabel.getAttribute('data-current-version'));
+                        if (latestVer.length > 0 && currentVer.length > 0 && compareVersions(latestVer, currentVer) > 0) {
+                            var downloadUrl = getReleaseDownloadUrl(data);
+                            var releaseTitle = data.name || latestVer;
+                            var releaseBody = String(data.body || '').replace(/\s+/g, ' ').trim();
+                            var titleText = releaseTitle + (releaseBody ? '\\n更新说明: ' + releaseBody.substring(0, 80) : '');
+                            var updateHtml = '<div class="release-update-link" style="margin-top: 5px; text-align: center;"><a href="' + downloadUrl + '" target="_blank" rel="noopener noreferrer" style="color: #dc2626; font-weight: bold; font-size: 11px; text-decoration: none; padding: 2px 6px; background: #fee2e2; border-radius: 4px; display: inline-block; max-width: 100%; white-space: normal;" title="' + titleText.replace(/"/g, '&quot;') + '">⭐ 发现新版 ' + latestVer + ' (下载)</a></div>';
+                            currentVerLabel.parentNode.insertAdjacentHTML('beforeend', updateHtml);
+
+                            // 取消隐藏，如果有更新尽量展示
+                            var menuDiv = document.getElementById('MenuDiv');
+                            if (menuDiv && menuDiv.classList.contains('is-collapsed')) {
+                               menuDiv.classList.remove('is-collapsed');
+                               document.documentElement.classList.remove('teacher-menu-collapsed');
                             }
                         }
                     }
                 })
-                .catch(e => console.log('Check update failed:', e));
+                .catch(function (error) { console.warn('Check update failed:', error); });
         })();
         </script>
     </form>
