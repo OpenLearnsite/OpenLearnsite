@@ -250,6 +250,13 @@ namespace LearnSite.BLL
         {
             return dal.GetClassList(Sgrade, Sclass, Rtid);
         }
+        /// <summary>
+        /// 获取本班该主题回复总数（30天内）
+        /// </summary>
+        public int GetReplyCount(int Sgrade, int Sclass, int Rtid)
+        {
+            return dal.GetReplyCount(Sgrade, Sclass, Rtid);
+        }
          /// <summary>
         /// 获取本班未回复的同学姓名列表
         /// </summary>
