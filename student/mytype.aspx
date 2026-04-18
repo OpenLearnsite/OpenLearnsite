@@ -11,8 +11,8 @@
          onpaste="return false"       
          oncontextmenu="return false">
          
-         <div class="bg-white border text-center border-slate-200/60 rounded-2xl shadow-sm p-4 sm:p-6 pb-2">
-            <div class="flex flex-wrap gap-2 items-center mb-4 pb-4 border-b border-slate-100">
+         <div class="bg-white border text-center border-slate-200/60 rounded-2xl shadow-sm p-4 sm:p-6 pb-2 flex flex-col items-center">
+            <div class="flex flex-wrap gap-2 items-center mb-4 pb-4 border-b border-slate-100 justify-center w-full">
                 <asp:DataList ID="DLTid" runat="server" ForeColor="#333333" RepeatColumns="36" 
                     RepeatDirection="Horizontal" RepeatLayout="Flow" CellPadding="0" CellSpacing="0">
                     <ItemTemplate>
@@ -24,37 +24,37 @@
                 </asp:DataList>
             </div>
             
-            <div class="mb-4 text-xl font-bold text-slate-800">
+            <div class="mb-4 text-xl font-bold text-slate-800 text-center">
                 <asp:Label ID="LTid" runat="server" CssClass="text-blue-600 mr-2"></asp:Label>
                 <asp:Label ID="Ttitle" runat="server" ></asp:Label> 
             </div>
             
-            <div id="Tcontent" class="typecontent text-lg leading-relaxed text-slate-700 bg-slate-50 p-6 rounded-xl border border-slate-200 text-left min-h-[150px] font-sans break-words mb-4">
+            <div id="Tcontent" class="typecontent text-lg leading-relaxed text-slate-700 bg-green-50 p-6 rounded-xl border border-green-200 min-h-[150px] font-sans break-words mb-4 w-full" style="text-align: center !important;">
                 <asp:Literal ID="Literal1" runat="server"></asp:Literal>
             </div>
             
-            <div class="flex flex-wrap items-center justify-center gap-4 bg-slate-800 text-white rounded-xl p-4 shadow-inner mb-4">    
-                <div class="flex items-center gap-2">
-                    <span class="text-slate-300 font-medium">正确</span>
-                    <input id="Text4" class="w-20 text-center font-bold text-emerald-400 bg-slate-900 border border-slate-700 rounded py-1.5 focus:outline-none" 
+            <div style="background: linear-gradient(to right, #334155, #1e293b); color: white; padding: 20px; border-radius: 12px; display: flex; justify-content: center; align-items: center; gap: 24px; width: 100%; max-width: 520px; margin-bottom: 16px;">    
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="color: white !important; font-weight: bold; font-size: 16px;">正确</span>
+                    <input id="Text4" style="width: 64px; text-align: center; font-weight: bold; color: #34d399; background: #0f172a; border: 2px solid rgba(52,211,153,0.3); border-radius: 8px; padding: 6px;" 
                              type="text" hidefocus="hideFocus" maxlength="30" readonly="readOnly" 
                              unselectable="on" value="0" name="TypeText4" />
                 </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-slate-300 font-medium">速度</span>
-                    <input id="Text6" class="w-20 text-center font-bold text-blue-400 bg-slate-900 border border-slate-700 rounded py-1.5 focus:outline-none"
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="color: white !important; font-weight: bold; font-size: 16px;">速度</span>
+                    <input id="Text6" style="width: 64px; text-align: center; font-weight: bold; color: #60a5fa; background: #0f172a; border: 2px solid rgba(96,165,250,0.3); border-radius: 8px; padding: 6px;"
                              type="text" hidefocus="hideFocus" maxlength="30" readonly="readOnly" 
                              unselectable="on" name="Typeresult" value="0"  />
                 </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-slate-300 font-medium">拼音</span>
-                    <input id="Textpy" class="w-32 text-center font-mono text-orange-400 bg-slate-900 border border-slate-700 rounded py-1.5 focus:outline-none" 
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="color: white !important; font-weight: bold; font-size: 16px;">拼音</span>
+                    <input id="Textpy" style="width: 100px; text-align: center; font-family: monospace; color: #fb923c; background: #0f172a; border: 2px solid rgba(251,146,60,0.3); border-radius: 8px; padding: 6px;" 
                              type="text" hidefocus="hideFocus" maxlength="30" readonly="readOnly" 
                              unselectable="on" />
                 </div>
             </div>
             
-            <textarea id="InputText" class="w-full textareacss p-4 bg-white border-2 border-slate-300 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all resize-y min-h-[160px] text-lg text-slate-800" 
+            <textarea id="InputText" class="textareacss p-4 bg-yellow-50 border-2 border-yellow-300 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all resize-y min-h-[160px] text-lg text-slate-800 w-full" 
                       onpaste="return false;" ondragenter="return false;" ondrop="return false;" rows="6" placeholder="在此处开始打字..."></textarea>
             
             <div class="mt-4 text-center">
