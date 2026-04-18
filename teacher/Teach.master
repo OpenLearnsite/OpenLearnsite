@@ -646,8 +646,8 @@
 
             setMenuCollapsed(readStoredCollapsed());
 
-            var releaseLogUrl = 'https://gitee.com/nylon26/openlearnsite/raw/master/release.log';
-            var updateMetadataUrl = 'https://gitee.com/nylon26/openlearnsite/raw/master/update.json';
+            var releaseLogUrl = '<%= ResolveUrl("~/api/VersionCheckProxy.ashx?type=log") %>';
+            var updateMetadataUrl = '<%= ResolveUrl("~/api/VersionCheckProxy.ashx?type=json") %>';
             var releasePageUrl = 'https://gitee.com/nylon26/openlearnsite/releases';
 
             function normalizeVersion(version) {
