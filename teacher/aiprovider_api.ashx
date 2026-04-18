@@ -7,6 +7,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.IO;
 using System.Net;
+using System.Security.Authentication;
 using System.Text;
 using System.Linq;
 
@@ -280,11 +281,16 @@ public class aiprovider_api : IHttpHandler {
             // Prepare OpenAI compatible request payload
             string testUrl = baseUrl.TrimEnd('/') + "/chat/completions";
             string payload = "{\"model\":\"" + modelName + "\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":10}";
+            EnsureTestConnectionSecurityProtocol();
             
             HttpWebRequest request = (HttpWebRequest)WebRequest.Create(testUrl);
             request.Method = "POST";
             request.ContentType = "application/json";
             request.Timeout = 10000; // 10 seconds timeout
+            request.ReadWriteTimeout = 10000;
+            request.ProtocolVersion = HttpVersion.Version11;
+            request.KeepAlive = false;
+            request.UserAgent = "OpenLearnSite-AIProvider-Test/1.0";
             
             if (!string.IsNullOrEmpty(apiKey))
             {
@@ -347,11 +353,15 @@ public class aiprovider_api : IHttpHandler {
                     }
                 }
             }
-            context.Response.Write("{\"success\":false,\"msg\":\"Connection failed: " + errorMsg.Replace("\"", "'").Replace("\r", "").Replace("\n", " ") + "\"}");
+            context.Response.Write("{\"success\":false,\"msg\":\"" + SanitizeProviderTestErrorMessage(errorMsg, apiKey) + "\"}");
+        }
+        catch (AuthenticationException)
+        {
+            context.Response.Write("{\"success\":false,\"msg\":\"Connection failed: TLS handshake failed. Please verify the provider supports TLS 1.2 and the Base URL is correct.\"}");
         }
         catch (Exception ex)
         {
-            context.Response.Write("{\"success\":false,\"msg\":\"Test error: " + ex.Message.Replace("\"", "'").Replace("\r", "").Replace("\n", " ") + "\"}");
+            context.Response.Write("{\"success\":false,\"msg\":\"" + SanitizeProviderTestErrorMessage("Test error: " + ex.Message, apiKey) + "\"}");
         }
     }
 
@@ -380,6 +390,33 @@ public class aiprovider_api : IHttpHandler {
         }
 
         return existing.ApiKey;
+    }
+
+    private void EnsureTestConnectionSecurityProtocol()
+    {
+        SecurityProtocolType protocol = SecurityProtocolType.Tls;
+        protocol |= SecurityProtocolType.Tls11;
+        protocol |= SecurityProtocolType.Tls12;
+        ServicePointManager.SecurityProtocol = protocol;
+        ServicePointManager.Expect100Continue = false;
+    }
+
+    private string SanitizeProviderTestErrorMessage(string errorMsg, string apiKey)
+    {
+        string message = errorMsg ?? string.Empty;
+
+        if (!string.IsNullOrEmpty(apiKey))
+        {
+            message = message.Replace(apiKey, "[redacted]");
+        }
+
+        message = message.Replace("\"", "'").Replace("\r", "").Replace("\n", " ");
+        if (message.Length > 320)
+        {
+            message = message.Substring(0, 320);
+        }
+
+        return "Connection failed: " + message;
     }
 
     
