@@ -542,17 +542,45 @@
                 };
             }
 
-            function truncateNavLabel(text, maxLength) {
+            function getNavCharWidth(character) {
+                if (!character) {
+                    return 0;
+                }
+
+                var code = character.charCodeAt(0);
+                if (code <= 0x007f) {
+                    return 0.5;
+                }
+
+                return 1;
+            }
+
+            function truncateNavLabel(text, maxWidth) {
                 var normalizedText = (text || "").replace(/\s+/g, " ").trim();
                 var chars = Array.from(normalizedText);
-                if (chars.length <= maxLength) {
+                var currentWidth = 0;
+                var visibleChars = [];
+
+                for (var index = 0; index < chars.length; index++) {
+                    var nextChar = chars[index];
+                    var nextWidth = getNavCharWidth(nextChar);
+                    if ((currentWidth + nextWidth) > maxWidth) {
+                        break;
+                    }
+
+                    visibleChars.push(nextChar);
+                    currentWidth += nextWidth;
+                }
+
+                if (visibleChars.length === chars.length) {
                     return {
                         text: normalizedText,
                         truncated: false
                     };
                 }
+
                 return {
-                    text: chars.slice(0, maxLength).join("") + "...",
+                    text: visibleChars.join("") + "...",
                     truncated: true,
                     fullText: normalizedText
                 };
