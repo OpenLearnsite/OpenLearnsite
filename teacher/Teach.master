@@ -269,8 +269,8 @@
                                         <button id="MenuToggleBtn" type="button" class="menu-toggle group inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent bg-transparent text-slate-500 transition-all duration-200 hover:bg-slate-100 hover:text-indigo-600" onclick="ToggleMenuCollapse()" aria-label="收起菜单" title="收起菜单">
                                             <svg class="menu-toggle-icon h-5 w-5 flex-shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M15 19l-7-7 7-7"></path></svg>
                                         </button>
-                                        <div class="menu-version-meta text-center">
-                                            <asp:Label ID="LabelVer" runat="server" CssClass="menu-version-text block text-[9px] text-slate-500 font-mono transition-colors"></asp:Label>
+                                        <div class="menu-version-meta text-center min-w-0 overflow-hidden">
+                                            <asp:Label ID="LabelVer" runat="server" CssClass="menu-version-text block text-[9px] text-slate-500 font-mono transition-colors break-all leading-tight"></asp:Label>
                                             <asp:Label ID="LabelBuild" runat="server" CssClass="menu-build-text block text-[9px] text-slate-400 font-mono transition-colors" Visible="false"></asp:Label>
                                         </div>
                                     </div>

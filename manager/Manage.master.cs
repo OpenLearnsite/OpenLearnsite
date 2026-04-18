@@ -13,7 +13,6 @@ public partial class Manage : System.Web.UI.MasterPage
             LearnSite.Common.SiteBuildInfo buildInfo = LearnSite.Common.WordProcess.CurrentBuildInfo();
 
             LabelVer.Text = buildInfo.GetVersionLabel();
-            LabelVer.ToolTip = LearnSite.Common.WordProcess.SysVerUpdate();
             LabelVer.Attributes["data-current-version"] = buildInfo.Version;
             LabelVer.Attributes["data-current-branch"] = buildInfo.Git.Branch;
             LabelVer.Attributes["data-current-commit"] = buildInfo.Git.CommitShort;

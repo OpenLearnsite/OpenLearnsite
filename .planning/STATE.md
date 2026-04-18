@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: "Completed quick task 260418-nbf: 判断当前实例是否为较新的 dev 分支版本"
-last_updated: "2026-04-18T09:09:00Z"
-last_activity: "2026-04-18 - Completed quick task 260418-nbf: 判断当前实例是否为较新的 dev 分支版本"
+stopped_at: "Running quick task 260418-r01: 发布 v2.0.1 时间戳版 release"
+last_updated: "2026-04-18T11:00:21Z"
+last_activity: "2026-04-18 - Running quick task 260418-r01: 发布 v2.0.1 时间戳版 release"
 progress:
   total_phases: 4
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-18 - Completed quick task 260418-nbf: 判断当前实例是否为较新的 dev 分支版本
+Last activity: 2026-04-18 - Running quick task 260418-r01: 发布 v2.0.1 时间戳版 release
 
 Progress: [██████████] 100%
 
@@ -131,9 +131,10 @@ Progress: [██████████] 100%
 | 260418-m34 | 重新梳理版本检测与发布写入 release.log 的流程，并同步更新 CONTRIBUTING.md | 2026-04-18 | 5c18283 | [260418-m34-https-gitee-com-nylon26-openlearnsite-re](./quick/260418-m34-https-gitee-com-nylon26-openlearnsite-re/) |
 | 260418-mv0 | 将系统的新版本检测切换为仓库 raw release.log + update.json 方案 | 2026-04-18 | 4491b01, 2d12aea, d236285 | [260418-mv0-gitee-release-api-release-log-update-jso](./quick/260418-mv0-gitee-release-api-release-log-update-jso/) |
 | 260418-nbf | 判断当前实例是否为较新的 dev 分支版本 | 2026-04-18 | a820ec0, dda804a, b37a37c | [260418-nbf-dev](./quick/260418-nbf-dev/) |
+| 260418-r01 | 切换到 master 分支,然后按照 CONTRIBUTING.md 的约定发布一个新的 release,注意更新 release.log,主版本号改为 v2.0.1,后面按照约定跟上时间戳 | 2026-04-18 | pending | [260418-r01-release-2-0-1](./quick/260418-r01-release-2-0-1/) |
 
 ## Session Continuity
 
-Last session: 2026-04-18T09:09:00Z
-Stopped at: Completed quick task 260418-nbf: 判断当前实例是否为较新的 dev 分支版本
-Resume file: .planning/quick/260418-nbf-dev/260418-nbf-SUMMARY.md
+Last session: 2026-04-18T11:00:21Z
+Stopped at: Running quick task 260418-r01: 发布 v2.0.1 时间戳版 release
+Resume file: .planning/quick/260418-r01-release-2-0-1/260418-r01-SUMMARY.md

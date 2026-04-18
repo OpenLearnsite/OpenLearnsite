@@ -103,16 +103,16 @@ rm -rf "$OUTPUT_DIR"
 mkdir -p "$OUTPUT_DIR"
 
 echo "[INFO] 编译 App_Code 代码..."
-cd "$PROJECT_DIR/Benchmark"
+cd "$PROJECT_DIR/CompilerTest"
 
-# 使用 TestBuild.csproj 编译 App_Code
-if ! dotnet build TestBuild.csproj --configuration Release; then
+# 使用 CompilerTest.csproj 编译 App_Code
+if ! dotnet build CompilerTest.csproj --configuration Release; then
     echo "[ERROR] 编译失败！"
     exit 1
 fi
 
 # 找到编译好的 DLL
-DLL_PATH="$PROJECT_DIR/Benchmark/bin/Release/LearnSite.dll"
+DLL_PATH="$PROJECT_DIR/CompilerTest/bin/Release/net48/CompilerTest.dll"
 if [ ! -f "$DLL_PATH" ]; then
     echo "[ERROR] 找不到编译后的 DLL 文件: $DLL_PATH"
     exit 1
