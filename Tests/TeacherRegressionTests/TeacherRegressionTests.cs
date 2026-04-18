@@ -844,6 +844,22 @@ public class TeacherRegressionTests
     }
 
     [Fact]
+    public void AIProviderPage_ShouldKeepProviderModalButtonStylesScopedLocally()
+    {
+        var page = File.ReadAllText(Path.Combine(TeacherRoot, "aiconfig.aspx"));
+        var css = File.ReadAllText(Path.Combine(RepoRoot, "App_Themes", "Teacher", "aiconfig.css"));
+
+        Assert.Contains("ai-provider-modal__icon-btn", page, StringComparison.Ordinal);
+        Assert.Contains("ai-provider-modal__action--test", page, StringComparison.Ordinal);
+        Assert.Contains("ai-provider-modal__action--secondary", page, StringComparison.Ordinal);
+        Assert.Contains("ai-provider-modal__action--primary", page, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal .ai-provider-modal__action", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal .ai-provider-modal__icon-btn", css, StringComparison.Ordinal);
+        Assert.DoesNotContain("main button", css, StringComparison.Ordinal);
+    }
+
+
+    [Fact]
     public void CourseEdit_FullLessonBlockActions_ShouldStayScopedByBlockKeyAndKeepBodyUntouched()
     {
         var courseEditScript = File.ReadAllText(Path.Combine(RepoRoot, "js", "courseedit.js"));
