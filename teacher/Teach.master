@@ -266,7 +266,7 @@
                             <li class="menu-version-item px-4 pt-3 mt-1">
                                 <div class="menu-version border-t border-slate-200 pt-3">
                                     <div class="menu-footer flex items-center justify-center gap-1">
-                                        <button id="MenuToggleBtn" type="button" class="menu-toggle group inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent bg-transparent text-slate-500 transition-all duration-200 hover:bg-slate-100 hover:text-indigo-600" onclick="ToggleMenuCollapse()" aria-label="收起菜单" title="收起菜单">
+                                        <button id="MenuToggleBtn" type="button" class="menu-toggle group inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent bg-transparent text-slate-700 transition-all duration-200 hover:bg-slate-100 hover:text-indigo-600" onclick="ToggleMenuCollapse()" aria-label="收起菜单" title="收起菜单">
                                             <svg class="menu-toggle-icon h-5 w-5 flex-shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M15 19l-7-7 7-7"></path></svg>
                                         </button>
                                         <div class="menu-version-meta text-center min-w-0 overflow-hidden">
