@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: Completed quick task 260417-jvd: 检查所有存在vditor的页面，是否能够正常的保存内容
-last_updated: "2026-04-17T14:25:59+08:00"
-last_activity: 2026-04-17
+stopped_at: "Completed quick task 260418-nbf: 判断当前实例是否为较新的 dev 分支版本"
+last_updated: "2026-04-18T09:09:00Z"
+last_activity: "2026-04-18 - Completed quick task 260418-nbf: 判断当前实例是否为较新的 dev 分支版本"
 progress:
   total_phases: 4
   completed_phases: 4
-  total_plans: 2
-  completed_plans: 6
+  total_plans: 8
+  completed_plans: 8
   percent: 100
 ---
 
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-17 - Completed quick task 260417-jvd: 检查所有存在vditor的页面，是否能够正常的保存内容
+Last activity: 2026-04-18 - Completed quick task 260418-nbf: 判断当前实例是否为较新的 dev 分支版本
 
 Progress: [██████████] 100%
 
@@ -79,6 +79,11 @@ Progress: [██████████] 100%
 - [quick 260417-dqn]: 本地历史卫生清理应只改写 `origin/dev` 之后未推送的提交；对误带入的单一路径二进制文件，优先用非交互式 `git filter-branch --index-filter` 精确剔除，并验证真实业务 diff 与自动化回归保持不变。
 - [quick 260417-epw]: `teacher/missionedit.aspx` 中 Vditor 工具栏按钮的异常圆角来自教师母版对 `main button` 的全局按钮样式覆盖；最小修复应只在 `missionedit.css` 中对本页 Vditor toolbar 做局部样式收口，不影响粘贴按钮和页面主操作按钮。
 - [quick 260417-ini]: `student/Scm.master` 的学案导航高亮原先只依赖 `asp:Menu` 在 `<li>` 上输出的内联 `background-color`，对 `webform/preview.aspx?lid=...` 等路由切换不稳定；最小修复应保留现有 `data-selected` 契约，但把当前项识别改为优先按当前 URL/lid 匹配、内联背景色仅作兜底。
+- [quick 260418-llo]: `teacher/aiconfig.aspx` provider modal 的主操作按钮若继续混用 Tailwind/通用按钮 class，仍会被 `teacher/Teach.master` 的全局 `button` 规则改写；最小稳定修复应只保留语义 action class，并把颜色契约完整收口到 `.ai-config #providerModal button.ai-provider-modal__action...`。
+- [quick 260418-lt1]: 在移除 provider modal 按钮里的工具类后，按钮宽度与 footer flex 行为也必须同步迁回 `.ai-config #providerModal` scoped CSS；否则虽然颜色契约仍在，但布局会再次依赖 markup 中的通用 class。
+- [quick 260418-m34]: 版本展示、在线更新检测与发布包版本号必须统一信任 `release.log`；最小成体系修复是新增统一解析契约、让 teacher/manager 母版页消费服务端输出的结构化版本值，并在发布脚本中强制写入同一版本号。
+- [quick 260418-mv0]: 在线更新检测必须继续信任服务端输出的 `data-current-version`，远端是否有新版改为先读 raw `release.log`，再按需读 raw `update.json`，并要求两者版本完全一致后才展示更新入口。
+- [quick 260418-nbf]: `release.log` 继续只负责版本号；若当前实例运行在保留 `.git` 的源码工作区，则额外暴露 branch/commit 作为构建来源元数据，并在 dev/非发布分支场景明确提示“远端比较仅代表发布线版本”。
 
 ### Pending Todos
 
@@ -116,9 +121,19 @@ Progress: [██████████] 100%
 | 260417-jcp | 课堂内容的主题应用栏目编辑出错，添加课堂内容选择主题应用后再次进入 teacher/pixelshow.aspx 会因 Mcategory 类型处理错误而编译失败 | 2026-04-17 | 90b2908 | [260417-jcp-teacher-pixelshow-aspx-mcategory](./quick/260417-jcp-teacher-pixelshow-aspx-mcategory/) |
 | 260417-jid | 我想在所有页面切换到vditor的时候，都自动切换到分屏预览模式 | 2026-04-17 | d5e434b | [260417-jid-vditor](./quick/260417-jid-vditor/) |
 | 260417-jvd | 检查所有存在vditor的页面，是否能够正常的保存内容 | 2026-04-17 | afb0256 | [260417-jvd-vditor](./quick/260417-jvd-vditor/) |
+| 260417-vb4 | 我的webconfig中的sqlserver的密码修改了,我希望我的开发环境的docker数据库的密码也改成新的webconfig中的密码,确保能成功连接数据库 | 2026-04-17 | 5aedb1c | [260417-vb4-webconfig-sqlserver-docker-webconfig](./quick/260417-vb4-webconfig-sqlserver-docker-webconfig/) |
+| 260418-d0w | 当新的系统初始化之后,或者升级之后,系统里会有两个admin用户,id不一样,检查原因,是什么地方重复添加了admin并修正 | 2026-04-18 | 1c91c26 | [260418-d0w-admin-id-admin](./quick/260418-d0w-admin-id-admin/) |
+| 260418-fim | 在student/的页面中的scm-nav-items中的li是学案的活动的导航链接,有的活动的名称过长,我需要在这里进行一个过长的学案名称的截断的处理,最多保留10个中文字符,超出的截断,然后显示... | 2026-04-18 | de6e20b | [260418-fim-student-scm-nav-items-li-10](./quick/260418-fim-student-scm-nav-items-li-10/) |
+| 260418-guk | 优化 student 学案导航标题截断规则：中文按 1 个字符计，英文/数字/半角符号按半角宽度折算，在 student/Scm.master 中实现更精细的截断并保持现有导航行为不变 | 2026-04-18 | f25e411 | [260418-guk-student-1-student-scm-master](./quick/260418-guk-student-1-student-scm-master/) |
+| 260418-hb3 | 在teacher/aiconfig.aspx存在几个问题,1,弹出的设置AI Provider的编辑的Modal中,api-key并没有被有效的保存,保存成了掩码,2,按钮的样式有问题,可能被其他无关的css引入干扰了;3,在windows下提示错误,错误截图在用户提供的截图中 | 2026-04-18 | ff24947 | [260418-hb3-teacher-aiconfig-aspx-1-ai-provider-moda](./quick/260418-hb3-teacher-aiconfig-aspx-1-ai-provider-moda/) |
+| 260418-llo | 收紧 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的背景色样式覆盖 | 2026-04-18 | c398f41 | [260418-llo-ai-modal](./quick/260418-llo-ai-modal/) |
+| 260418-lt1 | 调整 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的局部背景色 | 2026-04-18 | 80bc8e2 | [260418-lt1-ai-provider](./quick/260418-lt1-ai-provider/) |
+| 260418-m34 | 重新梳理版本检测与发布写入 release.log 的流程，并同步更新 CONTRIBUTING.md | 2026-04-18 | 5c18283 | [260418-m34-https-gitee-com-nylon26-openlearnsite-re](./quick/260418-m34-https-gitee-com-nylon26-openlearnsite-re/) |
+| 260418-mv0 | 将系统的新版本检测切换为仓库 raw release.log + update.json 方案 | 2026-04-18 | 4491b01, 2d12aea, d236285 | [260418-mv0-gitee-release-api-release-log-update-jso](./quick/260418-mv0-gitee-release-api-release-log-update-jso/) |
+| 260418-nbf | 判断当前实例是否为较新的 dev 分支版本 | 2026-04-18 | a820ec0, dda804a, b37a37c | [260418-nbf-dev](./quick/260418-nbf-dev/) |
 
 ## Session Continuity
 
-Last session: 2026-04-17
-Stopped at: Completed quick task 260417-jvd: 检查所有存在vditor的页面，是否能够正常的保存内容
-Resume file: .planning/quick/260417-jvd-vditor/260417-jvd-SUMMARY.md
+Last session: 2026-04-18T09:09:00Z
+Stopped at: Completed quick task 260418-nbf: 判断当前实例是否为较新的 dev 分支版本
+Resume file: .planning/quick/260418-nbf-dev/260418-nbf-SUMMARY.md

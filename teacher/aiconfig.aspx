@@ -102,7 +102,7 @@
             <div>
                 <div class="flex justify-between items-center mb-6">
                     <h3 class="text-xl font-bold text-gray-800" id="modalTitle">添加 AI 提供商</h3>
-                    <button type="button" onclick="closeModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <button type="button" onclick="closeModal()" class="ai-provider-modal__icon-btn text-gray-400 hover:text-gray-600 transition-colors" aria-label="关闭提供商弹窗">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                 </div>
@@ -132,6 +132,7 @@
                     <div>
                         <label class="block text-gray-700 text-sm font-semibold mb-2" for="apiKey">API Key</label>
                         <input class="box-border w-full max-w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 outline-none" id="apiKey" type="password" placeholder="填写对应的 API Key">
+                        <p id="apiKeyHint" class="mt-2 text-xs text-slate-500">新建时填写对应的 API Key。</p>
                     </div>
 
                     <div>
@@ -142,16 +143,16 @@
                     <div class="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-0 mt-8 pt-6 border-t border-gray-100">
                         <div class="w-full sm:w-auto flex flex-col items-start gap-1">
                             <div id="testResultMsg" class="text-sm font-medium hidden"></div>
-                            <button type="button" onclick="testConnection(event)" class="w-full sm:w-auto bg-green-500 hover:bg-green-600 text-white border-0 border-transparent font-semibold py-2.5 px-5 rounded-lg shadow-sm transition-all duration-200 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed">
+                            <button type="button" onclick="testConnection(event)" class="ai-provider-modal__action ai-provider-modal__action--test">
                                 <svg class="w-4 h-4 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                                 <span>测试连接</span>
                             </button>
                         </div>
-                        <div class="flex gap-3 w-full sm:w-auto">
-                            <button type="button" onclick="closeModal()" class="flex-1 sm:flex-none bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 text-gray-700 font-semibold py-2.5 px-6 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:ring-offset-1">
+                        <div class="ai-provider-modal__footer-actions flex gap-3 w-full sm:w-auto">
+                            <button type="button" onclick="closeModal()" class="ai-provider-modal__action ai-provider-modal__action--secondary">
                                 取消
                             </button>
-                            <button type="button" onclick="saveProvider(event)" class="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white border-0 border-transparent font-semibold py-2.5 px-8 rounded-lg shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-1">
+                            <button type="button" onclick="saveProvider(event)" class="ai-provider-modal__action ai-provider-modal__action--primary">
                                 保存
                             </button>
                         </div>

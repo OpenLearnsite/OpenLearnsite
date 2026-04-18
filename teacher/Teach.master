@@ -59,6 +59,13 @@
             font-weight: 600;
             letter-spacing: 0.01em;
         }
+        #MenuDiv .menu-build-text {
+            color: #64748b !important;
+            font-size: 0.68rem !important;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            margin-top: 0.15rem;
+        }
         #MenuDiv .menu-version {
             padding: 0.55rem 0.7rem 0.65rem;
             border-top: 1px solid #e2e8f0;
@@ -122,9 +129,11 @@
         #MenuDiv.is-collapsed a.nav-item span,
         #MenuDiv.is-collapsed .menu-version-meta,
         #MenuDiv.is-collapsed .menu-version-text,
+        #MenuDiv.is-collapsed .menu-build-text,
         html.teacher-menu-collapsed #MenuDiv a.nav-item span,
         html.teacher-menu-collapsed #MenuDiv .menu-version-meta,
-        html.teacher-menu-collapsed #MenuDiv .menu-version-text {
+        html.teacher-menu-collapsed #MenuDiv .menu-version-text,
+        html.teacher-menu-collapsed #MenuDiv .menu-build-text {
             display: none;
         }
         #MenuDiv.is-collapsed .menu-toggle-icon,
@@ -262,6 +271,7 @@
                                         </button>
                                         <div class="menu-version-meta text-center">
                                             <asp:Label ID="LabelVer" runat="server" CssClass="menu-version-text block text-[9px] text-slate-500 font-mono transition-colors"></asp:Label>
+                                            <asp:Label ID="LabelBuild" runat="server" CssClass="menu-build-text block text-[9px] text-slate-400 font-mono transition-colors" Visible="false"></asp:Label>
                                         </div>
                                     </div>
                                 </div>
@@ -635,45 +645,212 @@
             };
 
             setMenuCollapsed(readStoredCollapsed());
+
+            var releaseLogUrl = 'https://gitee.com/nylon26/openlearnsite/raw/master/release.log';
+            var updateMetadataUrl = 'https://gitee.com/nylon26/openlearnsite/raw/master/update.json';
+            var releasePageUrl = 'https://gitee.com/nylon26/openlearnsite/releases';
+
+            function normalizeVersion(version) {
+                if (!version) {
+                    return '';
+                }
+
+                var matched = String(version).trim().match(/v?\d+(?:\.\d+){0,3}/i);
+                if (!matched) {
+                    return '';
+                }
+
+                var normalized = matched[0];
+                if (normalized.charAt(0).toLowerCase() !== 'v') {
+                    normalized = 'v' + normalized;
+                }
+
+                return normalized.toLowerCase();
+            }
+
+            function compareVersions(leftVersion, rightVersion) {
+                var left = normalizeVersion(leftVersion);
+                var right = normalizeVersion(rightVersion);
+                if (!left || !right) {
+                    return 0;
+                }
+
+                var leftParts = left.replace(/^v/i, '').split('.');
+                var rightParts = right.replace(/^v/i, '').split('.');
+                var maxLength = Math.max(leftParts.length, rightParts.length);
+                for (var index = 0; index < maxLength; index++) {
+                    var leftValue = parseInt(leftParts[index], 10) || 0;
+                    var rightValue = parseInt(rightParts[index], 10) || 0;
+                    if (leftValue > rightValue) {
+                        return 1;
+                    }
+                    if (leftValue < rightValue) {
+                        return -1;
+                    }
+                }
+
+                return 0;
+            }
+
+            function readRemoteTextResponse(res) {
+                if (!res.ok) {
+                    console.warn('Check update skipped: HTTP ' + res.status + '.');
+                    return Promise.resolve(null);
+                }
+
+                return res.text().then(function (text) {
+                    if (!text) {
+                        console.warn('Check update skipped: empty release.log response.');
+                        return null;
+                    }
+
+                    return text;
+                });
+            }
+
+            function parseRemoteReleaseVersion(text) {
+                var latestVer = normalizeVersion(text);
+                if (!latestVer) {
+                    console.warn('Check update skipped: invalid release.log version.');
+                    return '';
+                }
+
+                return latestVer;
+            }
+
+            function readUpdateMetadataResponse(res) {
+                if (!res.ok) {
+                    console.warn('Check update skipped: update metadata HTTP ' + res.status + '.');
+                    return Promise.resolve(null);
+                }
+
+                return res.text().then(function (text) {
+                    if (!text) {
+                        console.warn('Check update skipped: empty update metadata response.');
+                        return null;
+                    }
+
+                    try {
+                        return JSON.parse(text);
+                    } catch (error) {
+                        console.warn('Check update skipped: invalid update metadata JSON.', error);
+                        return null;
+                    }
+                });
+            }
+
+            function resolveUpdateLink(metadata) {
+                var downloadUrl = metadata && typeof metadata.downloadUrl === 'string' ? metadata.downloadUrl.trim() : '';
+                if (downloadUrl) {
+                    return downloadUrl;
+                }
+
+                var htmlUrl = metadata && typeof metadata.htmlUrl === 'string' ? metadata.htmlUrl.trim() : '';
+                if (htmlUrl) {
+                    return htmlUrl;
+                }
+
+                return releasePageUrl;
+            }
+
+            function hasUpdateLink(metadata) {
+                var downloadUrl = metadata && typeof metadata.downloadUrl === 'string' ? metadata.downloadUrl.trim() : '';
+                var htmlUrl = metadata && typeof metadata.htmlUrl === 'string' ? metadata.htmlUrl.trim() : '';
+                return !!(downloadUrl || htmlUrl);
+            }
+
+            function appendUpdateLink(currentVerLabel, latestVer, metadata) {
+                if (!currentVerLabel || !metadata) {
+                    return;
+                }
+
+                if (currentVerLabel.parentNode.querySelector('.release-update-link')) {
+                    return;
+                }
+
+                var downloadUrl = resolveUpdateLink(metadata);
+                var releaseBody = String(metadata.notes || '').replace(/\s+/g, ' ').trim();
+                var titleText = latestVer + (releaseBody ? '\\n更新说明: ' + releaseBody.substring(0, 80) : '');
+                var updateHtml = '<div class="release-update-link" style="margin-top: 5px; text-align: center;"><a href="' + downloadUrl + '" target="_blank" rel="noopener noreferrer" style="color: #dc2626; font-weight: bold; font-size: 11px; text-decoration: none; padding: 2px 6px; background: #fee2e2; border-radius: 4px; display: inline-block; max-width: 100%; white-space: normal;" title="' + titleText.replace(/"/g, '&quot;') + '">⭐ 发现新版 ' + latestVer + ' (下载)</a></div>';
+                currentVerLabel.parentNode.insertAdjacentHTML('beforeend', updateHtml);
+
+                var menuDiv = document.getElementById('MenuDiv');
+                if (menuDiv && menuDiv.classList.contains('is-collapsed')) {
+                   menuDiv.classList.remove('is-collapsed');
+                   document.documentElement.classList.remove('teacher-menu-collapsed');
+                }
+            }
+
+            function isDevelopmentLine(currentVerLabel) {
+                if (!currentVerLabel) {
+                    return false;
+                }
+
+                return currentVerLabel.getAttribute('data-is-development-line') === 'true';
+            }
+
+            function appendDevelopmentBranchNote(currentVerLabel) {
+                if (!currentVerLabel || currentVerLabel.parentNode.querySelector('.release-update-dev-note')) {
+                    return;
+                }
+
+                var noteHtml = '<div class="release-update-dev-note" style="margin-top: 5px; text-align: center; color: #92400e; font-size: 11px; line-height: 1.4;">当前为开发分支构建，远端比较仅代表发布线版本。</div>';
+                currentVerLabel.parentNode.insertAdjacentHTML('beforeend', noteHtml);
+            }
             
             // 检查是否有更新
-            fetch('https://gitee.com/api/v5/repos/aymwoo/openlearnsite/releases/latest')
-                .then(res => res.json())
-                .then(data => {
-                    if (data && data.tag_name) {
-                        var latestVer = data.tag_name;
-                        var currentVerLabel = document.getElementById('<%= LabelVer.ClientID %>');
-                        if (!currentVerLabel) return;
-                        var currentVer = currentVerLabel.innerHTML.trim();
-                        if (currentVer.indexOf('版本') > -1) {
-                            currentVer = currentVer.replace('版本', '').trim();
-                        }
-                        if (latestVer !== currentVer && latestVer.length > 0 && currentVer.length > 0) {
-                            var v1 = latestVer.replace(/[^\d.]/g, '').split('.');
-                            var v2 = currentVer.replace(/[^\d.]/g, '').split('.');
-                            var isNewer = false;
-                            for(var j=0; j<Math.max(v1.length, v2.length); j++) {
-                                var n1 = parseInt(v1[j]) || 0;
-                                var n2 = parseInt(v2[j]) || 0;
-                                if (n1 > n2) { isNewer = true; break; }
-                                if (n1 < n2) { break; }
-                            }
-                            if (isNewer && data.assets && data.assets.length > 0) {
-                                var downloadUrl = data.assets[0].browser_download_url;
-                                var updateHtml = '<div style="margin-top: 5px; text-align: center;"><a href="' + downloadUrl + '" style="color: #dc2626; font-weight: bold; font-size: 11px; text-decoration: none; padding: 2px 6px; background: #fee2e2; border-radius: 4px; display: inline-block; max-width: 100%; white-space: normal;" title="' + data.name + '\\n更新说明: ' + (data.body||'').replace(/\\n/g, '').substring(0, 50) + '...">⭐ 发现新版 ' + latestVer + ' (下载)</a></div>';
-                                currentVerLabel.parentNode.insertAdjacentHTML('beforeend', updateHtml);
-                                
-                                // 取消隐藏，如果有更新尽量展示
-                                var menuDiv = document.getElementById('MenuDiv');
-                                if (menuDiv && menuDiv.classList.contains('is-collapsed')) {
-                                   menuDiv.classList.remove('is-collapsed');
-                                   document.documentElement.classList.remove('teacher-menu-collapsed');
-                                }
-                            }
-                        }
-                    }
+            fetch(releaseLogUrl)
+                .then(function (res) {
+                    return readRemoteTextResponse(res);
                 })
-                .catch(e => console.log('Check update failed:', e));
+                .then(function (releaseText) {
+                    if (!releaseText) {
+                        return;
+                    }
+
+                    var currentVerLabel = document.getElementById('<%= LabelVer.ClientID %>');
+                    if (!currentVerLabel) return;
+
+                    var latestVer = parseRemoteReleaseVersion(releaseText);
+                    var currentVer = normalizeVersion(currentVerLabel.getAttribute('data-current-version'));
+                    if (isDevelopmentLine(currentVerLabel)) {
+                        appendDevelopmentBranchNote(currentVerLabel);
+                    }
+
+                    if (!latestVer || !currentVer || compareVersions(latestVer, currentVer) <= 0) {
+                        return;
+                    }
+
+                    fetch(updateMetadataUrl)
+                        .then(function (metadataRes) {
+                            return readUpdateMetadataResponse(metadataRes);
+                        })
+                        .then(function (metadata) {
+                            if (!metadata) {
+                                return;
+                            }
+
+                            var metadataVersion = normalizeVersion(metadata.version);
+                            if (!metadataVersion) {
+                                console.warn('Check update skipped: update metadata version invalid.');
+                                return;
+                            }
+
+                            if (metadataVersion !== latestVer) {
+                                console.warn('Check update skipped: update metadata version mismatch.');
+                                return;
+                            }
+
+                            if (!hasUpdateLink(metadata)) {
+                                console.warn('Check update skipped: update metadata link missing.');
+                                return;
+                            }
+
+                            appendUpdateLink(currentVerLabel, latestVer, metadata);
+                        })
+                        .catch(function (error) { console.warn('Check update metadata failed:', error); });
+                })
+                .catch(function (error) { console.warn('Check update failed:', error); });
         })();
         </script>
     </form>

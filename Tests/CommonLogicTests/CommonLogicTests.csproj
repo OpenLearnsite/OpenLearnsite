@@ -31,6 +31,8 @@
   <ItemGroup>
     <Compile Include="..\..\App_Code\Bll\BllDataTableMappers.cs" Link="BllDataTableMappers.cs" />
     <Compile Include="..\..\App_Code\Common\WordProcessCore.cs" Link="WordProcessCore.cs" />
+    <Compile Include="..\..\App_Code\Common\GitBuildInfoHelper.cs" Link="GitBuildInfoHelper.cs" />
+    <Compile Include="..\..\App_Code\Common\ReleaseLogHelper.cs" Link="ReleaseLogHelper.cs" />
     <Compile Include="..\..\App_Code\Common\XmlHelpCore.cs" Link="XmlHelpCore.cs" />
     <Compile Include="..\..\App_Code\Common\FileNameInfo.cs" Link="FileNameInfo.cs" />
     <Compile Include="..\..\App_Code\Common\EncodingType.cs" Link="EncodingType.cs" />
@@ -42,6 +44,7 @@
     <Compile Include="..\..\App_Code\Common\AIActivityPlanDraftHelper.cs" Link="AIActivityPlanDraftHelper.cs" />
     <Compile Include="..\..\App_Code\Common\AIActivityPlanSavedDraftHelper.cs" Link="AIActivityPlanSavedDraftHelper.cs" />
     <Compile Include="..\..\App_Code\Common\AIActivityPlanComposedRuntimeHelper.cs" Link="AIActivityPlanComposedRuntimeHelper.cs" />
+    <Compile Include="..\..\App_Code\Common\WebCoursewareRuntimePayloadResolver.cs" Link="WebCoursewareRuntimePayloadResolver.cs" />
     <Compile Include="..\..\App_Code\Common\AIActivityPlanPublishContentBuilder.cs" Link="AIActivityPlanPublishContentBuilder.cs" />
     <Compile Include="..\..\App_Code\Common\AIActivityPlanMissionViewHelper.cs" Link="AIActivityPlanMissionViewHelper.cs" />
     <Compile Include="..\..\App_Code\Bll\AIActivityPlanSkillBootstrap.cs" Link="AIActivityPlanSkillBootstrap.cs" />
