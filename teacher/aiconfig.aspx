@@ -143,16 +143,16 @@
                     <div class="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-0 mt-8 pt-6 border-t border-gray-100">
                         <div class="w-full sm:w-auto flex flex-col items-start gap-1">
                             <div id="testResultMsg" class="text-sm font-medium hidden"></div>
-                            <button type="button" onclick="testConnection(event)" class="ai-provider-modal__action ai-provider-modal__action--test w-full sm:w-auto whitespace-nowrap">
+                            <button type="button" onclick="testConnection(event)" class="ai-provider-modal__action ai-provider-modal__action--test">
                                 <svg class="w-4 h-4 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                                 <span>测试连接</span>
                             </button>
                         </div>
                         <div class="ai-provider-modal__footer-actions flex gap-3 w-full sm:w-auto">
-                            <button type="button" onclick="closeModal()" class="ai-provider-modal__action ai-provider-modal__action--secondary flex-1 sm:flex-none">
+                            <button type="button" onclick="closeModal()" class="ai-provider-modal__action ai-provider-modal__action--secondary">
                                 取消
                             </button>
-                            <button type="button" onclick="saveProvider(event)" class="ai-provider-modal__action ai-provider-modal__action--primary flex-1 sm:flex-none">
+                            <button type="button" onclick="saveProvider(event)" class="ai-provider-modal__action ai-provider-modal__action--primary">
                                 保存
                             </button>
                         </div>
