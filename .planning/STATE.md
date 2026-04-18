@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: Completed quick task 260418-fim: 在student/的页面中的scm-nav-items中的li是学案的活动的导航链接,有的活动的名称过长,我需要在这里进行一个过长的学案名称的截断的处理,最多保留10个中文字符,超出的截断,然后显示...
-last_updated: "2026-04-18T11:20:00+08:00"
+stopped_at: Completed quick task 260418-guk: 优化 student 学案导航标题截断规则：中文按 1 个字符计，英文/数字/半角符号按半角宽度折算，在 student/Scm.master 中实现更精细的截断并保持现有导航行为不变
+last_updated: "2026-04-18T12:15:00+08:00"
 last_activity: 2026-04-18
 progress:
   total_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-18 - Completed quick task 260418-fim: 在student/的页面中的scm-nav-items中的li是学案的活动的导航链接,有的活动的名称过长,我需要在这里进行一个过长的学案名称的截断的处理,最多保留10个中文字符,超出的截断,然后显示...
+Last activity: 2026-04-18 - Completed quick task 260418-guk: 优化 student 学案导航标题截断规则：中文按 1 个字符计，英文/数字/半角符号按半角宽度折算，在 student/Scm.master 中实现更精细的截断并保持现有导航行为不变
 
 Progress: [██████████] 100%
 
@@ -119,9 +119,10 @@ Progress: [██████████] 100%
 | 260417-vb4 | 我的webconfig中的sqlserver的密码修改了,我希望我的开发环境的docker数据库的密码也改成新的webconfig中的密码,确保能成功连接数据库 | 2026-04-17 | 5aedb1c | [260417-vb4-webconfig-sqlserver-docker-webconfig](./quick/260417-vb4-webconfig-sqlserver-docker-webconfig/) |
 | 260418-d0w | 当新的系统初始化之后,或者升级之后,系统里会有两个admin用户,id不一样,检查原因,是什么地方重复添加了admin并修正 | 2026-04-18 | 1c91c26 | [260418-d0w-admin-id-admin](./quick/260418-d0w-admin-id-admin/) |
 | 260418-fim | 在student/的页面中的scm-nav-items中的li是学案的活动的导航链接,有的活动的名称过长,我需要在这里进行一个过长的学案名称的截断的处理,最多保留10个中文字符,超出的截断,然后显示... | 2026-04-18 | de6e20b | [260418-fim-student-scm-nav-items-li-10](./quick/260418-fim-student-scm-nav-items-li-10/) |
+| 260418-guk | 优化 student 学案导航标题截断规则：中文按 1 个字符计，英文/数字/半角符号按半角宽度折算，在 student/Scm.master 中实现更精细的截断并保持现有导航行为不变 | 2026-04-18 | f25e411 | [260418-guk-student-1-student-scm-master](./quick/260418-guk-student-1-student-scm-master/) |
 
 ## Session Continuity
 
 Last session: 2026-04-18
-Stopped at: Completed quick task 260418-fim: 在student/的页面中的scm-nav-items中的li是学案的活动的导航链接,有的活动的名称过长,我需要在这里进行一个过长的学案名称的截断的处理,最多保留10个中文字符,超出的截断,然后显示...
-Resume file: .planning/quick/260418-fim-student-scm-nav-items-li-10/260418-fim-SUMMARY.md
+Stopped at: Completed quick task 260418-guk: 优化 student 学案导航标题截断规则：中文按 1 个字符计，英文/数字/半角符号按半角宽度折算，在 student/Scm.master 中实现更精细的截断并保持现有导航行为不变
+Resume file: .planning/quick/260418-guk-student-1-student-scm-master/260418-guk-SUMMARY.md
