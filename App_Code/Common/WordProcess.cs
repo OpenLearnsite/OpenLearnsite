@@ -40,15 +40,17 @@ namespace LearnSite.Common
         {
             try
             {
-                string logPath = HttpContext.Current.Server.MapPath("~/release.log");
-                if (File.Exists(logPath))
+                if (HttpContext.Current == null)
                 {
-                    string ver = File.ReadAllText(logPath).Trim();
-                    if (!string.IsNullOrEmpty(ver)) return ver;
+                    return ReleaseLogHelper.ReleaseLogFallbackVersion;
                 }
+
+                string logPath = HttpContext.Current.Server.MapPath("~/release.log");
+                return ReleaseLogHelper.ReadCurrentVersion(logPath, ReleaseLogHelper.ReleaseLogFallbackVersion);
             }
             catch {}
-            return "v1.6.0.0";
+            // 仅作为 release.log 缺失或运行时无法读取时的最后兜底。
+            return ReleaseLogHelper.ReleaseLogFallbackVersion;
         }
                 
 

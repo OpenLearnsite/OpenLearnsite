@@ -988,6 +988,55 @@ public class CommonLogicTests : IDisposable
         Assert.Contains("留空表示保持原值", script, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ReleaseLogHelper_ReadCurrentVersion_ReturnsFallbackWhenFileMissing()
+    {
+        var missingPath = Path.Combine(_tempDir, "missing-release.log");
+
+        var version = ReleaseLogHelper.ReadCurrentVersion(missingPath);
+
+        Assert.Equal(ReleaseLogHelper.ReleaseLogFallbackVersion, version);
+    }
+
+    [Fact]
+    public void ReleaseLogHelper_ReadCurrentVersion_ReturnsFallbackWhenFileEmpty()
+    {
+        var releaseLogPath = Path.Combine(_tempDir, "empty-release.log");
+        File.WriteAllText(releaseLogPath, "   ");
+
+        var version = ReleaseLogHelper.ReadCurrentVersion(releaseLogPath);
+
+        Assert.Equal(ReleaseLogHelper.ReleaseLogFallbackVersion, version);
+    }
+
+    [Fact]
+    public void ReleaseLogHelper_ReadCurrentVersion_KeepsLegacySingleLineFormat()
+    {
+        var releaseLogPath = Path.Combine(_tempDir, "legacy-release.log");
+        File.WriteAllText(releaseLogPath, "v1.6.1\n");
+
+        var version = ReleaseLogHelper.ReadCurrentVersion(releaseLogPath);
+
+        Assert.Equal("v1.6.1", version);
+    }
+
+    [Fact]
+    public void ReleaseLogHelper_ReadCurrentVersion_ParsesNamedVersionLine()
+    {
+        var releaseLogPath = Path.Combine(_tempDir, "named-release.log");
+        File.WriteAllText(releaseLogPath, "# generated during release\nversion=v1.6.2\nbuild=20260418\n");
+
+        var version = ReleaseLogHelper.ReadCurrentVersion(releaseLogPath);
+
+        Assert.Equal("v1.6.2", version);
+    }
+
+    [Fact]
+    public void ReleaseLogHelper_NormalizeVersion_AddsLeadingVForStableComparison()
+    {
+        Assert.Equal("v1.6.3", ReleaseLogHelper.NormalizeVersion("1.6.3"));
+    }
+
     private static string GetRepoRoot()
     {
         string? current = AppContext.BaseDirectory;
