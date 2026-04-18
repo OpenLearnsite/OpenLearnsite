@@ -191,7 +191,7 @@
                         <span class="hidden md:inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">Teacher Console</span>
                     </div>
                 </div>
-                <div class="flex items-center gap-3 text-sm font-medium flex-shrink-0 min-w-0">
+                <div class="flex items-center gap-3 text-sm font-medium flex-shrink-0 min-w-0 pr-2">
                      <asp:HyperLink ID="LogoutBtn" runat="server" NavigateUrl="~/teacher/logout.aspx" ToolTip="退出登录"
                        onclick="return confirm('确定要退出登录吗？');"
                        style="display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:10px;background:#ffffff;border:1px solid #d1d5db;color:#374151;transition:all 0.2s;flex-shrink:0;"
