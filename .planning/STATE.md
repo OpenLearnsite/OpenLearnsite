@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: Completed quick task 260418-llo: 收紧 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的背景色样式覆盖
-last_updated: "2026-04-18T15:39:26+08:00"
+stopped_at: Completed quick task 260418-lt1: 调整 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的局部背景色
+last_updated: "2026-04-18T15:47:28+08:00"
 last_activity: 2026-04-18
 progress:
   total_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-18 - Completed quick task 260418-llo: 收紧 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的背景色样式覆盖
+Last activity: 2026-04-18 - Completed quick task 260418-lt1: 调整 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的局部背景色
 
 Progress: [██████████] 100%
 
@@ -80,6 +80,7 @@ Progress: [██████████] 100%
 - [quick 260417-epw]: `teacher/missionedit.aspx` 中 Vditor 工具栏按钮的异常圆角来自教师母版对 `main button` 的全局按钮样式覆盖；最小修复应只在 `missionedit.css` 中对本页 Vditor toolbar 做局部样式收口，不影响粘贴按钮和页面主操作按钮。
 - [quick 260417-ini]: `student/Scm.master` 的学案导航高亮原先只依赖 `asp:Menu` 在 `<li>` 上输出的内联 `background-color`，对 `webform/preview.aspx?lid=...` 等路由切换不稳定；最小修复应保留现有 `data-selected` 契约，但把当前项识别改为优先按当前 URL/lid 匹配、内联背景色仅作兜底。
 - [quick 260418-llo]: `teacher/aiconfig.aspx` provider modal 的主操作按钮若继续混用 Tailwind/通用按钮 class，仍会被 `teacher/Teach.master` 的全局 `button` 规则改写；最小稳定修复应只保留语义 action class，并把颜色契约完整收口到 `.ai-config #providerModal button.ai-provider-modal__action...`。
+- [quick 260418-lt1]: 在移除 provider modal 按钮里的工具类后，按钮宽度与 footer flex 行为也必须同步迁回 `.ai-config #providerModal` scoped CSS；否则虽然颜色契约仍在，但布局会再次依赖 markup 中的通用 class。
 
 ### Pending Todos
 
@@ -123,9 +124,10 @@ Progress: [██████████] 100%
 | 260418-guk | 优化 student 学案导航标题截断规则：中文按 1 个字符计，英文/数字/半角符号按半角宽度折算，在 student/Scm.master 中实现更精细的截断并保持现有导航行为不变 | 2026-04-18 | f25e411 | [260418-guk-student-1-student-scm-master](./quick/260418-guk-student-1-student-scm-master/) |
 | 260418-hb3 | 在teacher/aiconfig.aspx存在几个问题,1,弹出的设置AI Provider的编辑的Modal中,api-key并没有被有效的保存,保存成了掩码,2,按钮的样式有问题,可能被其他无关的css引入干扰了;3,在windows下提示错误,错误截图在用户提供的截图中 | 2026-04-18 | ff24947 | [260418-hb3-teacher-aiconfig-aspx-1-ai-provider-moda](./quick/260418-hb3-teacher-aiconfig-aspx-1-ai-provider-moda/) |
 | 260418-llo | 收紧 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的背景色样式覆盖 | 2026-04-18 | c398f41 | [260418-llo-ai-modal](./quick/260418-llo-ai-modal/) |
+| 260418-lt1 | 调整 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的局部背景色 | 2026-04-18 | 80bc8e2 | [260418-lt1-ai-provider](./quick/260418-lt1-ai-provider/) |
 
 ## Session Continuity
 
 Last session: 2026-04-18
-Stopped at: Completed quick task 260418-llo: 收紧 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的背景色样式覆盖
-Resume file: .planning/quick/260418-llo-ai-modal/260418-llo-SUMMARY.md
+Stopped at: Completed quick task 260418-lt1: 调整 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的局部背景色
+Resume file: .planning/quick/260418-lt1-ai-provider/260418-lt1-SUMMARY.md
