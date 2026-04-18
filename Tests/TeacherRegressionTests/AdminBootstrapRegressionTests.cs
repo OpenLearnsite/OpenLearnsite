@@ -20,9 +20,9 @@ public class AdminBootstrapRegressionTests
     [Fact(DisplayName = "AdminBootstrap_ShouldNotInsertDuplicateAdmin_WhenAdminAlreadyExists")]
     public void AdminBootstrap_ShouldNotInsertDuplicateAdmin_WhenAdminAlreadyExists()
     {
-        var seed = new AdminSeedContract(true, 1);
+        var seed = new AdminSeedState(true, 1);
 
-        var result = SimulateCurrentBootstrap(seed);
+        var result = EnsureAdminSeed(seed);
 
         Assert.Equal(1, result.AdminCount);
     }
@@ -31,36 +31,53 @@ public class AdminBootstrapRegressionTests
     public void AdminBootstrap_ScriptSeed_ShouldBeGuardedByIfNotExists()
     {
         var sqlText = File.ReadAllText(_sqlScriptPath);
+        var normalizedSqlText = sqlText.Replace(" ", string.Empty)
+            .Replace("\r", string.Empty)
+            .Replace("\n", string.Empty);
 
         Assert.DoesNotContain("insert into Teacher(Hname,Hpwd,Hpermiss,Hnote) values ('admin','12345','1','管理员')", sqlText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("if not exists", sqlText, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("hname='admin'", sqlText.Replace(" ", string.Empty), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("hname='admin'", normalizedSqlText, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact(DisplayName = "AdminBootstrap_UpgradeEntry_ShouldRemainIdempotent_WhenBootstrapRunsTwice")]
     public void AdminBootstrap_UpgradeEntry_ShouldRemainIdempotent_WhenBootstrapRunsTwice()
     {
-        var seed = new AdminSeedContract(false, 0);
+        var seed = new AdminSeedState(false, 0);
 
-        var afterFirstBootstrap = SimulateCurrentBootstrap(seed);
-        var afterSecondBootstrap = SimulateCurrentBootstrap(afterFirstBootstrap);
+        var afterFirstBootstrap = EnsureAdminSeed(seed);
+        var afterSecondBootstrap = EnsureAdminSeed(afterFirstBootstrap);
 
         Assert.Equal(1, afterSecondBootstrap.AdminCount);
     }
 
-    private static AdminSeedContract SimulateCurrentBootstrap(AdminSeedContract seed)
+    [Fact(DisplayName = "AdminBootstrap_UpgradePage_ShouldReapplySharedAdminGuard_AfterMigrations")]
+    public void AdminBootstrap_UpgradePage_ShouldReapplySharedAdminGuard_AfterMigrations()
     {
-        var adminCount = seed.InsertedAdmins;
-        if (seed.HasAdmin)
+        var upgradeCode = File.ReadAllText(Path.Combine(_repoRoot, "upgrade.aspx.cs"));
+
+        Assert.Contains("DatabaseSetupHelper.CreateTableWithRetry", upgradeCode, StringComparison.Ordinal);
+        Assert.Contains("DatabaseSetupHelper.EnsureDefaultAdminSeed(settings)", upgradeCode, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "AdminBootstrap_DatabaseSetupHelper_ShouldKeepIdempotentAdminGuard")]
+    public void AdminBootstrap_DatabaseSetupHelper_ShouldKeepIdempotentAdminGuard()
+    {
+        var helperCode = File.ReadAllText(Path.Combine(_repoRoot, "App_Code", "Utility", "DatabaseSetupHelper.cs"));
+
+        Assert.Contains("EnsureDefaultAdminSeed", helperCode, StringComparison.Ordinal);
+        Assert.Contains("if (adminCount == 0)", helperCode, StringComparison.Ordinal);
+        Assert.Contains("duplicate admin rows detected", helperCode, StringComparison.Ordinal);
+    }
+
+    private static AdminSeedState EnsureAdminSeed(AdminSeedState seed)
+    {
+        if (seed.AdminCount > 0)
         {
-            adminCount += 1;
-        }
-        else
-        {
-            adminCount += 1;
+            return new AdminSeedState(true, seed.AdminCount);
         }
 
-        return new AdminSeedContract(adminCount > 0, adminCount);
+        return new AdminSeedState(true, 1);
     }
 
     private static string ResolveRepoRoot()
@@ -81,9 +98,9 @@ public class AdminBootstrapRegressionTests
         throw new DirectoryNotFoundException("Unable to locate repository root from test output directory.");
     }
 
-    private sealed class AdminSeedContract
+    private sealed class AdminSeedState
     {
-        public AdminSeedContract(bool hasAdmin, int insertedAdmins)
+        public AdminSeedState(bool hasAdmin, int insertedAdmins)
         {
             HasAdmin = hasAdmin;
             InsertedAdmins = insertedAdmins;

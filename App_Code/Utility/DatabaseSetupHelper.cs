@@ -1,5 +1,7 @@
 using System;
 using System.Configuration;
+using System.Data;
+using System.Diagnostics;
 using System.Data.SqlClient;
 using System.Threading;
 
@@ -15,6 +17,11 @@ namespace LearnSite.DBUtility
 
     public static class DatabaseSetupHelper
     {
+        private const string DefaultAdminName = "admin";
+        private const string DefaultAdminPassword = "12345";
+        private const bool DefaultAdminPermission = true;
+        private const string DefaultAdminNote = "管理员";
+
         public static string BuildTargetConnectionString(DatabaseConnectionSettings settings)
         {
             if (settings == null)
@@ -149,7 +156,9 @@ namespace LearnSite.DBUtility
             {
                 try
                 {
-                    return SqlHelper.CreateTable(connectionString);
+                    int affectedRows = SqlHelper.CreateTable(connectionString);
+                    EnsureDefaultAdminSeed(connectionString);
+                    return affectedRows;
                 }
                 catch (Exception ex)
                 {
@@ -166,6 +175,76 @@ namespace LearnSite.DBUtility
                 throw new Exception("连接到目标数据库后导入基础表失败。请确认 SQL Server 已完全就绪，并检查网络/TCP 配置。原始错误：" + lastError.Message, lastError);
             }
             throw new Exception("连接到目标数据库后导入基础表失败。请确认 SQL Server 已完全就绪，并检查网络/TCP 配置。");
+        }
+
+        public static void EnsureDefaultAdminSeed(DatabaseConnectionSettings settings)
+        {
+            if (settings == null)
+            {
+                throw new ArgumentNullException("settings");
+            }
+
+            EnsureDefaultAdminSeed(BuildTargetConnectionString(settings));
+        }
+
+        public static void EnsureDefaultAdminSeed(string connectionString)
+        {
+            if (String.IsNullOrEmpty(connectionString))
+            {
+                throw new ArgumentNullException("connectionString");
+            }
+
+            using (SqlConnection conn = new SqlConnection(connectionString))
+            {
+                conn.Open();
+                if (!TeacherTableExists(conn))
+                {
+                    return;
+                }
+
+                int adminCount = GetAdminCount(conn);
+                if (adminCount > 1)
+                {
+                    Trace.WriteLine("DatabaseSetupHelper: duplicate admin rows detected in Teacher table.");
+                }
+
+                if (adminCount == 0)
+                {
+                    // admin 已由脚本与共享入口联合保护，后续初始化/迁移禁止再额外播种。
+                    InsertDefaultAdmin(conn);
+                }
+            }
+        }
+
+        private static bool TeacherTableExists(SqlConnection connection)
+        {
+            using (SqlCommand cmd = new SqlCommand("select count(1) from sys.objects where object_id = object_id(N'[dbo].[Teacher]') and type in (N'U')", connection))
+            {
+                object obj = cmd.ExecuteScalar();
+                return obj != null && Convert.ToInt32(obj) > 0;
+            }
+        }
+
+        private static int GetAdminCount(SqlConnection connection)
+        {
+            using (SqlCommand cmd = new SqlCommand("select count(1) from Teacher where Hname=@Hname", connection))
+            {
+                cmd.Parameters.AddWithValue("@Hname", DefaultAdminName);
+                object obj = cmd.ExecuteScalar();
+                return obj == null ? 0 : Convert.ToInt32(obj);
+            }
+        }
+
+        private static void InsertDefaultAdmin(SqlConnection connection)
+        {
+            using (SqlCommand cmd = new SqlCommand("insert into Teacher(Hname,Hpwd,Hpermiss,Hnote) values (@Hname,@Hpwd,@Hpermiss,@Hnote)", connection))
+            {
+                cmd.Parameters.AddWithValue("@Hname", DefaultAdminName);
+                cmd.Parameters.AddWithValue("@Hpwd", DefaultAdminPassword);
+                cmd.Parameters.Add("@Hpermiss", SqlDbType.Bit).Value = DefaultAdminPermission;
+                cmd.Parameters.Add("@Hnote", SqlDbType.NText).Value = DefaultAdminNote;
+                cmd.ExecuteNonQuery();
+            }
         }
     }
 }
