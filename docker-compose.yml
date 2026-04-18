@@ -1,12 +1,11 @@
-version: '3.8'
-
 services:
   learnsite-web:
     build:
       context: .
     image: orzg/learnsite-web:latest
     environment:
-      - DB_PASSWORD=${DB_PASSWORD:-YourStrong!Passw0rd}
+      - DB_HOST=${DB_HOST:-learnsite-db}
+      - DB_PASSWORD=${DB_PASSWORD:-learnsite@1234}
     ports:
       - "8080:8080"
     volumes:
@@ -16,10 +15,10 @@ services:
     restart: always
 
   learnsite-db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.azure.cn/mssql/server:2022-latest
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=${DB_PASSWORD:-YourStrong!Passw0rd}
+      - MSSQL_SA_PASSWORD=${DB_PASSWORD:-learnsite@1234}
     ports:
       - "1433:1433"
     volumes:

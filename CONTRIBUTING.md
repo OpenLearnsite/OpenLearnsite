@@ -289,20 +289,73 @@ PR 描述至少包含以下内容：
 
 ## 11. 发布流程约定
 
+当前对外发布仓库统一使用 `https://gitee.com/nylon26/openlearnsite`。
+`release.log` 是系统当前版本号的唯一权威来源：服务端页面展示版本、
+教师端/管理端在线更新检测、发布包内版本文件都以它为准。
+仓库根目录的 `update.json` 是在线更新元数据契约，至少维护以下字段：
+
+- `version`：必须与 `release.log` 完全一致，继续使用单行 `v1.6.1` 这类格式
+- `downloadUrl`：优先填写稳定下载直链；如暂时没有稳定直链，必须明确回退到 release 页面，不能留空
+- `htmlUrl`：发布页地址，至少指向 `https://gitee.com/nylon26/openlearnsite/releases`
+- `notes`：更新说明摘要，可以为空字符串，但不能省略或写成占位提示
+- `publishedAt`：本次版本发布时间，建议使用 ISO 8601 UTC 字符串
+
 结合当前仓库脚本与 CI，建议发布顺序如下：
 
-1. 功能分支合入 `dev`
-2. 在 `dev` 完成集成测试与问题修复
-3. 更新 `CHANGELOG.md`
-4. 从 `dev` 合入 `main`
-5. 执行 `./build_release.sh` 或触发发布工作流
-6. 生成对应 `docs/releases/RELEASE_NOTES_YYYY-MM-DD.md`
-7. 创建发布包与 Release
+1. 功能分支合入 `dev`。
+2. 在 `dev` 完成集成测试与问题修复。
+3. 更新 `CHANGELOG.md` 与本次发布需要的说明文档。
+4. 从 `dev` 合入 `main`。
+5. 先同步维护仓库根目录的 `release.log` 与 `update.json`：
+   - 将 `update.json.version` 改成与本次版本完全一致；
+   - 将 `update.json.downloadUrl` 更新为稳定下载地址，若没有稳定直链则明确回退到 releases 页面；
+   - 将 `update.json.htmlUrl`、`notes`、`publishedAt` 更新为本次发布内容。
+6. 执行 `scripts/build_release.sh <版本号>` 或
+   `RELEASE_VERSION=<版本号> scripts/build_release.sh`。脚本会在打包前
+   强制写入 `release.log`，并校验 `update.json.version` 与 `release.log`
+   一致，避免远端版本、页面版本和下载入口再次漂移。
+7. 构建完成后，检查发布产物中的 `release.log` 与 `update.json` 都非空，
+   且 `update.json.version` 与 `release.log`、本次发布版本完全一致。
+8. 访问教师端或管理端，确认页面显示版本来自 `release.log`，并验证在线
+   更新检测只读取以下 raw 文件：
+   - `https://gitee.com/nylon26/openlearnsite/raw/master/release.log`
+   - `https://gitee.com/nylon26/openlearnsite/raw/master/update.json`
+   同时确认远端版本更高时展示下载入口，字段缺失或网络失败时页面主流程不受影响。
+9. 生成对应 `docs/releases/RELEASE_NOTES_YYYY-MM-DD.md`。
+10. 发布完成后，确认仓库中的 `release.log`、`update.json`、发布页说明与
+    下载入口保持一致，不再依赖 Gitee release API 返回结构做页面解析。
 
 补充说明：
 
-- `dev` 分支已有自动测试工作流，可作为日常集成检查基线
-- `main`/`master` 关联发布构建与多环境验证，进入前要确保变更已稳定
+- `dev` 分支已有自动测试工作流，可作为日常集成检查基线。
+- `main`/`master` 关联发布构建与多环境验证，进入前要确保变更已稳定。
+- 不再使用旧仓库地址 `aymwoo/openlearnsite`，也不要保留“按需更新版本
+  文件”这类模糊流程说明。
+
+### 11.1 如何判断当前实例是否是较新的 dev 分支版本
+
+当你需要判断“当前运行的站点是不是本地 dev 分支上更近的源码版本”时，
+先记住两条契约：
+
+- `release.log` 仍然是版本号唯一真值。
+- Git 分支与提交号只是附加元数据，只用于帮助区分“同版本号但来源不同”的实例。
+
+具体判断方式如下：
+
+1. 如果站点运行在保留 `.git` 的源码工作区中，教师端和管理端版本区会额外显示
+   当前分支名与短提交号，例如 `dev @ a1b2c3d`。
+2. 如果页面同时提示“当前为开发分支构建，远端比较仅代表发布线版本”，说明当前
+   实例来自 `dev`、`feature/*`、`fix/*` 等非发布分支；这时在线更新结果只能说明
+   `master` 发布线是否有更新，不能反推出你的本地 dev 一定更旧。
+3. 如果页面只显示 `release.log` 版本号，没有分支或提交信息，通常表示当前实例是
+   发布包、部署包，或运行目录里没有 `.git`。这种场景下不能仅凭页面反推出它是否
+   来自 dev。
+
+静默降级要求：
+
+- `.git` 缺失、HEAD 异常、ref 文件不存在、packed-refs 读取失败时，页面必须继续
+  正常显示，只回退为仅展示 `release.log` 版本。
+- 不要把版本真值改回页面文案解析、远端 release API 或其他非 `release.log` 来源。
 
 ## 12. 建议的评审清单
 

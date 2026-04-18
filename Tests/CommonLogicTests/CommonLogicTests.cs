@@ -10,6 +10,10 @@ namespace CommonLogicTests;
 
 public class CommonLogicTests : IDisposable
 {
+    private static readonly string RepoRoot = GetRepoRoot();
+    private static readonly string TeacherRoot = Path.Combine(RepoRoot, "teacher");
+    private static readonly string ScriptRoot = Path.Combine(RepoRoot, "js");
+    private static readonly string CommonRoot = Path.Combine(RepoRoot, "App_Code", "Common");
     private readonly string _tempDir;
     private readonly string _xmlFile;
 
@@ -961,6 +965,169 @@ public class CommonLogicTests : IDisposable
         Assert.Equal("45分钟", loaded.Duration);
         Assert.Equal("回退目标", loaded.TeachingGoals);
         Assert.Equal("回退内容", loaded.ExistingCourseContent);
+    }
+
+    [Fact]
+    public void AIProviderEditContract_KeepsStoredApiKeyWhenEditFieldIsBlank()
+    {
+        var handler = File.ReadAllText(Path.Combine(TeacherRoot, "aiprovider_api.ashx"));
+
+        Assert.Contains("ResolveApiKeyForUpdate", handler, StringComparison.Ordinal);
+        Assert.Contains("string.IsNullOrWhiteSpace(apiKey)", handler, StringComparison.Ordinal);
+        Assert.Contains("return existingApiKey;", handler, StringComparison.Ordinal);
+        Assert.DoesNotContain("StartsWith(\"********\")", handler, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AIProviderEditScript_KeepsApiKeyInputEmptyUntilTeacherTypesNewValue()
+    {
+        var script = File.ReadAllText(Path.Combine(ScriptRoot, "aiconfig.js"));
+
+        Assert.Contains("$('#apiKey').val('');", script, StringComparison.Ordinal);
+        Assert.Contains("setApiKeyFieldForMode(true);", script, StringComparison.Ordinal);
+        Assert.Contains("appendApiKeyIfPresent(data)", script, StringComparison.Ordinal);
+        Assert.Contains("留空表示保持原值", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ReleaseLogHelper_ReadCurrentVersion_ReturnsFallbackWhenFileMissing()
+    {
+        var missingPath = Path.Combine(_tempDir, "missing-release.log");
+
+        var version = ReleaseLogHelper.ReadCurrentVersion(missingPath);
+
+        Assert.Equal(ReleaseLogHelper.ReleaseLogFallbackVersion, version);
+    }
+
+    [Fact]
+    public void ReleaseLogHelper_ReadCurrentVersion_ReturnsFallbackWhenFileEmpty()
+    {
+        var releaseLogPath = Path.Combine(_tempDir, "empty-release.log");
+        File.WriteAllText(releaseLogPath, "   ");
+
+        var version = ReleaseLogHelper.ReadCurrentVersion(releaseLogPath);
+
+        Assert.Equal(ReleaseLogHelper.ReleaseLogFallbackVersion, version);
+    }
+
+    [Fact]
+    public void ReleaseLogHelper_ReadCurrentVersion_KeepsLegacySingleLineFormat()
+    {
+        var releaseLogPath = Path.Combine(_tempDir, "legacy-release.log");
+        File.WriteAllText(releaseLogPath, "v1.6.1\n");
+
+        var version = ReleaseLogHelper.ReadCurrentVersion(releaseLogPath);
+
+        Assert.Equal("v1.6.1", version);
+    }
+
+    [Fact]
+    public void ReleaseLogHelper_ReadCurrentVersion_ParsesNamedVersionLine()
+    {
+        var releaseLogPath = Path.Combine(_tempDir, "named-release.log");
+        File.WriteAllText(releaseLogPath, "# generated during release\nversion=v1.6.2\nbuild=20260418\n");
+
+        var version = ReleaseLogHelper.ReadCurrentVersion(releaseLogPath);
+
+        Assert.Equal("v1.6.2", version);
+    }
+
+    [Fact]
+    public void ReleaseLogHelper_NormalizeVersion_AddsLeadingVForStableComparison()
+    {
+        Assert.Equal("v1.6.3", ReleaseLogHelper.NormalizeVersion("1.6.3"));
+    }
+
+    [Fact]
+    public void GitBuildInfo_ReadFromWorkingTree_UsesHeadRefBranchAndLooseRefCommit()
+    {
+        string repoDir = Path.Combine(_tempDir, "repo-loose");
+        Directory.CreateDirectory(Path.Combine(repoDir, ".git", "refs", "heads", "dev"));
+        File.WriteAllText(Path.Combine(repoDir, ".git", "HEAD"), "ref: refs/heads/dev/main\n");
+        File.WriteAllText(Path.Combine(repoDir, ".git", "refs", "heads", "dev", "main"), "1234567890abcdef1234567890abcdef12345678\n");
+
+        var info = GitBuildInfoHelper.ReadFromWorkingTree(repoDir);
+
+        Assert.True(info.IsRepositoryCheckout);
+        Assert.Equal("dev/main", info.Branch);
+        Assert.Equal("1234567", info.CommitShort);
+        Assert.False(info.IsDetachedHead);
+    }
+
+    [Fact]
+    public void GitBuildInfo_ReadFromWorkingTree_UsesDetachedHeadCommitWhenHeadPointsDirectlyToSha()
+    {
+        string repoDir = Path.Combine(_tempDir, "repo-detached");
+        Directory.CreateDirectory(Path.Combine(repoDir, ".git"));
+        File.WriteAllText(Path.Combine(repoDir, ".git", "HEAD"), "abcdef1234567890abcdef1234567890abcdef12\n");
+
+        var info = GitBuildInfoHelper.ReadFromWorkingTree(repoDir);
+
+        Assert.True(info.IsRepositoryCheckout);
+        Assert.Equal("detached", info.Branch);
+        Assert.Equal("abcdef1", info.CommitShort);
+        Assert.True(info.IsDetachedHead);
+    }
+
+    [Fact]
+    public void GitBuildInfo_ReadFromWorkingTree_FallsBackToPackedRefsWhenLooseRefMissing()
+    {
+        string repoDir = Path.Combine(_tempDir, "repo-packed");
+        Directory.CreateDirectory(Path.Combine(repoDir, ".git"));
+        File.WriteAllText(Path.Combine(repoDir, ".git", "HEAD"), "ref: refs/heads/dev\n");
+        File.WriteAllText(Path.Combine(repoDir, ".git", "packed-refs"), "# pack-refs with: peeled fully-peeled\nabcdef1234567890abcdef1234567890abcdef12 refs/heads/dev\n");
+
+        var info = GitBuildInfoHelper.ReadFromWorkingTree(repoDir);
+
+        Assert.True(info.IsRepositoryCheckout);
+        Assert.Equal("dev", info.Branch);
+        Assert.Equal("abcdef1", info.CommitShort);
+    }
+
+    [Fact]
+    public void GitBuildInfo_ReadFromWorkingTree_ReturnsEmptyMetadataWhenGitMissing()
+    {
+        string repoDir = Path.Combine(_tempDir, "repo-missing");
+        Directory.CreateDirectory(repoDir);
+
+        var info = GitBuildInfoHelper.ReadFromWorkingTree(repoDir);
+
+        Assert.False(info.IsRepositoryCheckout);
+        Assert.False(info.HasBuildMetadata);
+        Assert.Equal(String.Empty, info.Branch);
+        Assert.Equal(String.Empty, info.CommitShort);
+    }
+
+    [Fact]
+    public void GitBuildInfo_AndReleaseLogContract_KeepsReleaseVersionAsTruthAndGitAsSupplement()
+    {
+        string wordProcess = File.ReadAllText(Path.Combine(CommonRoot, "WordProcess.cs"));
+        string gitBuildInfoHelper = File.ReadAllText(Path.Combine(CommonRoot, "GitBuildInfoHelper.cs"));
+
+        Assert.Contains("return ReleaseLogHelper.ReadCurrentVersion(logPath, ReleaseLogHelper.ReleaseLogFallbackVersion);", wordProcess, StringComparison.Ordinal);
+        Assert.Contains("buildInfo.Version = NewVersion();", wordProcess, StringComparison.Ordinal);
+        Assert.Contains("buildInfo.Git = GitBuildInfoHelper.ReadFromWorkingTree(GetApplicationRootPath());", wordProcess, StringComparison.Ordinal);
+        Assert.Contains("public static GitBuildInfo ReadFromWorkingTree", gitBuildInfoHelper, StringComparison.Ordinal);
+        Assert.Contains("return new GitBuildInfo();", gitBuildInfoHelper, StringComparison.Ordinal);
+        Assert.Contains("packed-refs", gitBuildInfoHelper, StringComparison.Ordinal);
+    }
+
+    private static string GetRepoRoot()
+    {
+        string? current = AppContext.BaseDirectory;
+        while (!string.IsNullOrEmpty(current))
+        {
+            if (Directory.Exists(Path.Combine(current, "teacher")) &&
+                Directory.Exists(Path.Combine(current, "js")) &&
+                File.Exists(Path.Combine(current, "openlearnsite.sln")))
+            {
+                return current;
+            }
+
+            current = Directory.GetParent(current)?.FullName;
+        }
+
+        throw new DirectoryNotFoundException("Unable to locate repository root for CommonLogicTests.");
     }
 
     [Fact]

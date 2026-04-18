@@ -1780,6 +1780,8 @@ GO
 
 
 
+IF NOT EXISTS (SELECT 1 FROM Teacher WHERE Hname='admin')
 BEGIN
-insert into Teacher(Hname,Hpwd,Hpermiss,Hnote) values ('admin','12345','1','管理员')
+insert into Teacher(Hname,Hpwd,Hpermiss,Hnote)
+values ('admin','12345','1','管理员')
 END
