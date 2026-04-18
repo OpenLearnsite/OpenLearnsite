@@ -151,6 +151,37 @@
             return releasePageUrl;
         }
 
+        function readReleaseResponse(res) {
+            if (!res.ok) {
+                console.warn('Check update skipped: HTTP ' + res.status + '.');
+                return Promise.resolve(null);
+            }
+
+            var contentType = '';
+            if (res.headers && typeof res.headers.get === 'function') {
+                contentType = String(res.headers.get('content-type') || '').toLowerCase();
+            }
+
+            return res.text().then(function (text) {
+                if (!text) {
+                    console.warn('Check update skipped: empty release response.');
+                    return null;
+                }
+
+                if (contentType.indexOf('json') === -1) {
+                    console.warn('Check update skipped: non-JSON release response (' + (contentType || 'unknown content-type') + ').');
+                    return null;
+                }
+
+                try {
+                    return JSON.parse(text);
+                } catch (error) {
+                    console.warn('Check update skipped: invalid release JSON.', error);
+                    return null;
+                }
+            });
+        }
+
         function appendUpdateLink(currentVerLabel, release) {
             if (!currentVerLabel || !release || !release.tag_name) {
                 return;
@@ -171,21 +202,23 @@
 
         fetch(releaseApiUrl)
             .then(function (res) {
-                if (!res.ok) {
-                    throw new Error('HTTP ' + res.status);
-                }
-
-                return res.json();
+                return readReleaseResponse(res);
             })
             .then(function (data) {
-                if (data && data.tag_name) {
-                    var latestVer = normalizeVersion(data.tag_name);
-                    var currentVerLabel = document.getElementById('<%= LabelVer.ClientID %>');
-                    if (!currentVerLabel) return;
-                    var currentVer = normalizeVersion(currentVerLabel.getAttribute('data-current-version'));
-                    if (latestVer.length > 0 && currentVer.length > 0 && compareVersions(latestVer, currentVer) > 0) {
-                        appendUpdateLink(currentVerLabel, data);
+                if (!data || !data.tag_name) {
+                    if (data) {
+                        console.warn('Check update skipped: release payload missing tag_name.');
                     }
+
+                    return;
+                }
+
+                var latestVer = normalizeVersion(data.tag_name);
+                var currentVerLabel = document.getElementById('<%= LabelVer.ClientID %>');
+                if (!currentVerLabel) return;
+                var currentVer = normalizeVersion(currentVerLabel.getAttribute('data-current-version'));
+                if (latestVer.length > 0 && currentVer.length > 0 && compareVersions(latestVer, currentVer) > 0) {
+                    appendUpdateLink(currentVerLabel, data);
                 }
             })
             .catch(function (error) { console.warn('Check update failed:', error); });

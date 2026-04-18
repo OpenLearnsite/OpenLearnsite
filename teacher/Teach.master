@@ -692,37 +692,70 @@
 
                 return releasePageUrl;
             }
+
+            function readReleaseResponse(res) {
+                if (!res.ok) {
+                    console.warn('Check update skipped: HTTP ' + res.status + '.');
+                    return Promise.resolve(null);
+                }
+
+                var contentType = '';
+                if (res.headers && typeof res.headers.get === 'function') {
+                    contentType = String(res.headers.get('content-type') || '').toLowerCase();
+                }
+
+                return res.text().then(function (text) {
+                    if (!text) {
+                        console.warn('Check update skipped: empty release response.');
+                        return null;
+                    }
+
+                    if (contentType.indexOf('json') === -1) {
+                        console.warn('Check update skipped: non-JSON release response (' + (contentType || 'unknown content-type') + ').');
+                        return null;
+                    }
+
+                    try {
+                        return JSON.parse(text);
+                    } catch (error) {
+                        console.warn('Check update skipped: invalid release JSON.', error);
+                        return null;
+                    }
+                });
+            }
             
             // 检查是否有更新
             fetch(releaseApiUrl)
                 .then(function (res) {
-                    if (!res.ok) {
-                        throw new Error('HTTP ' + res.status);
-                    }
-
-                    return res.json();
+                    return readReleaseResponse(res);
                 })
                 .then(function (data) {
-                    if (data && data.tag_name) {
-                        var latestVer = normalizeVersion(data.tag_name);
-                        var currentVerLabel = document.getElementById('<%= LabelVer.ClientID %>');
-                        if (!currentVerLabel) return;
-                        var currentVer = normalizeVersion(currentVerLabel.getAttribute('data-current-version'));
-                        if (latestVer.length > 0 && currentVer.length > 0 && compareVersions(latestVer, currentVer) > 0) {
-                            var downloadUrl = getReleaseDownloadUrl(data);
-                            var releaseTitle = data.name || latestVer;
-                            var releaseBody = String(data.body || '').replace(/\s+/g, ' ').trim();
-                            var titleText = releaseTitle + (releaseBody ? '\\n更新说明: ' + releaseBody.substring(0, 80) : '');
-                            var updateHtml = '<div class="release-update-link" style="margin-top: 5px; text-align: center;"><a href="' + downloadUrl + '" target="_blank" rel="noopener noreferrer" style="color: #dc2626; font-weight: bold; font-size: 11px; text-decoration: none; padding: 2px 6px; background: #fee2e2; border-radius: 4px; display: inline-block; max-width: 100%; white-space: normal;" title="' + titleText.replace(/"/g, '&quot;') + '">⭐ 发现新版 ' + latestVer + ' (下载)</a></div>';
-                            currentVerLabel.parentNode.insertAdjacentHTML('beforeend', updateHtml);
-
-                            // 取消隐藏，如果有更新尽量展示
-                            var menuDiv = document.getElementById('MenuDiv');
-                            if (menuDiv && menuDiv.classList.contains('is-collapsed')) {
-                               menuDiv.classList.remove('is-collapsed');
-                               document.documentElement.classList.remove('teacher-menu-collapsed');
-                            }
+                    if (!data || !data.tag_name) {
+                        if (data) {
+                            console.warn('Check update skipped: release payload missing tag_name.');
                         }
+
+                        return;
+                    }
+
+                    var latestVer = normalizeVersion(data.tag_name);
+                    var currentVerLabel = document.getElementById('<%= LabelVer.ClientID %>');
+                    if (!currentVerLabel) return;
+                    var currentVer = normalizeVersion(currentVerLabel.getAttribute('data-current-version'));
+                    if (latestVer.length > 0 && currentVer.length > 0 && compareVersions(latestVer, currentVer) > 0) {
+                        var downloadUrl = getReleaseDownloadUrl(data);
+                        var releaseTitle = data.name || latestVer;
+                        var releaseBody = String(data.body || '').replace(/\s+/g, ' ').trim();
+                        var titleText = releaseTitle + (releaseBody ? '\\n更新说明: ' + releaseBody.substring(0, 80) : '');
+                        var updateHtml = '<div class="release-update-link" style="margin-top: 5px; text-align: center;"><a href="' + downloadUrl + '" target="_blank" rel="noopener noreferrer" style="color: #dc2626; font-weight: bold; font-size: 11px; text-decoration: none; padding: 2px 6px; background: #fee2e2; border-radius: 4px; display: inline-block; max-width: 100%; white-space: normal;" title="' + titleText.replace(/"/g, '&quot;') + '">⭐ 发现新版 ' + latestVer + ' (下载)</a></div>';
+                        currentVerLabel.parentNode.insertAdjacentHTML('beforeend', updateHtml);
+
+                        // 取消隐藏，如果有更新尽量展示
+                        var menuDiv = document.getElementById('MenuDiv');
+                        if (menuDiv && menuDiv.classList.contains('is-collapsed')) {
+                           menuDiv.classList.remove('is-collapsed');
+                           document.documentElement.classList.remove('teacher-menu-collapsed');
+                         }
                     }
                 })
                 .catch(function (error) { console.warn('Check update failed:', error); });
