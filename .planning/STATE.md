@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: "Completed quick task 260418-mli: 修复 teacher/manager 在线更新检测在 403 或非 JSON 响应下的控制台报错"
-last_updated: "2026-04-18T08:23:05.492Z"
-last_activity: "2026-04-18 - Completed quick task 260418-m34: 重新梳理版本检测与发布写入 release.log 的流程，并同步更新 CONTRIBUTING.md"
+stopped_at: "Completed quick task 260418-mv0: 将系统的新版本检测切换为仓库 raw release.log + update.json 方案"
+last_updated: "2026-04-18T08:39:11Z"
+last_activity: "2026-04-18 - Completed quick task 260418-mv0: 将系统的新版本检测切换为仓库 raw release.log + update.json 方案"
 progress:
   total_phases: 4
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-18 - Completed quick task 260418-m34: 重新梳理版本检测与发布写入 release.log 的流程，并同步更新 CONTRIBUTING.md
+Last activity: 2026-04-18 - Completed quick task 260418-mv0: 将系统的新版本检测切换为仓库 raw release.log + update.json 方案
 
 Progress: [██████████] 100%
 
@@ -82,6 +82,7 @@ Progress: [██████████] 100%
 - [quick 260418-llo]: `teacher/aiconfig.aspx` provider modal 的主操作按钮若继续混用 Tailwind/通用按钮 class，仍会被 `teacher/Teach.master` 的全局 `button` 规则改写；最小稳定修复应只保留语义 action class，并把颜色契约完整收口到 `.ai-config #providerModal button.ai-provider-modal__action...`。
 - [quick 260418-lt1]: 在移除 provider modal 按钮里的工具类后，按钮宽度与 footer flex 行为也必须同步迁回 `.ai-config #providerModal` scoped CSS；否则虽然颜色契约仍在，但布局会再次依赖 markup 中的通用 class。
 - [quick 260418-m34]: 版本展示、在线更新检测与发布包版本号必须统一信任 `release.log`；最小成体系修复是新增统一解析契约、让 teacher/manager 母版页消费服务端输出的结构化版本值，并在发布脚本中强制写入同一版本号。
+- [quick 260418-mv0]: 在线更新检测必须继续信任服务端输出的 `data-current-version`，远端是否有新版改为先读 raw `release.log`，再按需读 raw `update.json`，并要求两者版本完全一致后才展示更新入口。
 
 ### Pending Todos
 
@@ -127,9 +128,10 @@ Progress: [██████████] 100%
 | 260418-llo | 收紧 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的背景色样式覆盖 | 2026-04-18 | c398f41 | [260418-llo-ai-modal](./quick/260418-llo-ai-modal/) |
 | 260418-lt1 | 调整 teacher/aiconfig.aspx 中 AI Provider 编辑弹窗测试连接与保存按钮的局部背景色 | 2026-04-18 | 80bc8e2 | [260418-lt1-ai-provider](./quick/260418-lt1-ai-provider/) |
 | 260418-m34 | 重新梳理版本检测与发布写入 release.log 的流程，并同步更新 CONTRIBUTING.md | 2026-04-18 | 5c18283 | [260418-m34-https-gitee-com-nylon26-openlearnsite-re](./quick/260418-m34-https-gitee-com-nylon26-openlearnsite-re/) |
+| 260418-mv0 | 将系统的新版本检测切换为仓库 raw release.log + update.json 方案 | 2026-04-18 | 4491b01, 2d12aea, d236285 | [260418-mv0-gitee-release-api-release-log-update-jso](./quick/260418-mv0-gitee-release-api-release-log-update-jso/) |
 
 ## Session Continuity
 
-Last session: 2026-04-18T08:23:05.489Z
-Stopped at: Completed quick task 260418-mli: 修复 teacher/manager 在线更新检测在 403 或非 JSON 响应下的控制台报错
+Last session: 2026-04-18T08:39:11Z
+Stopped at: Completed quick task 260418-mv0: 将系统的新版本检测切换为仓库 raw release.log + update.json 方案
 Resume file: None
