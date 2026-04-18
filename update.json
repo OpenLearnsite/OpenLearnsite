@@ -1,7 +1,7 @@
 {
-  "version": "v1.6.1",
+  "version": "v2.0.1.20260418111118",
   "downloadUrl": "https://gitee.com/nylon26/openlearnsite/releases",
   "htmlUrl": "https://gitee.com/nylon26/openlearnsite/releases",
-  "notes": "当前版本发布说明请查看 Gitee Releases 页面。",
-  "publishedAt": "2026-04-18T00:00:00Z"
+  "notes": "v2.0.1 发布时间戳版发布，集中纳入版本真值统一、更新检测稳固、AI Provider 编辑修复与学生导航截断优化。",
+  "publishedAt": "2026-04-18T11:11:18Z"
 }
