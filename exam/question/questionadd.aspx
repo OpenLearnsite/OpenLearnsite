@@ -320,36 +320,69 @@
             var optionImages = {};
 
             function uploadImage(file, successCallback, errorCallback) {
+                // 验证文件
+                if (!file) {
+                    if (errorCallback) errorCallback('请选择文件');
+                    return;
+                }
+                
+                // 检查文件大小 (5MB)
+                if (file.size > 5 * 1024 * 1024) {
+                    if (errorCallback) errorCallback('文件大小不能超过5MB');
+                    return;
+                }
+                
+                // 检查文件类型
+                var allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp'];
+                if (allowedTypes.indexOf(file.type) === -1) {
+                    if (errorCallback) errorCallback('只支持 JPG、PNG、GIF、BMP 格式的图片');
+                    return;
+                }
+                
                 var formData = new FormData();
                 formData.append('file', file);
                 
-                $.ajax({
-                    url: '/webform/imageupload.aspx',
-                    type: 'POST',
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-                    success: function(response) {
-                        if (response && response.url) {
-                            successCallback(response.url);
-                        } else if (typeof response === 'string') {
-                            successCallback(response);
-                        } else {
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', '/webform/upimg.ashx?action=image', true);
+                
+                xhr.onload = function() {
+                    console.log('Upload response status:', xhr.status, 'response:', xhr.responseText);
+                    if (xhr.status === 200) {
+                        var response = xhr.responseText.trim();
+                        if (response.indexOf('ERROR:') === 0) {
+                            var errorMsg = response.replace('ERROR:', '');
+                            console.error('Server error:', errorMsg);
                             if (errorCallback) {
-                                errorCallback('服务器返回格式错误');
+                                errorCallback(errorMsg);
                             } else {
-                                alert('图片上传失败');
+                                alert('图片上传失败：' + errorMsg);
                             }
-                        }
-                    },
-                    error: function() {
-                        if (errorCallback) {
-                            errorCallback('网络错误');
                         } else {
-                            alert('图片上传失败');
+                            var imageUrl = '/webform/uploads/' + response;
+                            console.log('Image URL:', imageUrl);
+                            if (successCallback) successCallback(imageUrl);
+                        }
+                    } else {
+                        var errorMsg = '网络错误：HTTP ' + xhr.status;
+                        console.error('HTTP error:', errorMsg);
+                        if (errorCallback) {
+                            errorCallback(errorMsg);
+                        } else {
+                            alert('图片上传失败 - ' + errorMsg);
                         }
                     }
-                });
+                };
+                
+                xhr.onerror = function() {
+                    console.error('Network error');
+                    if (errorCallback) {
+                        errorCallback('网络连接失败');
+                    } else {
+                        alert('图片上传失败 - 网络连接失败');
+                    }
+                };
+                
+                xhr.send(formData);
             }
 
             function handleOptionImageUpload(label) {
@@ -359,11 +392,16 @@
                 input.onchange = function(e) {
                     var file = e.target.files[0];
                     if (file) {
+                        console.log('Uploading image for option:', label, 'File:', file.name, file.type, file.size);
                         uploadImage(file, function(imageUrl) {
                             if (imageUrl) {
                                 optionImages[label] = imageUrl;
                                 updateOptionImagePreview(label, imageUrl);
+                                console.log('Image uploaded successfully:', imageUrl);
                             }
+                        }, function(error) {
+                            console.error('Upload failed for option', label, ':', error);
+                            alert('选项 ' + label + ' 图片上传失败：' + error);
                         });
                     }
                 };
@@ -484,8 +522,9 @@
                                     fileInput.onchange = function() {
                                         var file = this.files[0];
                                         if (file) {
-                                            uploadImage(file, function(response) {
-                                                var imageHtml = '<img src="' + response + '" >';
+                                            // 使用uploadImage函数上传图片
+                                            uploadImage(file, function(imageUrl) {
+                                                var imageHtml = '<img src="' + imageUrl + '" style="max-width:100%;" />';
                                                 context.invoke('editor.pasteHTML', imageHtml);
                                             }, function(error) {
                                                 alert('图片上传失败：' + error);
