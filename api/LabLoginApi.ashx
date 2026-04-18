@@ -183,8 +183,12 @@ public class LabLoginApi : IHttpHandler
         string Qsession = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot();
         
         LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
+        
+        // 获取课程标题（多种方式获取，确保有值）
+        string Qtitle = string.Empty;
+        
+        // 方法1：优先从Room表获取（教师点击开始上课后设置的课程）
         string cid = rm.IsRopenRcid(Qgrade, Qclass);
-        string Qtitle = "";
         if (!string.IsNullOrEmpty(cid))
         {
             LearnSite.BLL.Courses cs = new LearnSite.BLL.Courses();
@@ -193,6 +197,18 @@ public class LabLoginApi : IHttpHandler
             {
                 Qtitle = courseModel.Ctitle;
             }
+        }
+        
+        // 方法2：从课程表获取（用于常规课程，根据时间自动匹配）
+        if (string.IsNullOrEmpty(Qtitle))
+        {
+            Qtitle = GetCourseTitleFromSchedule(Qgrade, Qclass);
+        }
+        
+        // 方法3：如果以上都没有获取到，使用默认课程标题
+        if (string.IsNullOrEmpty(Qtitle))
+        {
+            Qtitle = "信息科技"; // 默认课程标题
         }
         
         LearnSite.BLL.Signin gbll = new LearnSite.BLL.Signin();
@@ -287,6 +303,107 @@ public class LabLoginApi : IHttpHandler
             baseUrl += "/";
         }
         return baseUrl;
+    }
+
+    /// <summary>
+    /// 从课程表获取当前课程的标题
+    /// 优先从CourseSchedule表获取，找不到则返回空
+    /// </summary>
+    /// <param name="grade">年级</param>
+    /// <param name="classNum">班级号</param>
+    /// <returns>课程标题，找不到则返回空字符串</returns>
+    private string GetCourseTitleFromSchedule(int grade, int classNum)
+    {
+        try
+        {
+            int currentYear = DateTime.Now.Year;
+            int currentMonth = DateTime.Now.Month;
+            int currentDay = DateTime.Now.Day;
+
+            // 计算当前学年
+            int schoolYear;
+            if (currentMonth >= 9)
+            {
+                schoolYear = currentYear;
+            }
+            else if (currentMonth == 1 || (currentMonth == 2 && currentDay <= 10))
+            {
+                schoolYear = currentYear - 1;
+            }
+            else if (currentMonth == 2 && currentDay > 10)
+            {
+                schoolYear = currentYear;
+            }
+            else if (currentMonth >= 3 && currentMonth <= 8)
+            {
+                schoolYear = currentYear;
+            }
+            else
+            {
+                schoolYear = currentYear;
+            }
+
+            // 计算学期
+            int term = (currentMonth >= 2 && currentMonth <= 7) ? 2 : 1;
+
+            // 获取当前星期几
+            int weekDay = (int)DateTime.Now.DayOfWeek;
+            if (weekDay == 0) weekDay = 7; // 周日转换为7
+
+            // 获取当前节次（使用统一的节次判断方法）
+            string timeSlot = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot();
+            int slotNumber = 0;
+            if (!string.IsNullOrEmpty(timeSlot) && timeSlot != "其他")
+            {
+                // 尝试从节次名称中提取数字（如"第1节" → 1）
+                System.Text.RegularExpressions.Match match = System.Text.RegularExpressions.Regex.Match(timeSlot, @"\d+");
+                if (match.Success)
+                {
+                    int.TryParse(match.Value, out slotNumber);
+                }
+            }
+
+            if (slotNumber == 0)
+            {
+                return string.Empty; // 无法获取节次，直接返回
+            }
+
+            // 构建班级名称（格式：年级-班级，如"1-1"）
+            string className = grade + "-" + classNum;
+
+            // 从CourseSchedule表查询课程信息
+            string sql = @"
+                SELECT DISTINCT
+                    cs.Subject AS Subject
+                FROM CourseSchedule cs
+                WHERE cs.SchoolYear = @SchoolYear
+                  AND cs.Term = @Term
+                  AND cs.WeekDay = @WeekDay
+                  AND cs.TimeSlot = @TimeSlot
+                  AND cs.ClassName = @ClassName";
+
+            System.Collections.Generic.List<System.Data.SqlClient.SqlParameter> parameters =
+                new System.Collections.Generic.List<System.Data.SqlClient.SqlParameter>();
+            parameters.Add(new System.Data.SqlClient.SqlParameter("@SchoolYear", schoolYear));
+            parameters.Add(new System.Data.SqlClient.SqlParameter("@Term", term));
+            parameters.Add(new System.Data.SqlClient.SqlParameter("@WeekDay", weekDay));
+            parameters.Add(new System.Data.SqlClient.SqlParameter("@TimeSlot", slotNumber));
+            parameters.Add(new System.Data.SqlClient.SqlParameter("@ClassName", className));
+
+            object result = LearnSite.DBUtility.DbHelperSQL.GetSingle(sql, parameters.ToArray());
+
+            if (result != null && result != DBNull.Value)
+            {
+                return result.ToString();
+            }
+
+            return string.Empty;
+        }
+        catch (Exception ex)
+        {
+            // 出错时返回空，使用备用方法
+            return string.Empty;
+        }
     }
     
     public bool IsReusable

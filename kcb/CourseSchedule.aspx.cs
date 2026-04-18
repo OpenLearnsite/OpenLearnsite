@@ -261,13 +261,13 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
             throw new Exception("时间段列表未初始化");
         }
 
-        // 从Room表获取班级数据，按年级班级排序
-        string sql = "SELECT DISTINCT Rgrade, Rclass FROM Room WHERE Rgrade IS NOT NULL AND Rclass IS NOT NULL ORDER BY Rgrade, Rclass";
-        DataTable dt = DbHelperSQL.Query(sql).Tables[0];
+        int teacherID = GetCurrentTeacherID();
+        LearnSite.BLL.Room roomBll = new LearnSite.BLL.Room();
+        DataTable dt = roomBll.GetMyClassList(teacherID).Tables[0];
         
-        if (dt == null)
+        if (dt == null || dt.Rows.Count == 0)
         {
-            throw new Exception("班级列表为空");
+            throw new Exception("该教师暂无任教班级");
         }
 
         foreach (RepeaterItem item in rptTimeSlots.Items)
@@ -287,11 +287,16 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
 
                 foreach (DataRow row in dt.Rows)
                 {
-                    int rgrade = Convert.ToInt32(row["Rgrade"]);
-                    int rclass = Convert.ToInt32(row["Rclass"]);
-                    string className = string.Format("{0}.{1}", rgrade, rclass);
-                    string classValue = string.Format("{0}-{1}", rgrade, rclass);
-                    ddl.Items.Add(new ListItem(className, classValue));
+                    string gradeclass = row["Rgradeclass"].ToString();
+                    string[] parts = gradeclass.Split('.');
+                    if (parts.Length >= 2)
+                    {
+                        int rgrade = Convert.ToInt32(parts[0].Trim());
+                        int rclass = Convert.ToInt32(parts[1].Trim());
+                        string className = string.Format("{0}.{1}", rgrade, rclass);
+                        string classValue = string.Format("{0}-{1}", rgrade, rclass);
+                        ddl.Items.Add(new ListItem(className, classValue));
+                    }
                 }
             }
         }
