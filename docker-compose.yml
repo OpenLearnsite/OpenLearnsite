@@ -5,7 +5,7 @@ services:
     image: orzg/learnsite-web:latest
     environment:
       - DB_HOST=${DB_HOST:-learnsite-db}
-      - DB_PASSWORD=${DB_PASSWORD:-learnsite@1234}
+      - DB_PASSWORD=YourStrong@Passw0rd123
     ports:
       - "8080:8080"
     volumes:
@@ -18,7 +18,7 @@ services:
     image: mcr.azure.cn/mssql/server:2022-latest
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=${DB_PASSWORD:-learnsite@1234}
+      - MSSQL_SA_PASSWORD=YourStrong@Passw0rd123
     ports:
       - "1433:1433"
     volumes:
