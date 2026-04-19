@@ -99,12 +99,13 @@ $('.imgBox').on('click','.enlargeImg_wrapper',function() {
 
 $(document).ready(function () {
 
-    var hostip = location.host;
+    var hostip = location.hostname;
     if(serverip!=""){
         hostip=serverip;
     }
     // create a new websocket and connect
-    var wsurl = "ws://" + hostip + ":8188/";
+    var wsProtocol = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    var wsurl = wsProtocol + hostip + ":8188/";
     window.ws = new WebSocket(wsurl);
     console.log(wsurl);
     //当客户端收到服务端发来的消息时，触发onmessage事件

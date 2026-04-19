@@ -58,6 +58,6 @@ public partial class student_chat : System.Web.UI.Page
         {
             History = HttpUtility.UrlEncode(History).Replace("+", "%20");
         }
-        serverIp = LearnSite.Common.Computer.GetServerIp();
+        serverIp = "";
     }
 }
