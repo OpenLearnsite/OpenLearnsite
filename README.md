@@ -236,7 +236,7 @@ sudo yum install -y mono-complete mono-xsp4
   - [Gitee：LearnSite 编译版 (同步 Github 镜像)](https://gitee.com/realiy/learnsite)
 
 ## 未来规划
-- [ ] Github Actions/Gitee流水线 自动化~编译与~发布测试流 (Release latest稳定版/alpha预览测试版)
+- [ ] Github Actions/Gitee流水线 自动化编译与发布测试流 (Release latest稳定版/alpha预览测试版)
 - [ ] Github Actions/Gitee流水线 自动化Windows运行环境测试流
 - [ ] Github Actions/Gitee流水线 自动化Linux运行环境测试流
 - [ ] Github Actions/Gitee流水线 自动化Docker运行环境测试流
@@ -248,9 +248,6 @@ sudo yum install -y mono-complete mono-xsp4
 - [ ] 代码精简与屎山优化（移除过时服务如kindeditor）
 - [ ] 使用现代化技术栈前后端重构
 
-## 许可证
-
-本项目采用 MIT 许可证，详见 [LICENSE](LICENSE) 文件。
 
 ## 核心贡献者
 
@@ -275,7 +272,7 @@ sudo yum install -y mono-complete mono-xsp4
           <sub><b>aymwoo</b></sub>
         </a>
         <br />
-        <sub>Github 维护支持</sub>
+        <sub>代码贡献</sub>
       </td>
       <td align="center">
         <a href="https://github.com/RealKiro">
@@ -284,7 +281,7 @@ sudo yum install -y mono-complete mono-xsp4
           <sub><b>RealKiro</b></sub>
         </a>
         <br />
-        <sub>Docker 部署支持</sub>
+        <sub>代码贡献</sub>
       </td>
       <td align="center">
         <a href="https://gitee.com/jnschool">
@@ -293,12 +290,44 @@ sudo yum install -y mono-complete mono-xsp4
           <sub><b>jnschool</b></sub>
         </a>
         <br />
-        <sub>Gitee 维护支持</sub>
+        <sub>代码贡献</sub>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <a href="https://gitee.com/nylon26">
+          <img src="https://gitee.com/nylon26/avatar" width="100px;" alt="nylon26"/>
+          <br />
+          <sub><b>nylon26</b></sub>
+        </a>
+        <br />
+        <sub>代码贡献</sub>
+      </td>
+      <td align="center">
+        <a href="https://github.com/hylqb">
+          <img src="https://github.com/hylqb.png" width="100px;" alt="hylqb"/>
+          <br />
+          <sub><b>hylqb</b></sub>
+        </a>
+        <br />
+        <sub>代码贡献</sub>
+      </td>
+      <td align="center">
+        <a href="mailto:wu.xf@hotmail.com">
+          <img src="https://www.gravatar.com/avatar/0?d=identicon" width="100px;" alt="Wu Xiangfeng"/>
+          <br />
+          <sub><b>Wu Xiangfeng</b></sub>
+        </a>
+        <br />
+        <sub>代码贡献</sub>
       </td>
     </tr>
   </table>
 </div>
 
+### 所有贡献者
+
+完整的贡献者列表请查看：[Gitee 贡献者页面](https://gitee.com/nylon26/openlearnsite/contributors?ref=master)
 ---
 
 **LearnSite - 让信息技术教学更简单、更高效！**
