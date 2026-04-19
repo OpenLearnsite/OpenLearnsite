@@ -32,72 +32,82 @@
 
 ### Docker 部署
 
-**快速启动**
-```bash
-# 使用 GitHub Actions 工作流构建的镜像
-docker run -d --name learnsite \
-  -p 8080:8080 \
-  -e MONO_THREADS_PER_CPU=50 \
-  ghcr.io/aymwoo/learnsite-wz:latest
-```
-
-**配合 MSSQL 数据库**
-```bash
-# 启动 MSSQL 容器
-docker run -d --name learnsite-mssql \
-  -e 'ACCEPT_EULA=Y' \
-  -e 'MSSQL_SA_PASSWORD=YourStrong!Passw0rd' \
-  -p 1433:1433 \
-  mcr.microsoft.com/mssql/server:2022-latest
-
-# 启动 LearnSite 容器（使用工作流构建的镜像）
-docker run -d --name learnsite \
-  -p 8080:8080 \
-  --link learnsite-mssql:mssql \
-  -e MONO_THREADS_PER_CPU=50 \
-  ghcr.io/aymwoo/learnsite-wz:latest
-```
-
-**配置说明**
-- **端口**: 8080 (XSP4 Web 服务器)
-- **环境变量**: `MONO_THREADS_PER_CPU` (建议设置为 50)
-- **数据持久化**: 可通过 `-v` 挂载卷保存数据
-
-**使用 docker-compose 部署**
-
-创建 `docker-compose.yml` 文件（使用工作流构建的镜像）：
-
+**快速部署**
 ```yaml
 version: '3.8'
 
 services:
-  learnsite:
-    # 使用 GitHub Actions 工作流构建的镜像
-    image: ghcr.io/your-github-username/learnsite-wz:latest
-    ports:
-      - "8080:8080"
-    environment:
-      - MONO_THREADS_PER_CPU=50
-    depends_on:
-      - mssql
-    restart: unless-stopped
-
   mssql:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: mssql_server
+    restart: unless-stopped
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=YourStrong!Passw0rd
+      - MSSQL_SA_PASSWORD=YourStrong@Passw0rd123
+      - MSSQL_PID=Express
+      - TZ=Asia/Shanghai
+      - MSSQL_COLLATION=Chinese_PRC_CI_AS
     ports:
-      - "1433:1433"
+      - "1433:1433"          # 暴露 SQL Server 端口到宿主机（可选）
     volumes:
       - mssql_data:/var/opt/mssql
-    restart: unless-stopped
+    networks:
+      - learnsite_net
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Passw0rd123' -C -Q 'SELECT 1' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    command: >
+      sh -c "
+        /opt/mssql/bin/sqlservr &
+        sleep 30 &&
+        /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Passw0rd123' -C -Q \"
+          EXEC sp_configure 'show advanced options', 1;
+          RECONFIGURE;
+          EXEC sp_configure 'remote login timeout', 30;
+          RECONFIGURE;
+          EXEC sp_configure 'remote query timeout', 600;
+          RECONFIGURE;
+          EXEC sp_configure 'remote proc trans', 0;
+          RECONFIGURE;
+        \"
+        wait
+      "
+
+  learnsite:
+    image: orzg/learnsite-web:dev
+    container_name: learnsite
+    restart: always
+    ports:
+      - "9000:8080"          # 宿主端口9000映射到容器8080
+    volumes:
+      - ./app:/app
+    environment:
+      - MONO_IOMAP=all
+      - DB_HOST=mssql        # 使用服务名连接，自动解析到 mssql 容器
+      - DB_NAME=learnsite
+      - DB_USER=sa
+      - DB_PASSWORD=YourStrong@Passw0rd123
+      - AUTO_UPDATE_SOURCE=true
+      - PRIMARY_REPO_URL=https://gitee.com/nylon26/openlearnsite
+      - BRANCH=dev
+    networks:
+      - learnsite_net
+    depends_on:
+      mssql:
+        condition: service_healthy   # 等待 mssql 健康后再启动 learnsite
 
 volumes:
   mssql_data:
-```
+    name: mssql_server_data
 
-**注意**：将 `your-github-username` 替换为实际的 GitHub 用户名。例如，在 `RealKiro/learnsite-wz` 仓库中，镜像地址为 `ghcr.io/realkiro/learnsite-wz:latest`。
+networks:
+  learnsite_net:
+    name: learnsite_network
+    driver: bridge
+```
 
 **启动命令**
 ```bash
@@ -124,19 +134,18 @@ sudo yum install -y mono-complete mono-xsp4
 **2. 部署步骤**
 1. **下载发布包**
    ```bash
-   wget https://github.com/RealKiro/learnsite-wz/releases/latest/download/learnsite-latest.zip
-   unzip learnsite-latest.zip -d /var/www/learnsite
+   git clone https://gitee.com/nylon26/openlearnsite /var/www/openlearnsite
    ```
 
 2. **配置权限**
    ```bash
-   sudo chown -R www-data:www-data /var/www/learnsite
-   sudo chmod +x /var/www/learnsite
+   sudo chown -R www-data:www-data /var/www/openlearnsite
+   sudo chmod +x /var/www/openlearnsite
    ```
 
 3. **启动 XSP4 服务器**
    ```bash
-   cd /var/www/learnsite
+   cd /var/www/openlearnsite
    xsp4 --port 8080 --address 0.0.0.0 --nonstop
    ```
 
@@ -148,7 +157,7 @@ sudo yum install -y mono-complete mono-xsp4
    After=network.target
 
    [Service]
-   WorkingDirectory=/var/www/learnsite
+   WorkingDirectory=/var/www/openlearnsite
    ExecStart=/usr/bin/xsp4 --port 8080 --address 0.0.0.0 --nonstop
    Restart=always
    User=www-data
@@ -171,14 +180,14 @@ sudo yum install -y mono-complete mono-xsp4
 
 **2. 部署步骤**
 1. **下载发布包**
-   从 GitHub Releases 下载最新的 `learnsite-latest.zip`
+   从 Gitee Releases 下载最新的 `latest-v2.0.x_xxx.zip`
 
 2. **解压到 IIS 目录**
-   解压到 `C:\inetpub\wwwroot\learnsite`
+   解压到 `C:\inetpub\wwwroot\openlearnsite`
 
 3. **配置 IIS**
    - 打开 IIS 管理器
-   - 创建新网站，指向 `C:\inetpub\wwwroot\learnsite`
+   - 创建新网站，指向 `C:\inetpub\wwwroot\openlearnsite`
    - 端口设置为 80 或其他可用端口
    - 应用池设置为 `.NET Framework v4.0`
 
@@ -223,11 +232,17 @@ sudo yum install -y mono-complete mono-xsp4
   - [Gitee：LearnSite 编译版 (同步 Github 镜像)](https://gitee.com/realiy/learnsite)
 
 ## 未来规划
-
-- [ ] learnsite 3.0 + PostgreSQL 支持
-- [ ] 更多 AI 教学工具集成
-- [ ] 移动端适配优化
-- [ ] 云服务部署方案
+- [ ] Github Actions/Gitee流水线 自动化~编译与~发布测试流 (Release latest稳定版/alpha预览测试版)
+- [ ] Github Actions/Gitee流水线 自动化Windows运行环境测试流
+- [ ] Github Actions/Gitee流水线 自动化Linux运行环境测试流
+- [ ] Github Actions/Gitee流水线 自动化Docker运行环境测试流
+- [ ] 数据库备份增强与优化
+- [ ] 适配MySQL数据库
+- [ ] 适配SQLite数据库
+- [ ] 适配PostgreSQL数据库
+- [ ] 适配插件中心（方便外挂自建服务如easyvoice、peinture、飞象老师课件等）
+- [ ] 代码精简与屎山优化（移除过时服务如kindeditor）
+- [ ] 使用现代化技术栈前后端重构
 
 ## 许可证
 
