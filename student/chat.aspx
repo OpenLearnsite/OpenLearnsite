@@ -129,7 +129,7 @@
     </div>
 
     
-    <script type="text/javascript" src="../code/imgchat/chat.js"></script>
+    <script type="text/javascript" src="../code/imgchat/chat.js?v=20260419"></script>
     <script type="text/javascript">
         window.__chatConfig = {
             head: "<%=Head %>",
