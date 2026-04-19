@@ -33,9 +33,6 @@ OpenLearnSite信息科技学习平台Docker部署文件
 - OpenLearnSite运行环境：
 [![dev 最后更新](https://img.shields.io/badge/dynamic/json?label=dev%20%E6%9C%80%E5%90%8E%E6%9B%B4%E6%96%B0&query=%24.last_updated&url=https%3A%2F%2Fhub.docker.com%2Fv2%2Frepositories%2Forzg%2Flearnsite-web%2Ftags%2Fdev&color=blue&logo=docker)](https://hub.docker.com/r/orzg/learnsite-web)
 
-- MSSQL数据库
-[![latest 最后更新](https://img.shields.io/badge/dynamic/json?label=latest%20%E6%9C%80%E5%90%8E%E6%9B%B4%E6%96%B0&query=%24.last_updated&url=https%3A%2F%2Fhub.docker.com%2Fv2%2Frepositories%2Forzg%2Fmssql-learnsite%2Ftags%2Flatest&color=blue&logo=docker)](https://hub.docker.com/r/orzg/mssql-learnsite)
-
 **快速部署**
 ```yaml
 version: '3.8'
@@ -85,7 +82,7 @@ services:
     container_name: learnsite
     restart: always
     ports:
-      - "9000:8080"          # 宿主端口9000映射到容器8080
+      - "8080:8080"          # 宿主端口9000映射到容器8080
     volumes:
       - ./app:/app
     environment:
@@ -224,16 +221,14 @@ sudo yum install -y mono-complete mono-xsp4
 - **官方网站**：[OpenLearnSite](https://www.openlearnsite.com/)
 - **原作者**：[温州水乡 Github](https://github.com/WaterCountry/Learnsite)
 - **代码仓库**：
-  - [Gitee：LearnSite 主仓库源码](https://gitee.com/jnschool/learnsite-wz)
-  - [Gitee：LearnSite 成都版分支源码](https://gitee.com/jnschool/game/tree/master/LearnSite_ChengDu)
+  - [Gitee: LearnSite2.0](https://gitee.com/nylon26/openlearnsite)
+  - [下一代LearnSite（规划中）](https://gitee.com/aymwoo/OpenLearn-Next)
+  - [Gitee：LearnSite 1.x 主仓库源码](https://gitee.com/jnschool/learnsite-wz)
+  - [Gitee：LearnSite 1.x 成都版分支源码](https://gitee.com/jnschool/game/tree/master/LearnSite_ChengDu)
   - [Github：learnsite-docker](https://github.com/RealKiro/learnsite-docker)
   - [Gitee：learnsite-docker (同步 Github 镜像)](https://gitee.com/realiy/learnsite-docker)
 - **Docker 仓库**：
   - [learnsite-web](https://hub.docker.com/r/orzg/learnsite-web)
-  - [mssql-learnsite](https://hub.docker.com/r/orzg/mssql-learnsite)
-- **编译版**：
-  - [Github：LearnSite 编译版](https://github.com/RealKiro/learnsite)
-  - [Gitee：LearnSite 编译版 (同步 Github 镜像)](https://gitee.com/realiy/learnsite)
 
 ## 未来规划
 - [ ] Github Actions/Gitee流水线 自动化编译与发布测试流 (Release latest稳定版/alpha预览测试版)
@@ -325,9 +320,6 @@ sudo yum install -y mono-complete mono-xsp4
   </table>
 </div>
 
-### 所有贡献者
-
-完整的贡献者列表请查看：[Gitee 贡献者页面](https://gitee.com/nylon26/openlearnsite/contributors?ref=master)
 ---
 
-**LearnSite - 让信息技术教学更简单、更高效！**
+** LearnSite - 让信息技术教学更简单、更高效！**
