@@ -10,7 +10,36 @@ WEB_SERVICE="learnsite-web"
 DB_HOST="${DB_HOST:-learnsite-db}"
 DB_NAME="learnsite"
 SQL_INIT_FILE="$PROJECT_ROOT/sql/learnsite.sql"
-TARGET_PASSWORD="$(python3 -c 'import pathlib,re,sys; text=pathlib.Path(sys.argv[1]).read_text(); match=re.search(r"pwd=([^;]+);", text); print(match.group(1) if match else "")' "$PROJECT_ROOT/web.config")"
+TARGET_PASSWORD="$(python3 - "$PROJECT_ROOT/web.config" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+config_path = sys.argv[1]
+
+try:
+    root = ET.parse(config_path).getroot()
+except Exception:
+    print("")
+    raise SystemExit(0)
+
+password = ""
+connection_strings = root.find("connectionStrings")
+if connection_strings is not None:
+    for element in connection_strings.findall("add"):
+        if element.get("name") != "SqlServer":
+            continue
+        connection_string = element.get("connectionString", "")
+        for part in connection_string.split(";"):
+            key, separator, value = part.partition("=")
+            if separator and key.strip().lower() == "pwd":
+                password = value.strip()
+                break
+        if password:
+            break
+
+print(password)
+PY
+)"
 LEGACY_PASSWORD="${LEGACY_DB_PASSWORD:-}"
 LEGACY_CONTAINER_NAME="learnsite-mssql"
 
@@ -225,12 +254,15 @@ fi
 
 ensure_database_initialized
 
+echo "Starting development web service with synced database credentials..."
+compose up -d --build --force-recreate "$WEB_SERVICE"
+
 echo "=================================================="
-echo "Development database is ready."
+echo "Development stack is ready."
 echo "Database service: $DB_SERVICE"
 echo "Web service: $WEB_SERVICE"
 echo "Database: $DB_NAME"
 echo "Username: sa"
 echo "Password: $TARGET_PASSWORD"
-echo "Start full stack with: docker compose up -d --build $DB_SERVICE $WEB_SERVICE"
+echo "Application URL: http://localhost:8080"
 echo "=================================================="
