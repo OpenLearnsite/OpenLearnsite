@@ -99,7 +99,7 @@ $('.imgBox').on('click','.enlargeImg_wrapper',function() {
 
 $(document).ready(function () {
 
-    var hostip = location.host;
+    var hostip = location.hostname;
     if(serverip!=""){
         hostip=serverip;
     }
