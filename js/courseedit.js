@@ -27,14 +27,17 @@ var kindEditorObj;
                           updatedAt: ''
                       };
                       var fullLessonBlockStates = {};
-                      var activityPlanSectionLabels = {
-                          teachingGoals: '教学目标',
-                          activitySteps: '活动步骤',
-                          resources: '教学资源',
-                          assessment: '评价设计',
-                          teacherReminder: '教师提醒'
-                      };
-                      var cid = window.__courseeditConfig.myCid;
+                     var activityPlanSectionLabels = {
+                           teachingGoals: '教学目标',
+                           activitySteps: '活动步骤',
+                           resources: '教学资源',
+                           assessment: '评价设计',
+                           teacherReminder: '教师提醒'
+                       };
+                       var courseEditFeedbackState = {
+                           lastFocusedElement: null
+                       };
+                       var cid = window.__courseeditConfig.myCid;
                     var ty = "Course";
                     var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&ty=' + ty;
                     var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&ty=' + ty;
@@ -97,6 +100,115 @@ var kindEditorObj;
                          }
                      }
 
+                     function getCourseEditFeedbackElements() {
+                         return {
+                             modal: document.getElementById('CourseEditFeedbackModal'),
+                             status: document.getElementById('CourseEditFeedbackStatus'),
+                             message: document.getElementById('CourseEditFeedbackMessage'),
+                             close: document.getElementById('CourseEditFeedbackClose'),
+                             confirm: document.getElementById('CourseEditFeedbackConfirm')
+                         };
+                     }
+
+                     function setCourseEditCollapsiblePanelState(panel, isExpanded) {
+                         if (!panel) {
+                             return;
+                         }
+
+                         var toggle = panel.querySelector('.ai-panel-toggle');
+                         var content = panel.querySelector('.ai-panel-collapsible');
+                         panel.classList.toggle('is-collapsed', !isExpanded);
+                         if (toggle) {
+                             toggle.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+                         }
+                         if (content) {
+                             content.hidden = !isExpanded;
+                         }
+                     }
+
+                     function toggleCourseEditPlanPanel(forceExpanded) {
+                         var panel = document.getElementById('courseedit-plan-panel');
+                         if (!panel) {
+                             return;
+                         }
+
+                         var isExpanded = typeof forceExpanded === 'boolean'
+                             ? forceExpanded
+                             : panel.classList.contains('is-collapsed');
+                         setCourseEditCollapsiblePanelState(panel, isExpanded);
+                     }
+
+                     function closeCourseEditFeedbackModal() {
+                         var elements = getCourseEditFeedbackElements();
+                         if (!elements.modal) {
+                             return;
+                         }
+
+                         elements.modal.classList.remove('is-open');
+                         elements.modal.setAttribute('aria-hidden', 'true');
+                         if (courseEditFeedbackState.lastFocusedElement && typeof courseEditFeedbackState.lastFocusedElement.focus === 'function') {
+                             courseEditFeedbackState.lastFocusedElement.focus();
+                         }
+                     }
+
+                     function showCourseEditFeedbackModal(message, type) {
+                         var elements = getCourseEditFeedbackElements();
+                         var feedbackType = type === 'success' ? 'success' : (type === 'error' ? 'error' : 'info');
+                         if (!elements.modal || !elements.message || !message) {
+                             return;
+                         }
+
+                         courseEditFeedbackState.lastFocusedElement = document.activeElement;
+                         if (elements.status) {
+                             elements.status.className = 'course-edit-feedback-status is-' + feedbackType;
+                             elements.status.textContent = feedbackType === 'success' ? '成功' : (feedbackType === 'error' ? '错误' : '提示');
+                         }
+                         elements.message.textContent = message;
+                         elements.modal.classList.add('is-open');
+                         elements.modal.setAttribute('aria-hidden', 'false');
+                         if (elements.confirm) {
+                             elements.confirm.focus();
+                         }
+                     }
+
+                     function initializeCourseEditFeedbackModal() {
+                         var elements = getCourseEditFeedbackElements();
+                         if (!elements.modal || elements.modal.__courseEditFeedbackBound) {
+                             return;
+                         }
+
+                         function closeHandler() {
+                             closeCourseEditFeedbackModal();
+                         }
+
+                         if (elements.close) {
+                             elements.close.addEventListener('click', closeHandler);
+                         }
+                         if (elements.confirm) {
+                             elements.confirm.addEventListener('click', closeHandler);
+                         }
+                         elements.modal.addEventListener('click', function (event) {
+                             if (event.target === elements.modal) {
+                                 closeHandler();
+                             }
+                         });
+                         document.addEventListener('keydown', function (event) {
+                             if (event.key === 'Escape' && elements.modal.classList.contains('is-open')) {
+                                 closeHandler();
+                             }
+                         });
+                         elements.modal.__courseEditFeedbackBound = true;
+                     }
+
+                     function showCourseEditPageFeedbackFromServer() {
+                         var config = window.__courseeditConfig || {};
+                         if (!config.feedbackMessage) {
+                             return;
+                         }
+
+                         showCourseEditFeedbackModal(config.feedbackMessage, config.feedbackType || 'info');
+                     }
+
                      function initWangEditor() {
                          if (wangEditorObj) return;
                          const { createEditor, createToolbar } = window.wangEditor;
@@ -111,21 +223,21 @@ var kindEditorObj;
                                          server: upjs,
                                          customInsert(res, insertFn) {
                                              if (res.error === 0) insertFn(res.url);
-                                             else alert(res.message || '图片上传失败');
+                                             else showCourseEditFeedbackModal(res.message || '图片上传失败', 'error');
                                          }
                                      },
                                      uploadAttachment: {
                                          server: upjs,
                                          customInsert(res) {
-                                             if (res.error === 0) LearnSiteEditorUploadHelper.insertUploadedLinkToWangEditor(wangEditorObj, res);
-                                             else alert(res.message || '附件上传失败');
+                                              if (res.error === 0) LearnSiteEditorUploadHelper.insertUploadedLinkToWangEditor(wangEditorObj, res);
+                                              else showCourseEditFeedbackModal(res.message || '附件上传失败', 'error');
                                          }
                                      },
                                      uploadFile: {
                                          server: upjs,
                                          customInsert(res) {
-                                             if (res.error === 0) LearnSiteEditorUploadHelper.insertUploadedLinkToWangEditor(wangEditorObj, res);
-                                             else alert(res.message || '文件上传失败');
+                                              if (res.error === 0) LearnSiteEditorUploadHelper.insertUploadedLinkToWangEditor(wangEditorObj, res);
+                                              else showCourseEditFeedbackModal(res.message || '文件上传失败', 'error');
                                          }
                                      }
                                  }
@@ -860,7 +972,7 @@ function syncContent() {
                           var currentDraft = lastFullLessonDraftResponse.draft;
                           var currentBlocks = currentDraft.blocks || [];
                           if (currentBlocks.length <= 1) {
-                              alert('整课草案至少需要保留一个环节，不能全部删除。');
+                               showCourseEditFeedbackModal('整课草案至少需要保留一个环节，不能全部删除。', 'info');
                               return;
                           }
 
@@ -1096,7 +1208,7 @@ function syncContent() {
 
                       function confirmActivityPlanApply(sectionKeys) {
                           if (!sectionKeys || !sectionKeys.length) {
-                              alert('请先选择要应用的章节');
+                               showCourseEditFeedbackModal('请先选择要应用的章节', 'info');
                               return false;
                           }
 
@@ -1156,12 +1268,12 @@ function syncContent() {
 
                       function applySelectedActivityPlanSections(sectionKeys) {
                           if (lastFullLessonDraftResponse && lastFullLessonDraftResponse.draft) {
-                              alert('整课草案当前保持预览优先，本阶段不会自动写入学案正文。');
+                               showCourseEditFeedbackModal('整课草案当前保持预览优先，本阶段不会自动写入学案正文。', 'info');
                               return;
                           }
 
                           if (!lastActivityPlanDraftResponse || !lastActivityPlanDraftResponse.draft) {
-                              alert('请先生成或恢复活动计划草案');
+                               showCourseEditFeedbackModal('请先生成或恢复活动计划草案', 'info');
                               return;
                           }
 
@@ -1180,20 +1292,20 @@ function syncContent() {
                            }
 
                           if (!lastActivityPlanDraftResponse || !lastActivityPlanDraftResponse.draft) {
-                              alert('请先生成或恢复活动计划草案');
+                               showCourseEditFeedbackModal('请先生成或恢复活动计划草案', 'info');
                               return;
                           }
 
                           var selectedSections = getSelectedActivityPlanSections();
                           if (!selectedSections.length) {
-                              alert('请至少选择一个要写入学案的章节');
+                               showCourseEditFeedbackModal('请至少选择一个要写入学案的章节', 'info');
                               return;
                           }
 
                           var elements = getActivityPlanElements();
                           var topic = elements.topic ? elements.topic.value.trim() : '';
                           if (!topic) {
-                              alert('请输入主题或知识点');
+                               showCourseEditFeedbackModal('请输入主题或知识点', 'info');
                               if (elements.topic) {
                                   elements.topic.focus();
                               }
@@ -1215,16 +1327,16 @@ function syncContent() {
                                       var res = JSON.parse(xhr.responseText || '{}');
                                       if (res.success && res.data) {
                                           setCourseEditContentValue(res.data.updatedCourseContent || '');
-                                          alert(res.data.publishedToStudents ? '活动计划已同步发布给学生。' : '活动计划已保存，当前仍对学生隐藏。');
-                                      } else {
-                                          alert(res.msg || '发布活动计划失败');
-                                      }
-                                  } catch (e) {
-                                      alert('发布活动计划返回解析失败');
-                                  }
-                              } else {
-                                  alert('发布活动计划失败，状态码：' + xhr.status);
-                              }
+                                           showCourseEditFeedbackModal(res.data.publishedToStudents ? '活动计划已同步发布给学生。' : '活动计划已保存，当前仍对学生隐藏。', 'success');
+                                        } else {
+                                           showCourseEditFeedbackModal(res.msg || '发布活动计划失败', 'error');
+                                        }
+                                    } catch (e) {
+                                       showCourseEditFeedbackModal('发布活动计划返回解析失败', 'error');
+                                    }
+                                } else {
+                                   showCourseEditFeedbackModal('发布活动计划失败，状态码：' + xhr.status, 'error');
+                                }
                           };
 
                            xhr.send('action=activityPlanPublish'
@@ -1237,14 +1349,14 @@ function syncContent() {
 
                       function publishFullLessonDraft() {
                           if (!lastFullLessonDraftResponse || !lastFullLessonDraftResponse.draft) {
-                              alert('请先生成或恢复整课草案');
+                               showCourseEditFeedbackModal('请先生成或恢复整课草案', 'info');
                               return;
                           }
 
                           var elements = getActivityPlanElements();
                           var topic = elements.topic ? elements.topic.value.trim() : '';
                           if (!topic) {
-                              alert('请输入主题或知识点');
+                               showCourseEditFeedbackModal('请输入主题或知识点', 'info');
                               if (elements.topic) {
                                   elements.topic.focus();
                               }
@@ -1274,16 +1386,16 @@ function syncContent() {
                                       if (res.success && res.data) {
                                           setCourseEditContentValue(res.data.updatedCourseContent || '');
                                           var publishedBlocks = res.data.publishedBlocks || [];
-                                          alert((res.data.publishedToStudents ? '整课草案已发布给学生。' : '整课草案已发布，当前仍对学生隐藏。') + ' 本次共处理 ' + publishedBlocks.length + ' 个环节。');
-                                      } else {
-                                          alert(res.msg || '整课草案发布失败');
-                                      }
-                                  } catch (e) {
-                                      alert('整课草案发布返回解析失败');
-                                  }
-                              } else {
-                                  alert('整课草案发布失败，状态码：' + xhr.status);
-                              }
+                                           showCourseEditFeedbackModal((res.data.publishedToStudents ? '整课草案已发布给学生。' : '整课草案已发布，当前仍对学生隐藏。') + ' 本次共处理 ' + publishedBlocks.length + ' 个环节。', 'success');
+                                        } else {
+                                           showCourseEditFeedbackModal(res.msg || '整课草案发布失败', 'error');
+                                        }
+                                    } catch (e) {
+                                       showCourseEditFeedbackModal('整课草案发布返回解析失败', 'error');
+                                    }
+                                } else {
+                                   showCourseEditFeedbackModal('整课草案发布失败，状态码：' + xhr.status, 'error');
+                                }
                           };
 
                           xhr.send('action=fullLessonPublish'
@@ -1326,7 +1438,7 @@ function syncContent() {
                       function saveCurrentActivityPlanDraft() {
                           var payload = collectCurrentActivityPlanDraftPayload();
                           if (!payload) {
-                              alert('当前没有可保存的活动计划草案');
+                               showCourseEditFeedbackModal('当前没有可保存的活动计划草案', 'info');
                               return;
                           }
 
@@ -1343,16 +1455,16 @@ function syncContent() {
                                       var res = JSON.parse(xhr.responseText || '{}');
                                       if (res.success) {
                                           setActivityPlanDraftStatus(true, new Date().toISOString().slice(0, 19));
-                                          alert('草案已保存');
-                                      } else {
-                                          alert(res.msg || '保存草案失败');
-                                      }
-                                  } catch (e) {
-                                      alert('保存草案返回解析失败');
-                                  }
-                              } else {
-                                  alert('保存草案失败，状态码：' + xhr.status);
-                              }
+                                           showCourseEditFeedbackModal('草案已保存', 'success');
+                                       } else {
+                                           showCourseEditFeedbackModal(res.msg || '保存草案失败', 'error');
+                                       }
+                                   } catch (e) {
+                                       showCourseEditFeedbackModal('保存草案返回解析失败', 'error');
+                                   }
+                               } else {
+                                   showCourseEditFeedbackModal('保存草案失败，状态码：' + xhr.status, 'error');
+                               }
                           };
 
                           xhr.send('action=' + encodeURIComponent(payload.draftType === 'fullLesson' ? 'fullLessonSaveDraft' : 'activityPlanSaveDraft')
@@ -1405,14 +1517,14 @@ function syncContent() {
                                       if (res.success && res.data) {
                                           applyLoadedActivityPlanDraft(res.data);
                                       } else {
-                                          alert(res.msg || '恢复草案失败');
-                                      }
-                                  } catch (e) {
-                                      alert('恢复草案返回解析失败');
-                                  }
-                              } else {
-                                  alert('恢复草案失败，状态码：' + xhr.status);
-                              }
+                                           showCourseEditFeedbackModal(res.msg || '恢复草案失败', 'error');
+                                       }
+                                   } catch (e) {
+                                       showCourseEditFeedbackModal('恢复草案返回解析失败', 'error');
+                                   }
+                               } else {
+                                   showCourseEditFeedbackModal('恢复草案失败，状态码：' + xhr.status, 'error');
+                               }
                           };
 
                           xhr.send('action=fullLessonLoadDraft&cid=' + encodeURIComponent(cid));
@@ -1499,9 +1611,9 @@ function syncContent() {
 
                               deleteSavedActivityPlanDraft(function (success, msg) {
                                   if (!success) {
-                                      alert(msg || '替换旧草案失败');
-                                      return;
-                                  }
+                                       showCourseEditFeedbackModal(msg || '替换旧草案失败', 'error');
+                                       return;
+                                   }
 
                                   continueGenerate();
                               });
@@ -1543,7 +1655,7 @@ function syncContent() {
 
                           var requestContext = buildActivityPlanRequestContext();
                           if (!requestContext.topic) {
-                              alert('请输入主题或知识点');
+                               showCourseEditFeedbackModal('请输入主题或知识点', 'info');
                               var elements = getActivityPlanElements();
                               if (elements.topic) {
                                   elements.topic.focus();
@@ -1621,7 +1733,7 @@ function syncContent() {
 
                           var requestContext = buildActivityPlanRequestContext();
                           if (!requestContext.topic) {
-                              alert('请输入主题或知识点');
+                               showCourseEditFeedbackModal('请输入主题或知识点', 'info');
                               var elements = getActivityPlanElements();
                               if (elements.topic) {
                                   elements.topic.focus();
@@ -1847,7 +1959,7 @@ function syncContent() {
 
                          var topic = elements.topic.value.trim();
                          if (!topic) {
-                             alert('请输入主题或知识点');
+                              showCourseEditFeedbackModal('请输入主题或知识点', 'info');
                              elements.topic.focus();
                              return;
                          }
@@ -1886,33 +1998,33 @@ function syncContent() {
                                           } else {
                                               clearActivityPlanResult();
                                               setActivityPlanProgress(100, '生成失败', res.msg || 'AI Provider 返回错误，请稍后重试。');
-                                              alert(res.msg || '生成失败');
-                                          }
-                                      } catch (e) {
-                                          clearActivityPlanResult();
-                                          setActivityPlanProgress(100, '解析失败', '响应格式不符合预期。');
-                                          alert('解析响应失败');
-                                      }
-                                  } else {
-                                      clearActivityPlanResult();
-                                      setActivityPlanProgress(100, '请求失败', '接口请求未成功完成，请检查网络或服务端状态。');
-                                      alert('请求失败，状态码：' + xhr.status);
-                                  }
-                              };
+                                               showCourseEditFeedbackModal(res.msg || '生成失败', 'error');
+                                           }
+                                       } catch (e) {
+                                           clearActivityPlanResult();
+                                           setActivityPlanProgress(100, '解析失败', '响应格式不符合预期。');
+                                           showCourseEditFeedbackModal('解析响应失败', 'error');
+                                       }
+                                   } else {
+                                       clearActivityPlanResult();
+                                       setActivityPlanProgress(100, '请求失败', '接口请求未成功完成，请检查网络或服务端状态。');
+                                       showCourseEditFeedbackModal('请求失败，状态码：' + xhr.status, 'error');
+                                   }
+                               };
 
                               xhr.onerror = function () {
                                   setActivityPlanLoading(false);
                                   clearActivityPlanResult();
                                   setActivityPlanProgress(100, '网络异常', '未能连接到活动计划接口。');
-                                  alert('网络异常，无法连接活动计划接口');
-                              };
+                                   showCourseEditFeedbackModal('网络异常，无法连接活动计划接口', 'error');
+                               };
 
                               xhr.ontimeout = function () {
                                   setActivityPlanLoading(false);
                                   clearActivityPlanResult();
                                   setActivityPlanProgress(100, '请求超时', '活动计划生成超过 125 秒未返回。');
-                                  alert('请求超时，请稍后重试');
-                              };
+                                   showCourseEditFeedbackModal('请求超时，请稍后重试', 'error');
+                               };
 
                               xhr.send('action=fullLessonGenerate'
                                   + '&cid=' + encodeURIComponent(cid)
@@ -1929,18 +2041,20 @@ function syncContent() {
                      function copyActivityPlanResult() {
                          var text = buildActivityPlanCopyText();
                          if (!text) {
-                             alert('没有可复制的内容');
-                             return;
-                         }
+                              showCourseEditFeedbackModal('没有可复制的内容', 'info');
+                              return;
+                          }
 
-                        navigator.clipboard.writeText(text).then(function () {
-                            alert('已复制到剪贴板');
+                         navigator.clipboard.writeText(text).then(function () {
+                            showCourseEditFeedbackModal('已复制到剪贴板', 'success');
                          }, function () {
-                             alert('复制失败，请手动复制');
+                             showCourseEditFeedbackModal('复制失败，请手动复制', 'error');
                          });
                      }
 
-                    window.__courseeditTestHooks = window.__courseeditTestHooks || {};
+                     window.toggleCourseEditPlanPanel = toggleCourseEditPlanPanel;
+
+                     window.__courseeditTestHooks = window.__courseeditTestHooks || {};
                     window.__courseeditTestHooks.computeEditorSyncState = computeEditorSyncState;
                     window.__courseeditTestHooks.applyEditorSyncState = applyEditorSyncState;
                     window.__courseeditTestHooks.collectEditorSyncState = collectEditorSyncState;
@@ -1954,7 +2068,7 @@ function syncContent() {
                     window.__courseeditTestHooks.setVditorReady = function (ready) {
                         vditorReady = !!ready;
                     };
-                    window.__courseeditTestHooks.setEditorInstances = function (instances) {
+                     window.__courseeditTestHooks.setEditorInstances = function (instances) {
                         instances = instances || {};
                         if (Object.prototype.hasOwnProperty.call(instances, 'kindEditor')) {
                             kindEditorObj = instances.kindEditor;
@@ -1963,23 +2077,28 @@ function syncContent() {
                             wangEditorObj = instances.wangEditor;
                         }
                         if (Object.prototype.hasOwnProperty.call(instances, 'vditor')) {
-                            vditorObj = instances.vditor;
-                        }
-                    };
+                             vditorObj = instances.vditor;
+                         }
+                     };
+                     window.__courseeditTestHooks.showCourseEditFeedbackModal = showCourseEditFeedbackModal;
+                     window.__courseeditTestHooks.closeCourseEditFeedbackModal = closeCourseEditFeedbackModal;
+                     window.__courseeditTestHooks.toggleCourseEditPlanPanel = toggleCourseEditPlanPanel;
 
 (function(){
         var config = window.__courseeditConfig || {};
-        if (!window.LearnSiteCourseBanner) {
-            return;
+        if (window.LearnSiteCourseBanner) {
+            window.LearnSiteCourseBanner.init({
+                triggerId: config.heroEditLinkId,
+                targetId: config.shellId || 'EditShell',
+                hiddenBannerUrlId: config.hiddenBannerUrlId,
+                hiddenCourseId: config.hiddenCourseId,
+                linkId: config.hLbannerId
+            });
         }
-        window.LearnSiteCourseBanner.init({
-            triggerId: config.heroEditLinkId,
-            targetId: config.shellId || 'EditShell',
-            hiddenBannerUrlId: config.hiddenBannerUrlId,
-            hiddenCourseId: config.hiddenCourseId,
-            linkId: config.hLbannerId
-        });
+        initializeCourseEditFeedbackModal();
         wireUnifiedSubmitSync();
         resetActivityPlanProgress();
         checkSavedActivityPlanDraftStatus();
+        toggleCourseEditPlanPanel(false);
+        showCourseEditPageFeedbackFromServer();
     })();

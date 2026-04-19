@@ -6,6 +6,9 @@ using System.Web.UI.WebControls;
 
 public partial class Teacher_courseedit : System.Web.UI.Page
 {
+    protected string FeedbackMessage = string.Empty;
+    protected string FeedbackType = "info";
+
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
@@ -20,6 +23,17 @@ public partial class Teacher_courseedit : System.Web.UI.Page
             }
         }
     }
+
+    protected string GetFeedbackMessage()
+    {
+        return HttpUtility.JavaScriptStringEncode(FeedbackMessage ?? string.Empty);
+    }
+
+    protected string GetFeedbackType()
+    {
+        return HttpUtility.JavaScriptStringEncode(FeedbackType ?? "info");
+    }
+
     protected string myCid()
     {
         if (Request.QueryString["cid"] != null)
@@ -39,7 +53,8 @@ public partial class Teacher_courseedit : System.Web.UI.Page
                 fckstr = fckstr.Trim();
                 if (fckstr == "")
                 {
-                    Labelmsg.Text = "学案内容不能为空！";
+                    FeedbackMessage = "学案内容不能为空！";
+                    FeedbackType = "error";
                     return;
                 }
 
@@ -66,13 +81,11 @@ public partial class Teacher_courseedit : System.Web.UI.Page
                     LearnSite.BLL.Courses coursebll = new LearnSite.BLL.Courses();
                     coursebll.UpdateCourse(course);
                     System.Threading.Thread.Sleep(500);
-                    string msg = "更新学案内容成功！";
-                    LearnSite.Common.MessageBox.Alert(msg, this.Page);
-                    string url = "~/teacher/courseshow.aspx?cid=" + myCid.ToString();
-                    Response.Redirect(url, false);
+                    FeedbackMessage = "更新学案内容成功！";
+                    FeedbackType = "success";
                 }
            }
-        
+
     }
     private void Showcourse()
     {
