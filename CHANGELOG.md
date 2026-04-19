@@ -1,5 +1,28 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-04-19
+
+### 新功能
+- **管理端导航站点名称动态化**：`manager/Manage.master` 顶端导航中的站点名称由硬编码改为动态读取 `website.xml` 中的 `SiteTitle`，默认值更新为 `OpenLearnsite`；`manager/setting.aspx` 中修改站点名称的功能完整保留，修改后管理端导航实时生效。
+
+### 问题修复
+- **讨论页自动轮询刷新**：学生讨论页改为每 30 秒自动刷新帖子列表，帖子记录限制为最近 30 天，避免长期积累导致加载缓慢。
+- **教师端/管理端版本更新检测健壮性**：通过服务端代理绕过 Gitee raw CORS 限制，修复版本号超过 4 段时更新检测不触发的问题。
+- **教师端 header 布局修复**：移除 `overflow:hidden` 裁切，修复退出按钮被遮挡问题；修复折叠按钮颜色被父元素覆盖的问题。
+- **学生端 WebSocket 兼容性修复**：WebSocket 协议改为跟随页面 http/https，使用 `location.hostname` 避免端口重复，兼容 Windows/Linux 部署环境。
+- **学生端聊天布局修复**：修复发送按钮被裁切、progress 布局错位问题，`chat.js` 加版本号强制刷新缓存。
+- **考试管理与活动预览页样式修复**：`exam/examlist.aspx` dashboard header 链接超出右边界加 `flex-wrap`；`teacher/missionshow.aspx` 修复选项区错误继承编辑页样式占满整行的问题。
+- **数据库初始化重放修复**：收紧首次运行数据库初始化逻辑，避免重复执行导致的初始化失败。
+
+### 升级增强
+- **版本号更新至 v2.0.0.2**：`release.log` 与 `update.json` 同步更新，时间戳 `20260419125025`。
+
+### 涉及文件
+- 管理端导航：`manager/Manage.master`、`manager/Manage.master.cs`、`website.xml`
+- 学生端讨论与聊天：`student/chat.js`、讨论相关页面
+- 教师端/管理端版本检测：`teacher/Teach.master`、`manager/Manage.master`
+- 发布与版本治理：`release.log`、`update.json`、`docs/releases/RELEASE_NOTES_2026-04-19.md`
+
 ## 2026-04-18
 
 ### 新功能
