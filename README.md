@@ -1,7 +1,5 @@
 # LearnSite 信息技术学习平台
-
-[![Gitee 最新发行版](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgitee.com%2Fapi%2Fv5%2Frepos%2Fjnschool%2Flearnsite-wz%2Ftags%3F%26per_page%3D1%26direction%3Ddesc%26sort%3Dupdated&query=%24%5B0%5D.name&logo=gitee&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=c71d23)](https://gitee.com/jnschool/learnsite-wz)
-[![Docker latest 更新](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhub.docker.com%2Fv2%2Frepositories%2Forzg%2Flearnsite-web%2Ftags%2Flatest&query=%24.last_updated&logo=docker&label=latest%20更新&color=2496ED)](https://hub.docker.com/r/orzg/learnsite-web)
+[![最新发布](https://img.shields.io/badge/dynamic/json?label=%E6%9C%80%E6%96%B0%E5%8F%91%E5%B8%83&query=%24%5B0%5D.created_at&url=https%3A%2F%2Fgitee.com%2Fapi%2Fv5%2Frepos%2Fnylon26%2Fopenlearnsite%2Freleases&color=brightgreen&logo=gitee)](https://gitee.com/nylon26/openlearnsite/releases)
 
 ## 项目介绍
 
@@ -31,6 +29,12 @@
 ## 多平台部署指南
 
 ### Docker 部署
+OpenLearnSite信息科技学习平台Docker部署文件
+- OpenLearnSite运行环境：
+[![dev 最后更新](https://img.shields.io/badge/dynamic/json?label=dev%20%E6%9C%80%E5%90%8E%E6%9B%B4%E6%96%B0&query=%24.last_updated&url=https%3A%2F%2Fhub.docker.com%2Fv2%2Frepositories%2Forzg%2Flearnsite-web%2Ftags%2Fdev&color=blue&logo=docker)](https://hub.docker.com/r/orzg/learnsite-web)
+
+- MSSQL数据库
+[![latest 最后更新](https://img.shields.io/badge/dynamic/json?label=latest%20%E6%9C%80%E5%90%8E%E6%9B%B4%E6%96%B0&query=%24.last_updated&url=https%3A%2F%2Fhub.docker.com%2Fv2%2Frepositories%2Forzg%2Fmssql-learnsite%2Ftags%2Flatest&color=blue&logo=docker)](https://hub.docker.com/r/orzg/mssql-learnsite)
 
 **快速部署**
 ```yaml
