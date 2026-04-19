@@ -42,7 +42,7 @@
         <header class="mgr-header">
             <div class="mgr-header-left">
                 <asp:Image ID="Image1" runat="server" ImageUrl="~/images/learnsite.gif" Height="24px" />
-                <span class="mgr-header-title">信息技术学习平台</span>
+                <span class="mgr-header-title"><asp:Literal ID="LiteralSiteTitle" runat="server" /></span>
             </div>
             <div class="mgr-header-right">
                 <div class="mgr-badge">
