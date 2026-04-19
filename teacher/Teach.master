@@ -1,0 +1,859 @@
+<%@ Master Language="C#" AutoEventWireup="true" CodeFile="Teach.master.cs" Inherits="Teach" %>
+
+<!DOCTYPE html>
+<html>
+<head runat="server">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>信息科技教师网站</title>
+    <asp:Literal ID="css1" runat="server" />
+    <asp:Literal ID="css2" runat="server" />
+    <asp:Literal ID="css3" runat="server" />
+    <asp:Literal ID="css4" runat="server" />
+    <script type="text/javascript">
+        (function () {
+            try {
+                if (window.localStorage.getItem('teacher-menu-collapsed') === '1') {
+                    document.documentElement.className += (document.documentElement.className ? ' ' : '') + 'teacher-menu-collapsed';
+                }
+            } catch (error) {
+            }
+        })();
+    </script>
+    <style type="text/css">
+        #MenuDiv ul, #MenuDiv li {
+            list-style: none !important;
+            list-style-type: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        #MenuDiv a, #MenuDiv a:hover, #MenuDiv a:visited {
+            text-decoration: none !important;
+        }
+        #MenuDiv a {
+            color: #64748b !important;
+            position: relative;
+        }
+        #MenuDiv a:hover {
+            color: #1d4ed8 !important;
+        }
+        #MenuDiv a.nav-item {
+            border: 1px solid transparent;
+            border-radius: 0.7rem !important;
+            justify-content: flex-start;
+            padding-left: 1.125rem !important;
+            padding-right: 1rem !important;
+        }
+        #MenuDiv .menu-toggle {
+            justify-content: center;
+            background: transparent !important;
+            color: #334155 !important;
+        }
+        #MenuDiv .menu-version-meta {
+            min-width: 0;
+            flex: 1 1 auto;
+            text-align: left;
+        }
+        #MenuDiv .menu-version-text {
+            color: #475569 !important;
+            font-size: 0.76rem !important;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+        #MenuDiv .menu-build-text {
+            color: #64748b !important;
+            font-size: 0.68rem !important;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            margin-top: 0.15rem;
+        }
+        #MenuDiv .menu-version {
+            padding: 0.55rem 0.7rem 0.65rem;
+            border-top: 1px solid #e2e8f0;
+        }
+        #MenuDiv .menu-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 0.55rem;
+            min-height: 3rem;
+            padding: 0.35rem 0.55rem;
+            border: 1px solid transparent;
+            border-radius: 0.95rem;
+            background: #ffffff;
+            box-shadow: 0 8px 18px -20px rgba(15, 23, 42, 0.24);
+            transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+        #MenuDiv .menu-footer:hover {
+            border-color: #dbeafe;
+            background: #f4f8ff;
+            box-shadow: 0 12px 24px -22px rgba(37, 99, 235, 0.24);
+        }
+        #MenuDiv a.nav-item:hover {
+            background: #eef4ff !important;
+            border-color: rgba(191, 219, 254, 0.72) !important;
+            box-shadow: 0 8px 16px -22px rgba(37, 99, 235, 0.28) !important;
+        }
+        #MenuDiv a.nav-item.is-active {
+            background: #e6efff !important;
+            color: #31558f !important;
+            border-color: rgba(191, 219, 254, 0.72) !important;
+            box-shadow: 0 8px 18px -22px rgba(37, 99, 235, 0.32) !important;
+        }
+        #MenuDiv a.nav-item.is-active svg {
+            color: #4f7fc9;
+        }
+        #MenuDiv a.nav-item.is-active::after {
+            content: "";
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 16px;
+            width: 2px;
+            border-radius: 999px;
+            background: #5b8def;
+        }
+        #MenuDiv a.nav-item span {
+            white-space: nowrap;
+        }
+        #MenuDiv.is-collapsed,
+        html.teacher-menu-collapsed #MenuDiv {
+            width: 4.5rem !important;
+        }
+        #MenuDiv.is-collapsed a.nav-item,
+        html.teacher-menu-collapsed #MenuDiv a.nav-item {
+            justify-content: center;
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+        }
+        #MenuDiv.is-collapsed a.nav-item span,
+        #MenuDiv.is-collapsed .menu-version-meta,
+        #MenuDiv.is-collapsed .menu-version-text,
+        #MenuDiv.is-collapsed .menu-build-text,
+        html.teacher-menu-collapsed #MenuDiv a.nav-item span,
+        html.teacher-menu-collapsed #MenuDiv .menu-version-meta,
+        html.teacher-menu-collapsed #MenuDiv .menu-version-text,
+        html.teacher-menu-collapsed #MenuDiv .menu-build-text {
+            display: none;
+        }
+        #MenuDiv.is-collapsed .menu-toggle-icon,
+        html.teacher-menu-collapsed #MenuDiv .menu-toggle-icon {
+            transform: rotate(180deg);
+        }
+        #MenuDiv.is-collapsed a.nav-item.is-active::after,
+        html.teacher-menu-collapsed #MenuDiv a.nav-item.is-active::after {
+            left: 4px;
+        }
+        #MenuDiv.is-collapsed .menu-version-item,
+        html.teacher-menu-collapsed #MenuDiv .menu-version-item {
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+        }
+        #MenuDiv.is-collapsed .menu-version,
+        html.teacher-menu-collapsed #MenuDiv .menu-version {
+            padding-left: 0;
+            padding-right: 0;
+            padding-top: 0;
+            border-top: 0;
+        }
+        #MenuDiv.is-collapsed .menu-footer,
+        html.teacher-menu-collapsed #MenuDiv .menu-footer {
+            justify-content: center;
+            padding-left: 0;
+            padding-right: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+    </style>
+    <asp:Literal ID="js1" runat="server" />
+    <asp:Literal ID="js2" runat="server" />
+    <asp:Literal ID="js3" runat="server" />
+    <asp:Literal ID="js4" runat="server" />
+	<script type="text/javascript">
+		window.RufflePlayer = window.RufflePlayer || {};
+		window.RufflePlayer.config = {
+			"autoplay": "on",
+	}
+	</script>
+    <asp:ContentPlaceHolder id="head" runat="server">
+    </asp:ContentPlaceHolder>
+</head>
+<body onload="prettyPrint();" class="bg-slate-50 font-sans text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+    <form id="form1" runat="server">
+        <!-- Header -->
+        <header class="w-full h-16 text-slate-800 shadow-sm relative" style="box-sizing: border-box; background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 40%, #1d4ed8 100%); border-bottom: 1px solid rgba(59, 130, 246, 0.2); box-shadow: 0 4px 24px -2px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(59, 130, 246, 0.08); transition: all 0.3s ease; color: #f1f5f9; position: sticky; top: 0; z-index: 50;">
+            <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.4), rgba(147, 197, 253, 0.5), rgba(96, 165, 250, 0.4), transparent);"></div>
+            <div class="flex h-full w-full items-center justify-between gap-4 px-4 sm:px-6">
+                <div class="flex items-center cursor-pointer group min-w-0 flex-shrink transition-all" onclick="ShowMenu()">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="text-lg sm:text-xl font-semibold tracking-tight text-slate-50 truncate" style="color: #f1f5f9; text-shadow: 0 1px 3px rgba(0,0,0,0.3);"><%= SiteTitle %></span>
+                        <span class="hidden md:inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">Teacher Console</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 text-sm font-medium flex-shrink-0 min-w-0 pr-12">
+                     <asp:HyperLink ID="LogoutBtn" runat="server" NavigateUrl="~/teacher/logout.aspx" ToolTip="退出登录"
+                       onclick="return confirm('确定要退出登录吗？');"
+                       style="display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:10px;background:#ffffff;border:1px solid #d1d5db;color:#374151;transition:all 0.2s;flex-shrink:0;"
+                       onmouseover="this.style.background='#f9fafb';this.style.borderColor='#cbd5e1';this.style.color='#111827';"
+                       onmouseout="this.style.background='#ffffff';this.style.borderColor='#d1d5db';this.style.color='#374151';">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H9m4 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                        <span class="text-sm font-medium">退出</span>
+                    </asp:HyperLink>
+                </div>
+            </div>
+        </header>
+
+        <div class="min-h-[calc(100vh-4rem)] flex overflow-hidden relative">
+
+            <!-- Main Layout: Sidebar + Content -->
+            <div class="flex flex-1 overflow-hidden relative">
+
+                <!-- Modern Sidebar -->
+                <aside id="MenuDiv" class="w-48 lg:w-52 flex-shrink-0 bg-slate-50 border-r border-slate-200/80 flex flex-col z-10 transition-all duration-300">
+                    <nav class="flex-1 overflow-y-auto py-3 custom-scrollbar">
+                        <ul class="flex flex-col space-y-1.5 px-3.5">
+                            <li><a href="<%= ResolveUrl("~/teacher/start.aspx") %>" data-section="start" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5v4m8-4v4"></path><rect x="4" y="7" width="16" height="12" rx="2"></rect><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">上课</span>
+                            </a></li>
+                            <li><a href="<%= ResolveUrl("~/teacher/course.aspx") %>" data-section="course" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h7a3 3 0 0 1 3 3v11H7a3 3 0 0 0-3 3z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 5h-7a3 3 0 0 0-3 3v11h7a3 3 0 0 1 3 3z"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">备课</span>
+                            </a></li>
+                            <li><a href="<%= ResolveUrl("~/teacher/gauge.aspx") %>" data-section="gauge" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5h14v14H5z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9h6M9 12h6M9 15h4"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">量规</span>
+                            </a></li>
+                            <li><a href="<%= ResolveUrl("~/teacher/works.aspx") %>" data-section="works" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m8 14 3-3 2 2 3-4"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">作品</span>
+                            </a></li>
+                            <li><a href="<%= ResolveUrl("~/teacher/teachermanage.aspx") %>" data-section="manage" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M12 16v4"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">管理</span>
+                            </a></li>
+                            <li><a href="<%= ResolveUrl("~/exam/examdashboard.aspx") %>" data-section="exam" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2zm0 0V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10m-6 0a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2m0 0V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">检测</span>
+                            </a></li>
+                            <li><a href="<%= ResolveUrl("~/teacher/soft.aspx") %>" data-section="soft" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16"></path><rect x="4" y="7" width="16" height="12" rx="2"></rect><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 11h6M9 15h4"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">资源</span>
+                            </a></li>
+                            <li><a href="<%= ResolveUrl("~/teacher/aiconfig.aspx") %>" data-section="ai" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="6" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h4m2.5-4.5-3 3m3 3-3-3"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">AI</span>
+                            </a></li>
+
+                            <li><a href="<%= ResolveUrl("~/teacher/typer.aspx") %>" data-section="typing" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M6 11h2m2 0h2m2 0h2m2 0h2M5 17h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">打字</span>
+                            </a></li>
+
+                            <li><a href="<%= ResolveUrl("~/teacher/infomation.aspx") %>" data-section="info" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3v5h5"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6M9 17h4"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">信息</span>
+                            </a></li>
+
+                            <li><a href="<%= ResolveUrl("~/teacher/helper.aspx") %>" data-section="helper" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.1 9a3 3 0 1 1 5.8 1c-.6 1.1-1.9 1.7-2.4 2.4-.3.4-.5.8-.5 1.6"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 17h.01"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">帮助</span>
+                            </a></li>
+                            <li><a href="<%= ResolveUrl("~/teacher/systeminfo.aspx") %>" data-section="systeminfo" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 2"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">状态</span>
+                            </a></li>
+                            <li class="menu-version-item px-4 pt-3 mt-1">
+                                <div class="menu-version border-t border-slate-200 pt-3">
+                                    <div class="menu-footer flex items-center justify-center gap-1">
+                                        <button id="MenuToggleBtn" type="button" class="menu-toggle group inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent bg-transparent text-slate-700 transition-all duration-200 hover:bg-slate-100 hover:text-indigo-600" onclick="ToggleMenuCollapse()" aria-label="收起菜单" title="收起菜单">
+                                            <svg class="menu-toggle-icon h-5 w-5 flex-shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M15 19l-7-7 7-7"></path></svg>
+                                        </button>
+                                        <div class="menu-version-meta text-center min-w-0 overflow-hidden">
+                                            <asp:Label ID="LabelVer" runat="server" CssClass="menu-version-text block text-[9px] text-slate-500 font-mono transition-colors break-all leading-tight"></asp:Label>
+                                            <asp:Label ID="LabelBuild" runat="server" CssClass="menu-build-text block text-[9px] text-slate-400 font-mono transition-colors" Visible="false"></asp:Label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+                    </nav>
+                </aside>
+
+                <!-- Content Area -->
+                <main class="flex-1 overflow-y-auto bg-slate-50/50 p-4 md:p-6 lg:p-8 relative custom-scrollbar">
+                    <div class="mx-auto min-h-full w-full max-w-[1600px]">
+                        <div class="bg-white shadow-sm ring-1 ring-slate-200/50 rounded-2xl min-h-[calc(100vh-8rem)] overflow-hidden">
+                            <asp:ContentPlaceHolder id="Content" runat="server">
+                            </asp:ContentPlaceHolder>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+        <style type="text/css">
+            html, body, #form1 {
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                max-width: 100vw;
+                overflow-x: hidden;
+            }
+            main .course-hero-content,
+            main .course-old-hero-content,
+            main .course-create-hero-content,
+            main .course-import-hero-content,
+            main .course-edit-hero-content,
+            main .content-add-hero-content,
+            main .admin-form-hero-content,
+            main .course-show-hero-content,
+            main [class$='-hero-content'],
+            main [class*=' hero-content'],
+            main [class$='__hero-content'],
+            main [class*=' hero__content'] {
+                text-align: left !important;
+            }
+            main .course-title,
+            main .course-old-title,
+            main .course-create-title,
+            main .course-import-title,
+            main .course-edit-title,
+            main .content-add-title,
+            main .admin-form-title,
+            main .course-show-title,
+            main [class$='-hero__title'],
+            main [class*=' hero__title'],
+            main [class$='-hero-title'],
+            main [class*=' hero-title'],
+            main .survey-settings-title,
+            main .survey-settings-toolbar-title,
+            main .typing-admin-title {
+                color: #ffffff !important;
+                text-align: left !important;
+            }
+            main .course-subtitle,
+            main .course-old-subtitle,
+            main .course-create-subtitle,
+            main .course-import-subtitle,
+            main .course-edit-subtitle,
+            main .content-add-subtitle,
+            main .admin-form-subtitle,
+            main [class$='-hero__subtitle'],
+            main [class*=' hero__subtitle'],
+            main [class$='-hero-subtitle'],
+            main [class*=' hero-subtitle'],
+            main .survey-settings-subtitle,
+            main .typing-admin-subtitle {
+                color: rgba(255, 255, 255, 0.88) !important;
+                text-align: left !important;
+            }
+            main .course-eyebrow,
+            main .course-old-eyebrow,
+            main .course-create-eyebrow,
+            main .course-import-eyebrow,
+            main .course-edit-eyebrow,
+            main .content-add-eyebrow,
+            main .admin-form-eyebrow,
+            main [class$='-hero__eyebrow'],
+            main [class*=' hero__eyebrow'],
+            main .survey-settings-toolbar-eyebrow,
+            main .presurvey-toolbar__eyebrow,
+            main .typing-admin-eyebrow {
+                text-align: left !important;
+            }
+            :where(main select) {
+                min-height: 2.5rem;
+                padding: 0.45rem 2.4rem 0.45rem 0.85rem;
+                border: 1px solid #cbd5e1;
+                border-radius: 0.75rem;
+                background-color: #ffffff;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%2364758b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+                background-repeat: no-repeat;
+                background-position: right 0.8rem center;
+                background-size: 1rem;
+                color: #0f172a;
+                font-size: 0.9rem;
+                line-height: 1.4;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+                appearance: none;
+                -webkit-appearance: none;
+                -moz-appearance: none;
+                transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+            }
+            :where(main select:hover) {
+                border-color: #94a3b8;
+                background-color: #f8fafc;
+            }
+            :where(main select:focus) {
+                outline: none;
+                border-color: #60a5fa;
+                box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.16);
+                background-color: #ffffff;
+            }
+            :where(main select:disabled) {
+                cursor: not-allowed;
+                color: #94a3b8;
+                background-color: #f8fafc;
+                border-color: #e2e8f0;
+                box-shadow: none;
+                opacity: 1;
+            }
+            main select:not([multiple]):not([size]) {
+                padding-right: 2.4rem !important;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%2364758b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+                background-repeat: no-repeat !important;
+                background-position: right 0.8rem center !important;
+                background-size: 1rem !important;
+                -webkit-appearance: none !important;
+                -moz-appearance: none !important;
+                appearance: none !important;
+            }
+            :where(main input:not([type]),
+                   main input[type="text"],
+                   main input[type="password"],
+                   main input[type="number"],
+                   main input[type="search"],
+                   main input[type="email"],
+                   main input[type="url"],
+                   main input[type="tel"],
+                   main textarea) {
+                min-height: 2.5rem;
+                padding: 0.55rem 0.85rem;
+                border: 1px solid #cbd5e1;
+                border-radius: 0.75rem;
+                background-color: #ffffff;
+                color: #0f172a;
+                font-size: 0.9rem;
+                line-height: 1.5;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+                transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+            }
+            :where(main textarea) {
+                min-height: 6rem;
+                padding-top: 0.75rem;
+                padding-bottom: 0.75rem;
+                resize: vertical;
+            }
+            :where(main input:not([type]):hover,
+                   main input[type="text"]:hover,
+                   main input[type="password"]:hover,
+                   main input[type="number"]:hover,
+                   main input[type="search"]:hover,
+                   main input[type="email"]:hover,
+                   main input[type="url"]:hover,
+                   main input[type="tel"]:hover,
+                   main textarea:hover) {
+                border-color: #94a3b8;
+                background-color: #f8fafc;
+            }
+            :where(main input:not([type]):focus,
+                   main input[type="text"]:focus,
+                   main input[type="password"]:focus,
+                   main input[type="number"]:focus,
+                   main input[type="search"]:focus,
+                   main input[type="email"]:focus,
+                   main input[type="url"]:focus,
+                   main input[type="tel"]:focus,
+                   main textarea:focus) {
+                outline: none;
+                border-color: #60a5fa;
+                background-color: #ffffff;
+                box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.16);
+            }
+            :where(main input:not([type]):disabled,
+                   main input[type="text"]:disabled,
+                   main input[type="password"]:disabled,
+                   main input[type="number"]:disabled,
+                   main input[type="search"]:disabled,
+                   main input[type="email"]:disabled,
+                   main input[type="url"]:disabled,
+                   main input[type="tel"]:disabled,
+                   main textarea:disabled,
+                   main input[readonly],
+                   main textarea[readonly]) {
+                cursor: not-allowed;
+                color: #94a3b8;
+                background-color: #f8fafc;
+                border-color: #e2e8f0;
+                box-shadow: none;
+                opacity: 1;
+            }
+            :where(main input[type="button"],
+                   main input[type="submit"],
+                   main button,
+                   main .button) {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 2.5rem;
+                padding: 0.55rem 1rem;
+                border: 1px solid #cbd5e1;
+                border-radius: 0.75rem;
+                background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+                color: #334155;
+                font-size: 0.9rem;
+                font-weight: 700;
+                line-height: 1.2;
+                text-decoration: none;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+                cursor: pointer;
+                transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease;
+            }
+            :where(main input[type="button"]:hover,
+                   main input[type="submit"]:hover,
+                   main button:hover,
+                   main .button:hover) {
+                transform: translateY(-1px);
+                border-color: #94a3b8;
+                background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+                color: #0f172a;
+                box-shadow: 0 10px 20px -18px rgba(15, 23, 42, 0.35);
+            }
+            :where(main input[type="button"]:active,
+                   main input[type="submit"]:active,
+                   main button:active,
+                   main .button:active) {
+                transform: translateY(1px);
+                box-shadow: 0 2px 4px -2px rgba(15, 23, 42, 0.1);
+                background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+            }
+            :where(main input[type="button"]:focus,
+                   main input[type="submit"]:focus,
+                   main button:focus,
+                   main .button:focus) {
+                outline: none;
+                border-color: #60a5fa;
+                box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.14);
+            }
+            :where(main input[type="button"]:disabled,
+                   main input[type="submit"]:disabled,
+                   main button:disabled,
+                   main .button:disabled) {
+                cursor: not-allowed;
+                color: #94a3b8;
+                background: #f8fafc;
+                border-color: #e2e8f0;
+                box-shadow: none;
+                transform: none;
+                opacity: 1;
+            }
+            .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+            .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+            .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+            .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        </style>
+        <script type="text/javascript">
+        (function () {
+            var collapseStorageKey = 'teacher-menu-collapsed';
+
+            // Map each data-section value to page filename prefixes that belong to it
+            var sectionMap = {
+                'start':      ['start'],
+                'course':     ['course'],
+                'gauge':      ['gauge'],
+                'works':      ['works', 'workcheck', 'worklist'],
+                'manage':     ['teachermanage', 'student', 'studentstats', 'signinmanage', 'postclasscheck', 'check', 'seatmanage', 'studentnumedit', 'honorboardmanage', 'skdjshow'],
+                'exam':       ['examlist', 'exam'],
+                'soft':       ['soft', 'softlist'],
+                'typing':     ['typer', 'type', 'typechinese', 'printtyper'],
+                'ai':         ['aiprovider', 'aiconfig'],
+                'info':       ['infomation'],
+                'helper':     ['helper'],
+                'systeminfo': ['systeminfo', 'sysconfig']
+            };
+
+            var path = window.location.pathname.toLowerCase();
+            var file = path.substring(path.lastIndexOf('/') + 1).replace(/\.aspx.*$/, '');
+            var urlParams = new URLSearchParams(window.location.search);
+            var fromCourse = urlParams.has('cid') && file === 'exam';
+
+            var menuDiv = document.getElementById('MenuDiv');
+            var menuToggleBtn = document.getElementById('MenuToggleBtn');
+            var items = document.querySelectorAll('#MenuDiv a.nav-item');
+            for (var i = 0; i < items.length; i++) {
+                var section = items[i].getAttribute('data-section');
+                var navText = items[i].textContent.replace(/^\s+|\s+$/g, '');
+                if (navText) {
+                    items[i].setAttribute('title', navText);
+                }
+                if (!section) continue;
+                
+                var isActive = false;
+                
+                if (fromCourse && section === 'course') {
+                    isActive = true;
+                } else if (!fromCourse) {
+                    var prefixes = sectionMap[section] || [section];
+                    for (var j = 0; j < prefixes.length; j++) {
+                        if (file === prefixes[j] || file.indexOf(prefixes[j]) === 0) {
+                            isActive = true;
+                            break;
+                        }
+                    }
+                }
+                
+                if (isActive) {
+                    items[i].classList.add('is-active');
+                }
+            }
+
+            function setMenuCollapsed(collapsed) {
+                if (!menuDiv) return;
+
+                document.documentElement.classList.toggle('teacher-menu-collapsed', collapsed);
+
+                if (collapsed) {
+                    menuDiv.classList.add('is-collapsed');
+                } else {
+                    menuDiv.classList.remove('is-collapsed');
+                }
+
+                if (menuToggleBtn) {
+                    var label = collapsed ? '展开菜单' : '收起菜单';
+                    menuToggleBtn.setAttribute('title', label);
+                    menuToggleBtn.setAttribute('aria-label', label);
+                }
+
+                try {
+                    window.localStorage.setItem(collapseStorageKey, collapsed ? '1' : '0');
+                } catch (error) {
+                }
+            }
+
+            function isMenuCollapsed() {
+                return !!menuDiv && menuDiv.classList.contains('is-collapsed');
+            }
+
+            function readStoredCollapsed() {
+                try {
+                    return window.localStorage.getItem(collapseStorageKey) === '1';
+                } catch (error) {
+                    return false;
+                }
+            }
+
+            window.ToggleMenuCollapse = function () {
+                setMenuCollapsed(!isMenuCollapsed());
+            };
+
+            window.ShowMenu = function () {
+                setMenuCollapsed(false);
+            };
+
+            window.HideMenu = function () {
+                setMenuCollapsed(true);
+            };
+
+            setMenuCollapsed(readStoredCollapsed());
+
+            var releaseLogUrl = '<%= ResolveUrl("~/api/VersionCheckProxy.ashx?type=log") %>';
+            var updateMetadataUrl = '<%= ResolveUrl("~/api/VersionCheckProxy.ashx?type=json") %>';
+            var releasePageUrl = 'https://gitee.com/nylon26/openlearnsite/releases';
+
+            function normalizeVersion(version) {
+                if (!version) {
+                    return '';
+                }
+
+                var matched = String(version).trim().match(/v?\d+(?:\.\d+)*/i);
+                if (!matched) {
+                    return '';
+                }
+
+                var normalized = matched[0];
+                if (normalized.charAt(0).toLowerCase() !== 'v') {
+                    normalized = 'v' + normalized;
+                }
+
+                return normalized.toLowerCase();
+            }
+
+            function compareVersions(leftVersion, rightVersion) {
+                var left = normalizeVersion(leftVersion);
+                var right = normalizeVersion(rightVersion);
+                if (!left || !right) {
+                    return 0;
+                }
+
+                var leftParts = left.replace(/^v/i, '').split('.');
+                var rightParts = right.replace(/^v/i, '').split('.');
+                var maxLength = Math.max(leftParts.length, rightParts.length);
+                for (var index = 0; index < maxLength; index++) {
+                    var leftValue = parseInt(leftParts[index], 10) || 0;
+                    var rightValue = parseInt(rightParts[index], 10) || 0;
+                    if (leftValue > rightValue) {
+                        return 1;
+                    }
+                    if (leftValue < rightValue) {
+                        return -1;
+                    }
+                }
+
+                return 0;
+            }
+
+            function readRemoteTextResponse(res) {
+                if (!res.ok) {
+                    console.warn('Check update skipped: HTTP ' + res.status + '.');
+                    return Promise.resolve(null);
+                }
+
+                return res.text().then(function (text) {
+                    if (!text) {
+                        console.warn('Check update skipped: empty release.log response.');
+                        return null;
+                    }
+
+                    return text;
+                });
+            }
+
+            function parseRemoteReleaseVersion(text) {
+                var latestVer = normalizeVersion(text);
+                if (!latestVer) {
+                    console.warn('Check update skipped: invalid release.log version.');
+                    return '';
+                }
+
+                return latestVer;
+            }
+
+            function readUpdateMetadataResponse(res) {
+                if (!res.ok) {
+                    console.warn('Check update skipped: update metadata HTTP ' + res.status + '.');
+                    return Promise.resolve(null);
+                }
+
+                return res.text().then(function (text) {
+                    if (!text) {
+                        console.warn('Check update skipped: empty update metadata response.');
+                        return null;
+                    }
+
+                    try {
+                        return JSON.parse(text);
+                    } catch (error) {
+                        console.warn('Check update skipped: invalid update metadata JSON.', error);
+                        return null;
+                    }
+                });
+            }
+
+            function resolveUpdateLink(metadata) {
+                var downloadUrl = metadata && typeof metadata.downloadUrl === 'string' ? metadata.downloadUrl.trim() : '';
+                if (downloadUrl) {
+                    return downloadUrl;
+                }
+
+                var htmlUrl = metadata && typeof metadata.htmlUrl === 'string' ? metadata.htmlUrl.trim() : '';
+                if (htmlUrl) {
+                    return htmlUrl;
+                }
+
+                return releasePageUrl;
+            }
+
+            function hasUpdateLink(metadata) {
+                var downloadUrl = metadata && typeof metadata.downloadUrl === 'string' ? metadata.downloadUrl.trim() : '';
+                var htmlUrl = metadata && typeof metadata.htmlUrl === 'string' ? metadata.htmlUrl.trim() : '';
+                return !!(downloadUrl || htmlUrl);
+            }
+
+            function appendUpdateLink(currentVerLabel, latestVer, metadata) {
+                if (!currentVerLabel || !metadata) {
+                    return;
+                }
+
+                if (currentVerLabel.parentNode.querySelector('.release-update-link')) {
+                    return;
+                }
+
+                var downloadUrl = resolveUpdateLink(metadata);
+                var releaseBody = String(metadata.notes || '').replace(/\s+/g, ' ').trim();
+                var titleText = latestVer + (releaseBody ? '\\n更新说明: ' + releaseBody.substring(0, 80) : '');
+                var updateHtml = '<div class="release-update-link" style="margin-top: 5px; text-align: center;"><a href="' + downloadUrl + '" target="_blank" rel="noopener noreferrer" style="color: #dc2626; font-weight: bold; font-size: 11px; text-decoration: none; padding: 2px 6px; background: #fee2e2; border-radius: 4px; display: inline-block; max-width: 100%; white-space: normal;" title="' + titleText.replace(/"/g, '&quot;') + '">⭐ 发现新版 ' + latestVer + ' (下载)</a></div>';
+                currentVerLabel.parentNode.insertAdjacentHTML('beforeend', updateHtml);
+
+                var menuDiv = document.getElementById('MenuDiv');
+                if (menuDiv && menuDiv.classList.contains('is-collapsed')) {
+                   menuDiv.classList.remove('is-collapsed');
+                   document.documentElement.classList.remove('teacher-menu-collapsed');
+                }
+            }
+
+            function isDevelopmentLine(currentVerLabel) {
+                if (!currentVerLabel) {
+                    return false;
+                }
+
+                return currentVerLabel.getAttribute('data-is-development-line') === 'true';
+            }
+
+            function appendDevelopmentBranchNote(currentVerLabel) {
+                if (!currentVerLabel || currentVerLabel.parentNode.querySelector('.release-update-dev-note')) {
+                    return;
+                }
+
+                var noteHtml = '<div class="release-update-dev-note" style="margin-top: 5px; text-align: center; color: #92400e; font-size: 11px; line-height: 1.4;">当前为开发分支构建，远端比较仅代表发布线版本。</div>';
+                currentVerLabel.parentNode.insertAdjacentHTML('beforeend', noteHtml);
+            }
+            
+            // 检查是否有更新
+            fetch(releaseLogUrl)
+                .then(function (res) {
+                    return readRemoteTextResponse(res);
+                })
+                .then(function (releaseText) {
+                    if (!releaseText) {
+                        return;
+                    }
+
+                    var currentVerLabel = document.getElementById('<%= LabelVer.ClientID %>');
+                    if (!currentVerLabel) return;
+
+                    var latestVer = parseRemoteReleaseVersion(releaseText);
+                    var currentVer = normalizeVersion(currentVerLabel.getAttribute('data-current-version'));
+                    if (isDevelopmentLine(currentVerLabel)) {
+                        appendDevelopmentBranchNote(currentVerLabel);
+                    }
+
+                    if (!latestVer || !currentVer || compareVersions(latestVer, currentVer) <= 0) {
+                        return;
+                    }
+
+                    fetch(updateMetadataUrl)
+                        .then(function (metadataRes) {
+                            return readUpdateMetadataResponse(metadataRes);
+                        })
+                        .then(function (metadata) {
+                            if (!metadata) {
+                                return;
+                            }
+
+                            var metadataVersion = normalizeVersion(metadata.version);
+                            if (!metadataVersion) {
+                                console.warn('Check update skipped: update metadata version invalid.');
+                                return;
+                            }
+
+                            if (metadataVersion !== latestVer) {
+                                console.warn('Check update skipped: update metadata version mismatch.');
+                                return;
+                            }
+
+                            if (!hasUpdateLink(metadata)) {
+                                console.warn('Check update skipped: update metadata link missing.');
+                                return;
+                            }
+
+                            appendUpdateLink(currentVerLabel, latestVer, metadata);
+                        })
+                        .catch(function (error) { console.warn('Check update metadata failed:', error); });
+                })
+                .catch(function (error) { console.warn('Check update failed:', error); });
+        })();
+        </script>
+    </form>
+</body>
+</html>
