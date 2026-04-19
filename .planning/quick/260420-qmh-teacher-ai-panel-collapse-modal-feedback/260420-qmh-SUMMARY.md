@@ -72,7 +72,7 @@ modal 展示。**
 ## Task commits
 
 1. **Task 1: 助手折叠与 feedback modal 代码改动** - `c4b84eb`
-2. **Task 2: quick workflow 文档与 STATE 更新** - `pending`
+2. **Task 2: quick workflow 文档与 STATE 更新** - `6af2292`
 
 ## Self-check: PASSED
 
