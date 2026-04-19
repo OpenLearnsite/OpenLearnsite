@@ -10,6 +10,7 @@ public partial class Manage : System.Web.UI.MasterPage
     {
         if (!IsPostBack)
         {
+            LiteralSiteTitle.Text = LearnSite.Common.XmlHelp.SiteTitle();
             LearnSite.Common.SiteBuildInfo buildInfo = LearnSite.Common.WordProcess.CurrentBuildInfo();
 
             LabelVer.Text = buildInfo.GetVersionLabel();
