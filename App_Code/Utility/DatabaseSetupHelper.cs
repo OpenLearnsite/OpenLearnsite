@@ -152,11 +152,25 @@ namespace LearnSite.DBUtility
 
             string connectionString = BuildTargetConnectionString(settings);
             Exception lastError = null;
+            int affectedRows = 0;
+            bool baseSchemaImported = false;
             for (int i = 0; i < maxAttempts; i++)
             {
                 try
                 {
-                    int affectedRows = SqlHelper.CreateTable(connectionString);
+                    if (!baseSchemaImported)
+                    {
+                        if (TargetHasUserTables(connectionString))
+                        {
+                            baseSchemaImported = true;
+                        }
+                        else
+                        {
+                            affectedRows = SqlHelper.CreateTable(connectionString);
+                            baseSchemaImported = true;
+                        }
+                    }
+
                     EnsureDefaultAdminSeed(connectionString);
                     return affectedRows;
                 }
@@ -175,6 +189,24 @@ namespace LearnSite.DBUtility
                 throw new Exception("连接到目标数据库后导入基础表失败。请确认 SQL Server 已完全就绪，并检查网络/TCP 配置。原始错误：" + lastError.Message, lastError);
             }
             throw new Exception("连接到目标数据库后导入基础表失败。请确认 SQL Server 已完全就绪，并检查网络/TCP 配置。");
+        }
+
+        public static bool TargetHasUserTables(string connectionString)
+        {
+            if (String.IsNullOrEmpty(connectionString))
+            {
+                throw new ArgumentNullException("connectionString");
+            }
+
+            using (SqlConnection conn = new SqlConnection(connectionString))
+            {
+                conn.Open();
+                using (SqlCommand cmd = new SqlCommand("select count(1) from sys.objects where type in (N'U') and is_ms_shipped = 0", conn))
+                {
+                    object obj = cmd.ExecuteScalar();
+                    return obj != null && Convert.ToInt32(obj) > 0;
+                }
+            }
         }
 
         public static void EnsureDefaultAdminSeed(DatabaseConnectionSettings settings)

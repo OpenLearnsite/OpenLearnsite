@@ -5,10 +5,10 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         .dashboard-page { min-height: calc(100vh - 8rem); padding: 1rem; background: #f8fafc; }
-        .dashboard-shell { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
-        .dashboard-header { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .dashboard-shell { margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+        .dashboard-header { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.04); flex-wrap: wrap; }
         .dashboard-title { margin: 0; color: #1e293b; font-size: 1.5rem; font-weight: 600; }
-        .dashboard-links { display: flex; gap: 0.75rem; }
+        .dashboard-links { display: flex; gap: 0.75rem; flex-wrap: wrap; }
         .dashboard-link { color: #475569; padding: 0.4rem 0.9rem; background: #f1f5f9; border-radius: 0.5rem; text-decoration: none; font-size: 0.85rem; border: 1px solid #e2e8f0; }
         .dashboard-link:hover { background: #e2e8f0; color: #1e293b; }
         

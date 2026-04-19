@@ -18,7 +18,7 @@
 
         function showChat() {
             var urlat = "../student/chat.aspx";
-            TINY.box.show({ iframe: urlat, boxid: 'frameless', width: 616, height: 515, fixed: false, maskopacity: 100, close: true });
+            TINY.box.show({ iframe: urlat, boxid: 'frameless', width: 616, height: 560, fixed: false, maskopacity: 100, close: true });
         }
         function showRobot() {
             var urlat = "../deepseek/robot.html";

@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: "Running quick task 260418-r01: 发布 v2.0.1 时间戳版 release"
-last_updated: "2026-04-18T11:00:21Z"
-last_activity: "2026-04-18 - Running quick task 260418-r01: 发布 v2.0.1 时间戳版 release"
+stopped_at: "Completed quick task 260419-dbi: 修复全新数据库首次初始化失败"
+last_updated: "2026-04-19T02:55:00Z"
+last_activity: "2026-04-19 - Completed quick task 260419-dbi: 修复全新数据库首次初始化失败"
 progress:
   total_phases: 4
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-18 - Running quick task 260418-r01: 发布 v2.0.1 时间戳版 release
+Last activity: 2026-04-19 - Completed quick task 260419-dbi: 修复全新数据库首次初始化失败
 
 Progress: [██████████] 100%
 
@@ -84,6 +84,7 @@ Progress: [██████████] 100%
 - [quick 260418-m34]: 版本展示、在线更新检测与发布包版本号必须统一信任 `release.log`；最小成体系修复是新增统一解析契约、让 teacher/manager 母版页消费服务端输出的结构化版本值，并在发布脚本中强制写入同一版本号。
 - [quick 260418-mv0]: 在线更新检测必须继续信任服务端输出的 `data-current-version`，远端是否有新版改为先读 raw `release.log`，再按需读 raw `update.json`，并要求两者版本完全一致后才展示更新入口。
 - [quick 260418-nbf]: `release.log` 继续只负责版本号；若当前实例运行在保留 `.git` 的源码工作区，则额外暴露 branch/commit 作为构建来源元数据，并在 dev/非发布分支场景明确提示“远端比较仅代表发布线版本”。
+- [quick 260419-dbi]: 全新数据库首次初始化失败是两个串联控制流问题：`upgrade.aspx` 在目标库尚不存在时过早读取当前版本，导致先报 `Cannot open database`；随后初始化重试无条件重放 `sql/learnsite.sql`，在首轮已部分建表后撞上 `Autonomic` 已存在。最小修复是先判断目标库是否存在，再读取版本；并让 `CreateTableWithRetry` 在检测到目标库已有用户表后跳过整包建表脚本重放。
 
 ### Pending Todos
 
@@ -132,9 +133,10 @@ Progress: [██████████] 100%
 | 260418-mv0 | 将系统的新版本检测切换为仓库 raw release.log + update.json 方案 | 2026-04-18 | 4491b01, 2d12aea, d236285 | [260418-mv0-gitee-release-api-release-log-update-jso](./quick/260418-mv0-gitee-release-api-release-log-update-jso/) |
 | 260418-nbf | 判断当前实例是否为较新的 dev 分支版本 | 2026-04-18 | a820ec0, dda804a, b37a37c | [260418-nbf-dev](./quick/260418-nbf-dev/) |
 | 260418-r01 | 切换到 master 分支,然后按照 CONTRIBUTING.md 的约定发布一个新的 release,注意更新 release.log,主版本号改为 v2.0.1,后面按照约定跟上时间戳 | 2026-04-18 | pending | [260418-r01-release-2-0-1](./quick/260418-r01-release-2-0-1/) |
+| 260419-dbi | 修复全新数据库初始化时先报缺库登录失败、再因 `Autonomic` 重复创建导致初始化失败的问题 | 2026-04-19 | pending | [260419-dbi-database-init-first-run-failure](./quick/260419-dbi-database-init-first-run-failure/) |
 
 ## Session Continuity
 
-Last session: 2026-04-18T11:00:21Z
-Stopped at: Running quick task 260418-r01: 发布 v2.0.1 时间戳版 release
-Resume file: .planning/quick/260418-r01-release-2-0-1/260418-r01-SUMMARY.md
+Last session: 2026-04-19T02:55:00Z
+Stopped at: Completed quick task 260419-dbi: 修复全新数据库首次初始化失败
+Resume file: .planning/quick/260419-dbi-database-init-first-run-failure/260419-dbi-SUMMARY.md
