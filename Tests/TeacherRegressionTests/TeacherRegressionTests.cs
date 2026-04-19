@@ -694,6 +694,11 @@ public class TeacherRegressionTests
         var courseEdit = File.ReadAllText(Path.Combine(TeacherRoot, "courseedit.aspx"));
 
         Assert.Contains("活动计划助手", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"courseedit-plan-panel\"", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-assistant-panel courseedit-plan-panel is-collapsed\"", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-panel-toggle\" onclick=\"toggleCourseEditPlanPanel()\"", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("aria-controls=\"courseedit-plan-panel-content\"", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"courseedit-plan-panel-content\" hidden=\"hidden\"", courseEdit, StringComparison.Ordinal);
         Assert.Contains("id=\"activity-plan-topic\"", courseEdit, StringComparison.Ordinal);
         Assert.Contains("id=\"activity-plan-grade\"", courseEdit, StringComparison.Ordinal);
         Assert.Contains("id=\"activity-plan-duration\"", courseEdit, StringComparison.Ordinal);
@@ -703,7 +708,7 @@ public class TeacherRegressionTests
         Assert.Contains("生成活动计划", courseEdit, StringComparison.Ordinal);
         Assert.Contains("复制草案", courseEdit, StringComparison.Ordinal);
         Assert.DoesNotContain("学科", courseEdit, StringComparison.Ordinal);
-        Assert.Contains("OnClientClick=\"return syncContent();\"", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("OnClientClick=\"return syncEditorsBeforeSubmit();\"", courseEdit, StringComparison.Ordinal);
         Assert.Contains("activity-plan-preview-note", courseEdit, StringComparison.Ordinal);
         Assert.Contains("整课模式会按顺序展示课堂环节卡片", courseEdit, StringComparison.Ordinal);
         Assert.Contains("activity-plan-block-card", courseEdit, StringComparison.Ordinal);
@@ -712,6 +717,10 @@ public class TeacherRegressionTests
         Assert.Contains("activity-plan-type-preview", courseEdit, StringComparison.Ordinal);
         Assert.Contains("activity-plan-type-preview-title", courseEdit, StringComparison.Ordinal);
         Assert.Contains("activity-plan-inquiry-summary", courseEdit, StringComparison.Ordinal);
+        Assert.DoesNotContain("<section class=\"course-edit-feedback\">", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("CourseEditFeedbackModal", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("feedbackMessage:", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("feedbackType:", courseEdit, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -744,8 +753,26 @@ public class TeacherRegressionTests
         Assert.Contains("appendActivityPlanTypePreview", courseEditScript, StringComparison.Ordinal);
         Assert.Contains("getBlockTypeDisplayName", courseEditScript, StringComparison.Ordinal);
         Assert.Contains("removeFullLessonBlock", courseEditScript, StringComparison.Ordinal);
+        Assert.Contains("showCourseEditFeedbackModal", courseEditScript, StringComparison.Ordinal);
+        Assert.Contains("initializeCourseEditFeedbackModal", courseEditScript, StringComparison.Ordinal);
+        Assert.Contains("toggleCourseEditPlanPanel(false)", courseEditScript, StringComparison.Ordinal);
         Assert.DoesNotContain("regenerate-step", courseEditScript, StringComparison.Ordinal);
         Assert.DoesNotContain("resultArea.innerHTML = text", courseEditScript, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MissionAdd_ShouldKeepAssistantCollapsedByDefault()
+    {
+        var missionAdd = File.ReadAllText(Path.Combine(TeacherRoot, "missionadd.aspx"));
+        var missionScript = File.ReadAllText(Path.Combine(RepoRoot, "js", "missionadd.js"));
+
+        Assert.Contains("id=\"mission-ai-panel\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-assistant-panel is-collapsed\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-panel-toggle\" onclick=\"toggleMissionAIPanel()\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("aria-controls=\"mission-ai-panel-content\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("id=\"mission-ai-panel-content\" hidden=\"hidden\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("function toggleMissionAIPanel(forceExpanded)", missionScript, StringComparison.Ordinal);
+        Assert.Contains("toggleMissionAIPanel(false);", missionScript, StringComparison.Ordinal);
     }
 
     [Fact]

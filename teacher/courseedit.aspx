@@ -510,7 +510,8 @@
                         </div>
                     </div>
 
-                    <aside class="ai-assistant-panel courseedit-plan-panel" id="courseedit-plan-panel">
+                    <aside class="ai-assistant-panel courseedit-plan-panel is-collapsed" id="courseedit-plan-panel" data-collapsible-panel="true">
+                        <button type="button" class="ai-panel-toggle" onclick="toggleCourseEditPlanPanel()" aria-expanded="false" aria-controls="courseedit-plan-panel-content">
                         <div class="ai-panel-header">
                             <span class="ai-panel-icon" aria-hidden="true">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 3.6L18 8.4l-3 2.9.7 4.1-3.7-1.9-3.7 1.9.7-4.1-3-2.9 4.2-.8L12 3z"></path></svg>
@@ -519,7 +520,12 @@
                                 <strong class="ai-panel-title">活动计划助手</strong>
                                 <p class="ai-panel-desc">围绕当前主题快速生成课堂活动计划，保留学案编辑为主、计划辅助为辅。</p>
                             </div>
+                            <span class="ai-panel-toggle-indicator" aria-hidden="true">
+                                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7.5 10 12.5 15 7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                            </span>
                         </div>
+                        </button>
+                        <div class="ai-panel-collapsible" id="courseedit-plan-panel-content" hidden="hidden">
                         <div class="ai-panel-body">
                             <div class="ai-panel-tip">
                                 <span class="ai-panel-tip-badge">使用建议</span>
@@ -582,12 +588,9 @@
                                 <button type="button" id="activity-plan-publish-btn" class="ai-generate-btn" onclick="publishActivityPlan()">确认发布活动计划</button>
                             </div>
                         </div>
+                        </div>
                     </aside>
                 </div>
-            </section>
-
-            <section class="course-edit-feedback">
-                <asp:Label ID="Labelmsg" runat="server" CssClass="course-edit-msg"></asp:Label>
             </section>
 
             <section class="course-edit-actions">
@@ -657,6 +660,24 @@
         </div>
     </div>
 
+    <div id="CourseEditFeedbackModal" class="course-edit-feedback-modal" aria-hidden="true">
+        <div class="course-edit-feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="CourseEditFeedbackTitle">
+            <div class="course-edit-feedback-head">
+                <h2 id="CourseEditFeedbackTitle" class="course-edit-feedback-title">操作反馈</h2>
+                <button id="CourseEditFeedbackClose" type="button" class="course-edit-feedback-close" aria-label="关闭提示">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6l-12 12"></path></svg>
+                </button>
+            </div>
+            <div class="course-edit-feedback-body">
+                <div id="CourseEditFeedbackStatus" class="course-edit-feedback-status is-info">提示</div>
+                <p id="CourseEditFeedbackMessage" class="course-edit-feedback-message"></p>
+            </div>
+            <div class="course-edit-feedback-foot">
+                <button id="CourseEditFeedbackConfirm" type="button" class="course-edit-primary-btn">知道了</button>
+            </div>
+        </div>
+    </div>
+
     
     <script type="text/javascript">
         window.__courseeditConfig = {
@@ -667,7 +688,9 @@
             hLbannerId: '<%= HLbanner.ClientID %>',
             hiddenCourseId: '<%= HiddenCourseId.ClientID %>',
             heroEditLinkId: '<%= HeroEditLink.ClientID %>',
-            shellId: 'EditShell'
+            shellId: 'EditShell',
+            feedbackMessage: '<%= GetFeedbackMessage() %>',
+            feedbackType: '<%= GetFeedbackType() %>'
         };
     </script>
     <script type="text/javascript" src="/js/course-banner-modal.js"></script>

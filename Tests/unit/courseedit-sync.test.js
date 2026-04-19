@@ -63,17 +63,44 @@ async function loadCourseEditHooks() {
     '<form id="courseedit-form">',
     '  <select id="editorSelector"><option value="kindeditor">KindEditor</option><option value="wangeditor">WangEditor</option><option value="vditor">Vditor</option></select>',
     '  <select id="grade"><option value="7">七年级</option></select>',
+    '  <aside id="courseedit-plan-panel" class="courseedit-plan-panel is-collapsed">',
+    '    <button type="button" class="ai-panel-toggle" aria-expanded="false"></button>',
+    '    <div class="ai-panel-collapsible" hidden="hidden"></div>',
+    '  </aside>',
     '  <div class="ke-container" style="display:block;"></div>',
     '  <div id="wangeditor-wrap" style="display:none;"></div>',
     '  <div id="vditor-wrap" style="display:none;"></div>',
     '  <textarea id="mcontent"></textarea>',
     '</form>',
+    '<div id="CourseEditFeedbackModal" aria-hidden="true">',
+    '  <div id="CourseEditFeedbackStatus"></div>',
+    '  <div id="CourseEditFeedbackMessage"></div>',
+    '  <button id="CourseEditFeedbackClose" type="button"></button>',
+    '  <button id="CourseEditFeedbackConfirm" type="button"></button>',
+    '</div>',
   ].join('');
 
   window.__courseeditConfig = {
     myCid: '1001',
     mcontentId: 'mcontent',
     gradeId: 'grade',
+    feedbackMessage: '',
+    feedbackType: 'info',
+  };
+
+  globalThis.XMLHttpRequest = function XMLHttpRequestStub() {
+    this.readyState = 0;
+    this.status = 200;
+    this.responseText = JSON.stringify({ success: true, data: { hasDraft: false, updatedAt: '' } });
+    this.timeout = 0;
+  };
+  globalThis.XMLHttpRequest.prototype.open = function open() {};
+  globalThis.XMLHttpRequest.prototype.setRequestHeader = function setRequestHeader() {};
+  globalThis.XMLHttpRequest.prototype.send = function send() {
+    this.readyState = 4;
+    if (typeof this.onreadystatechange === 'function') {
+      this.onreadystatechange();
+    }
   };
 
   const kindEditorStub = createKindEditorStub('<p>kind-initial</p>');
@@ -133,6 +160,7 @@ describe('courseedit sync contract - 三编辑器统一保存契约', () => {
     delete globalThis.KindEditor;
     delete globalThis.Lute;
     delete globalThis.Vditor;
+    delete globalThis.XMLHttpRequest;
   });
 
   it('KindEditor 为当前编辑器时，提交前使用最新 HTML 作为 canonical content', async () => {
