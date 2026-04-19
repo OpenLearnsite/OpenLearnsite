@@ -47,9 +47,17 @@ public partial class UpGrade : System.Web.UI.Page
     protected void Page_Load(object sender, EventArgs e)
     {
         TargetDbVersion = GetDisplayTargetVersion();
-        if (IsDatabaseAvailable())
+        LearnSite.DBUtility.DatabaseConnectionSettings settings;
+        bool hasCurrentConfig = LearnSite.DBUtility.DatabaseSetupHelper.TryGetCurrentConnectionSettings(out settings);
+        bool targetDatabaseExists = hasCurrentConfig && LearnSite.DBUtility.DatabaseSetupHelper.TargetDbExist(settings);
+
+        if (targetDatabaseExists && IsDatabaseAvailable())
         {
             CurrentDbVersion = LearnSite.DBUtility.UpdateGrade.GetCurrentVersion();
+        }
+        else if (hasCurrentConfig && !targetDatabaseExists)
+        {
+            CurrentDbVersion = "未创建";
         }
         else
         {

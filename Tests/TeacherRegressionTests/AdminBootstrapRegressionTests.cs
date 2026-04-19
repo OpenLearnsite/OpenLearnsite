@@ -60,6 +60,26 @@ public class AdminBootstrapRegressionTests
         Assert.Contains("DatabaseSetupHelper.EnsureDefaultAdminSeed(settings)", upgradeCode, StringComparison.Ordinal);
     }
 
+    [Fact(DisplayName = "AdminBootstrap_CreateTableRetry_ShouldSkipSqlReplay_WhenTargetAlreadyHasUserTables")]
+    public void AdminBootstrap_CreateTableRetry_ShouldSkipSqlReplay_WhenTargetAlreadyHasUserTables()
+    {
+        var helperCode = File.ReadAllText(Path.Combine(_repoRoot, "App_Code", "Utility", "DatabaseSetupHelper.cs"));
+
+        Assert.Contains("TargetHasUserTables(connectionString)", helperCode, StringComparison.Ordinal);
+        Assert.Contains("SqlHelper.CreateTable(connectionString)", helperCode, StringComparison.Ordinal);
+        Assert.Contains("baseSchemaImported = true", helperCode, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "AdminBootstrap_UpgradePage_ShouldNotProbeMissingTargetDatabase_OnFirstLoad")]
+    public void AdminBootstrap_UpgradePage_ShouldNotProbeMissingTargetDatabase_OnFirstLoad()
+    {
+        var upgradeCode = File.ReadAllText(Path.Combine(_repoRoot, "upgrade.aspx.cs"));
+
+        Assert.Contains("bool targetDatabaseExists = hasCurrentConfig && LearnSite.DBUtility.DatabaseSetupHelper.TargetDbExist(settings);", upgradeCode, StringComparison.Ordinal);
+        Assert.Contains("if (targetDatabaseExists && IsDatabaseAvailable())", upgradeCode, StringComparison.Ordinal);
+        Assert.Contains("CurrentDbVersion = \"未创建\";", upgradeCode, StringComparison.Ordinal);
+    }
+
     [Fact(DisplayName = "AdminBootstrap_DatabaseSetupHelper_ShouldKeepIdempotentAdminGuard")]
     public void AdminBootstrap_DatabaseSetupHelper_ShouldKeepIdempotentAdminGuard()
     {
