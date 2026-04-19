@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: "Completed quick task 260419-dbi: 修复全新数据库首次初始化失败"
-last_updated: "2026-04-19T02:55:00Z"
-last_activity: "2026-04-19 - Completed quick task 260419-dbi: 修复全新数据库首次初始化失败"
+stopped_at: "Completed quick task 260420-sdc: 修复开发环境启动配置中的数据库密码同步断链"
+last_updated: "2026-04-19T23:05:51Z"
+last_activity: "2026-04-20 - Completed quick task 260420-sdc: 修复开发环境启动配置中的数据库密码同步断链"
 progress:
   total_phases: 4
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-19 - Completed quick task 260419-dbi: 修复全新数据库首次初始化失败
+Last activity: 2026-04-20 - Completed quick task 260420-sdc: 修复开发环境启动配置中的数据库密码同步断链
 
 Progress: [██████████] 100%
 
@@ -85,6 +85,7 @@ Progress: [██████████] 100%
 - [quick 260418-mv0]: 在线更新检测必须继续信任服务端输出的 `data-current-version`，远端是否有新版改为先读 raw `release.log`，再按需读 raw `update.json`，并要求两者版本完全一致后才展示更新入口。
 - [quick 260418-nbf]: `release.log` 继续只负责版本号；若当前实例运行在保留 `.git` 的源码工作区，则额外暴露 branch/commit 作为构建来源元数据，并在 dev/非发布分支场景明确提示“远端比较仅代表发布线版本”。
 - [quick 260419-dbi]: 全新数据库首次初始化失败是两个串联控制流问题：`upgrade.aspx` 在目标库尚不存在时过早读取当前版本，导致先报 `Cannot open database`；随后初始化重试无条件重放 `sql/learnsite.sql`，在首轮已部分建表后撞上 `Autonomic` 已存在。最小修复是先判断目标库是否存在，再读取版本；并让 `CreateTableWithRetry` 在检测到目标库已有用户表后跳过整包建表脚本重放。
+- [quick 260420-sdc]: 开发环境启动失败的根因不只是在 `web.config` 改了密码，更在于 compose 仍把 `learnsite-db` / `learnsite-web` 的数据库密码写死，且 `start_dev.sh` 旧 regex 会先匹配注释里的示例 `pwd=`；最小修复是让 compose 真正消费脚本导出的 `DB_PASSWORD`，并只从 `connectionStrings` 里的 `SqlServer` 连接串解析目标密码，再由 `start_dev.sh` 一次带起完整开发栈。
 
 ### Pending Todos
 
@@ -134,9 +135,10 @@ Progress: [██████████] 100%
 | 260418-nbf | 判断当前实例是否为较新的 dev 分支版本 | 2026-04-18 | a820ec0, dda804a, b37a37c | [260418-nbf-dev](./quick/260418-nbf-dev/) |
 | 260418-r01 | 切换到 master 分支,然后按照 CONTRIBUTING.md 的约定发布一个新的 release,注意更新 release.log,主版本号改为 v2.0.1,后面按照约定跟上时间戳 | 2026-04-18 | pending | [260418-r01-release-2-0-1](./quick/260418-r01-release-2-0-1/) |
 | 260419-dbi | 修复全新数据库初始化时先报缺库登录失败、再因 `Autonomic` 重复创建导致初始化失败的问题 | 2026-04-19 | pending | [260419-dbi-database-init-first-run-failure](./quick/260419-dbi-database-init-first-run-failure/) |
+| 260420-sdc | 修复开发环境启动配置，确保 `web.config` 数据库密码变更后 `scripts/start_dev.sh` 能同步带起数据库与 Web 服务 | 2026-04-20 | pending | [260420-sdc-dev-startup-password-sync](./quick/260420-sdc-dev-startup-password-sync/) |
 
 ## Session Continuity
 
-Last session: 2026-04-19T02:55:00Z
-Stopped at: Completed quick task 260419-dbi: 修复全新数据库首次初始化失败
-Resume file: .planning/quick/260419-dbi-database-init-first-run-failure/260419-dbi-SUMMARY.md
+Last session: 2026-04-19T23:05:51Z
+Stopped at: Completed quick task 260420-sdc: 修复开发环境启动配置中的数据库密码同步断链
+Resume file: .planning/quick/260420-sdc-dev-startup-password-sync/260420-sdc-SUMMARY.md
