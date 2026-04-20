@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: "Completed quick task 260420-dsm: 修复 Students 座位相关字段缺失导致 teacher/teachermanage 报错"
-last_updated: "2026-04-20T08:05:00Z"
-last_activity: "2026-04-20 - Completed quick task 260420-dsm: 修复 Students 座位相关字段缺失导致 teacher/teachermanage 报错"
+stopped_at: "Completed quick task 260420-dip: 修复 student/description.aspx 页面正文图片最大宽度被覆盖的问题"
+last_updated: "2026-04-20T09:05:00Z"
+last_activity: "2026-04-20 - Completed quick task 260420-dip: 修复 student/description.aspx 页面正文图片最大宽度被覆盖的问题"
 progress:
   total_phases: 4
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-20 - Completed quick task 260420-dsm: 修复 Students 座位相关字段缺失导致 teacher/teachermanage 报错
+Last activity: 2026-04-20 - Completed quick task 260420-dip: 修复 student/description.aspx 页面正文图片最大宽度被覆盖的问题
 
 Progress: [██████████] 100%
 
@@ -88,6 +88,7 @@ Progress: [██████████] 100%
 - [quick 260420-sdc]: 开发环境启动失败的根因不只是在 `web.config` 改了密码，更在于 compose 仍把 `learnsite-db` / `learnsite-web` 的数据库密码写死，且 `start_dev.sh` 旧 regex 会先匹配注释里的示例 `pwd=`；最小修复是让 compose 真正消费脚本导出的 `DB_PASSWORD`，并只从 `connectionStrings` 里的 `SqlServer` 连接串解析目标密码，再由 `start_dev.sh` 一次带起完整开发栈。
 - [quick 260420-qmh]: `teacher/missionadd.aspx` 与 `teacher/courseedit.aspx` 的 AI 助手都属于编辑页中的次级工具，默认展开会挤占教师首屏编辑空间；最小修复是保留现有面板结构与业务链路，只补页面局部折叠契约。`teacher/courseedit.aspx` 的瞬时反馈也不应继续混用旧 feedback section 与浏览器 `alert(...)`；最小收口是移除旧 feedback 区并统一改为页面内 modal，同时保留 `window.confirm(...)` 作为需要教师明确确认的动作边界。
 - [quick 260420-dsm]: `teacher/teachermanage` 报错的根因不是页面自己新增了临时 `Sseat` 列，而是 `App_Code/Dal/Students.cs` 多处已经直接查询 `Students.Sfixedip/Sseat`，但 `sql/learnsite.sql` 仍未创建这些字段，且 `_DbMigrations` 也未登记 `UpdateTable1830()`；最小成体系修复是同时补齐 fresh init 脚本与一个受管 repair migration，避免新库和旧库继续 schema 漂移。
+- [quick 260420-dip]: `student/description.aspx` 图片尺寸异常不是单一的 Student 主题全局 `img` 规则问题；页面自身还用内联 CSS 和 `fixImages()` 把正文图片恢复成原始尺寸。最小修复应只落在该页本身，把 `#Mcontent` 图片统一限制为 `max-width: 500px`，并停止脚本写死原始像素宽高。
 
 ### Pending Todos
 
@@ -140,9 +141,10 @@ Progress: [██████████] 100%
 | 260420-sdc | 修复开发环境启动配置，确保 `web.config` 数据库密码变更后 `scripts/start_dev.sh` 能同步带起数据库与 Web 服务 | 2026-04-20 | pending | [260420-sdc-dev-startup-password-sync](./quick/260420-sdc-dev-startup-password-sync/) |
 | 260420-qmh | 将 `teacher/missionadd.aspx` 和 `teacher/courseedit.aspx` 的 AI 助手改为默认折叠，并将 `courseedit` 反馈统一改为 modal | 2026-04-20 | pending | [260420-qmh-teacher-ai-panel-collapse-modal-feedback](./quick/260420-qmh-teacher-ai-panel-collapse-modal-feedback/) |
 | 260420-dsm | 修复 `Students` 座位相关字段缺失，避免 `teacher/teachermanage` 因 `Sfixedip` / `Sseat` 无效而报错 | 2026-04-20 | - | [260420-dsm-students-seat-schema-repair](./quick/260420-dsm-students-seat-schema-repair/) |
+| 260420-dip | 修复 `student/description.aspx` 页面正文图片被全局样式与本页反向覆盖后无法稳定限制宽度的问题 | 2026-04-20 | - | [260420-dip-student-description-image-max-width](./quick/260420-dip-student-description-image-max-width/) |
 
 ## Session Continuity
 
-Last session: 2026-04-20T08:05:00Z
-Stopped at: Completed quick task 260420-dsm: 修复 Students 座位相关字段缺失导致 teacher/teachermanage 报错
-Resume file: .planning/quick/260420-dsm-students-seat-schema-repair/260420-dsm-SUMMARY.md
+Last session: 2026-04-20T09:05:00Z
+Stopped at: Completed quick task 260420-dip: 修复 student/description.aspx 页面正文图片最大宽度被覆盖的问题
+Resume file: .planning/quick/260420-dip-student-description-image-max-width/260420-dip-SUMMARY.md
