@@ -46,10 +46,12 @@
                     <div class="value"><asp:Literal ID="ltlWrong" runat="server">0</asp:Literal></div>
                     <div class="label">错误</div>
                 </div>
+                <asp:Panel ID="pnlRank" runat="server" Visible="true">
                 <div class="stats-item">
                     <div class="value"><asp:Literal ID="ltlRank" runat="server">-</asp:Literal></div>
                     <div class="label">排名</div>
                 </div>
+                </asp:Panel>
             </div>
         </div>
 
@@ -72,6 +74,28 @@
                 <span class="value"><asp:Literal ID="ltlSubmitTime" runat="server">-</asp:Literal></span>
             </div>
         </div>
+
+        <asp:Panel ID="pnlClassStats" runat="server" Visible="true">
+        <div class="detail-card">
+            <h3>班级统计</h3>
+            <div class="detail-row">
+                <span class="label">班级平均分</span>
+                <span class="value"><asp:Literal ID="ltlClassAvg" runat="server">0</asp:Literal> 分</span>
+            </div>
+            <div class="detail-row">
+                <span class="label">班级最高分</span>
+                <span class="value"><asp:Literal ID="ltlClassMax" runat="server">0</asp:Literal> 分</span>
+            </div>
+            <div class="detail-row">
+                <span class="label">班级最低分</span>
+                <span class="value"><asp:Literal ID="ltlClassMin" runat="server">0</asp:Literal> 分</span>
+            </div>
+            <div class="detail-row">
+                <span class="label">参考人数</span>
+                <span class="value"><asp:Literal ID="ltlClassCount" runat="server">0</asp:Literal> 人</span>
+            </div>
+        </div>
+        </asp:Panel>
 
         <div class="actions">
             <a href='<%= ResolveUrl("~/student/examreview.aspx") %>?examId=<%= ExamId %>' class="btn btn-primary">查看答卷</a>
