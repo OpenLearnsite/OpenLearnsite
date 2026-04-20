@@ -1,5 +1,15 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-04-20
+
+### 升级增强
+- **Students 表座位与运行时字段补齐**：`sql/learnsite.sql` 补入 `SigninCount`、`Sfixedip`、`Sseat`、`Theme` 四个字段及默认值，新装库可直接获得完整结构；同时新增迁移版本 `1.9.1.4`，老库升级时通过 `UpdateTable1830` 自动补齐缺失字段，避免运行时因字段不存在导致签到、座位、主题功能异常。
+
+### 涉及文件
+- 数据库初始化脚本：`sql/learnsite.sql`
+- 迁移链与版本检测：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
+- 回归测试：`Tests/TeacherRegressionTests/AdminBootstrapRegressionTests.cs`
+
 ## 2026-04-18
 
 ### 新功能
