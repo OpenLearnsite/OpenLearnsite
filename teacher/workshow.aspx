@@ -1,4 +1,4 @@
-<%@ Page Language="C#" ResponseEncoding="utf-8" StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="workshow.aspx.cs" Inherits="Teacher_workshow" %>
+<%@ Page Language="C#" ResponseEncoding="utf-8" StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="workshow.aspx.cs" Inherits="Teacher_workshow" ValidateRequest="false" %>
 
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 

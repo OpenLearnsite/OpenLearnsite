@@ -225,6 +225,72 @@ html, body {
         }
         .wscored:hover { background: #bae6fd !important; transform: scale(1.08); }
 
+        .grade-G {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
+            color: #ffffff !important;
+            font-weight: 800;
+            box-shadow: 0 2px 6px rgba(245,158,11,0.3);
+        }
+        .grade-G:hover {
+            background: linear-gradient(135deg, #fcd34d 0%, #fbbf24 100%) !important;
+            transform: scale(1.1);
+        }
+
+        .grade-A {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+            color: #ffffff !important;
+            font-weight: 800;
+            box-shadow: 0 2px 6px rgba(16,185,129,0.3);
+        }
+        .grade-A:hover {
+            background: linear-gradient(135deg, #34d399 0%, #10b981 100%) !important;
+            transform: scale(1.1);
+        }
+
+        .grade-B {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+            color: #ffffff !important;
+            font-weight: 800;
+            box-shadow: 0 2px 6px rgba(59,130,246,0.3);
+        }
+        .grade-B:hover {
+            background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%) !important;
+            transform: scale(1.1);
+        }
+
+        .grade-C {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
+            color: #ffffff !important;
+            font-weight: 800;
+            box-shadow: 0 2px 6px rgba(249,115,22,0.3);
+        }
+        .grade-C:hover {
+            background: linear-gradient(135deg, #fb923c 0%, #f97316 100%) !important;
+            transform: scale(1.1);
+        }
+
+        .grade-D {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+            color: #ffffff !important;
+            font-weight: 800;
+            box-shadow: 0 2px 6px rgba(239,68,68,0.3);
+        }
+        .grade-D:hover {
+            background: linear-gradient(135deg, #f87171 0%, #ef4444 100%) !important;
+            transform: scale(1.1);
+        }
+
+        .grade-E {
+            background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%) !important;
+            color: #ffffff !important;
+            font-weight: 800;
+            box-shadow: 0 2px 6px rgba(153,27,27,0.4);
+        }
+        .grade-E:hover {
+            background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%) !important;
+            transform: scale(1.1);
+        }
+
         .ws-group-section {
             margin-top: 1.5rem;
             text-align: center;
