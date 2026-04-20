@@ -47,9 +47,17 @@ public partial class UpGrade : System.Web.UI.Page
     protected void Page_Load(object sender, EventArgs e)
     {
         TargetDbVersion = GetDisplayTargetVersion();
-        if (IsDatabaseAvailable())
+        LearnSite.DBUtility.DatabaseConnectionSettings settings;
+        bool hasCurrentConfig = LearnSite.DBUtility.DatabaseSetupHelper.TryGetCurrentConnectionSettings(out settings);
+        bool targetDatabaseExists = hasCurrentConfig && LearnSite.DBUtility.DatabaseSetupHelper.TargetDbExist(settings);
+
+        if (targetDatabaseExists && IsDatabaseAvailable())
         {
             CurrentDbVersion = LearnSite.DBUtility.UpdateGrade.GetCurrentVersion();
+        }
+        else if (hasCurrentConfig && !targetDatabaseExists)
+        {
+            CurrentDbVersion = "未创建";
         }
         else
         {
@@ -707,6 +715,7 @@ public partial class UpGrade : System.Web.UI.Page
             DatabaseAvailable = null;
             int n = LearnSite.DBUtility.DatabaseSetupHelper.CreateTableWithRetry(settings, 5, 800);
             List<LearnSite.DBUtility.MigrationResult> pendingResults = LearnSite.DBUtility.DbMigration.RunAllPending();
+            LearnSite.DBUtility.DatabaseSetupHelper.EnsureDefaultAdminSeed(settings);
             StringBuilder resultSummary = new StringBuilder();
             foreach (LearnSite.DBUtility.MigrationResult result in pendingResults)
             {

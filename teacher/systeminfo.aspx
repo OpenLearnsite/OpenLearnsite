@@ -425,6 +425,41 @@
                                     <asp:HyperLink ID="HLsitelog" runat="server" NavigateUrl="~/teacher/sitelog.aspx" EnableTheming="False" EnableViewState="False" Target="_blank" ToolTip="请及时向温州水乡回复修正！" CssClass="sys-log-link">查看异常日志</asp:HyperLink>
                                 </div>
                             </div>
+                            <div class="sys-table__row">
+                                <div class="sys-table__cell sys-table__cell--label">当前实例来源</div>
+                                <div class="sys-table__cell"><div class="sys-table__value"><asp:Label ID="Label30" runat="server"></asp:Label></div></div>
+                                <div class="sys-table__cell sys-table__cell--label">当前分支 / 提交</div>
+                                <div class="sys-table__cell"><div class="sys-table__value"><asp:Label ID="Label31" runat="server"></asp:Label></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="sys-card sys-card--span-12" id="ver-card">
+                    <div class="sys-card__head">
+                        <div>
+                            <h2 class="sys-card__title">版本信息</h2>
+                            <p class="sys-card__desc">当前实例版本与远端发布线对比。</p>
+                        </div>
+                    </div>
+                    <div class="sys-card__body">
+                        <div class="sys-table">
+                            <div class="sys-table__row">
+                                <div class="sys-table__cell sys-table__cell--label">本地版本</div>
+                                <div class="sys-table__cell"><div class="sys-table__value" id="ver-local"><asp:Label ID="LabelVerLocal" runat="server" /></div></div>
+                                <div class="sys-table__cell sys-table__cell--label">分支 / 提交</div>
+                                <div class="sys-table__cell"><div class="sys-table__value" id="ver-ref"><asp:Label ID="LabelVerRef" runat="server" /></div></div>
+                            </div>
+                            <div class="sys-table__row">
+                                <div class="sys-table__cell sys-table__cell--label">远端最新版本</div>
+                                <div class="sys-table__cell"><div class="sys-table__value" id="ver-remote">检测中…</div></div>
+                                <div class="sys-table__cell sys-table__cell--label">更新状态</div>
+                                <div class="sys-table__cell"><div class="sys-table__value" id="ver-status">—</div></div>
+                            </div>
+                            <div class="sys-table__row" id="ver-notes-row" style="display:none">
+                                <div class="sys-table__cell sys-table__cell--label">更新说明</div>
+                                <div class="sys-table__cell" style="grid-column:span 3"><div class="sys-table__value sys-wide-value" id="ver-notes"></div></div>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -464,4 +499,71 @@
             </div>
         </div>
     </div>
+    <script>
+    (function () {
+        var releaseLogUrl = '<%= ResolveUrl("~/api/VersionCheckProxy.ashx?type=log") %>';
+        var updateJsonUrl  = '<%= ResolveUrl("~/api/VersionCheckProxy.ashx?type=json") %>';
+
+        function normalizeVer(v) {
+            var m = String(v || '').trim().match(/v?\d+(?:\.\d+)*/i);
+            if (!m) return '';
+            var s = m[0];
+            return (s[0].toLowerCase() !== 'v' ? 'v' : '') + s.toLowerCase();
+        }
+
+        function compareVer(a, b) {
+            var ap = normalizeVer(a).replace(/^v/i,'').split('.').map(Number);
+            var bp = normalizeVer(b).replace(/^v/i,'').split('.').map(Number);
+            for (var i = 0; i < Math.max(ap.length, bp.length); i++) {
+                var d = (ap[i]||0) - (bp[i]||0);
+                if (d !== 0) return d > 0 ? 1 : -1;
+            }
+            return 0;
+        }
+
+        function el(id) { return document.getElementById(id); }
+
+        Promise.all([
+            fetch(releaseLogUrl).then(function(r){ return r.ok ? r.text() : null; }).catch(function(){ return null; }),
+            fetch(updateJsonUrl).then(function(r){ return r.ok ? r.text() : null; }).catch(function(){ return null; })
+        ]).then(function(results) {
+            var logText = results[0];
+            var jsonText = results[1];
+
+            var remoteVer = normalizeVer(logText);
+            var metadata = null;
+            try { metadata = jsonText ? JSON.parse(jsonText) : null; } catch(e) {}
+
+            if (remoteVer) {
+                el('ver-remote').textContent = remoteVer;
+            } else {
+                el('ver-remote').textContent = '检测失败';
+                el('ver-status').textContent = '无法连接远端';
+                return;
+            }
+
+            var localRaw = el('ver-local') ? el('ver-local').textContent.trim() : '';
+            var localVer = normalizeVer(localRaw);
+            var cmp = localVer ? compareVer(localVer, remoteVer) : null;
+
+            var statusEl = el('ver-status');
+            if (cmp === null) {
+                statusEl.textContent = '无法比较（本地版本未知）';
+            } else if (cmp > 0) {
+                statusEl.innerHTML = '<span style="color:#16a34a;font-weight:700">✓ 当前版本比发布线更新（开发版）</span>';
+            } else if (cmp === 0) {
+                statusEl.innerHTML = '<span style="color:#16a34a;font-weight:700">✓ 已是最新版本</span>';
+            } else {
+                var link = (metadata && (metadata.downloadUrl || metadata.htmlUrl)) || 'https://gitee.com/nylon26/openlearnsite/releases';
+                statusEl.innerHTML = '<span style="color:#dc2626;font-weight:700">⚠ 有新版本可用 </span><a href="' + link + '" target="_blank" rel="noopener noreferrer" style="color:#2563eb;font-weight:700">前往下载 ' + remoteVer + '</a>';
+            }
+
+            var notes = metadata && typeof metadata.notes === 'string' ? metadata.notes.trim() : '';
+            if (notes && cmp !== null && cmp < 0) {
+                el('ver-notes').textContent = notes;
+                el('ver-notes-row').style.display = '';
+            }
+        });
+    }());
+    </script>
 </asp:Content>

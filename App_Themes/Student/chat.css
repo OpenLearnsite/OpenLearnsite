@@ -14,7 +14,7 @@
     .chatBox {
         width: 100% !important;
         max-width: 900px;
-        height: clamp(480px, 88vh, 760px) !important;
+        height: clamp(460px, 88vh, 760px) !important;
         display: flex !important;
         flex-direction: row;
         border-radius: 20px;
@@ -191,21 +191,22 @@
     .chat02_bar li { position: static !important; display: flex; align-items: center; }
     .chat02_bar li:first-child { flex: 1; }
     .chat02_bar li button {
-        height: 28px !important; width: auto !important;
+        height: 28px !important; width: auto !important; min-width: 64px !important;
         padding: 0 16px !important;
         background: linear-gradient(135deg, #6366f1, #4f46e5) !important;
         color: #fff !important; font-size: 12px !important; font-weight: 700 !important;
         border-radius: 8px !important; border: none !important;
         cursor: pointer; box-shadow: 0 2px 8px rgba(99,102,241,.3) !important;
         transition: transform .15s, box-shadow .15s !important;
-        letter-spacing: .02em;
+        letter-spacing: .02em; white-space: nowrap !important;
+        background-image: linear-gradient(135deg, #6366f1, #4f46e5) !important;
     }
     .chat02_bar li button:hover {
         transform: translateY(-1px) !important;
         box-shadow: 0 4px 12px rgba(99,102,241,.4) !important;
         background: linear-gradient(135deg, #818cf8, #6366f1) !important;
     }
-    #progress { width: 200px; }
+    #progress { flex: 1; min-width: 0; }
 
     /* ══════════════════════════════
        RIGHT PANEL

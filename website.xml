@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <LearnSite>
   <website>
     <add key="Term" value="2" />
@@ -7,8 +7,8 @@
     <add key="WebVote_Limit" value="False" />
     <add key="AllowFileType" value="jpg|png|txt|html|gif" />
     <add key="AllowDir" value="images|_private" />
-    <add key="SiteTitle" value="Learnsite2.0" />
-    <add key="LoginMode" value="0" />
+    <add key="SiteTitle" value="OpenLearnsite" />
+    <add key="LoginMode" value="1" />
     <add key="CourseType" value="Word|Powerpoint|Excel|Python|Scratch|Sketchup|Office|Html|Photo|Flash|Email|RoBot|Computer|Internet|Program|Supple|Movie|Music" />
     <add key="CoursePeriod" value="100" />
     <add key="WorksType" value="mxml|dps|mp4|py|docx|pptx|xlsx|ino|cpp|sb3|skp|dxf|dae|txt|mht|jpg|gif|png|bmp|psd|swf|fla|3gp|pkt|wav|gsp|pas|c|lgo|mp3|mid|pdf" />

@@ -20,12 +20,13 @@ public partial class Teacher_systeminfo : System.Web.UI.Page
 
     private void ShowSystemInfo()
         {
+            LearnSite.Common.SiteBuildInfo buildInfo = LearnSite.Common.WordProcess.CurrentBuildInfo();
             Label1.Text = LearnSite.Common.Computer.GetServerIp();
             Label2.Text = LearnSite.Common.Computer.GetServerName();
             Label3.Text = LearnSite.Common.Computer.GetServerOs();
             Label4.Text = LearnSite.Common.Computer.GetServerCpu() + "个";
             Label5.Text = LearnSite.Common.Computer.GetServerCpuClass();
-            Label6.Text ="LearnSite"+ LearnSite.Common.WordProcess.NewVersion()+"版" + LearnSite.Common.WordProcess.SysVerUpdate();
+            Label6.Text ="LearnSite"+ buildInfo.Version +"版" + LearnSite.Common.WordProcess.SysVerUpdate();
             Label7.Text = LearnSite.Common.Computer.GetServerSoftWare();
             Label8.Text = "asp.net" + LearnSite.Common.Computer.GetServerDotNetVer();
             Label9.Text = LearnSite.Common.Computer.GetServerScriptTimeout() + "秒";
@@ -46,7 +47,36 @@ public partial class Teacher_systeminfo : System.Web.UI.Page
             Label27.Text = LearnSite.Common.Computer.GetSystemLoad();
             Label28.Text = LearnSite.Common.Computer.GetNetworkUsage();
             Label29.Text = LearnSite.Common.Computer.GetTopProcesses();
+            Label30.Text = GetInstanceSourceText(buildInfo);
+            Label31.Text = GetInstanceRefText(buildInfo);
+            LabelVerLocal.Text = buildInfo.Version;
+            LabelVerRef.Text = buildInfo.Git != null && buildInfo.Git.HasBuildMetadata ? buildInfo.Git.GetDisplayText() : "—";
         }
+
+    private static string GetInstanceSourceText(LearnSite.Common.SiteBuildInfo buildInfo)
+    {
+        if (buildInfo == null || buildInfo.Git == null || !buildInfo.Git.IsRepositoryCheckout)
+        {
+            return "发布包 / 非源码工作区（未检测到 .git，当前仅以 release.log 版本作为真值）";
+        }
+
+        if (buildInfo.Git.IsDevelopmentLine())
+        {
+            return "源码工作区 / 开发分支构建（远端比较仅代表发布线版本）";
+        }
+
+        return "源码工作区 / 发布线分支构建";
+    }
+
+    private static string GetInstanceRefText(LearnSite.Common.SiteBuildInfo buildInfo)
+    {
+        if (buildInfo == null || buildInfo.Git == null || !buildInfo.Git.HasBuildMetadata)
+        {
+            return "未读取到分支或提交信息，已静默降级为仅显示 release.log 版本。";
+        }
+
+        return buildInfo.Git.GetDisplayText();
+    }
     private void showLoginStat()
     {
         bool teacherlogin = LearnSite.Common.XmlHelp.GetLogin();

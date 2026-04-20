@@ -78,7 +78,7 @@
                     <div class="chat02_bar">
                         <ul>
                             <li><div id="progress"></div></li>
-                            <li><button></button></li>
+                            <li><button>发送</button></li>
                         </ul>
                     </div>
                     <audio id="audio" hidden="true"></audio>
@@ -129,7 +129,7 @@
     </div>
 
     
-    <script type="text/javascript" src="../code/imgchat/chat.js"></script>
+    <script type="text/javascript" src="../code/imgchat/chat.js?v=20260419"></script>
     <script type="text/javascript">
         window.__chatConfig = {
             head: "<%=Head %>",
