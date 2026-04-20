@@ -36,13 +36,14 @@ namespace LearnSite.DBUtility
 
         public static string GetTargetVersion()
         {
-            return "1913";
+            return "1914";
         }
 
         public static string GetCurrentVersion()
         {
             try
             {
+                if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns()) return "1914";
                 if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables()) return "1913";
                 if (DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables()) return "1912";
                 if (DbHelperSQL.TabExists("AIStudentExamAssessment") && HasCoreExamTables()) return "1911";
@@ -86,6 +87,7 @@ namespace LearnSite.DBUtility
                         if (!DbHelperSQL.ColumnExists("MenuWorks", "Kseconds")) return false;
                         if (!DbHelperSQL.ColumnExists("Survey", "Venableai")) return false;
                         if (!DbHelperSQL.TabExists("CourseActivityPlanDraft")) return false;
+                        if (!HasStudentRuntimeColumns()) return false;
                         return DbHelperSQL.ColumnExists(CheckTabel, CheckField);
                     }
                     catch
@@ -108,6 +110,14 @@ namespace LearnSite.DBUtility
                 && DbHelperSQL.TabExists("ExamPaperQuestion")
                 && DbHelperSQL.TabExists("ExamAnswer")
                 && DbHelperSQL.TabExists("ExamResult");
+        }
+
+        private static bool HasStudentRuntimeColumns()
+        {
+            return DbHelperSQL.ColumnExists("Students", "SigninCount")
+                && DbHelperSQL.ColumnExists("Students", "Sfixedip")
+                && DbHelperSQL.ColumnExists("Students", "Sseat")
+                && DbHelperSQL.ColumnExists("Students", "Theme");
         }
 
         public static void updateDatabase()

@@ -128,6 +128,7 @@ namespace LearnSite.DBUtility
             new MigrationEntry { Version = "1.9.1.1",  Description = "新增学生测验 AI 评估表",                             Apply = UpdateGrade.UpdateTable1911 },
             new MigrationEntry { Version = "1.9.1.2",  Description = "为旧版 Survey 测验新增 AI 评价开关字段",              Apply = UpdateGrade.UpdateTable1912 },
             new MigrationEntry { Version = "1.9.1.3",  Description = "新增课程活动计划单草案续写表",                      Apply = UpdateGrade.UpdateTable1913 },
+            new MigrationEntry { Version = "1.9.1.4",  Description = "补齐 Students 座位与主题相关字段",                  Apply = UpdateGrade.UpdateTable1830 },
         };
 
         // ---------------------------------------------------------------

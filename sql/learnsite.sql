@@ -867,8 +867,12 @@ CREATE TABLE [dbo].[Students](
 	[Stenscore] [int] NULL,
 	[Sidle] [int] NULL,
 	[Sztype] [int] NULL,
+	[SigninCount] [int] NULL,
 	[Steam] [int] NULL,
- CONSTRAINT [PK_Students] PRIMARY KEY CLUSTERED 
+	[Sfixedip] [nvarchar](50) NULL,
+	[Sseat] [nvarchar](20) NULL,
+	[Theme] [nvarchar](50) NULL,
+	 CONSTRAINT [PK_Students] PRIMARY KEY CLUSTERED
 (
 	[Sid] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
@@ -1625,6 +1629,8 @@ GO
 ALTER TABLE [dbo].[Students] ADD  DEFAULT ((0)) FOR [Sidle]
 GO
 ALTER TABLE [dbo].[Students] ADD  DEFAULT ((0)) FOR [Sztype]
+GO
+ALTER TABLE [dbo].[Students] ADD  DEFAULT ((0)) FOR [SigninCount]
 GO
 ALTER TABLE [dbo].[Students] ADD  DEFAULT ((0)) FOR [Steam]
 GO
