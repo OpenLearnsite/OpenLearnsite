@@ -542,6 +542,67 @@
                 };
             }
 
+            function getNavCharWidth(character) {
+                if (!character) {
+                    return 0;
+                }
+
+                var code = character.charCodeAt(0);
+                if (code <= 0x007f) {
+                    return 0.5;
+                }
+
+                return 1;
+            }
+
+            function truncateNavLabel(text, maxWidth) {
+                var normalizedText = (text || "").replace(/\s+/g, " ").trim();
+                var chars = Array.from(normalizedText);
+                var currentWidth = 0;
+                var visibleChars = [];
+
+                for (var index = 0; index < chars.length; index++) {
+                    var nextChar = chars[index];
+                    var nextWidth = getNavCharWidth(nextChar);
+                    if ((currentWidth + nextWidth) > maxWidth) {
+                        break;
+                    }
+
+                    visibleChars.push(nextChar);
+                    currentWidth += nextWidth;
+                }
+
+                if (visibleChars.length === chars.length) {
+                    return {
+                        text: normalizedText,
+                        truncated: false
+                    };
+                }
+
+                return {
+                    text: visibleChars.join("") + "...",
+                    truncated: true,
+                    fullText: normalizedText
+                };
+            }
+
+            function applyNavLabel(link) {
+                if (!link) {
+                    return;
+                }
+                var labelResult = truncateNavLabel(link.textContent || "", 10);
+                if (!labelResult.text) {
+                    return;
+                }
+                link.textContent = labelResult.text;
+                if (labelResult.truncated) {
+                    link.setAttribute("data-full-label", labelResult.fullText);
+                    link.title = labelResult.fullText;
+                } else {
+                    link.removeAttribute("data-full-label");
+                }
+            }
+
             function clearSelectedState(link) {
                 if (!link) {
                     return;
@@ -583,6 +644,8 @@
                 }
 
                 clearSelectedState(link);
+                /* 先按显示宽度裁剪展示文案，再做选中态与锁定态处理，避免影响高亮、title 和滚动定位契约 */
+                applyNavLabel(link);
 
                 if (link.getAttribute("href") === "#") {
                     continue;
@@ -619,7 +682,8 @@
             var allLinks = items.querySelectorAll("a");
             for (var j = 0; j < allLinks.length; j++) {
                 if (allLinks[j].getAttribute("href") === "#") {
-                    allLinks[j].title = "请先完成前一环节";
+                    var fullLabel = allLinks[j].getAttribute("data-full-label");
+                    allLinks[j].title = fullLabel ? (fullLabel + "（请先完成前一环节）") : "请先完成前一环节";
                     var lockSvg =
                         '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" ' +
                         'style="width:11px;height:11px;flex-shrink:0;margin-right:3px;opacity:0.55;">' +

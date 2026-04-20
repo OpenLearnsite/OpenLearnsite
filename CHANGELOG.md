@@ -1,5 +1,25 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-04-18
+
+### 新功能
+- **源码构建来源可见化**：教师端与管理端版本区现在会在保留 `.git` 的源码工作区中补充分支名与短提交号，便于区分“同版本号但来源不同”的实例，并明确开发分支与发布线的比较边界。
+
+### 问题修复
+- **初始化与升级重复创建 admin 修复**：收紧数据库初始化与升级链路中的管理员种子写入逻辑，避免新装或升级后出现两个 `admin` 用户、影响默认管理入口识别和后续运维排查。
+- **AI Provider 编辑保存与按钮样式修复**：`teacher/aiconfig.aspx` 编辑弹窗改为保留已配置的 API Key，不再把掩码误保存回数据库；同时把测试连接、保存和导入按钮样式收口到局部作用域，修复被母版页全局按钮规则覆盖后的配色和可读性问题，并补强 Windows 下测试请求兼容性。
+- **学生学案导航标题截断优化**：`student/Scm.master` 的活动标题截断从简单长度裁剪改为按中英文宽度折算，避免长标题挤压导航布局，同时保留更可读的关键前缀。
+- **在线更新检测健壮性修复**：教师端与管理端的远端更新检测改为统一使用仓库 raw `release.log` 和 `update.json`，并对 403、空响应、非 JSON 返回和元数据版本不一致场景做静默降级，避免后台页面控制台继续报错或错误提示下载入口。
+
+### 升级增强
+- **版本真值与发布元数据统一**：`release.log` 继续作为系统唯一版本真值，发布脚本在打包前会强制写入版本并校验 `update.json` 同步；本次发版升级到 `v2.0.1.20260418111118`，用四段数字版本兼容现有页面比较逻辑，同时保留时间戳区分不同发布批次。
+
+### 涉及文件
+- 发布与版本治理：`release.log`、`update.json`、`scripts/build_release.sh`、`CONTRIBUTING.md`、`docs/releases/RELEASE_NOTES_2026-04-18.md`
+- 教师端与管理端版本区：`teacher/Teach.master`、`teacher/Teach.master.cs`、`manager/Manage.master`、`manager/Manage.master.cs`、`teacher/systeminfo.aspx.cs`
+- AI Provider 与学生导航：`teacher/aiconfig.aspx`、`student/Scm.master`
+- 初始化与回归测试：数据库初始化相关代码与 `Tests/CommonLogicTests`、`Tests/TeacherRegressionTests`
+
 ## 2026-04-16
 
 ### 新功能

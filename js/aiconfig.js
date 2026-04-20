@@ -105,6 +105,7 @@ function openModal() {
     $('#apiKey').val('');
     $('#baseUrl').val('https://api.openai.com/v1');
     $('#testResultMsg').addClass('hidden').text('');
+    setApiKeyFieldForMode(false);
     renderPresetBtns();
     $('#presetBar').show();
     $('#providerModal').removeClass('hidden').addClass('flex');
@@ -116,9 +117,10 @@ function editProvider(item) {
     $('#displayName').val(item.DisplayName);
     $('#providerName').val(item.ProviderName);
     $('#modelName').val(item.ModelName);
-    $('#apiKey').val(item.ApiKey);
+    $('#apiKey').val('');
     $('#baseUrl').val(item.BaseUrl);
     $('#testResultMsg').addClass('hidden').text('');
+    setApiKeyFieldForMode(true);
     $('#presetBar').hide();
     $('#providerModal').removeClass('hidden').addClass('flex');
 }
@@ -132,8 +134,32 @@ function duplicateProvider(item) {
     $('#apiKey').val('');
     $('#baseUrl').val(item.BaseUrl);
     $('#testResultMsg').addClass('hidden').text('');
+    setApiKeyFieldForMode(false);
     $('#presetBar').hide();
     $('#providerModal').removeClass('hidden').addClass('flex');
+}
+
+function setApiKeyFieldForMode(isEdit) {
+    var apiKeyInput = $('#apiKey');
+    var apiKeyHint = $('#apiKeyHint');
+
+    if (isEdit) {
+        apiKeyInput.attr('placeholder', '留空表示保持原值，仅在需要时输入新的 API Key');
+        apiKeyHint.text('编辑已有配置时留空即可保持原 API Key，不会把脱敏值或空值写回。');
+        return;
+    }
+
+    apiKeyInput.attr('placeholder', '填写对应的 API Key');
+    apiKeyHint.text('新建或复制时请按需填写 API Key；留空则保持为空。');
+}
+
+function appendApiKeyIfPresent(data) {
+    var apiKey = $('#apiKey').val();
+    if (apiKey && $.trim(apiKey) !== '') {
+        data.apiKey = apiKey;
+    }
+
+    return data;
 }
 
 function closeModal() {
@@ -151,15 +177,14 @@ function closeImportModal() {
 
 function saveProvider(e) {
     e.preventDefault();
-    var data = {
+    var data = appendApiKeyIfPresent({
         action: 'save',
         id: $('#providerId').val(),
         displayName: $('#displayName').val(),
         providerName: $('#providerName').val(),
         modelName: $('#modelName').val(),
-        apiKey: $('#apiKey').val(),
         baseUrl: $('#baseUrl').val()
-    };
+    });
     $.ajax({
         url: 'aiprovider_api.ashx',
         type: 'POST',
@@ -214,13 +239,12 @@ function testConnection(e) {
     span.text('测试中...');
     btn.prop('disabled', true);
 
-    var data = {
+    var data = appendApiKeyIfPresent({
         action: 'test',
         id: $('#providerId').val(),
         modelName: $('#modelName').val(),
-        apiKey: $('#apiKey').val(),
         baseUrl: $('#baseUrl').val()
-    };
+    });
 
     if (!data.baseUrl || !data.modelName) {
         resultMsg.removeClass('text-gray-500').addClass('text-red-600').text('请至少填写 Base URL 和 模型名称');

@@ -694,6 +694,11 @@ public class TeacherRegressionTests
         var courseEdit = File.ReadAllText(Path.Combine(TeacherRoot, "courseedit.aspx"));
 
         Assert.Contains("活动计划助手", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"courseedit-plan-panel\"", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-assistant-panel courseedit-plan-panel is-collapsed\"", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-panel-toggle\" onclick=\"toggleCourseEditPlanPanel()\"", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("aria-controls=\"courseedit-plan-panel-content\"", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"courseedit-plan-panel-content\" hidden=\"hidden\"", courseEdit, StringComparison.Ordinal);
         Assert.Contains("id=\"activity-plan-topic\"", courseEdit, StringComparison.Ordinal);
         Assert.Contains("id=\"activity-plan-grade\"", courseEdit, StringComparison.Ordinal);
         Assert.Contains("id=\"activity-plan-duration\"", courseEdit, StringComparison.Ordinal);
@@ -703,7 +708,7 @@ public class TeacherRegressionTests
         Assert.Contains("生成活动计划", courseEdit, StringComparison.Ordinal);
         Assert.Contains("复制草案", courseEdit, StringComparison.Ordinal);
         Assert.DoesNotContain("学科", courseEdit, StringComparison.Ordinal);
-        Assert.Contains("OnClientClick=\"return syncContent();\"", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("OnClientClick=\"return syncEditorsBeforeSubmit();\"", courseEdit, StringComparison.Ordinal);
         Assert.Contains("activity-plan-preview-note", courseEdit, StringComparison.Ordinal);
         Assert.Contains("整课模式会按顺序展示课堂环节卡片", courseEdit, StringComparison.Ordinal);
         Assert.Contains("activity-plan-block-card", courseEdit, StringComparison.Ordinal);
@@ -712,6 +717,10 @@ public class TeacherRegressionTests
         Assert.Contains("activity-plan-type-preview", courseEdit, StringComparison.Ordinal);
         Assert.Contains("activity-plan-type-preview-title", courseEdit, StringComparison.Ordinal);
         Assert.Contains("activity-plan-inquiry-summary", courseEdit, StringComparison.Ordinal);
+        Assert.DoesNotContain("<section class=\"course-edit-feedback\">", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("CourseEditFeedbackModal", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("feedbackMessage:", courseEdit, StringComparison.Ordinal);
+        Assert.Contains("feedbackType:", courseEdit, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -744,8 +753,26 @@ public class TeacherRegressionTests
         Assert.Contains("appendActivityPlanTypePreview", courseEditScript, StringComparison.Ordinal);
         Assert.Contains("getBlockTypeDisplayName", courseEditScript, StringComparison.Ordinal);
         Assert.Contains("removeFullLessonBlock", courseEditScript, StringComparison.Ordinal);
+        Assert.Contains("showCourseEditFeedbackModal", courseEditScript, StringComparison.Ordinal);
+        Assert.Contains("initializeCourseEditFeedbackModal", courseEditScript, StringComparison.Ordinal);
+        Assert.Contains("toggleCourseEditPlanPanel(false)", courseEditScript, StringComparison.Ordinal);
         Assert.DoesNotContain("regenerate-step", courseEditScript, StringComparison.Ordinal);
         Assert.DoesNotContain("resultArea.innerHTML = text", courseEditScript, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MissionAdd_ShouldKeepAssistantCollapsedByDefault()
+    {
+        var missionAdd = File.ReadAllText(Path.Combine(TeacherRoot, "missionadd.aspx"));
+        var missionScript = File.ReadAllText(Path.Combine(RepoRoot, "js", "missionadd.js"));
+
+        Assert.Contains("id=\"mission-ai-panel\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-assistant-panel is-collapsed\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-panel-toggle\" onclick=\"toggleMissionAIPanel()\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("aria-controls=\"mission-ai-panel-content\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("id=\"mission-ai-panel-content\" hidden=\"hidden\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("function toggleMissionAIPanel(forceExpanded)", missionScript, StringComparison.Ordinal);
+        Assert.Contains("toggleMissionAIPanel(false);", missionScript, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -842,6 +869,184 @@ public class TeacherRegressionTests
         Assert.Contains("首页地址", courseEditScript, StringComparison.Ordinal);
         Assert.DoesNotContain("innerHTML = block", courseEditScript, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void AIProviderPage_ShouldKeepProviderModalButtonStylesScopedLocally()
+    {
+        var page = File.ReadAllText(Path.Combine(TeacherRoot, "aiconfig.aspx"));
+        var css = File.ReadAllText(Path.Combine(RepoRoot, "App_Themes", "Teacher", "aiconfig.css"));
+
+        Assert.Contains("ai-provider-modal__icon-btn", page, StringComparison.Ordinal);
+        Assert.Contains("ai-provider-modal__action--test", page, StringComparison.Ordinal);
+        Assert.Contains("ai-provider-modal__action--secondary", page, StringComparison.Ordinal);
+        Assert.Contains("ai-provider-modal__action--primary", page, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-provider-modal__action ai-provider-modal__action--test", page, StringComparison.Ordinal);
+        Assert.Contains("class=\"ai-provider-modal__action ai-provider-modal__action--primary", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("ai-provider-modal__action--test w-full", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("ai-provider-modal__action--primary flex-1", page, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal .ai-provider-modal__footer-actions button.ai-provider-modal__action", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal .ai-provider-modal__icon-btn", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--test", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--test:hover:not(:disabled)", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--test:focus", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--test:active:not(:disabled)", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--test:disabled", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--primary", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--primary:hover:not(:disabled)", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--primary:focus", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--primary:active:not(:disabled)", css, StringComparison.Ordinal);
+        Assert.Contains(".ai-config #providerModal button.ai-provider-modal__action--primary:disabled", css, StringComparison.Ordinal);
+        Assert.Contains("width: 100%;", css, StringComparison.Ordinal);
+        Assert.Contains("white-space: nowrap;", css, StringComparison.Ordinal);
+        Assert.Contains("flex: 1 1 0%;", css, StringComparison.Ordinal);
+        Assert.Contains("@media (min-width: 640px)", css, StringComparison.Ordinal);
+        Assert.Contains("flex: 0 0 auto;", css, StringComparison.Ordinal);
+        Assert.Contains("background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);", css, StringComparison.Ordinal);
+        Assert.Contains("background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);", css, StringComparison.Ordinal);
+        Assert.DoesNotContain("#providerModal .ai-provider-modal__action--test", css.Replace(".ai-config #providerModal .ai-provider-modal__action--test", string.Empty), StringComparison.Ordinal);
+        Assert.DoesNotContain("#providerModal .ai-provider-modal__action--primary", css.Replace(".ai-config #providerModal .ai-provider-modal__action--primary", string.Empty), StringComparison.Ordinal);
+        Assert.DoesNotContain("main button", css, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AIProviderHandler_ShouldEnableTlsInitializationAndRedactConnectionErrors()
+    {
+        var handler = File.ReadAllText(Path.Combine(TeacherRoot, "aiprovider_api.ashx"));
+
+        Assert.Contains("EnsureTestConnectionSecurityProtocol();", handler, StringComparison.Ordinal);
+        Assert.Contains("SecurityProtocolType.Tls12", handler, StringComparison.Ordinal);
+        Assert.Contains("request.ProtocolVersion = HttpVersion.Version11;", handler, StringComparison.Ordinal);
+        Assert.Contains("request.KeepAlive = false;", handler, StringComparison.Ordinal);
+        Assert.Contains("request.UserAgent = \"OpenLearnSite-AIProvider-Test/1.0\";", handler, StringComparison.Ordinal);
+        Assert.Contains("SanitizeProviderTestErrorMessage", handler, StringComparison.Ordinal);
+        Assert.Contains("message = message.Replace(apiKey, \"[redacted]\");", handler, StringComparison.Ordinal);
+        Assert.Contains("TLS handshake failed", handler, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void VersionDetection_ShouldUseReleaseLogVersionContractAcrossTeacherAndManagerShells()
+    {
+        var teacherMaster = File.ReadAllText(Path.Combine(TeacherRoot, "Teach.master"));
+        var managerMaster = File.ReadAllText(Path.Combine(RepoRoot, "manager", "Manage.master"));
+        var teacherCodeBehind = File.ReadAllText(Path.Combine(TeacherRoot, "Teach.master.cs"));
+        var managerCodeBehind = File.ReadAllText(Path.Combine(RepoRoot, "manager", "Manage.master.cs"));
+        var wordProcess = File.ReadAllText(Path.Combine(CommonRoot, "WordProcess.cs"));
+        var releaseLogHelper = File.ReadAllText(Path.Combine(CommonRoot, "ReleaseLogHelper.cs"));
+
+        Assert.Contains("https://gitee.com/nylon26/openlearnsite/raw/master/release.log", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("https://gitee.com/nylon26/openlearnsite/raw/master/release.log", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("https://gitee.com/nylon26/openlearnsite/raw/master/update.json", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("https://gitee.com/nylon26/openlearnsite/raw/master/update.json", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("https://gitee.com/nylon26/openlearnsite/releases", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("https://gitee.com/nylon26/openlearnsite/releases", managerMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("aymwoo/openlearnsite", teacherMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("aymwoo/openlearnsite", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("data-current-version", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("data-current-version", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("getAttribute('data-current-version')", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("getAttribute('data-current-version')", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("normalizeVersion", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("normalizeVersion", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("compareVersions", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("compareVersions", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("function readRemoteTextResponse(res)", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("function readRemoteTextResponse(res)", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("function readUpdateMetadataResponse(res)", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("function readUpdateMetadataResponse(res)", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("function parseRemoteReleaseVersion(text)", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("function parseRemoteReleaseVersion(text)", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("resolveUpdateLink", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("resolveUpdateLink", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("hasUpdateLink", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("hasUpdateLink", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("if (!res.ok)", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("if (!res.ok)", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("res.text().then(function (text)", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("res.text().then(function (text)", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("JSON.parse(text)", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("JSON.parse(text)", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: HTTP ", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: HTTP ", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: empty release.log response.", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: empty release.log response.", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: invalid release.log version.", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: invalid release.log version.", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: empty update metadata response.", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: empty update metadata response.", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: invalid update metadata JSON.", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: invalid update metadata JSON.", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: update metadata version invalid.", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: update metadata version invalid.", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: update metadata version mismatch.", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: update metadata version mismatch.", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: update metadata link missing.", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("Check update skipped: update metadata link missing.", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("console.warn('Check update metadata failed:'", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("console.warn('Check update metadata failed:'", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("console.warn('Check update failed:'", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("console.warn('Check update failed:'", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("fetch(releaseLogUrl)", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("fetch(releaseLogUrl)", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("fetch(updateMetadataUrl)", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("fetch(updateMetadataUrl)", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("currentVerLabel.parentNode.querySelector('.release-update-link')", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("currentVerLabel.parentNode.querySelector('.release-update-link')", managerMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("return res.json();", teacherMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("return res.json();", managerMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("releases/latest", teacherMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("releases/latest", managerMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("tag_name", teacherMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("tag_name", managerMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("browser_download_url", teacherMaster, StringComparison.Ordinal);
+        Assert.DoesNotContain("browser_download_url", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("开发分支构建，远端比较仅代表发布线版本", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("开发分支构建，远端比较仅代表发布线版本", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-version\"] = buildInfo.Version;", teacherCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-version\"] = buildInfo.Version;", managerCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-branch\"] = buildInfo.Git.Branch;", teacherCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-branch\"] = buildInfo.Git.Branch;", managerCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-commit\"] = buildInfo.Git.CommitShort;", teacherCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelVer.Attributes[\"data-current-commit\"] = buildInfo.Git.CommitShort;", managerCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelBuild.Text = buildInfo.GetBuildLabel();", teacherCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("LabelBuild.Text = buildInfo.GetBuildLabel();", managerCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("return ReleaseLogHelper.ReadCurrentVersion(logPath, ReleaseLogHelper.ReleaseLogFallbackVersion);", wordProcess, StringComparison.Ordinal);
+        Assert.Contains("public static SiteBuildInfo CurrentBuildInfo()", wordProcess, StringComparison.Ordinal);
+        Assert.Contains("public static class ReleaseLogHelper", releaseLogHelper, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BuildInfo_ShouldExposeBranchCommitAndSystemInfoInstanceSourceContracts()
+    {
+        var teacherMaster = File.ReadAllText(Path.Combine(TeacherRoot, "Teach.master"));
+        var managerMaster = File.ReadAllText(Path.Combine(RepoRoot, "manager", "Manage.master"));
+        var teacherCodeBehind = File.ReadAllText(Path.Combine(TeacherRoot, "Teach.master.cs"));
+        var managerCodeBehind = File.ReadAllText(Path.Combine(RepoRoot, "manager", "Manage.master.cs"));
+        var systemInfoPage = File.ReadAllText(Path.Combine(TeacherRoot, "systeminfo.aspx"));
+        var systemInfoCodeBehind = File.ReadAllText(Path.Combine(TeacherRoot, "systeminfo.aspx.cs"));
+        var gitBuildInfoHelper = File.ReadAllText(Path.Combine(CommonRoot, "GitBuildInfoHelper.cs"));
+
+        Assert.Contains("LabelBuild", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("LabelBuild", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("release-update-dev-note", teacherMaster, StringComparison.Ordinal);
+        Assert.Contains("mgr-update-note", managerMaster, StringComparison.Ordinal);
+        Assert.Contains("data-is-development-line", teacherCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("data-is-development-line", managerCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("Label30", systemInfoPage, StringComparison.Ordinal);
+        Assert.Contains("Label31", systemInfoPage, StringComparison.Ordinal);
+        Assert.Contains("当前实例来源", systemInfoPage, StringComparison.Ordinal);
+        Assert.Contains("当前分支 / 提交", systemInfoPage, StringComparison.Ordinal);
+        Assert.Contains("GetInstanceSourceText", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("GetInstanceRefText", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("release.log 版本作为真值", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("源码工作区 / 开发分支构建", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("远端比较仅代表发布线版本", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("ReadFromWorkingTree", gitBuildInfoHelper, StringComparison.Ordinal);
+        Assert.Contains("packed-refs", gitBuildInfoHelper, StringComparison.Ordinal);
+        Assert.Contains("IsRepositoryCheckout", gitBuildInfoHelper, StringComparison.Ordinal);
+        Assert.Contains("IsDevelopmentLine", gitBuildInfoHelper, StringComparison.Ordinal);
+    }
+
 
     [Fact]
     public void CourseEdit_FullLessonBlockActions_ShouldStayScopedByBlockKeyAndKeepBodyUntouched()

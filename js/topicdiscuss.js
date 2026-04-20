@@ -63,3 +63,33 @@ $(".topictext img").click(function () {
                         $(this).fadeOut("fast");
                     });
                 };
+
+// 自动刷新：每30秒轮询一次，有新帖时触发服务端刷新按钮
+(function () {
+    var tid = (function () {
+        var m = location.search.match(/lid=(\d+)/i);
+        return m ? m[1] : '';
+    })();
+    if (!tid) return;
+
+    var lastCount = -1;
+
+    function poll() {
+        fetch('../student/topicpoll.ashx?tid=' + encodeURIComponent(tid))
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data.count < 0) return;
+                if (lastCount >= 0 && data.count !== lastCount) {
+                    // 触发现有刷新按钮的异步回发
+                    var btn = document.getElementById('ImageBtnFresh') || document.querySelector('[id$="ImageBtnFresh"]');
+                    if (btn) btn.click();
+                }
+                lastCount = data.count;
+            })
+            .catch(function () {});
+    }
+
+    // 页面加载后先记录初始数量，再开始定时
+    setTimeout(function () { poll(); }, 2000);
+    setInterval(poll, 30000);
+})();

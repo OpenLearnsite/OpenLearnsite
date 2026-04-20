@@ -7,6 +7,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.IO;
 using System.Net;
+using System.Security.Authentication;
 using System.Text;
 using System.Linq;
 
@@ -194,15 +195,7 @@ public class aiprovider_api : IHttpHandler {
             LearnSite.Model.AIProvider oldModel = bll.GetModel(id);
             if (oldModel != null)
             {
-                // Do not overwrite API key if it's the obscured placeholder
-                if (!string.IsNullOrEmpty(apiKey) && apiKey.StartsWith("********"))
-                {
-                    model.ApiKey = oldModel.ApiKey;
-                }
-                else
-                {
-                    model.ApiKey = apiKey;
-                }
+                model.ApiKey = ResolveApiKeyForUpdate(apiKey, oldModel.ApiKey);
                 
                 model.Id = id;
                 model.IsDefault = oldModel.IsDefault;
@@ -273,21 +266,9 @@ public class aiprovider_api : IHttpHandler {
         string modelName = context.Request["modelName"];
         string idStr = context.Request["id"];
 
-        // If apiKey is the obscured placeholder, fetch the real key from DB
-        if (!string.IsNullOrEmpty(apiKey) && apiKey.StartsWith("********"))
-        {
-            int id = 0;
-            int.TryParse(idStr, out id);
-            if (id > 0)
-            {
-                var bll = new LearnSite.BLL.AIProvider();
-                var existing = bll.GetModel(id);
-                if (existing != null)
-                {
-                    apiKey = existing.ApiKey;
-                }
-            }
-        }
+        int id = 0;
+        int.TryParse(idStr, out id);
+        apiKey = ResolveApiKeyForTest(apiKey, id);
         
         if (string.IsNullOrEmpty(baseUrl))
         {
@@ -300,11 +281,16 @@ public class aiprovider_api : IHttpHandler {
             // Prepare OpenAI compatible request payload
             string testUrl = baseUrl.TrimEnd('/') + "/chat/completions";
             string payload = "{\"model\":\"" + modelName + "\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}],\"max_tokens\":10}";
+            EnsureTestConnectionSecurityProtocol();
             
             HttpWebRequest request = (HttpWebRequest)WebRequest.Create(testUrl);
             request.Method = "POST";
             request.ContentType = "application/json";
             request.Timeout = 10000; // 10 seconds timeout
+            request.ReadWriteTimeout = 10000;
+            request.ProtocolVersion = HttpVersion.Version11;
+            request.KeepAlive = false;
+            request.UserAgent = "OpenLearnSite-AIProvider-Test/1.0";
             
             if (!string.IsNullOrEmpty(apiKey))
             {
@@ -367,13 +353,72 @@ public class aiprovider_api : IHttpHandler {
                     }
                 }
             }
-            context.Response.Write("{\"success\":false,\"msg\":\"Connection failed: " + errorMsg.Replace("\"", "'").Replace("\r", "").Replace("\n", " ") + "\"}");
+            context.Response.Write("{\"success\":false,\"msg\":\"" + SanitizeProviderTestErrorMessage(errorMsg, apiKey) + "\"}");
+        }
+        catch (AuthenticationException)
+        {
+            context.Response.Write("{\"success\":false,\"msg\":\"Connection failed: TLS handshake failed. Please verify the provider supports TLS 1.2 and the Base URL is correct.\"}");
         }
         catch (Exception ex)
         {
-            context.Response.Write("{\"success\":false,\"msg\":\"Test error: " + ex.Message.Replace("\"", "'").Replace("\r", "").Replace("\n", " ") + "\"}");
+            context.Response.Write("{\"success\":false,\"msg\":\"" + SanitizeProviderTestErrorMessage("Test error: " + ex.Message, apiKey) + "\"}");
         }
     }
+
+    private string ResolveApiKeyForUpdate(string apiKey, string existingApiKey)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            return existingApiKey;
+        }
+
+        return apiKey;
+    }
+
+    private string ResolveApiKeyForTest(string apiKey, int id)
+    {
+        if (!string.IsNullOrWhiteSpace(apiKey) || id <= 0)
+        {
+            return apiKey;
+        }
+
+        LearnSite.BLL.AIProvider bll = new LearnSite.BLL.AIProvider();
+        LearnSite.Model.AIProvider existing = bll.GetModel(id);
+        if (existing == null)
+        {
+            return apiKey;
+        }
+
+        return existing.ApiKey;
+    }
+
+    private void EnsureTestConnectionSecurityProtocol()
+    {
+        SecurityProtocolType protocol = SecurityProtocolType.Tls;
+        protocol |= SecurityProtocolType.Tls11;
+        protocol |= SecurityProtocolType.Tls12;
+        ServicePointManager.SecurityProtocol = protocol;
+        ServicePointManager.Expect100Continue = false;
+    }
+
+    private string SanitizeProviderTestErrorMessage(string errorMsg, string apiKey)
+    {
+        string message = errorMsg ?? string.Empty;
+
+        if (!string.IsNullOrEmpty(apiKey))
+        {
+            message = message.Replace(apiKey, "[redacted]");
+        }
+
+        message = message.Replace("\"", "'").Replace("\r", "").Replace("\n", " ");
+        if (message.Length > 320)
+        {
+            message = message.Substring(0, 320);
+        }
+
+        return "Connection failed: " + message;
+    }
+
     
     private void ImportConfig(HttpContext context)
     {
@@ -579,7 +624,7 @@ public class aiprovider_api : IHttpHandler {
     private void ActivityPlanDraftStatus(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        LearnSite.Model.Courses unused; if (!TryGetAuthorizedCourse(context, out cid, out unused))
         {
             return;
         }
@@ -644,7 +689,7 @@ public class aiprovider_api : IHttpHandler {
     private void ActivityPlanLoadDraft(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        LearnSite.Model.Courses unused; if (!TryGetAuthorizedCourse(context, out cid, out unused))
         {
             return;
         }
@@ -695,7 +740,7 @@ public class aiprovider_api : IHttpHandler {
     private void ActivityPlanDeleteDraft(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        LearnSite.Model.Courses unused; if (!TryGetAuthorizedCourse(context, out cid, out unused))
         {
             return;
         }
@@ -830,7 +875,7 @@ public class aiprovider_api : IHttpHandler {
     private void FullLessonRegenerateBlock(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        LearnSite.Model.Courses unused; if (!TryGetAuthorizedCourse(context, out cid, out unused))
         {
             return;
         }
@@ -910,7 +955,7 @@ public class aiprovider_api : IHttpHandler {
     private void FullLessonDraftStatus(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        LearnSite.Model.Courses unused; if (!TryGetAuthorizedCourse(context, out cid, out unused))
         {
             return;
         }
@@ -976,7 +1021,7 @@ public class aiprovider_api : IHttpHandler {
     private void FullLessonLoadDraft(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        LearnSite.Model.Courses unused; if (!TryGetAuthorizedCourse(context, out cid, out unused))
         {
             return;
         }
@@ -1083,7 +1128,7 @@ public class aiprovider_api : IHttpHandler {
     private void FullLessonDeleteDraft(HttpContext context)
     {
         int cid;
-        if (!TryGetAuthorizedCourse(context, out cid, out _))
+        LearnSite.Model.Courses unused; if (!TryGetAuthorizedCourse(context, out cid, out unused))
         {
             return;
         }

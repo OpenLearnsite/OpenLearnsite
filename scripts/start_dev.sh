@@ -1,138 +1,268 @@
 #!/bin/bash
 
-# Exit immediately if a command exits with a non-zero status.
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONTAINER_NAME="learnsite-mssql"
-SA_PASSWORD="YourStrong!Passw0rd"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+COMPOSE_FILE="$PROJECT_ROOT/docker-compose.yml"
+DB_SERVICE="learnsite-db"
+WEB_SERVICE="learnsite-web"
+DB_HOST="${DB_HOST:-learnsite-db}"
 DB_NAME="learnsite"
-MSSQL_IMAGE="mcr.azure.cn/mssql/server:2022-latest"
-SQL_INIT_FILE="$SCRIPT_DIR/sql/learnsite.sql"
-BACKUP_DIR="$SCRIPT_DIR/backupdb"
-BACKUP_MOUNT_DIR="/app/backupdb"
+SQL_INIT_FILE="$PROJECT_ROOT/sql/learnsite.sql"
+TARGET_PASSWORD="$(python3 - "$PROJECT_ROOT/web.config" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
 
-echo "Starting development environment setup for Arch Linux..."
+config_path = sys.argv[1]
 
-# 1. Install Docker if not installed
-if ! command -v docker &> /dev/null; then
-    echo "Docker is not installed. Installing Docker..."
-    sudo pacman -Sy --noconfirm docker docker-compose
-else
-    echo "Docker is already installed."
+try:
+    root = ET.parse(config_path).getroot()
+except Exception:
+    print("")
+    raise SystemExit(0)
+
+password = ""
+connection_strings = root.find("connectionStrings")
+if connection_strings is not None:
+    for element in connection_strings.findall("add"):
+        if element.get("name") != "SqlServer":
+            continue
+        connection_string = element.get("connectionString", "")
+        for part in connection_string.split(";"):
+            key, separator, value = part.partition("=")
+            if separator and key.strip().lower() == "pwd":
+                password = value.strip()
+                break
+        if password:
+            break
+
+print(password)
+PY
+)"
+LEGACY_PASSWORD="${LEGACY_DB_PASSWORD:-}"
+LEGACY_CONTAINER_NAME="learnsite-mssql"
+
+if [ -z "$TARGET_PASSWORD" ]; then
+    echo "ERROR: Failed to read target SQL password from $PROJECT_ROOT/web.config"
+    exit 1
 fi
 
-# 2. Ensure Docker service is enabled and started
-echo "Starting Docker service..."
-sudo systemctl enable --now docker
+if ! command -v docker > /dev/null 2>&1; then
+    echo "ERROR: docker is not installed."
+    exit 1
+fi
 
-# 3. Configure Chinese mirror for Docker (speeds up image pulls in China)
-DOCKER_DAEMON_JSON="/etc/docker/daemon.json"
-NEED_RESTART=false
-
-if [ ! -f "$DOCKER_DAEMON_JSON" ] || ! grep -q "registry-mirrors" "$DOCKER_DAEMON_JSON" 2>/dev/null; then
-    echo "Configuring Docker to use Chinese registry mirrors..."
-    sudo mkdir -p /etc/docker
-    sudo tee $DOCKER_DAEMON_JSON > /dev/null <<EOF
+compose()
 {
-  "registry-mirrors": [
-    "https://docker.m.daocloud.io",
-    "https://dockerproxy.com",
-    "https://docker.nju.edu.cn",
-    "https://mirror.baidubce.com"
-  ]
+    docker compose -f "$COMPOSE_FILE" "$@"
 }
-EOF
-    NEED_RESTART=true
-fi
 
-if [ "$NEED_RESTART" = true ]; then
-    echo "Restarting Docker service to apply configuration..."
-    sudo systemctl restart docker
-fi
+docker_container_exists()
+{
+    docker ps -a --format '{{.Names}}' | grep -Fx "$1" > /dev/null 2>&1
+}
 
-# 4. Check if container already exists
-if sudo docker ps -a --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
-    if sudo docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
-        echo "Container '$CONTAINER_NAME' is already running."
-    else
-        echo "Container '$CONTAINER_NAME' exists but is stopped. Starting it..."
-        sudo docker start "$CONTAINER_NAME"
+read_container_password_env()
+{
+    local container_name="$1"
+    local env_name="$2"
+
+    docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$container_name" 2> /dev/null | while IFS= read -r line; do
+        case "$line" in
+            "$env_name"=*)
+                printf '%s\n' "${line#*=}"
+                break
+                ;;
+        esac
+    done
+}
+
+discover_legacy_password()
+{
+    local compose_container_id
+    local candidate
+
+    if [ -n "$LEGACY_PASSWORD" ]; then
+        printf '%s\n' "$LEGACY_PASSWORD"
+        return 0
     fi
-    echo "=================================================="
-    echo "MSSQL Server is running on localhost:1433."
-    echo "Database: $DB_NAME"
-    echo "Username: sa"
-    echo "Password: $SA_PASSWORD"
-    echo "=================================================="
-    exit 0
-fi
 
-# 5. Pull official MSSQL Server image
-echo "Pulling MSSQL image ($MSSQL_IMAGE)..."
-sudo docker pull $MSSQL_IMAGE
+    compose_container_id="$(get_db_container_id)"
+    if [ -n "$compose_container_id" ]; then
+        candidate="$(read_container_password_env "$compose_container_id" "MSSQL_SA_PASSWORD")"
+        if [ -n "$candidate" ] && [ "$candidate" != "$TARGET_PASSWORD" ]; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    fi
 
-# 5.1 Ensure backup directory exists on host
-mkdir -p "$BACKUP_DIR"
+    if docker_container_exists "$LEGACY_CONTAINER_NAME"; then
+        candidate="$(read_container_password_env "$LEGACY_CONTAINER_NAME" "MSSQL_SA_PASSWORD")"
+        if [ -z "$candidate" ]; then
+            candidate="$(read_container_password_env "$LEGACY_CONTAINER_NAME" "SA_PASSWORD")"
+        fi
+        if [ -n "$candidate" ] && [ "$candidate" != "$TARGET_PASSWORD" ]; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    fi
 
-# 6. Start MSSQL container
-echo "Starting MSSQL container..."
-sudo docker run -d \
-  --name "$CONTAINER_NAME" \
-  -e 'ACCEPT_EULA=Y' \
-  -e "MSSQL_SA_PASSWORD=$SA_PASSWORD" \
-  -p 1433:1433 \
-  --restart unless-stopped \
-  -v "$BACKUP_DIR:$BACKUP_MOUNT_DIR" \
-  $MSSQL_IMAGE
+    return 1
+}
 
-# 7. Wait for SQL Server to be ready
-echo "Waiting for SQL Server to start (this may take 30-60 seconds)..."
-MAX_RETRIES=30
-RETRY_COUNT=0
-until sudo docker exec "$CONTAINER_NAME" /opt/mssql-tools18/bin/sqlcmd \
-    -S localhost -U sa -P "$SA_PASSWORD" -C -Q "SELECT 1" &> /dev/null; do
-    RETRY_COUNT=$((RETRY_COUNT + 1))
-    if [ $RETRY_COUNT -ge $MAX_RETRIES ]; then
-        echo "ERROR: SQL Server did not start within expected time."
-        echo "Check container logs: sudo docker logs $CONTAINER_NAME"
+get_db_container_id()
+{
+    compose ps -q "$DB_SERVICE"
+}
+
+wait_for_sql()
+{
+    local max_retries="${1:-40}"
+    local retry_count=0
+    local container_id
+
+    container_id="$(get_db_container_id)"
+    if [ -z "$container_id" ]; then
+        return 1
+    fi
+
+    until docker exec "$container_id" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$TARGET_PASSWORD" -C -Q "SELECT 1" > /dev/null 2>&1; do
+        retry_count=$((retry_count + 1))
+        if [ "$retry_count" -ge "$max_retries" ]; then
+            return 1
+        fi
+        sleep 3
+    done
+
+    return 0
+}
+
+ensure_database_initialized()
+{
+    local container_id
+
+    container_id="$(get_db_container_id)"
+    if [ -z "$container_id" ]; then
+        echo "ERROR: Database container is not running."
         exit 1
     fi
-    echo "  SQL Server not ready yet, retrying in 3 seconds... ($RETRY_COUNT/$MAX_RETRIES)"
-    sleep 3
-done
-echo "SQL Server is ready."
 
-# 8. Create database and initialize schema
-echo "Creating database '$DB_NAME'..."
-sudo docker exec "$CONTAINER_NAME" /opt/mssql-tools18/bin/sqlcmd \
-    -S localhost -U sa -P "$SA_PASSWORD" -C \
-    -Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'$DB_NAME') CREATE DATABASE [$DB_NAME];"
+    echo "Ensuring database '$DB_NAME' exists..."
+    docker exec "$container_id" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$TARGET_PASSWORD" -C -Q "IF DB_ID(N'$DB_NAME') IS NULL CREATE DATABASE [$DB_NAME];"
 
-if [ -f "$SQL_INIT_FILE" ]; then
-    echo "Initializing database schema from sql/learnsite.sql..."
-    sudo docker cp "$SQL_INIT_FILE" "$CONTAINER_NAME":/tmp/learnsite.sql
-    sudo docker exec "$CONTAINER_NAME" /opt/mssql-tools18/bin/sqlcmd \
-        -S localhost -U sa -P "$SA_PASSWORD" -C \
-        -d "$DB_NAME" -i /tmp/learnsite.sql
-    echo "Database schema initialized successfully."
-else
-    echo "WARNING: SQL init file not found at $SQL_INIT_FILE"
-    echo "You can initialize the database later via the /upgrade.aspx page."
+    if [ -f "$SQL_INIT_FILE" ]; then
+        echo "Applying $SQL_INIT_FILE to $DB_NAME..."
+        docker cp "$SQL_INIT_FILE" "$container_id":/tmp/learnsite.sql
+        docker exec "$container_id" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$TARGET_PASSWORD" -C -d "$DB_NAME" -i /tmp/learnsite.sql
+    else
+        echo "WARNING: SQL init file not found at $SQL_INIT_FILE"
+    fi
+}
+
+escape_tsql_literal()
+{
+    printf '%s' "$1" | sed "s/'/''/g"
+}
+
+rotate_password_if_needed()
+{
+    local legacy_password_value="$1"
+    local container_id
+    local escaped_target_password
+
+    if wait_for_sql 3; then
+        echo "Target SQL password is already active."
+        return 0
+    fi
+
+    if [ -z "$legacy_password_value" ]; then
+        echo "Legacy SQL password could not be discovered."
+        return 1
+    fi
+
+    container_id="$(get_db_container_id)"
+    if [ -z "$container_id" ]; then
+        echo "Database container is not running for password rotation."
+        return 1
+    fi
+
+    echo "Trying discovered legacy password to rotate sa login..."
+    if ! docker exec "$container_id" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$legacy_password_value" -C -Q "SELECT 1" > /dev/null 2>&1; then
+        echo "Discovered legacy password was not accepted by the current SQL volume."
+        return 1
+    fi
+
+    escaped_target_password="$(escape_tsql_literal "$TARGET_PASSWORD")"
+    docker exec "$container_id" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$legacy_password_value" -C -Q "ALTER LOGIN sa WITH PASSWORD = N'$escaped_target_password';"
+
+    if ! wait_for_sql 10; then
+        echo "Rotated SQL password but verification with the target password failed."
+        return 1
+    fi
+
+    echo "Rotated SQL password to match web.config."
+    return 0
+}
+
+cleanup_legacy_container()
+{
+    if docker_container_exists "$LEGACY_CONTAINER_NAME"; then
+        echo "Removing legacy local dev container '$LEGACY_CONTAINER_NAME'..."
+        docker rm -f "$LEGACY_CONTAINER_NAME" > /dev/null
+    fi
+}
+
+rebuild_local_dev_database()
+{
+    echo "Running controlled rebuild for local dev SQL Server..."
+    cleanup_legacy_container
+    compose down -v --remove-orphans || true
+    compose up -d "$DB_SERVICE"
+
+    echo "Waiting for rebuilt SQL Server to accept the target password..."
+    if ! wait_for_sql 50; then
+        echo "ERROR: Rebuilt SQL Server did not accept the target password."
+        compose logs "$DB_SERVICE"
+        exit 1
+    fi
+}
+
+echo "Starting local Docker development database sync..."
+echo "Compose file: $COMPOSE_FILE"
+echo "SQL host for web container: $DB_HOST"
+echo "Target SQL password source: web.config"
+
+export DB_PASSWORD="$TARGET_PASSWORD"
+export DB_HOST="$DB_HOST"
+
+DISCOVERED_LEGACY_PASSWORD="$(discover_legacy_password || true)"
+
+if docker_container_exists "$LEGACY_CONTAINER_NAME"; then
+    echo "Found legacy local dev container '$LEGACY_CONTAINER_NAME'."
 fi
 
+compose up -d "$DB_SERVICE"
+
+echo "Waiting for SQL Server container to accept the target password..."
+if ! wait_for_sql 15; then
+    echo "SQL Server did not yet accept the target password."
+    if ! rotate_password_if_needed "$DISCOVERED_LEGACY_PASSWORD"; then
+        rebuild_local_dev_database
+    fi
+fi
+
+ensure_database_initialized
+
+echo "Starting development web service with synced database credentials..."
+compose up -d --build --force-recreate "$WEB_SERVICE"
+
 echo "=================================================="
-echo "Development environment setup complete!"
-echo "MSSQL Server is running on localhost:1433."
+echo "Development stack is ready."
+echo "Database service: $DB_SERVICE"
+echo "Web service: $WEB_SERVICE"
 echo "Database: $DB_NAME"
 echo "Username: sa"
-echo "Password: $SA_PASSWORD"
-echo "Default admin login: admin / 12345"
+echo "Password: $TARGET_PASSWORD"
+echo "Application URL: http://localhost:8080"
 echo "=================================================="
-echo ""
-echo "启动 Web 应用:  bash start_web.sh"
-echo ""
-echo "To stop the container:  sudo docker stop $CONTAINER_NAME"
-echo "To start it again:      sudo docker start $CONTAINER_NAME"
-echo "To remove it completely: sudo docker rm -f $CONTAINER_NAME"
-echo "To view logs:            sudo docker logs $CONTAINER_NAME"

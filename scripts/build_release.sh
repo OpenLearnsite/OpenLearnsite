@@ -3,7 +3,7 @@
 # LearnSite 预编译脚本
 # 用于编译 App_Code 中的 C# 代码并准备发布包
 
-set -e
+set -euo pipefail
 
 echo "=========================================="
 echo "  LearnSite 预编译脚本"
@@ -11,8 +11,89 @@ echo "=========================================="
 echo ""
 
 # 项目根目录
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "$PROJECT_DIR"
+
+RELEASE_LOG_PATH="${PROJECT_DIR}/release.log"
+UPDATE_JSON_PATH="${PROJECT_DIR}/update.json"
+RELEASE_VERSION="${RELEASE_VERSION:-${1:-}}"
+
+normalize_release_version() {
+    local version="$1"
+    version="${version#v}"
+    version="${version#V}"
+    printf 'v%s' "$version"
+}
+
+prepare_release_log() {
+    if [ -z "$RELEASE_VERSION" ]; then
+        echo "[ERROR] 缺少发布版本号。请传入参数或设置 RELEASE_VERSION，例如："
+        echo "        scripts/build_release.sh v1.6.2"
+        echo "        RELEASE_VERSION=v1.6.2 scripts/build_release.sh"
+        exit 1
+    fi
+
+    RELEASE_VERSION="$(normalize_release_version "$RELEASE_VERSION")"
+    printf '%s\n' "$RELEASE_VERSION" > "$RELEASE_LOG_PATH"
+
+    if [ ! -s "$RELEASE_LOG_PATH" ]; then
+        echo "[ERROR] release.log 写入失败：$RELEASE_LOG_PATH"
+        exit 1
+    fi
+
+    echo "[INFO] 已写入 release.log 当前版本：$RELEASE_VERSION"
+}
+
+validate_update_json() {
+    if [ ! -f "$UPDATE_JSON_PATH" ]; then
+        echo "[ERROR] 缺少 update.json：$UPDATE_JSON_PATH"
+        exit 1
+    fi
+
+    python - "$UPDATE_JSON_PATH" "$RELEASE_LOG_PATH" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+update_json_path = Path(sys.argv[1])
+release_log_path = Path(sys.argv[2])
+
+release_version = release_log_path.read_text(encoding='utf-8').strip()
+if not release_version:
+    raise SystemExit('release.log 不能为空')
+
+try:
+    data = json.loads(update_json_path.read_text(encoding='utf-8'))
+except json.JSONDecodeError as error:
+    raise SystemExit(f'update.json 不是合法 JSON: {error}')
+
+required_fields = ['version', 'downloadUrl', 'htmlUrl', 'notes', 'publishedAt']
+for field in required_fields:
+    if field not in data:
+        raise SystemExit(f'update.json 缺少字段: {field}')
+
+if data['version'] != release_version:
+    raise SystemExit(f"update.json.version({data['version']}) 与 release.log({release_version}) 不一致")
+
+if not str(data['downloadUrl'] or '').strip():
+    raise SystemExit('update.json.downloadUrl 不能为空')
+
+if not str(data['htmlUrl'] or '').strip():
+    raise SystemExit('update.json.htmlUrl 不能为空')
+
+if data['notes'] is None:
+    raise SystemExit('update.json.notes 不能为 null')
+
+if not str(data['publishedAt'] or '').strip():
+    raise SystemExit('update.json.publishedAt 不能为空')
+PY
+
+    echo "[INFO] 已校验 update.json 与 release.log 版本一致：$RELEASE_VERSION"
+}
+
+prepare_release_log
+validate_update_json
 
 # 输出目录
 OUTPUT_DIR="${PROJECT_DIR}/publish_output"
@@ -22,16 +103,16 @@ rm -rf "$OUTPUT_DIR"
 mkdir -p "$OUTPUT_DIR"
 
 echo "[INFO] 编译 App_Code 代码..."
-cd "$PROJECT_DIR/Benchmark"
+cd "$PROJECT_DIR/CompilerTest"
 
-# 使用 TestBuild.csproj 编译 App_Code
-if ! dotnet build TestBuild.csproj --configuration Release; then
+# 使用 CompilerTest.csproj 编译 App_Code
+if ! dotnet build CompilerTest.csproj --configuration Release; then
     echo "[ERROR] 编译失败！"
     exit 1
 fi
 
 # 找到编译好的 DLL
-DLL_PATH="$PROJECT_DIR/Benchmark/bin/Release/LearnSite.dll"
+DLL_PATH="$PROJECT_DIR/CompilerTest/bin/Release/net48/CompilerTest.dll"
 if [ ! -f "$DLL_PATH" ]; then
     echo "[ERROR] 找不到编译后的 DLL 文件: $DLL_PATH"
     exit 1
@@ -68,7 +149,7 @@ rm -f "$OUTPUT_DIR/package-lock.json" 2>/dev/null || true
 rm -f "$OUTPUT_DIR/run_tests.sh"
 rm -f "$OUTPUT_DIR/start_web.sh"
 rm -f "$OUTPUT_DIR/start_dev.sh"
-rm -f "$OUTPUT_DIR/build_release.sh"
+rm -f "$OUTPUT_DIR/scripts/build_release.sh"
 rm -f "$OUTPUT_DIR/Dockerfile"
 rm -f "$OUTPUT_DIR/web.config.docker"
 
