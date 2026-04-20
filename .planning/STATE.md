@@ -143,7 +143,7 @@ Progress: [██████████] 100%
 | 260420-qmh | 将 `teacher/missionadd.aspx` 和 `teacher/courseedit.aspx` 的 AI 助手改为默认折叠，并将 `courseedit` 反馈统一改为 modal | 2026-04-20 | pending | [260420-qmh-teacher-ai-panel-collapse-modal-feedback](./quick/260420-qmh-teacher-ai-panel-collapse-modal-feedback/) |
 | 260420-dsm | 修复 `Students` 座位相关字段缺失，避免 `teacher/teachermanage` 因 `Sfixedip` / `Sseat` 无效而报错 | 2026-04-20 | - | [260420-dsm-students-seat-schema-repair](./quick/260420-dsm-students-seat-schema-repair/) |
 | 260420-dip | 修复 `student/description.aspx` 页面正文图片被全局样式与本页反向覆盖后无法稳定限制宽度的问题 | 2026-04-20 | - | [260420-dip-student-description-image-max-width](./quick/260420-dip-student-description-image-max-width/) |
-| 260420-nqd | 检查 `teacher/systeminfo.aspx` 页面中的网站平台版本来源并修正为正确来源 | 2026-04-20 | df87cb1, 35a5710 | [260420-nqd-teacher-systeminfo-aspx](./quick/260420-nqd-teacher-systeminfo-aspx/) |
+| 260420-nqd | 检查 `teacher/systeminfo.aspx` 页面中的网站平台版本来源并修正为正确来源 | 2026-04-20 | df87cb1, 35a5710, 78f0a47 | [260420-nqd-teacher-systeminfo-aspx](./quick/260420-nqd-teacher-systeminfo-aspx/) |
 
 ## Session Continuity
 

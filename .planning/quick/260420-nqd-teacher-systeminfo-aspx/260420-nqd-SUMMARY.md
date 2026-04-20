@@ -61,6 +61,7 @@ completed: 2026-04-20
 
 - 代码提交：`df87cb1` (`fix(teacher): 收口系统信息页平台版本来源`)
 - 工件提交：`35a5710` (`docs(quick-260420-nqd): 记录 systeminfo 版本来源修复`)
+- 工件回填提交：`78f0a47` (`docs(quick-260420-nqd): 回填提交记录`)
 
 ## Self-check: PASSED
 
