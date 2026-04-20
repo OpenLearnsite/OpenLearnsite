@@ -281,6 +281,28 @@ namespace LearnSite.Common
         {
             return SetValue("LoginMode", FieldStr, lmode);
         }
+        public static int GetUnSignScore()
+        {
+            string scoreStr = GetTypeName("UnSignScore");
+            int score = 30;
+            if (LearnSite.Common.WordProcess.IsNum(scoreStr))
+            {
+                score = Int32.Parse(scoreStr);
+            }
+            return score;
+        }
+        public static bool SetUnSignScore(string scoreStr)
+        {
+            return SetValue("UnSignScore", FieldStr, scoreStr);
+        }
+        public static string GetScoreOptions()
+        {
+            return GetTypeName("ScoreOptions");
+        }
+        public static bool SetScoreOptions(string optionsStr)
+        {
+            return SetValue("ScoreOptions", FieldStr, optionsStr);
+        }
         /// <summary>
         /// 设置课前检查开关
         /// </summary>

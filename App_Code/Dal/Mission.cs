@@ -597,7 +597,7 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public DataSet GetUploadMsort(int Mcid)
         {
-            string strSql = "select Msort from Mission where Mcid=" + Mcid + " and Mupload=1 order by Msort DESC";
+            string strSql = "select Msort from Mission where Mcid=" + Mcid + " and Mdelete=0 order by Msort DESC";
             return DbHelperSQL.Query(strSql);
         }
         /// <summary>
@@ -607,7 +607,7 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public DataSet GetUploadMidMtitle(int Mcid)
         {
-            string strSql = "select Mid,(cast(Msort as varchar(10))+' '+Mtitle)as Mstitle from Mission where Mcid=" + Mcid + " and Mupload=1 and Mdelete=0 order by Msort ASC";
+            string strSql = "select Mid,(cast(Msort as varchar(10))+' '+Mtitle)as Mstitle from Mission where Mcid=" + Mcid + " and Mdelete=0 order by Msort ASC";
             return DbHelperSQL.Query(strSql);
         }
         /// <summary>
