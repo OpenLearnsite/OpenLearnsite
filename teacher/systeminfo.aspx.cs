@@ -26,7 +26,7 @@ public partial class Teacher_systeminfo : System.Web.UI.Page
             Label3.Text = LearnSite.Common.Computer.GetServerOs();
             Label4.Text = LearnSite.Common.Computer.GetServerCpu() + "个";
             Label5.Text = LearnSite.Common.Computer.GetServerCpuClass();
-            Label6.Text ="LearnSite"+ buildInfo.Version +"版" + LearnSite.Common.WordProcess.SysVerUpdate();
+            Label6.Text = "LearnSite " + buildInfo.Version;
             Label7.Text = LearnSite.Common.Computer.GetServerSoftWare();
             Label8.Text = "asp.net" + LearnSite.Common.Computer.GetServerDotNetVer();
             Label9.Text = LearnSite.Common.Computer.GetServerScriptTimeout() + "秒";
