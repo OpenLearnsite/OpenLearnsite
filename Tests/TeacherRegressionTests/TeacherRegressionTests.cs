@@ -1038,6 +1038,8 @@ public class TeacherRegressionTests
         Assert.Contains("当前分支 / 提交", systemInfoPage, StringComparison.Ordinal);
         Assert.Contains("GetInstanceSourceText", systemInfoCodeBehind, StringComparison.Ordinal);
         Assert.Contains("GetInstanceRefText", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("Label6.Text = \"LearnSite \" + buildInfo.Version;", systemInfoCodeBehind, StringComparison.Ordinal);
+        Assert.DoesNotContain("SysVerUpdate()", systemInfoCodeBehind, StringComparison.Ordinal);
         Assert.Contains("release.log 版本作为真值", systemInfoCodeBehind, StringComparison.Ordinal);
         Assert.Contains("源码工作区 / 开发分支构建", systemInfoCodeBehind, StringComparison.Ordinal);
         Assert.Contains("远端比较仅代表发布线版本", systemInfoCodeBehind, StringComparison.Ordinal);
