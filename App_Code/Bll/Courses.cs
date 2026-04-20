@@ -612,6 +612,32 @@ namespace LearnSite.BLL
                             case "12"://单网页
                             case "13"://拼图
                             case "14"://积木
+                            case "6"://阅读/描述
+                            case "15"://思维导图
+                            case "16"://表格处理
+                            case "17"://二维码
+                            case "18"://在线文档
+                            case "19"://在线演示文稿
+                            case "20"://在线海报设计
+                            case "21"://风格迁移/图像分类
+                            case "22"://图像分类
+                            case "23"://人脸识别
+                            case "24"://物联网mqtt
+                            case "25"://手绘画布
+                            case "26"://推箱子地图
+                            case "27"://人工智能对话
+                            case "28"://语音合成
+                            case "29"://文字识别
+                            case "30"://声音分析
+                            case "31"://井字棋
+                            case "32"://手写数字识别
+                            case "33"://markdown写作
+                            case "34"://iframe嵌入网页
+                            case "35"://文生图
+                            case "36"://素材库
+                            case "37"://网站设计
+                            case "38"://网页课件
+                            case "39"://课堂测验
                                 DataTable dtms = wbll.getScoreList(Lxid, Sgrade, Sclass);
                                 if (dtms.Rows.Count > 0)
                                 {
@@ -851,6 +877,32 @@ namespace LearnSite.BLL
                             case "12":
                             case "13":
                             case "14":
+                            case "6":
+                            case "15":
+                            case "16":
+                            case "17":
+                            case "18":
+                            case "19":
+                            case "20":
+                            case "21":
+                            case "22":
+                            case "23":
+                            case "24":
+                            case "25":
+                            case "26":
+                            case "27":
+                            case "28":
+                            case "29":
+                            case "30":
+                            case "31":
+                            case "32":
+                            case "33":
+                            case "34":
+                            case "35":
+                            case "36":
+                            case "37":
+                            case "38":
+                            case "39":
                                 DataTable dtms = wbll.getScoreList(Lxid, Sgrade, Sclass);
                                 totalScore += GetStudentScoreFromTable(dtms, Snum);
                                 dtms.Dispose();
