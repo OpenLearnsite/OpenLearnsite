@@ -20,8 +20,8 @@ function fallbackCopyText(text) {
                     }
 
                     function copyIntegrationCode() {
-                        var codeText = 'const message = { name: \\'测验名称\\', value: score };\\nwindow.parent.postMessage(JSON.stringify(message), \\'*\\');';
-
+			var codeText = `const message = { name: '测验名称', value: score };
+					window.parent.postMessage(JSON.stringify(message), '*');`;
                         if (navigator.clipboard && navigator.clipboard.writeText) {
                             navigator.clipboard.writeText(codeText)
                                 .then(function () {
