@@ -1,5 +1,13 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-04-23
+
+### 问题修复
+- **切换年级误触发上课状态修复**：`teacher/start.aspx` 中 `Session[Hid + "grade"]` 和 `Session[Hid + "class"]` 同时承担了"记住下拉选择"与"标记上课状态"两个职责，导致教师切换年级后再切回原年级时，PostBack 误判为已开始上课并锁定控件。引入独立的 `Session[Hid + "teaching"]` 专门标记上课状态，页面首次加载时清除，仅在点击"上课"按钮后设置，与年级班级选择 Session 完全解耦。
+
+### 涉及文件
+- 教师上课页：`teacher/start.aspx.cs`
+
 ## 2026-04-20
 
 ### 升级增强
