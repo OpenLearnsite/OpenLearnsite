@@ -2,11 +2,21 @@
 
 ## 2026-04-23
 
+### 升级增强
+- **学生导入模板更新**：更新 `说明必读/学生导入模板.xls`，与当前 Students 表结构保持一致。
+
 ### 问题修复
 - **切换年级误触发上课状态修复**：`teacher/start.aspx` 中 `Session[Hid + "grade"]` 和 `Session[Hid + "class"]` 同时承担了"记住下拉选择"与"标记上课状态"两个职责，导致教师切换年级后再切回原年级时，PostBack 误判为已开始上课并锁定控件。引入独立的 `Session[Hid + "teaching"]` 专门标记上课状态，页面首次加载时清除，仅在点击"上课"按钮后设置，与年级班级选择 Session 完全解耦。
+- **sysinfo.aspx 无 Accept-Language 请求头时 500 修复**：`Computer.GetServerLanguage()` 直接对可能为 null 的 `ServerVariables["HTTP_ACCEPT_LANGUAGE"]` 调用 `.ToString()`，在 curl、GUI 工具等不发送该请求头的客户端下抛出 `NullReferenceException`。改用 `?? ""` 空合并处理。
+
+### 新功能
+- **站点统计 JSON API**：新增 `api/SiteStats.ashx`，返回学案总数、学生总数、作品总数、运行时长、进程启动时间、内存占用、数据库大小等字段，供外部 GUI 工具直接消费，无需解析 HTML。
 
 ### 涉及文件
 - 教师上课页：`teacher/start.aspx.cs`
+- 系统信息：`App_Code/Common/Computer.cs`
+- 站点统计接口：`api/SiteStats.ashx`
+- 学生导入模板：`说明必读/学生导入模板.xls`
 
 ## 2026-04-20
 
