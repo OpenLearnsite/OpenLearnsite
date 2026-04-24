@@ -164,7 +164,7 @@ function renderSingleChoice(question, questionNumber) {
                 <input type="radio" name="q_${question.id}" id="q_${question.id}_${optIndex}" value="q_${question.id}_${optIndex}">
                 <label for="q_${question.id}_${optIndex}">
                     <strong>${String.fromCharCode(65 + optIndex)}.</strong> 
-                    ${optionData.text ? `<span class="option-text">${optionData.text}</span>` : ''}
+                    ${optionData.text ? `<span class="option-text">${escapeHtml(optionData.text)}</span>` : ''}
                     ${optionData.image ? `<img src="${getImageUrl(optionData.image)}" alt="选项图片" class="option-preview-image">` : ''}
                 </label>
             </div>
@@ -195,7 +195,7 @@ function renderMultipleChoice(question, questionNumber) {
                 <input type="checkbox" name="q_${question.id}" id="q_${question.id}_${optIndex}" value="q_${question.id}_${optIndex}">
                 <label for="q_${question.id}_${optIndex}">
                     <strong>${String.fromCharCode(65 + optIndex)}.</strong> 
-                    ${optionData.text ? `<span class="option-text">${optionData.text}</span>` : ''}
+                    ${optionData.text ? `<span class="option-text">${escapeHtml(optionData.text)}</span>` : ''}
                     ${optionData.image ? `<img src="${getImageUrl(optionData.image)}" alt="选项图片" class="option-preview-image">` : ''}
                 </label>
             </div>
@@ -289,7 +289,7 @@ function renderMatching(question, questionNumber) {
         leftItemsHtml += `
             <div class="${itemClass}" data-side="left" data-index="${itemObj.originalIndex}" data-display-index="${displayIndex}">
                 ${itemData.image ? `<img src="${getImageUrl(itemData.image)}" alt="连线图片">` : ''}
-                ${itemData.text ? `<div class="matching-item-text">${itemData.text}</div>` : ''}
+                ${itemData.text ? `<div class="matching-item-text">${escapeHtml(itemData.text)}</div>` : ''}
             </div>
         `;
     });
@@ -300,7 +300,7 @@ function renderMatching(question, questionNumber) {
         rightItemsHtml += `
             <div class="${itemClass}" data-side="right" data-index="${itemObj.originalIndex}" data-display-index="${displayIndex}">
                 ${itemData.image ? `<img src="${getImageUrl(itemData.image)}" alt="连线图片">` : ''}
-                ${itemData.text ? `<div class="matching-item-text">${itemData.text}</div>` : ''}
+                ${itemData.text ? `<div class="matching-item-text">${escapeHtml(itemData.text)}</div>` : ''}
             </div>
         `;
     });
@@ -361,7 +361,7 @@ function renderSortQuestion(question, questionNumber) {
         itemsHtml += `
             <div class="sort-item-preview" draggable="true" data-original-index="${question.items.indexOf(item)}" data-current-index="${idx}">
                 <span class="sort-item-number">${idx + 1}</span>
-                <span class="sort-item-text">${item}</span>
+                <span class="sort-item-text">${escapeHtml(item)}</span>
                 <span class="sort-item-handle">⋮⋮</span>
             </div>
         `;
@@ -392,7 +392,7 @@ function renderTableQuestion(question, questionNumber) {
     let rowsHtml = '';
 
     question.tableData.headers.forEach(header => {
-        headersHtml += `<th>${header}</th>`;
+        headersHtml += `<th>${escapeHtml(header)}</th>`;
     });
 
     question.tableData.rows.forEach((row, rowIndex) => {
@@ -403,7 +403,7 @@ function renderTableQuestion(question, questionNumber) {
                 // 预览时不应该预填答案，应该是空的输入框
                 rowsHtml += `<td><input type="text" class="table-answer-input" id="table-${question.id}-${rowIndex}-${colIndex}" placeholder="请填写答案"></td>`;
             } else {
-                rowsHtml += `<td>${cell}</td>`;
+                rowsHtml += `<td>${escapeHtml(cell)}</td>`;
             }
         });
         rowsHtml += `</tr>`;
@@ -1036,38 +1036,98 @@ function setupEventListeners() {
 }
 
 function submitExam() {
+    // 检查是否有未回答的题目
+    const unansweredQuestions = checkUnansweredQuestions();
+    
+    if (unansweredQuestions.length > 0) {
+        const questionNumbers = unansweredQuestions.map(q => q.number).join(', ');
+        alert(`您还有以下题目未回答：${questionNumbers}\n请完成所有题目后再提交答卷。`);
+        return;
+    }
+    
     const finished = confirm("确定要提交答卷吗？");
     
-    if (finished) {
-        const endTimestamp = Date.now();
-        const submissionData = collectSubmissionData();
-        const result = gradeExam(submissionData);
-    
-        submissionResult = result;
-        showResultModal(result);
-    
-        // 隐藏浮动按钮，因为结果页面有返回按钮
-        const floatingButtons = document.querySelector('.floating-buttons');
-        if (floatingButtons) {
-            floatingButtons.style.display = 'none';
-        }
-        const score = result.earnedScore;
-        const spend = Math.ceil((endTimestamp - startTimestamp) / (1000 * 60));
-        const qcount = examData.questions ? examData.questions.length : 0;
-        const adataStr = JSON.stringify(submissionData);
-        
-        console.log("答题得分：", score);
-        console.log("用时（分）：", spend);
-        console.log("提交数据：", submissionData);
-
-        if (examData.enableAiAssessment) {
-            showExamAiLoading('系统正在提交测验结果，请稍候。');
-            submitExamWithAi(score, spend, qcount, adataStr);
-            return;
-        }
-
-        submitExamWithoutAi(score, spend, qcount, adataStr);
+    if (!finished) {
+        return;
     }
+    
+    const endTimestamp = Date.now();
+    const submissionData = collectSubmissionData();
+    const result = gradeExam(submissionData);
+
+    submissionResult = result;
+    showResultModal(result);
+
+    // 隐藏浮动按钮，因为结果页面有返回按钮
+    const floatingButtons = document.querySelector('.floating-buttons');
+    if (floatingButtons) {
+        floatingButtons.style.display = 'none';
+    }
+    const score = result.earnedScore;
+    const spend = Math.ceil((endTimestamp - startTimestamp) / (1000 * 60));
+    const qcount = examData.questions ? examData.questions.length : 0;
+    const adataStr = JSON.stringify(submissionData);
+    
+    console.log("答题得分：", score);
+    console.log("用时（分）：", spend);
+    console.log("提交数据：", submissionData);
+
+    if (examData.enableAiAssessment) {
+        showExamAiLoading('系统正在提交测验结果，请稍候。');
+        submitExamWithAi(score, spend, qcount, adataStr);
+        return;
+    }
+
+    submitExamWithoutAi(score, spend, qcount, adataStr);
+}
+
+// 检查未回答的题目
+function checkUnansweredQuestions() {
+    const unanswered = [];
+    
+    examData.questions.forEach((question, index) => {
+        const userAnswer = getUserAnswer(question);
+        let isAnswered = false;
+        
+        if (userAnswer !== null && userAnswer !== undefined) {
+            switch(question.type) {
+                case 'fill_blank':
+                    isAnswered = Array.isArray(userAnswer) && userAnswer.some(answer => answer.trim() !== '');
+                    break;
+                case 'matching':
+                    isAnswered = Object.keys(userAnswer).length > 0;
+                    break;
+                case 'table_question':
+                    isAnswered = Object.values(userAnswer).some(value => value.trim() !== '');
+                    break;
+                case 'short_answer':
+                    isAnswered = userAnswer && userAnswer.toString().trim().length > 0;
+                    break;
+                case 'multiple_choice':
+                    isAnswered = Array.isArray(userAnswer) && userAnswer.length > 0;
+                    break;
+                case 'single_choice':
+                case 'true_false':
+                    isAnswered = userAnswer !== null;
+                    break;
+                case 'sort_question':
+                    isAnswered = Array.isArray(userAnswer) && userAnswer.length > 0;
+                    break;
+                default:
+                    isAnswered = true;
+            }
+        }
+        
+        if (!isAnswered) {
+            unanswered.push({ 
+                id: question.id, 
+                number: index + 1, 
+                type: question.type 
+            });
+        }
+    });
+    
+    return unanswered;
 }
 
 function submitExamWithoutAi(score, spend, qcount, adataStr) {
@@ -1637,6 +1697,7 @@ function showResultModal(result) {
                 <div class="question-result-title">${formatRichTextForPreview(questionTitle)}</div>
                 <div class="question-result-answer">
                     <div><strong>你的答案:</strong> ${formatAnswer(answer.userAnswer, answer.questionType, question)}</div>
+                    <div><strong>正确答案:</strong> ${formatAnswer(answer.correctAnswer, answer.questionType, question)}</div>
                 </div>
             </div>
         `;
@@ -1670,10 +1731,16 @@ function formatAnswer(answer, questionType, question) {
     
     switch(questionType) {
         case 'single_choice':
-            return String.fromCharCode(65 + answer);
+            const singleOption = question.options[answer];
+            const singleOptionData = parseOptionData(singleOption);
+            return `${String.fromCharCode(65 + answer)}. ${singleOptionData.text || ''}`;
         case 'multiple_choice':
             if (Array.isArray(answer)) {
-                return answer.map(index => String.fromCharCode(65 + index)).join('、');
+                return answer.map(index => {
+                    const option = question.options[index];
+                    const optionData = parseOptionData(option);
+                    return `${String.fromCharCode(65 + index)}. ${optionData.text || ''}`;
+                }).join('、');
             }
             return '未作答';
         case 'true_false':

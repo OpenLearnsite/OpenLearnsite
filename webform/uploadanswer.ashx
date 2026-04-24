@@ -94,6 +94,7 @@ public class uploadanswer : IHttpHandler
                 LearnSite.Model.MenuWorks kmodel = new LearnSite.Model.MenuWorks();
                 kmodel.Klid = lid;
                 kmodel.Ksid = cook.Sid;
+                kmodel.Kaid = aid; // 设置kaid字段为aid，关联到answers表的aid
                 kmodel.Ktime = LearnSite.Common.Computer.GoneMinute(DateTime.Parse(wtime), wdate);
                 kmodel.Kcheck = false;
                 LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();
