@@ -7,9 +7,11 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Data;
 using System.Text;
+using System.Linq;
 
 public partial class webform_Analysis : System.Web.UI.Page
 {
+    
     protected int TotalStudents = 0;
     protected int Persons = 0;
     protected int avgScore = 0;
@@ -23,10 +25,14 @@ public partial class webform_Analysis : System.Web.UI.Page
     protected string StudentJsonData = "[]";
 
     LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+    
+    protected bool IsTeacher { get; set; }
 
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.KickStudent();
+        //bool isSimulatedStudent = cook.IsSimiStu();
+        IsTeacher = LearnSite.Common.CookieHelp.IsTeacherLogin();
         if (!IsPostBack)
         {
             showAnswers();
@@ -126,7 +132,8 @@ public partial class webform_Analysis : System.Web.UI.Page
                                         QuestionTypeText = GetQuestionTypeText(questionType),
                                         CorrectCount = 0,
                                         TotalAttempts = 0,
-                                        WrongAnswers = new List<string>()
+                                        WrongAnswers = new List<string>(),
+                                        OptionDistribution = new Dictionary<string, int>()
                                     };
                                 }
 
@@ -143,20 +150,31 @@ public partial class webform_Analysis : System.Web.UI.Page
                                         stats.WrongAnswers.Add(studentAnswer);
                                     }
                                 }
+
+                                // 收集选项分布数据
+                                CollectOptionDistribution(stats, answer, questionType);
                             }
                         }
                     }
-                    catch (Exception)
+                    catch (Exception ex)
                     {
+                        // 记录异常信息
+                        System.Diagnostics.Trace.WriteLine("Error parsing adata: " + ex.Message);
                     }
                 }
 
                 DataRow row = dtStudentList.NewRow();
+                // 添加Aid值
+                row["Aid"] = dt.Rows[i].Table.Columns.Contains("Aid") && dt.Rows[i]["Aid"] != DBNull.Value ? dt.Rows[i]["Aid"] : DBNull.Value;
+                // 添加Asid值
+                row["Asid"] = dt.Rows[i].Table.Columns.Contains("Asid") && dt.Rows[i]["Asid"] != DBNull.Value ? dt.Rows[i]["Asid"] : DBNull.Value;
                 row["Asname"] = name;
                 row["Asnum"] = num;
                 row["Ascore"] = score;
                 row["Aspent"] = spent;
                 row["WrongCount"] = wrongCount;
+                // 添加Lid值
+                row["Lid"] = dt.Rows[i].Table.Columns.Contains("Lid") && dt.Rows[i]["Lid"] != DBNull.Value ? dt.Rows[i]["Lid"] : DBNull.Value;
                 dtStudentList.Rows.Add(row);
 
                 string level = GetScoreLevel(score);
@@ -233,20 +251,93 @@ public partial class webform_Analysis : System.Web.UI.Page
         LabelNoHighError.Visible = !hasHighError;
         LabelNoAbsent.Visible = (NoPersons == 0);
 
-        StudentJsonData = JsonConvert.SerializeObject(studentJsonList);
+        // 为每个题目添加选项分布数据
+        List<object> questionStatsList = new List<object>();
+        
+        // 按照错误率从高到低排序，与前端显示顺序一致
+        var sortedStats = questionStatsDict.Values.OrderByDescending(s => CalculateErrorRate(s)).ToList();
+        
+        foreach (var stats in sortedStats)
+        {
+            // 确保所有选项都有数据（A, B, C, D）
+            var optionData = new Dictionary<string, int> { { "A", 0 }, { "B", 0 }, { "C", 0 }, { "D", 0 } };
+            
+            // 更新实际数据
+            foreach (var kvp in stats.OptionDistribution)
+            {
+                if (optionData.ContainsKey(kvp.Key))
+                {
+                    optionData[kvp.Key] = kvp.Value;
+                }
+            }
+            
+            questionStatsList.Add(new
+            {
+                questionId = stats.QuestionId,
+                optionDistribution = optionData
+            });
+        }
+        
+        // 将选项分布数据添加到学生JSON数据中
+        StudentJsonData = JsonConvert.SerializeObject(new
+        {
+            students = studentJsonList,
+            questionStats = questionStatsList
+        });
 
-        PageStatus = "最近刷新：" + DateTime.Now.ToString("HH:mm:ss") + 
-                     "，班级共 " + TotalStudents + " 人，已参与 " + Persons + " 人，未参与 " + NoPersons + " 人";
+        PageStatus = string.Format("最近刷新：{0}，班级共 {1} 人，已参与 {2} 人，未参与 {3} 人", 
+            DateTime.Now.ToString("HH:mm:ss"), TotalStudents, Persons, NoPersons);
+    }
+
+    private void CollectOptionDistribution(QuestionStats stats, JObject answer, string questionType)
+    {
+        JToken userAnswer = answer["userAnswer"];
+        if (userAnswer == null) return;
+
+        if (questionType == "single_choice")
+        {
+            // 单选题
+            int index = 0;
+            if (int.TryParse(userAnswer.ToString(), out index))
+            {
+                string optionKey = ((char)(65 + index)).ToString();
+                stats.OptionDistribution[optionKey] = stats.OptionDistribution.ContainsKey(optionKey) ? stats.OptionDistribution[optionKey] + 1 : 1;
+            }
+        }
+        else if (questionType == "multiple_choice")
+        {
+            // 多选题
+            if (userAnswer.Type == JTokenType.Array)
+            {
+                foreach (var item in userAnswer)
+                {
+                    int index = 0;
+                    if (int.TryParse(item.ToString(), out index))
+                    {
+                        string optionKey = ((char)(65 + index)).ToString();
+                        stats.OptionDistribution[optionKey] = stats.OptionDistribution.ContainsKey(optionKey) ? stats.OptionDistribution[optionKey] + 1 : 1;
+                    }
+                }
+            }
+        }
+    }
+
+    private double CalculateErrorRate(QuestionStats stats)
+    {
+        return stats.TotalAttempts > 0 ? 100 - (double)stats.CorrectCount / stats.TotalAttempts * 100 : 0;
     }
 
     private DataTable CreateStudentListTable()
     {
         DataTable dt = new DataTable();
+        dt.Columns.Add("Aid", typeof(int));
+        dt.Columns.Add("Asid", typeof(int));
         dt.Columns.Add("Asname", typeof(string));
         dt.Columns.Add("Asnum", typeof(string));
         dt.Columns.Add("Ascore", typeof(int));
         dt.Columns.Add("Aspent", typeof(int));
         dt.Columns.Add("WrongCount", typeof(int));
+        dt.Columns.Add("Lid", typeof(int));
         return dt;
     }
 
@@ -300,39 +391,27 @@ public partial class webform_Analysis : System.Web.UI.Page
             JToken userAnswer = answer["userAnswer"];
             if (userAnswer == null) return "";
 
-            if (questionType == "single_choice" || questionType == "true_false")
+            switch (questionType)
             {
-                return userAnswer.ToString();
+                case "single_choice":
+                    return GetSingleChoiceAnswer(userAnswer, answer);
+                case "multiple_choice":
+                    return GetMultipleChoiceAnswer(userAnswer, answer);
+                case "true_false":
+                    return userAnswer.ToString().ToLower() == "true" ? "正确" : "错误";
+                case "fill_blank":
+                    return userAnswer.Type == JTokenType.Array ? string.Join(" | ", userAnswer.ToObject<string[]>()) : userAnswer.ToString();
+                case "matching":
+                    return "连线题";
+                case "sort_question":
+                    return "排序题";
+                default:
+                    return userAnswer.ToString();
             }
-            else if (questionType == "multiple_choice")
-            {
-                if (userAnswer.Type == JTokenType.Array)
-                {
-                    return string.Join(", ", userAnswer.ToObject<string[]>());
-                }
-                return userAnswer.ToString();
-            }
-            else if (questionType == "fill_blank")
-            {
-                if (userAnswer.Type == JTokenType.Array)
-                {
-                    var arr = userAnswer.ToObject<string[]>();
-                    return string.Join(" | ", arr);
-                }
-                return userAnswer.ToString();
-            }
-            else if (questionType == "matching")
-            {
-                return "连线题";
-            }
-            else if (questionType == "sort_question")
-            {
-                return "排序题";
-            }
-            return userAnswer.ToString();
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Trace.WriteLine("Error getting student answer: " + ex.Message);
             return "";
         }
     }
@@ -341,26 +420,71 @@ public partial class webform_Analysis : System.Web.UI.Page
     {
         try
         {
-            JToken correctAns = answer["correctAnswer"];
-            if (correctAns == null)
+            JToken correctAns = answer["correctAnswer"] ?? answer["answer"];
+            if (correctAns == null) return "";
+
+            switch (questionType)
             {
-                JToken answerToken = answer["answer"];
-                if (answerToken != null)
-                {
-                    if (questionType == "multiple_choice" && answerToken.Type == JTokenType.Array)
-                    {
-                        return string.Join(", ", answerToken.ToObject<string[]>());
-                    }
-                    return answerToken.ToString();
-                }
-                return "";
+                case "single_choice":
+                    return GetSingleChoiceAnswer(correctAns, answer);
+                case "multiple_choice":
+                    return GetMultipleChoiceAnswer(correctAns, answer);
+                case "true_false":
+                    return correctAns.ToString().ToLower() == "true" ? "正确" : "错误";
+                default:
+                    return correctAns.ToString();
             }
-            return correctAns.ToString();
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Trace.WriteLine("Error getting correct answer: " + ex.Message);
             return "";
         }
+    }
+
+    private string GetSingleChoiceAnswer(JToken answerToken, JObject answer)
+    {
+        int index = 0;
+        if (int.TryParse(answerToken.ToString(), out index))
+        {
+            JToken options = answer["options"];
+            if (options != null && options.Type == JTokenType.Array && ((JArray)options).Count > index)
+            {
+                string option = options[index].ToString();
+                return string.Format("{0}. {1}", ((char)(65 + index)), option);
+            }
+            return string.Format("{0}", ((char)(65 + index)));
+        }
+        return answerToken.ToString();
+    }
+
+    private string GetMultipleChoiceAnswer(JToken answerToken, JObject answer)
+    {
+        if (answerToken.Type != JTokenType.Array) return answerToken.ToString();
+
+        JToken options = answer["options"];
+        List<string> formattedAnswers = new List<string>();
+        foreach (var item in answerToken)
+        {
+            int index = 0;
+            if (int.TryParse(item.ToString(), out index))
+            {
+                if (options != null && options.Type == JTokenType.Array && ((JArray)options).Count > index)
+                {
+                    string option = options[index].ToString();
+                    formattedAnswers.Add(string.Format("{0}. {1}", ((char)(65 + index)), option));
+                }
+                else
+                {
+                    formattedAnswers.Add(string.Format("{0}", ((char)(65 + index))));
+                }
+            }
+            else
+            {
+                formattedAnswers.Add(item.ToString());
+            }
+        }
+        return string.Join("、", formattedAnswers);
     }
 
     private string GetMostCommonWrongAnswer(List<string> wrongAnswers)
@@ -487,5 +611,21 @@ public partial class webform_Analysis : System.Web.UI.Page
         public int CorrectCount { get; set; }
         public int TotalAttempts { get; set; }
         public List<string> WrongAnswers { get; set; }
+        public Dictionary<string, int> OptionDistribution { get; set; }
+    }
+    protected string ShowDeleteLink(object aid, object eid, object asid)
+    {
+        bool isTeacher = LearnSite.Common.CookieHelp.IsTeacherLogin();
+        if (!isTeacher)
+        {
+            return "";
+        }
+        else
+        {
+            int aidInt = Convert.ToInt32(aid);
+            int eidInt = Convert.ToInt32(eid);
+            int asidInt = Convert.ToInt32(asid);
+            return string.Format("<a href=\"analysisdel.aspx?aid={0}&eid={1}&sid={2}\" class=\"view-detail\" style=\"color: #ef4444;\" onclick=\"return confirm('确定要删除这条答题记录吗？');\">删除</a>", aidInt, eidInt, asidInt);
+        }
     }
 }
