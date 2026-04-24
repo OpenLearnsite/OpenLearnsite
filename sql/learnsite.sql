@@ -1450,6 +1450,11 @@ BEGIN
     ALTER TABLE [dbo].[MenuWorks] ADD [kseconds] [int] NULL
 END
 GO
+IF COL_LENGTH('dbo.MenuWorks', 'kaid') IS NULL
+BEGIN
+    ALTER TABLE [dbo].[MenuWorks] ADD [kaid] [int] NULL
+END
+GO
 IF NOT EXISTS (
     SELECT 1 FROM sys.indexes 
     WHERE name = 'IX_MenuWorks_Klid_Ksid' AND object_id = OBJECT_ID('dbo.MenuWorks')
@@ -1457,7 +1462,7 @@ IF NOT EXISTS (
 BEGIN
     CREATE NONCLUSTERED INDEX [IX_MenuWorks_Klid_Ksid]
     ON [dbo].[MenuWorks]([Klid] ASC, [Ksid] ASC)
-    INCLUDE ([Ktime], [Kseconds], [Kcheck], [Kstar])
+    INCLUDE ([Ktime], [Kseconds], [Kcheck], [Kstar], [Kaid])
 END
 GO
 ALTER TABLE [dbo].[Mission] ADD  CONSTRAINT [DF_Mission_Mhit]  DEFAULT ((0)) FOR [Mhit]
