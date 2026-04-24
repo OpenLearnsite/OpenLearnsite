@@ -13,6 +13,7 @@ namespace LearnSite.Model
 		private int _kid;
 		private int? _ksid;
 		private int? _klid;
+		private int? _kaid;
 		private int? _ktime;
         private int? _kseconds;
         private bool _kcheck;
@@ -40,6 +41,14 @@ namespace LearnSite.Model
 		{
 			set{ _klid=value;}
 			get{return _klid;}
+		}
+		/// <summary>
+		/// 
+		/// </summary>
+		public int? Kaid
+		{
+			set{ _kaid=value;}
+			get{return _kaid;}
 		}
 		/// <summary>
 		/// 

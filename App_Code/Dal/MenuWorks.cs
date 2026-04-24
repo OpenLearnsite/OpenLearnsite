@@ -130,25 +130,27 @@ namespace LearnSite.DAL
 
 			StringBuilder strSql=new StringBuilder();
 			strSql.Append("insert into MenuWorks(");
-			strSql.Append("Ksid,Klid,Ktime,Kseconds,Kcheck,Kstar)");
+			strSql.Append("Ksid,Klid,Kaid,Ktime,Kseconds,Kcheck,Kstar)");
 			strSql.Append(" select ");
-			strSql.Append("@Ksid,@Klid,@Ktime,@Kseconds,@Kcheck,@Kstar");
+			strSql.Append("@Ksid,@Klid,@Kaid,@Ktime,@Kseconds,@Kcheck,@Kstar");
 			strSql.Append(" where not exists (");
 			strSql.Append("select 1 from MenuWorks with (UPDLOCK, HOLDLOCK) where Ksid=@Ksid and Klid=@Klid)");
 			int kseconds = model.Kseconds.HasValue ? model.Kseconds.Value : (model.Ktime.HasValue ? model.Ktime.Value * 60 : 0);
 			SqlParameter[] parameters = {
 					new SqlParameter("@Ksid", SqlDbType.Int,4),
 					new SqlParameter("@Klid", SqlDbType.Int,4),
+					new SqlParameter("@Kaid", SqlDbType.Int,4),
 					new SqlParameter("@Ktime", SqlDbType.Int,4),
 					new SqlParameter("@Kseconds", SqlDbType.Int,4),
 					new SqlParameter("@Kcheck", SqlDbType.Bit,1),
 					new SqlParameter("@Kstar", SqlDbType.Int,4)};
 			parameters[0].Value = model.Ksid;
 			parameters[1].Value = model.Klid;
-			parameters[2].Value = model.Ktime;
-	            parameters[3].Value = kseconds;
-	            parameters[4].Value = model.Kcheck;
-	            parameters[5].Value = model.Kstar;
+			parameters[2].Value = model.Kaid;
+			parameters[3].Value = model.Ktime;
+	            parameters[4].Value = kseconds;
+	            parameters[5].Value = model.Kcheck;
+	            parameters[6].Value = model.Kstar;
 
 			int rows=DbHelperSQL.ExecuteSql(strSql.ToString(),parameters);
 			if (rows > 0)
@@ -173,6 +175,7 @@ namespace LearnSite.DAL
 			strSql.Append("update MenuWorks set ");
 			strSql.Append("Ksid=@Ksid,");
 			strSql.Append("Klid=@Klid,");
+			strSql.Append("Kaid=@Kaid,");
 			strSql.Append("Ktime=@Ktime,");
 			strSql.Append("Kseconds=@Kseconds,");
             strSql.Append("Kcheck=@Kcheck,");
@@ -182,6 +185,7 @@ namespace LearnSite.DAL
 			SqlParameter[] parameters = {
 					new SqlParameter("@Ksid", SqlDbType.Int,4),
 					new SqlParameter("@Klid", SqlDbType.Int,4),
+					new SqlParameter("@Kaid", SqlDbType.Int,4),
 					new SqlParameter("@Ktime", SqlDbType.Int,4),
 					new SqlParameter("@Kseconds", SqlDbType.Int,4),
 					new SqlParameter("@Kcheck", SqlDbType.Bit,1),
@@ -189,11 +193,12 @@ namespace LearnSite.DAL
 					new SqlParameter("@Kstar", SqlDbType.Int,4)};
 			parameters[0].Value = model.Ksid;
 			parameters[1].Value = model.Klid;
-			parameters[2].Value = model.Ktime;
-			parameters[3].Value = kseconds;
-			parameters[4].Value = model.Kcheck;
-	            parameters[5].Value = model.Kid;
-	            parameters[6].Value = model.Kstar;
+			parameters[2].Value = model.Kaid;
+			parameters[3].Value = model.Ktime;
+			parameters[4].Value = kseconds;
+			parameters[5].Value = model.Kcheck;
+	            parameters[6].Value = model.Kid;
+	            parameters[7].Value = model.Kstar;
 
 			int rows=DbHelperSQL.ExecuteSql(strSql.ToString(),parameters);
 			if (rows > 0)
