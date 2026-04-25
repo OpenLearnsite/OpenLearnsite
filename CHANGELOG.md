@@ -7,10 +7,12 @@
 
 ### 升级增强
 - **Answers表订正状态字段补齐**： Answers 表新增 `Arev` 字段用于标记学生答题订正状态，对应的 BLL/DAL/Model 层同步更新
+- **数据库迁移版本 1.9.1.5**：新增迁移补齐 Answers 表 Arev 字段，支持老库升级
 
 ### 涉及文件
 - 答题分析页：`webform/Analysis.aspx`、`webform/Analysis.aspx.cs`
 - 答案数据层：`App_Code/Bll/Answers.cs`、`App_Code/Dal/Answers.cs`、`App_Code/Model/Answers.cs`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
 
 ## 2026-04-23
 
