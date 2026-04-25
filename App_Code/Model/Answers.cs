@@ -109,6 +109,15 @@ namespace LearnSite.Model
 			set{ _adata=value;}
 			get{return _adata;}
 		}
+        private bool _arev;
+        /// <summary>
+        /// 订正状态
+        /// </summary>
+        public bool Arev
+        {
+            set{ _arev=value;}
+            get{return _arev;}
+        }
 		#endregion Model
 
 	}

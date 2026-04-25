@@ -28,15 +28,77 @@ public partial class webform_Analysis : System.Web.UI.Page
     
     protected bool IsTeacher { get; set; }
 
+    protected string SelectedGrade { get; set; }
+    protected string SelectedClass { get; set; }
+    protected string SelectedEid { get; set; }
+    protected List<string> Grades { get; set; }
+    protected List<string> Classes { get; set; }
+    protected List<LearnSite.Model.Exams> Exams { get; set; }
+
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.KickStudent();
         //bool isSimulatedStudent = cook.IsSimiStu();
         IsTeacher = LearnSite.Common.CookieHelp.IsTeacherLogin();
+        
+        // 初始化下拉框数据
+        InitDropdownData();
+        
         if (!IsPostBack)
         {
             showAnswers();
         }
+    }
+    
+    private void InitDropdownData()
+    {
+        // 从cookie获取默认值
+        SelectedGrade = cook.Sgrade.ToString();
+        SelectedClass = cook.Sclass.ToString();
+        SelectedEid = Request.QueryString["eid"];
+        
+        // 从表单获取选择值
+        if (!string.IsNullOrEmpty(Request.Form["ddlGrade"]))
+        {
+            SelectedGrade = Request.Form["ddlGrade"];
+        }
+        if (!string.IsNullOrEmpty(Request.Form["ddlClass"]))
+        {
+            SelectedClass = Request.Form["ddlClass"];
+        }
+        if (!string.IsNullOrEmpty(Request.Form["ddlEid"]))
+        {
+            SelectedEid = Request.Form["ddlEid"];
+        }
+        
+        // 初始化年级列表
+        Grades = new List<string> { "1", "2", "3","4", "5", "6" };
+        
+        // 初始化班级列表
+        Classes = new List<string> { "1", "2", "3", "4", "5", "6", "7", "8" };
+        
+        // 初始化答卷列表
+        LearnSite.BLL.Exams ebll = new LearnSite.BLL.Exams();
+        Exams = ebll.GetModelList("1=1 order by Eid desc");
+    }
+    
+    protected void BtnFilter_Click(object sender, EventArgs e)
+    {
+        // 保存选择的年级和班级到cookie
+        if (IsTeacher)
+        {
+            int grade = 0;
+            int classNum = 0;
+            if (int.TryParse(SelectedGrade, out grade))
+            {
+                cook.Sgrade = grade;
+            }
+            if (int.TryParse(SelectedClass, out classNum))
+            {
+                cook.Sclass = classNum;
+            }
+        }
+        showAnswers();
     }
 
     protected void BtnRefresh_Click(object sender, EventArgs e)
@@ -47,15 +109,24 @@ public partial class webform_Analysis : System.Web.UI.Page
     protected void showAnswers()
     {
         int Eid = 1;
-        if (Request.QueryString["eid"] != null)
+        if (!string.IsNullOrEmpty(SelectedEid))
+        {
+            Eid = Int32.Parse(SelectedEid);
+        }
+        else if (Request.QueryString["eid"] != null)
         {
             Eid = Int32.Parse(Request.QueryString["eid"].ToString());
         }
 
-        LearnSite.BLL.Answers abll = new LearnSite.BLL.Answers();
-        System.Data.DataTable dt = abll.GetListClassScore(Eid, cook.Sgrade, cook.Sclass);
+        int grade = 0;
+        int classNum = 0;
+        int.TryParse(SelectedGrade, out grade);
+        int.TryParse(SelectedClass, out classNum);
 
-        DataTable dtNo = abll.GetListClassSname(Eid, cook.Sgrade, cook.Sclass);
+        LearnSite.BLL.Answers abll = new LearnSite.BLL.Answers();
+        System.Data.DataTable dt = abll.GetListClassScore(Eid, grade, classNum);
+
+        DataTable dtNo = abll.GetListClassSname(Eid, grade, classNum);
         RepeaterNo.DataSource = dtNo;
         RepeaterNo.DataBind();
         NoPersons = dtNo.Rows.Count;
@@ -623,7 +694,7 @@ public partial class webform_Analysis : System.Web.UI.Page
         else
         {
             int aidInt = Convert.ToInt32(aid);
-            int eidInt = Convert.ToInt32(eid);
+            int eidInt = !string.IsNullOrEmpty(SelectedEid) ? Int32.Parse(SelectedEid) : Convert.ToInt32(eid);
             int asidInt = Convert.ToInt32(asid);
             return string.Format("<a href=\"analysisdel.aspx?aid={0}&eid={1}&sid={2}\" class=\"view-detail\" style=\"color: #ef4444;\" onclick=\"return confirm('确定要删除这条答题记录吗？');\">删除</a>", aidInt, eidInt, asidInt);
         }

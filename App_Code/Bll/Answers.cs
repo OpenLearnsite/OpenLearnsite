@@ -134,7 +134,7 @@ namespace LearnSite.BLL
 		{
 			return GetList("");
 		}
-
+		
 		/// <summary>
 		/// 分页获取数据列表
 		/// </summary>
@@ -156,6 +156,14 @@ namespace LearnSite.BLL
 		//{
 			//return dal.GetList(PageSize,PageIndex,strWhere);
 		//}
+
+        /// <summary>
+        /// 更新订正状态
+        /// </summary>
+        public void UpdateArev(int Aid, bool Arev)
+        {
+            dal.UpdateArev(Aid, Arev);
+        }
 
 		#endregion  BasicMethod
 		#region  ExtensionMethod

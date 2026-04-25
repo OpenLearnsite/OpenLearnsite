@@ -16,11 +16,27 @@ public partial class webform_preview : System.Web.UI.Page
     public string Score = "";
     protected void Page_Load(object sender, EventArgs e)
     {
-        LearnSite.Common.CookieHelp.KickStudent();
+        if (LearnSite.Common.CookieHelp.IsStudentLogin())
+        {
+            if (Request.QueryString["lid"] != null)
+            {
+                LearnSite.Common.CookieHelp.KickStudent();
+                if (!IsPostBack)
+                {
+                    showExam();
+                }
+            }
+        }
+        else
+        {
+            LearnSite.Common.CookieHelp.JudgeStudentCookies();
+        }
+
+        /* LearnSite.Common.CookieHelp.KickStudent();
         if (!IsPostBack)
         {
             showExam();
-        }
+        } */
 
     }
 

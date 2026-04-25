@@ -96,8 +96,43 @@
 
             <div class="analysis-body">
                 <div class="refresh-info">
-                    <%=PageStatus %>
-                    <asp:Button ID="BtnRefresh" runat="server" Text="刷新数据" OnClick="BtnRefresh_Click" CssClass="action-btn" style="margin-left: 1rem;" />
+                    <div style="display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; gap: 1rem;">
+                        <div>
+                            <label for="ddlGrade" style="margin-right: 0.5rem; font-size: 0.875rem; color: #475569;">年级：</label>
+                            <select id="ddlGrade" name="ddlGrade" onchange="this.form.submit();" style="padding: 0.25rem 0.5rem; border-radius: 0.375rem; border: 1px solid #e2e8f0; font-size: 0.875rem;" <%= !IsTeacher ? "disabled" : "" %>>
+                                <% foreach (var grade in Grades) { %>
+                                    <option value="<%= grade %>" <%= grade == SelectedGrade ? "selected" : "" %>>
+                                        <%= grade %>年级
+                                    </option>
+                                <% } %>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ddlClass" style="margin-right: 0.5rem; font-size: 0.875rem; color: #475569;">班级：</label>
+                            <select id="ddlClass" name="ddlClass" onchange="this.form.submit();" style="padding: 0.25rem 0.5rem; border-radius: 0.375rem; border: 1px solid #e2e8f0; font-size: 0.875rem;" <%= !IsTeacher ? "disabled" : "" %>>
+                                <% foreach (var cls in Classes) { %>
+                                    <option value="<%= cls %>" <%= cls == SelectedClass ? "selected" : "" %>>
+                                        <%= cls %>班
+                                    </option>
+                                <% } %>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ddlEid" style="margin-right: 0.5rem; font-size: 0.875rem; color: #475569;">答卷：</label>
+                            <select id="ddlEid" name="ddlEid" onchange="this.form.submit();" style="padding: 0.25rem 0.5rem; border-radius: 0.375rem; border: 1px solid #e2e8f0; font-size: 0.875rem;" <%= !IsTeacher ? "disabled" : "" %>>
+                                <% foreach (var exam in Exams) { %>
+                                    <option value="<%= exam.Eid %>" <%= exam.Eid.ToString() == SelectedEid ? "selected" : "" %>>
+                                        <%= exam.Etitle %>
+                                    </option>
+                                <% } %>
+                            </select>
+                        </div>
+                        <asp:Button ID="BtnFilter" runat="server" Text="筛选" OnClick="BtnFilter_Click" CssClass="action-btn" />
+                    </div>
+                    <div style="text-align: center;">
+                        <%=PageStatus %>
+                        <asp:Button ID="BtnRefresh" runat="server" Text="刷新数据" OnClick="BtnRefresh_Click" CssClass="action-btn" style="margin-left: 1rem;" />
+                    </div>
                 </div>
 
                 <div class="section">
