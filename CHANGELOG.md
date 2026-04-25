@@ -1,5 +1,17 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-04-25
+
+### 新功能
+- **答题分析页筛选功能增强**：`webform/Analysis.aspx` 新增年级、班级、答卷下拉筛选框，教师可选择目标年级班级和答卷后查看对应的答题分析数据
+
+### 升级增强
+- **Answers表订正状态字段补齐**： Answers 表新增 `Arev` 字段用于标记学生答题订正状态，对应的 BLL/DAL/Model 层同步更新
+
+### 涉及文件
+- 答题分析页：`webform/Analysis.aspx`、`webform/Analysis.aspx.cs`
+- 答案数据层：`App_Code/Bll/Answers.cs`、`App_Code/Dal/Answers.cs`、`App_Code/Model/Answers.cs`
+
 ## 2026-04-23
 
 ### 升级增强
