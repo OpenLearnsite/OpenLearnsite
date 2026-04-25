@@ -2718,6 +2718,14 @@ namespace LearnSite.DBUtility
             }
         }
 
+        public static void UpdateTable1915()
+        {
+            if (!DbHelperSQL.ColumnExists("Answers", "Arev"))
+            {
+                DbHelperSQL.AddColumn("answers", "Arev", "bit", -1);
+            }
+        }
+
         public static void UpdateTable1910()
         {
             string menuWorksTable = "MenuWorks";
