@@ -246,6 +246,8 @@ public partial class webform_Analysis : System.Web.UI.Page
                 row["WrongCount"] = wrongCount;
                 // 添加Lid值
                 row["Lid"] = dt.Rows[i].Table.Columns.Contains("Lid") && dt.Rows[i]["Lid"] != DBNull.Value ? dt.Rows[i]["Lid"] : DBNull.Value;
+                // 添加Arev值
+                row["Arev"] = dt.Rows[i].Table.Columns.Contains("Arev") && dt.Rows[i]["Arev"] != DBNull.Value ? Convert.ToBoolean(dt.Rows[i]["Arev"]) : false;
                 dtStudentList.Rows.Add(row);
 
                 string level = GetScoreLevel(score);
@@ -409,6 +411,7 @@ public partial class webform_Analysis : System.Web.UI.Page
         dt.Columns.Add("Aspent", typeof(int));
         dt.Columns.Add("WrongCount", typeof(int));
         dt.Columns.Add("Lid", typeof(int));
+        dt.Columns.Add("Arev", typeof(bool));
         return dt;
     }
 

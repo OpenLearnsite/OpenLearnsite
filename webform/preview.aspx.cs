@@ -14,6 +14,9 @@ public partial class webform_preview : System.Web.UI.Page
     public string Examjson = "";
     public int Done = 0;
     public string Score = "";
+    public string StudentAnswers = "";
+    public bool IsRev = false;
+    public int AnswerAid = 0;
     protected void Page_Load(object sender, EventArgs e)
     {
         if (LearnSite.Common.CookieHelp.IsStudentLogin())
@@ -26,18 +29,30 @@ public partial class webform_preview : System.Web.UI.Page
                     showExam();
                 }
             }
+            
+            if (Request.HttpMethod == "POST" && Request.Form["action"] == "updateArev")
+            {
+                UpdateArev();
+                Response.Write("{\"success\":true}");
+                Response.End();
+            }
         }
         else
         {
             LearnSite.Common.CookieHelp.JudgeStudentCookies();
         }
 
-        /* LearnSite.Common.CookieHelp.KickStudent();
-        if (!IsPostBack)
+    }
+    
+    private void UpdateArev()
+    {
+        string aidStr = Request.Form["aid"];
+        int aid;
+        if (!string.IsNullOrEmpty(aidStr) && Int32.TryParse(aidStr, out aid))
         {
-            showExam();
-        } */
-
+            LearnSite.BLL.Answers abll = new LearnSite.BLL.Answers();
+            abll.UpdateArev(aid, true);
+        }
     }
 
     private void showExam()
@@ -68,8 +83,11 @@ public partial class webform_preview : System.Web.UI.Page
                 {
                     Done = 1;
                     Score = amodel.Ascore.ToString();
+                    IsRev = amodel.Arev;
+                    AnswerAid = amodel.Aid;
                     HyperLinkAnalysis.Visible = true;
                     HyperLinkAnalysis.NavigateUrl = "Analysis.aspx?eid=" + Eid.ToString();
+                    StudentAnswers = amodel.Adata;
                 }
                 else
                 {

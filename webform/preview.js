@@ -1,27 +1,33 @@
-const mylid = document.getElementById('HiddenLid').value;
-const mydone = document.getElementById('HiddenDone').value;
-const mycid = document.getElementById('HiddenCid').value;
-const myeid = document.getElementById('HiddenEid').value;
+const lid = document.getElementById('HiddenLid').value;
+const done = document.getElementById('HiddenDone').value;
+const cid = document.getElementById('HiddenCid').value;
+const eid = document.getElementById('HiddenEid').value;
 const Examjson = document.getElementById('HiddenExamjson').value;
+// StudentAnswersRaw 直接在 script 标签中定义，已经是解析后的 JavaScript 对象
+let studentAnswers = null;
+if (typeof StudentAnswersRaw !== 'undefined' && StudentAnswersRaw !== null) {
+    studentAnswers = StudentAnswersRaw;
+} else {
+    // 兼容性：如果没有 script 标签中的变量，尝试从 hidden input 获取
+    const hiddenInput = document.getElementById('HiddenStudentAnswers');
+    if (hiddenInput) {
+        try {
+            studentAnswers = JSON.parse(hiddenInput.value);
+        } catch (e) {
+            // 解析失败，保持 null
+        }
+    }
+}
 const jsonData = decodeURIComponent(atob(Examjson));
-//console.log("编号测试：",mycid,myeid);
-const localStorageFlag = "examData_"+ mycid +"_"+ myeid ;
 
 let examData = {
-    eid: myeid,
-    cid: mycid,
+    eid: eid,
+    cid: cid,
     timestamp: null,
     title: "信息科技测验",
     description: "请仔细阅读题目并作答",
     enableAiAssessment: false,
     questions: []
-};
-
-// 学生信息
-let studentInfo = {
-    name: "测试学生",
-    id: "2024001",
-    class: "测试班级"
 };
 
 // 连线题状态管理
@@ -36,6 +42,7 @@ let matchingState = {
 // 提交结果
 let submissionResult = null;
 const startTimestamp = Date.now();
+let studentInfo = {};
 // 初始化
 document.addEventListener('DOMContentLoaded', function() {
     loadExamData();
@@ -43,6 +50,37 @@ document.addEventListener('DOMContentLoaded', function() {
     renderExam();
     setupEventListeners();
     initCodeHighlighting();
+    
+    // 如果已答题，设置学生答案并检查订正状态
+    if (done === '1') {
+        setTimeout(function() {
+            // 尝试设置学生答案
+            if (studentAnswers) {
+                setStudentAnswers(studentAnswers);
+            }
+            
+            // 检查是否已订正
+            const hiddenIsRev = document.getElementById('HiddenIsRev');
+            const isRev = hiddenIsRev ? hiddenIsRev.value : 'false';
+            
+            const correctBtn = document.getElementById('correctBtn');
+            if (correctBtn) {
+                if (isRev === 'true') {
+                    // 显示已订正按钮
+                    correctBtn.innerHTML = '<span class="btn-icon">✓</span><span class="btn-text">已订正</span>';
+                    correctBtn.style.backgroundColor = '#22c55e';
+                    correctBtn.style.cursor = 'default';
+                    correctBtn.onclick = null;
+                    
+                    // 自动显示正确答案
+                    showCorrectAnswers();
+                } else {
+                    // 显示订正按钮
+                    correctBtn.style.display = 'inline-flex';
+                }
+            }
+        }, 500);
+    }
 });
 
 function getAssessmentCopy(enableAi) {
@@ -68,6 +106,158 @@ function syncAssessmentCopy() {
     if (summaryLabel) summaryLabel.textContent = copy.summaryLabel;
 }
 
+// 设置学生答案（用于已答题时的回显）
+function setStudentAnswers(answerData) {
+    if (!answerData || !answerData.answers) return;
+
+    var answers = answerData.answers;
+    for (var i = 0; i < answers.length; i++) {
+        var answer = answers[i];
+        var questionId = answer.questionId;
+        var userAnswer = answer.userAnswer;
+        var questionType = answer.questionType;
+        var isCorrect = answer.isCorrect;
+
+        if (userAnswer === null || userAnswer === undefined) continue;
+
+        var questionContainer = document.querySelector('.preview-question[data-question-id="' + questionId + '"]');
+        if (!questionContainer) {
+            questionContainer = document.querySelector('.preview-question');
+        }
+        if (questionContainer) {
+            if (isCorrect) {
+                questionContainer.style.backgroundColor = 'rgba(144, 238, 144, 0.3)';
+            } else {
+                questionContainer.style.backgroundColor = 'rgba(255, 182, 193, 0.3)';
+            }
+        }
+
+        switch (questionType) {
+            case 'single_choice':
+                var singleIndex = parseInt(userAnswer);
+                if (!isNaN(singleIndex)) {
+                    var radioId = 'q_' + questionId + '_' + singleIndex;
+                    var radio = document.getElementById(radioId);
+                    if (radio) {
+                        radio.checked = true;
+                        // 如果答错了，标记错误选项为红色
+                        if (!isCorrect) {
+                            radio.parentElement.style.color = 'red';
+                            radio.parentElement.style.fontWeight = 'bold';
+                        }
+                    }
+                }
+                break;
+
+            case 'multiple_choice':
+                if (Array.isArray(userAnswer)) {
+                    for (var j = 0; j < userAnswer.length; j++) {
+                        var checkboxId = 'q_' + questionId + '_' + userAnswer[j];
+                        var checkbox = document.getElementById(checkboxId);
+                        if (checkbox) {
+                            checkbox.checked = true;
+                            // 如果答错了，标记错误选项为红色
+                            if (!isCorrect) {
+                                checkbox.parentElement.style.color = 'red';
+                                checkbox.parentElement.style.fontWeight = 'bold';
+                            }
+                        }
+                    }
+                }
+                break;
+
+            case 'true_false':
+                var tfValue = userAnswer.toString().toLowerCase();
+                var tfRadio = document.getElementById('q_' + questionId + '_' + tfValue);
+                if (tfRadio) {
+                    tfRadio.checked = true;
+                    // 如果答错了，标记错误选项为红色
+                    if (!isCorrect) {
+                        tfRadio.parentElement.style.color = 'red';
+                        tfRadio.parentElement.style.fontWeight = 'bold';
+                    }
+                }
+                break;
+                
+            case 'fill_blank':
+                if (Array.isArray(userAnswer)) {
+                    var blanks = document.querySelectorAll('.fill-blank-input[id^="fill-blank-' + questionId + '"]');
+                    for (var k = 0; k < blanks.length; k++) {
+                        if (userAnswer[k] !== undefined) {
+                            blanks[k].value = userAnswer[k];
+                        }
+                    }
+                }
+                break;
+                
+            case 'short_answer':
+                var textarea = document.getElementById('short-answer-' + questionId);
+                if (textarea) textarea.value = userAnswer.toString();
+                break;
+                
+            case 'matching':
+                // 连线题：{ leftIndex: rightIndex, ... }
+                if (typeof userAnswer === 'object' && userAnswer !== null) {
+                    matchingState.connections[questionId] = userAnswer;
+                    // 渲染连线
+                    var matchingContainer = document.getElementById('preview-matching-' + questionId);
+                    if (matchingContainer) {
+                        var svg = matchingContainer.querySelector('svg');
+                        if (svg) {
+                            // 清空现有连线
+                            const lines = svg.querySelectorAll('.matching-line');
+                            lines.forEach(line => line.remove());
+                            
+                            // 重新创建连线
+                            Object.keys(userAnswer).forEach(leftIndexStr => {
+                                const leftIndex = parseInt(leftIndexStr);
+                                const rightIndex = userAnswer[leftIndexStr];
+                                createConnection(questionId, leftIndex, rightIndex, svg);
+                            });
+                        }
+                    }
+                }
+                break;
+                
+            case 'sort_question':
+                // 排序题：[originalIndex1, originalIndex2, ...]
+                if (Array.isArray(userAnswer)) {
+                    var sortContainer = document.getElementById('preview-sort-' + questionId);
+                    if (sortContainer) {
+                        var sortItemsContainer = sortContainer.querySelector('.sort-items-preview');
+                        var sortItems = Array.from(sortItemsContainer.querySelectorAll('.sort-item-preview'));
+                        // 按照用户答案重新排序
+                        userAnswer.forEach((originalIndex, displayIndex) => {
+                            var item = sortItems.find(i => parseInt(i.dataset.originalIndex) === originalIndex);
+                            if (item) {
+                                item.dataset.currentIndex = displayIndex;
+                                item.querySelector('.sort-item-number').textContent = displayIndex + 1;
+                                // 重新排列DOM元素到正确的容器
+                                sortItemsContainer.appendChild(item);
+                            }
+                        });
+                        // 重新初始化拖拽功能
+                        initSortQuestion(sortContainer);
+                    }
+                }
+                break;
+                
+            case 'table_question':
+                // 表格题：{ "row,col": "value", ... }
+                if (typeof userAnswer === 'object' && userAnswer !== null) {
+                    Object.keys(userAnswer).forEach(key => {
+                        var [row, col] = key.split(',');
+                        var input = document.getElementById('table-' + questionId + '-' + row + '-' + col);
+                        if (input) {
+                            input.value = userAnswer[key];
+                        }
+                    });
+                }
+                break;
+        }
+    }
+}
+
 // 从localStorage加载试卷数据
 function loadExamData() {
     if(jsonData) {
@@ -75,10 +265,8 @@ function loadExamData() {
         if (typeof examData.enableAiAssessment !== 'boolean') {
             examData.enableAiAssessment = false;
         }
-        examData.eid = myeid;//设定当前试卷ID，很重要
-        examData.cid = mycid; 
-        console.log("读取数据库：",myeid);
-        //console.log("读取数据库：",examData);
+        examData.eid = eid;//设定当前试卷ID，很重要
+        examData.cid = cid; 
     }
 }
 
@@ -172,7 +360,7 @@ function renderSingleChoice(question, questionNumber) {
     });
 
     return `
-        <div class="preview-question">
+        <div class="preview-question" data-question-id="${question.id}">
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
@@ -203,7 +391,7 @@ function renderMultipleChoice(question, questionNumber) {
     });
 
     return `
-        <div class="preview-question">
+        <div class="preview-question" data-question-id="${question.id}">
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
@@ -232,7 +420,7 @@ function renderFillBlank(question, questionNumber) {
     });
 
     return `
-        <div class="preview-question fill-blank-question">
+        <div class="preview-question fill-blank-question" data-question-id="${question.id}">
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
@@ -247,7 +435,7 @@ function renderFillBlank(question, questionNumber) {
 // 渲染判断题
 function renderTrueFalse(question, questionNumber) {
     return `
-        <div class="preview-question">
+        <div class="preview-question" data-question-id="${question.id}">
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
@@ -306,7 +494,7 @@ function renderMatching(question, questionNumber) {
     });
 
     return `
-        <div class="preview-question">
+        <div class="preview-question" data-question-id="${question.id}">
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
@@ -368,7 +556,7 @@ function renderSortQuestion(question, questionNumber) {
     });
 
     return `
-        <div class="preview-question">
+        <div class="preview-question" data-question-id="${question.id}">
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
@@ -410,7 +598,7 @@ function renderTableQuestion(question, questionNumber) {
     });
 
     return `
-        <div class="preview-question">
+        <div class="preview-question" data-question-id="${question.id}">
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
@@ -437,7 +625,7 @@ function renderTableQuestion(question, questionNumber) {
 // 渲染简答题
 function renderShortAnswer(question, questionNumber) {
     return `
-        <div class="preview-question">
+        <div class="preview-question" data-question-id="${question.id}">
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
@@ -446,7 +634,7 @@ function renderShortAnswer(question, questionNumber) {
                 <div class="question-score-right">${question.score}分</div>
             </div>
             <div class="short-answer-container">
-                <textarea class="short-answer-textarea" 
+                <textarea class="short-answer-textarea"
                           id="short-answer-${question.id}"
                           rows="3"
                           placeholder="请在此处作答..."></textarea>
@@ -596,7 +784,7 @@ function initMatchingQuestion(container, question) {
             
             // 如果已经选中了右侧项目，创建连线
             if (matchingState.selectedRight !== null && matchingState.activeQuestion === question.id) {
-                createConnection(question.id, matchingState.selectedLeft, matchingState.selectedRight, svg);
+                createConnection(question.id, index, matchingState.selectedRight, svg);
                 resetSelection(container);
                 updateConnectionCount(question.id);
             } 
@@ -1023,16 +1211,245 @@ function setupEventListeners() {
     const submitBtn = document.getElementById('submitBtn');
     const submitImg = document.getElementById('submitImg');
     const submitScore = document.getElementById('submitScore');
-    if(mydone=="0"){
+    const correctBtn = document.getElementById('correctBtn');
+    
+    if(done=="0"){
         if (submitBtn) {
             submitBtn.addEventListener('click', submitExam);
         }
     }
     else{
-        submitBtn.style.display = 'none';
-        submitImg.style.display = 'block';
-        submitScore.style.display = 'block';
+        if (submitBtn) submitBtn.style.display = 'none';
+        if (submitImg) submitImg.style.display = 'block';
+        if (submitScore) submitScore.style.display = 'block';
+        
+        // 添加订正确事件监听
+        if (correctBtn) {
+            correctBtn.addEventListener('click', correctExam);
+        }
     }
+}
+
+// 收集用户答案
+function collectUserAnswers() {
+    const userAnswers = {};
+    
+    examData.questions.forEach((question) => {
+        const userAnswer = getUserAnswer(question);
+        if (userAnswer !== null && userAnswer !== undefined) {
+            userAnswers[question.id.toString()] = userAnswer;
+        }
+    });
+    
+    return userAnswers;
+}
+
+// 订正考试
+function correctExam() {
+    // 收集学生当前的答案
+    const userAnswers = collectUserAnswers();
+    
+    // 检查是否有未回答的题目
+    if (Object.keys(userAnswers).length === 0) {
+        alert("请先修改答案再进行订正！");
+        return;
+    }
+    
+    let correctCount = 0;
+    let totalQuestions = examData.questions.length;
+    let totalScore = 0;
+    let score = 0;
+
+    // 计算总分
+    examData.questions.forEach(question => {
+        totalScore += question.score ? parseInt(question.score) : 10;
+    });
+
+    // 遍历所有题目进行判断
+    examData.questions.forEach(question => {
+        const questionId = question.id.toString();
+        const userAnswer = userAnswers[questionId];
+
+        if (userAnswer !== undefined) {
+            // 判断答案是否正确
+            const isCorrect = checkAnswer(question, userAnswer);
+
+            // 累加得分
+            if (isCorrect) {
+                score += question.score ? parseInt(question.score) : 10;
+                correctCount++;
+            }
+
+            // 更新题目背景色
+            const questionContainer = document.querySelector('.preview-question[data-question-id="' + questionId + '"]');
+            if (questionContainer) {
+                if (isCorrect) {
+                    questionContainer.style.backgroundColor = 'rgba(144, 238, 144, 0.3)'; // 正确 - 淡绿色
+                } else {
+                    questionContainer.style.backgroundColor = 'rgba(255, 182, 193, 0.3)'; // 错误 - 淡红色
+                }
+            }
+        }
+    });
+
+
+
+    // 显示订正结果
+    alert(`订正好了！\n正确题目：${correctCount}/${totalQuestions}\n得分：${score}分`);
+    
+    // 如果达到试卷总分，更新订正状态
+    if (score >= totalScore) {
+        updateArevStatus();
+    }
+}
+
+// 更新订正状态到服务器
+function updateArevStatus() {
+    const aid = document.getElementById('HiddenAnswerAid') ? document.getElementById('HiddenAnswerAid').value : '';
+    if (aid) {
+        fetch('preview.aspx', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: 'action=updateArev&aid=' + aid
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // 修改订正按钮为"已订正"
+                const correctBtn = document.getElementById('correctBtn');
+                if (correctBtn) {
+                    correctBtn.innerHTML = '<span class="btn-icon">✓</span><span class="btn-text">已订正</span>';
+                    correctBtn.style.backgroundColor = '#22c55e';
+                    correctBtn.style.cursor = 'default';
+                    correctBtn.onclick = null;
+                }
+                // 更新隐藏字段
+                const isRevField = document.getElementById('HiddenIsRev');
+                if (isRevField) {
+                    isRevField.value = 'true';
+                }
+                // 自动显示正确答案
+                showCorrectAnswers();
+            }
+        })
+        .catch(() => {
+            // 静默处理错误，不影响用户体验
+        });
+    }
+}
+
+// 显示正确答案
+function showCorrectAnswers() {
+    examData.questions.forEach(question => {
+        const questionId = question.id.toString();
+        const correctAnswer = question.answer;
+        
+        // 找到题目容器
+        const questionContainer = document.querySelector('.preview-question[data-question-id="' + questionId + '"]');
+        if (!questionContainer) return;
+        
+        // 检查是否已经显示了正确答案
+        if (questionContainer.querySelector('.correct-answer-display')) {
+            return;
+        }
+        
+        // 生成正确答案的HTML
+        let correctAnswerHTML = '';
+        
+        // 单选题
+        if (question.type === 'single_choice') {
+            if (correctAnswer !== undefined && correctAnswer !== null) {
+                const correctIndex = parseInt(correctAnswer);
+                if (!isNaN(correctIndex) && question.options && question.options[correctIndex]) {
+                    correctAnswerHTML = `<div class="correct-answer-display"><strong>正确答案：</strong>${String.fromCharCode(65 + correctIndex)}. ${escapeHtml(question.options[correctIndex])}</div>`;
+                }
+            }
+        }
+        // 多选题
+        else if (question.type === 'multiple_choice') {
+            if (Array.isArray(correctAnswer) && question.options) {
+                const correctOptions = correctAnswer.map(index => `${String.fromCharCode(65 + parseInt(index))}. ${escapeHtml(question.options[parseInt(index)])}`).join('、');
+                correctAnswerHTML = `<div class="correct-answer-display"><strong>正确答案：</strong>${correctOptions}</div>`;
+            }
+        }
+        // 判断题
+        else if (question.type === 'true_false') {
+            if (correctAnswer !== undefined && correctAnswer !== null) {
+                const correctText = correctAnswer.toString().toLowerCase() === 'true' ? '正确' : '错误';
+                correctAnswerHTML = `<div class="correct-answer-display"><strong>正确答案：</strong>${correctText}</div>`;
+            }
+        }
+        // 填空题
+        else if (question.type === 'fill_blank') {
+            if (question.blanks && Array.isArray(question.blanks) && question.blanks.length > 0) {
+                const correctBlanks = question.blanks.map((blank, index) => `第${index + 1}空：${escapeHtml(blank.answer)}`).join('；');
+                correctAnswerHTML = `<div class="correct-answer-display"><strong>正确答案：</strong>${correctBlanks}</div>`;
+            } else if (correctAnswer !== undefined && correctAnswer !== null) {
+                correctAnswerHTML = `<div class="correct-answer-display"><strong>正确答案：</strong>${escapeHtml(correctAnswer)}</div>`;
+            }
+        }
+        // 简答题
+        else if (question.type === 'short_answer') {
+            if (correctAnswer !== undefined && correctAnswer !== null) {
+                correctAnswerHTML = `<div class="correct-answer-display"><strong>参考答案：</strong>${escapeHtml(correctAnswer)}</div>`;
+            }
+        }
+        // 连线题
+        else if (question.type === 'matching') {
+            if (correctAnswer && typeof correctAnswer === 'object') {
+                const matches = [];
+                for (const leftIndex in correctAnswer) {
+                    if (correctAnswer.hasOwnProperty(leftIndex)) {
+                        const rightIndex = correctAnswer[leftIndex];
+                        const leftItem = question.leftItems && question.leftItems[leftIndex] ? question.leftItems[leftIndex] : `左侧${parseInt(leftIndex) + 1}`;
+                        const rightItem = question.rightItems && question.rightItems[rightIndex] ? question.rightItems[rightIndex] : `右侧${parseInt(rightIndex) + 1}`;
+                        matches.push(`${leftItem} → ${rightItem}`);
+                    }
+                }
+                if (matches.length > 0) {
+                    correctAnswerHTML = `<div class="correct-answer-display"><strong>正确答案：</strong>${matches.join('；')}</div>`;
+                }
+            }
+        }
+        // 排序题
+        else if (question.type === 'sort_question') {
+            if (Array.isArray(correctAnswer) && correctAnswer.length > 0) {
+                const correctOrder = correctAnswer.map((index, order) => {
+                    const item = question.items && question.items[index] ? question.items[index] : `选项${parseInt(index) + 1}`;
+                    return `${order + 1}. ${escapeHtml(item)}`;
+                }).join('；');
+                correctAnswerHTML = `<div class="correct-answer-display"><strong>正确答案：</strong>${correctOrder}</div>`;
+            }
+        }
+        // 表格题
+        else if (question.type === 'table_question') {
+            if (correctAnswer !== undefined && correctAnswer !== null) {
+                if (typeof correctAnswer === 'object') {
+                    correctAnswerHTML = `<div class="correct-answer-display"><strong>正确答案：</strong>${escapeHtml(JSON.stringify(correctAnswer))}</div>`;
+                } else {
+                    correctAnswerHTML = `<div class="correct-answer-display"><strong>正确答案：</strong>${escapeHtml(correctAnswer)}</div>`;
+                }
+            }
+        }
+        
+        // 如果有正确答案，添加到题目容器中
+        if (correctAnswerHTML) {
+            let targetElement = questionContainer.querySelector('.question-content');
+            if (!targetElement) {
+                targetElement = questionContainer.querySelector('.question-options');
+            }
+            if (!targetElement) {
+                targetElement = questionContainer;
+            }
+            
+            const answerDiv = document.createElement('div');
+            answerDiv.className = 'correct-answer-display';
+            answerDiv.innerHTML = correctAnswerHTML;
+            targetElement.appendChild(answerDiv);
+        }
+    });
 }
 
 function submitExam() {
@@ -1067,10 +1484,6 @@ function submitExam() {
     const spend = Math.ceil((endTimestamp - startTimestamp) / (1000 * 60));
     const qcount = examData.questions ? examData.questions.length : 0;
     const adataStr = JSON.stringify(submissionData);
-    
-    console.log("答题得分：", score);
-    console.log("用时（分）：", spend);
-    console.log("提交数据：", submissionData);
 
     if (examData.enableAiAssessment) {
         showExamAiLoading('系统正在提交测验结果，请稍候。');
@@ -1138,9 +1551,9 @@ function submitExamWithoutAi(score, spend, qcount, adataStr) {
 function submitExamWithAi(score, spend, qcount, adataStr, enableAi) {
     if (enableAi === undefined) enableAi = true;
     var formData = new FormData();
-    formData.append('Lid', mylid);
-    formData.append('Cid', mycid);
-    formData.append('Eid', myeid);
+    formData.append('Lid', lid);
+    formData.append('Cid', cid);
+    formData.append('Eid', eid);
     formData.append('Ascore', score);
     formData.append('Aspent', spend);
     formData.append('Qcount', qcount);
@@ -1155,7 +1568,6 @@ function submitExamWithAi(score, spend, qcount, adataStr, enableAi) {
 
         if (xhr.status !== 200) {
             closeExamAiLoading();
-            console.warn('AI 评估提交失败，降级为普通提交：HTTP ' + xhr.status);
             submitExamXhr(score, spend, adataStr);
             return;
         }
@@ -1163,7 +1575,6 @@ function submitExamWithAi(score, spend, qcount, adataStr, enableAi) {
         var payload = parseExamAiSseData(xhr.responseText);
         if (!payload || payload.ok !== true) {
             closeExamAiLoading();
-            console.warn('AI 评估提交失败，降级为普通提交：', payload && payload.message ? payload.message : '未知错误');
             submitExamXhr(score, spend, adataStr);
             return;
         }
@@ -1190,9 +1601,9 @@ function submitExamWithAi(score, spend, qcount, adataStr, enableAi) {
 // 降级用的 XHR 提交方式（不含 AI 评估）
 function submitExamXhr(score, spend, adataStr) {
     var formData = new FormData();
-    formData.append('Lid', mylid);
-    formData.append('Cid', mycid);
-    formData.append('Eid', myeid);
+    formData.append('Lid', lid);
+    formData.append('Cid', cid);
+    formData.append('Eid', eid);
     formData.append('Ascore', score);
     formData.append('Aspend', spend);
     formData.append('Adata', adataStr);
@@ -1249,7 +1660,7 @@ function collectSubmissionData() {
         examId: 'exam_' + Date.now(),
         examTitle: examData.title,
         submitTime: new Date().toISOString(),
-        studentInfo: studentInfo,
+        studentInfo: studentInfo || {},
         answers: [],
         summary: {
             totalQuestions: examData.questions.length,

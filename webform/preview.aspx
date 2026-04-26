@@ -1,15 +1,21 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" AutoEventWireup="true" CodeFile="preview.aspx.cs" Inherits="webform_preview" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
-    <link rel="stylesheet" href="github.min.css">    
-    <script src="highlight.min.js"></script>    
+    <link rel="stylesheet" href="github.min.css">
+    <script src="highlight.min.js"></script>
     <link href="preview.css" rel="stylesheet">
-    
+
     <input id="HiddenDone" type="hidden" value="<%=Done %>" />
     <input id="HiddenLid" type="hidden" value="<%=Lid %>" />
     <input id="HiddenCid" type="hidden" value="<%=Cid %>" />
     <input id="HiddenEid" type="hidden" value="<%=Eid %>" />
     <input id="HiddenExamjson" type="hidden" value="<%=Examjson %>" />
+    <input id="HiddenIsRev" type="hidden" value="<%=IsRev.ToString().ToLower() %>" />
+    <input id="HiddenAnswerAid" type="hidden" value="<%=AnswerAid %>" />
+    <!-- 学生答案直接放在 script 标签中，避免 HTML 属性编码问题 -->
+    <script type="text/javascript">
+        var StudentAnswersRaw = <%= string.IsNullOrEmpty(StudentAnswers) ? "null" : StudentAnswers %>;
+    </script>
 
     <div class="preview-container">
         <div class="floating-buttons" title="测验工具栏">
@@ -22,6 +28,10 @@
                 <img id="submitImg" src="../images/passed.png" alt="提交状态" style="display: none;" />
                 <span id="submitScore" class="score-submit" style="display: none;">💰 <%=Score %>分</span>
                 <asp:HyperLink ID="HyperLinkAnalysis" runat="server" Target="_blank" CssClass="score-analysis">查看统计</asp:HyperLink>
+                <button type="button" class="floating-btn btn-correct" id="correctBtn" title="订正错题" style="display: none;">
+                    <span class="btn-icon">✏</span>
+                    <span class="btn-text">订正</span>
+                </button>
                 <button type="button" class="floating-btn btn-submit" id="submitBtn" title="提交试卷">
                     <span class="btn-icon">✔</span>
                     <span class="btn-text">提交答卷</span>
@@ -44,7 +54,7 @@
             </div>
         </div>
     </div>
-    
+
     <!-- AI 评估加载遮罩 -->
     <div id="examAiLoading" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);align-items:center;justify-content:center;">
         <div style="width:min(92vw,420px);padding:28px 24px;border-radius:20px;background:rgba(255,255,255,.98);box-shadow:0 24px 50px rgba(15,23,42,.22);text-align:center;">
