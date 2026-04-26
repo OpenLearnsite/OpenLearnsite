@@ -187,7 +187,8 @@
                                         <th style="width: 80px;">成绩</th>
                                         <th style="width: 80px;">等级</th>
                                         <th style="width: 80px;">用时</th>
-                                        <th>错题数</th>
+                                        <th style="width: 80px;">错题数</th>
+                                        <th>是否订正</th>
                                         <th style="width: 80px;">操作</th>
                                     </tr>
                                 </thead>
@@ -203,7 +204,10 @@
                                 <td><span class="score-badge <%# GetScoreClass(Eval("Ascore")) %>"><%# GetScoreLevel(Eval("Ascore")) %></span></td>
                                 <td><%# Eval("Aspent") %>分钟</td>
                                 <td><%# Eval("WrongCount") %>题</td>
-                               <td>
+                                <td>
+                                    <%# Convert.ToBoolean(Eval("Arev")) ? "<span style='color: #22c55e; font-weight: bold;'>√</span>" : "<span style='color: #ef4444; font-weight: bold;'>×</span>" %>
+                                </td>
+                                <td>
                                     <span class="view-detail">查看详情</span>
                                     <span style="margin-left: 1rem;">
                                         <%# ShowDeleteLink(Eval("Aid"), Request.QueryString["eid"], Eval("Asid")) %>
