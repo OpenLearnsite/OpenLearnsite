@@ -24,31 +24,27 @@ public partial class index : System.Web.UI.Page
         }
         else
         {
-            if (!IsPostBack)
+            if (!verChecking())
+                return;
+            
+            string currentToken = Guid.NewGuid().ToString();
+            string prevToken = Session["LoginToken"] as string;
+            bool isRefresh = IsPostBack && prevToken != null && 
+                             !Request.Form["LoginToken"].Equals(prevToken);
+            
+            if (!IsPostBack || isRefresh)
             {
-                if (!verChecking())
-                    return;
                 Labelmsg.Text = "";
-                ShowFoot();
-                Btnlogin.Attributes["onClick"] = "return doubleCheck()";
-                this.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle();
-                Request.Cookies.Clear();
             }
-            else
-            {
-                if (!IsCallback && !IsPostBackFromLoginButton())
-                {
-                    Labelmsg.Text = "";
-                }
-            }
+            
+            Session["LoginToken"] = currentToken;
+            HiddenToken.Value = currentToken;
+            
+            ShowFoot();
+            Btnlogin.Attributes["onClick"] = "return doubleCheck()";
+            this.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle();
+            Request.Cookies.Clear();
         }
-    }
-
-    private bool IsPostBackFromLoginButton()
-    {
-        return Request.Form["__EVENTTARGET"] != null && 
-               (Request.Form["__EVENTTARGET"].Contains("Btnlogin") || 
-                Request.Form["__EVENTARGUMENT"] != null);
     }
     private void ShowFoot()
     {
