@@ -97,6 +97,26 @@ fix bug
 最终版
 ```
 
+### 3.4 Issue 链接绑定
+
+当改动是为了修复或解决某个具体 issue 时，**必须**在提交信息中包含 issue 链接，以建立代码变更与问题追踪的关联。
+
+**格式要求**：
+- 在提交说明末尾添加 `(#issue编号)` 或完整的 issue URL
+- 如果修复的是多个 issue，可添加多个链接
+
+**推荐示例**：
+```text
+fix(student): 修复 ScoreConfig 命名空间歧义引用问题 (#IJE25T)
+fix(student): 修复 ScoreConfig 命名空间歧义引用问题 (https://gitee.com/nylon26/openlearnsite/issues/IJE25T)
+feat(teacher): 新增测验 AI 评估摘要展示 (#IJE123, #IJE456)
+```
+
+**绑定作用**：
+- 自动关联 issue，方便团队追踪问题解决进度
+- 在 Gitee 上会自动显示提交与 issue 的关联关系
+- 便于后续追溯问题修复历史
+
 ## 4. Pull Request 与合并约定
 
 PR 标题建议与最终 squash commit 保持一致，例如：
