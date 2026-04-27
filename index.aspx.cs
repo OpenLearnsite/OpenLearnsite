@@ -27,12 +27,24 @@ public partial class index : System.Web.UI.Page
             if (!verChecking())
                 return;
             
-            bool isLoginPost = Session["IsLoginPost"] != null && (bool)Session["IsLoginPost"];
-            Session["IsLoginPost"] = false;
-            
-            if (!IsPostBack || !isLoginPost)
+            if (!IsPostBack)
             {
                 Labelmsg.Text = "";
+                Session["LastToken"] = Guid.NewGuid().ToString();
+                HiddenToken.Value = Session["LastToken"].ToString();
+            }
+            else
+            {
+                string postToken = Request.Form["HiddenToken"];
+                string sessionToken = Session["LastToken"] as string;
+                
+                if (postToken != sessionToken)
+                {
+                    Labelmsg.Text = "";
+                }
+                
+                Session["LastToken"] = Guid.NewGuid().ToString();
+                HiddenToken.Value = Session["LastToken"].ToString();
             }
             
             ShowFoot();
@@ -206,7 +218,6 @@ public partial class index : System.Web.UI.Page
 
     private void LoginCode()
     {
-        Session["IsLoginPost"] = true;
         string Snum = TextBoxuser.Text.Trim();
         string Spwd = TextBoxpwd.Text.Trim();
         string lbip = Labelip.Text;
