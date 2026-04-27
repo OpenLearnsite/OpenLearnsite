@@ -1794,7 +1794,7 @@ GO
 IF NOT EXISTS (SELECT 1 FROM Teacher WHERE Hname='admin')
 BEGIN
 insert into Teacher(Hname,Hpwd,Hpermiss,Hnote)
-values ('admin','12345','1','绠＄悊鍛?)   
+values ('admin','12345','1','管理员')   
 END
 
 /****** Object:  Table [dbo].[CourseSchedule]    Script Date: 2026/04/27 ******/
