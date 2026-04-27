@@ -41,6 +41,9 @@ public partial class index : System.Web.UI.Page
                 if (postToken != sessionToken)
                 {
                     Labelmsg.Text = "";
+                    Session["LastToken"] = Guid.NewGuid().ToString();
+                    HiddenToken.Value = Session["LastToken"].ToString();
+                    return;
                 }
                 
                 Session["LastToken"] = Guid.NewGuid().ToString();
