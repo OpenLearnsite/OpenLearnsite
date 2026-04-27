@@ -28,6 +28,7 @@ public partial class index : System.Web.UI.Page
             {
                 if (!verChecking())
                     return;
+                Labelmsg.Text = "";
                 ShowFoot();
                 Btnlogin.Attributes["onClick"] = "return doubleCheck()";
                 this.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle();
