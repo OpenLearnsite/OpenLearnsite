@@ -27,18 +27,13 @@ public partial class index : System.Web.UI.Page
             if (!verChecking())
                 return;
             
-            string currentToken = Guid.NewGuid().ToString();
-            string prevToken = Session["LoginToken"] as string;
-            bool isRefresh = IsPostBack && prevToken != null && 
-                             !Request.Form["LoginToken"].Equals(prevToken);
+            bool isLoginPost = Session["IsLoginPost"] != null && (bool)Session["IsLoginPost"];
+            Session["IsLoginPost"] = false;
             
-            if (!IsPostBack || isRefresh)
+            if (!IsPostBack || !isLoginPost)
             {
                 Labelmsg.Text = "";
             }
-            
-            Session["LoginToken"] = currentToken;
-            HiddenToken.Value = currentToken;
             
             ShowFoot();
             Btnlogin.Attributes["onClick"] = "return doubleCheck()";
@@ -211,6 +206,7 @@ public partial class index : System.Web.UI.Page
 
     private void LoginCode()
     {
+        Session["IsLoginPost"] = true;
         string Snum = TextBoxuser.Text.Trim();
         string Spwd = TextBoxpwd.Text.Trim();
         string lbip = Labelip.Text;
