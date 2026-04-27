@@ -338,6 +338,17 @@ sudo yum install -y mono-complete mono-xsp4
         <sub>代码贡献</sub>
       </td>
     </tr>
+    <tr>
+      <td align="center">
+        <a href="https://gitee.com/chinatianya">
+          <img src="https://gitee.com/chinatianya/avatar" width="100px;" alt="chinatianya"/>
+          <br />
+          <sub><b>chinatianya</b></sub>
+        </a>
+        <br />
+        <sub>代码贡献</sub>
+      </td>
+    </tr>
   </table>
 </div>
 
