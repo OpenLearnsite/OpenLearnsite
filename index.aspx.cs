@@ -34,7 +34,21 @@ public partial class index : System.Web.UI.Page
                 this.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle();
                 Request.Cookies.Clear();
             }
+            else
+            {
+                if (!IsCallback && !IsPostBackFromLoginButton())
+                {
+                    Labelmsg.Text = "";
+                }
+            }
         }
+    }
+
+    private bool IsPostBackFromLoginButton()
+    {
+        return Request.Form["__EVENTTARGET"] != null && 
+               (Request.Form["__EVENTTARGET"].Contains("Btnlogin") || 
+                Request.Form["__EVENTARGUMENT"] != null);
     }
     private void ShowFoot()
     {
@@ -207,7 +221,15 @@ public partial class index : System.Web.UI.Page
         string msg = "";
         if (Snum != "" && Spwd != "")
         {
-            if (LearnSite.Common.WordProcess.IsNum(Snum) && LearnSite.Common.WordProcess.IsEnNum(Spwd))
+            if (!LearnSite.Common.WordProcess.IsNum(Snum))
+            {
+                msg = "学号必须为数字！";
+            }
+            else if (!LearnSite.Common.WordProcess.IsEnNum(Spwd))
+            {
+                msg = "密码只能包含字母和数字！";
+            }
+            else
             {
                 LearnSite.Model.Students model = new LearnSite.Model.Students();
                 LearnSite.BLL.Students bll = new LearnSite.BLL.Students();
@@ -342,12 +364,11 @@ public partial class index : System.Web.UI.Page
                     TextBoxuser.Text = "";
                     TextBoxpwd.Text = "";
                 }
-
             }
-            else
-            {
-                msg = "用户名或密码含有非法字符，学号必须为数字";
-            }
+        }
+        else
+        {
+            msg = "请输入学号和密码！";
         }
         Labelmsg.Text = msg;
     }
