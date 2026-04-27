@@ -318,6 +318,26 @@ sudo yum install -y mono-complete mono-xsp4
         <sub>代码贡献</sub>
       </td>
     </tr>
+    <tr>
+      <td align="center">
+        <a href="https://gitee.com/henggo">
+          <img src="https://gitee.com/henggo/avatar" width="100px;" alt="henggo"/>
+          <br />
+          <sub><b>henggo</b></sub>
+        </a>
+        <br />
+        <sub>代码贡献</sub>
+      </td>
+      <td align="center">
+        <a href="https://gitee.com/realiy">
+          <img src="https://gitee.com/realiy/avatar" width="100px;" alt="realiy"/>
+          <br />
+          <sub><b>realiy</b></sub>
+        </a>
+        <br />
+        <sub>代码贡献</sub>
+      </td>
+    </tr>
   </table>
 </div>
 
