@@ -51,14 +51,20 @@ public partial class Seat_house : System.Web.UI.Page
     protected void Buttonadd_Click(object sender, EventArgs e)
     {
         string hname = TextBoxHname.Text.Trim();
-        int hln=hname.Length;
+        int hln = hname.Length;
         if (hln > 0 && hln < 50)
         {
+            LearnSite.BLL.House bll = new LearnSite.BLL.House();
+            LearnSite.Model.House existingModel = bll.GetModel(hname);
+            if (existingModel != null)
+            {
+                LearnSite.Common.WordProcess.Alert("已存在同名机房，请输入其他名称！", this.Page);
+                return;
+            }
             LearnSite.Model.House model = new LearnSite.Model.House();
             model.Hname = hname;
             model.Hseat = "";
-            LearnSite.BLL.House bll = new LearnSite.BLL.House();
-            bll.Add(model);//增加一个机房
+            bll.Add(model);
 
             System.Threading.Thread.Sleep(200);
             showhouse();
