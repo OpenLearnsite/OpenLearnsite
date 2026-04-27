@@ -1794,5 +1794,27 @@ GO
 IF NOT EXISTS (SELECT 1 FROM Teacher WHERE Hname='admin')
 BEGIN
 insert into Teacher(Hname,Hpwd,Hpermiss,Hnote)
-values ('admin','12345','1','管理员')
+values ('admin','12345','1','绠＄悊鍛?)   
 END
+
+/****** Object:  Table [dbo].[CourseSchedule]    Script Date: 2026/04/27 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[CourseSchedule](
+	[ScheduleID] [int] IDENTITY(1,1) NOT NULL,
+	[SchoolYear] [int] NOT NULL,
+	[Term] [int] NOT NULL,
+	[WeekDay] [int] NOT NULL,
+	[TimeSlot] [int] NOT NULL,
+	[ClassName] [nvarchar](50) NULL,
+	[Subject] [nvarchar](50) NULL,
+	[CreateTime] [datetime] NULL,
+	[TeacherID] [int] DEFAULT ((0)) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[ScheduleID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
