@@ -16,7 +16,11 @@
             background: #f8fafc;
             -webkit-font-smoothing: antialiased;
             margin: 0;
+            overflow-y: auto !important;
+            height: auto !important;
         }
+        html { overflow-y: visible !important; }
+        .w-full { overflow-y: auto !important; }
     </style>
 </head>
 <body>
