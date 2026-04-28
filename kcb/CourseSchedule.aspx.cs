@@ -71,6 +71,9 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
             
             if (!IsPostBack)
             {
+                // 确保TimeSlots表存在
+                EnsureTimeSlotsTableExists();
+                
                 // 初始化学年下拉框
                 InitializeSchoolYears();
                 InitializeTerms();
@@ -82,6 +85,31 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
         catch (Exception ex)
         {
             ShowError("页面加载错误", ex);
+        }
+    }
+    
+    private void EnsureTimeSlotsTableExists()
+    {
+        try
+        {
+            string checkTableSql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'TimeSlots'";
+            int count = Convert.ToInt32(DbHelperSQL.GetSingle(checkTableSql));
+            if (count == 0)
+            {
+                string createTableSql = @"
+                    CREATE TABLE TimeSlots (
+                        SlotID int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                        SlotName nvarchar(100) NOT NULL,
+                        StartTime time NOT NULL,
+                        EndTime time NOT NULL,
+                        DisplayOrder int NOT NULL
+                    )";
+                DbHelperSQL.ExecuteSql(createTableSql);
+            }
+        }
+        catch (Exception ex)
+        {
+            // 如果创建表也失败，记录错误但不中断程序
         }
     }
     

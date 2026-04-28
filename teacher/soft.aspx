@@ -186,6 +186,7 @@
                         <p class="soft-hero__subtitle">浏览、添加和维护教学资源，按分类筛选查看列表，快速切换发布状态与下载内容。</p>
                     </div>
                     <asp:HyperLink ID="HLSoftAdd" runat="server" NavigateUrl="~/teacher/softadd.aspx" CssClass="soft-hero__action">+ 添加资源</asp:HyperLink>
+                    <asp:HyperLink ID="HLCategory" runat="server" NavigateUrl="~/teacher/softcategory.aspx" CssClass="soft-hero__action">分类管理</asp:HyperLink>
                 </div>
             </div>
 

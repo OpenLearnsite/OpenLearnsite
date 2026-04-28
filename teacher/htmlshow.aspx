@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" AutoEventWireup="true" CodeFile="htmlshow.aspx.cs" Inherits="teacher_htmlshow" ResponseEncoding="utf-8" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" AutoEventWireup="true" CodeFile="htmlshow.aspx.cs" Inherits="teacher_htmlshow" ResponseEncoding="utf-8" ValidateRequest="false" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <script src="../markdown/lib/marked.min.js"></script>

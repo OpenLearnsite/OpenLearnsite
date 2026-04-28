@@ -401,17 +401,9 @@
                                 <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16"></path><path d="M7 16V8"></path><path d="M12 16V5"></path><path d="M17 16v-6"></path></svg></span>
                                 <span class="manage-link__text"><span class="manage-link__title">学习统计</span><span class="manage-link__desc">统计学生学习数据与参与情况</span></span>
                             </asp:HyperLink>
-                            <asp:HyperLink ID="HLpostclasscheck" runat="server" NavigateUrl="~/teacher/PostClassCheck.aspx" CssClass="manage-link">
-                                <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg></span>
-                                <span class="manage-link__text"><span class="manage-link__title">课后检查</span><span class="manage-link__desc">课后作业与课堂成果抽查入口</span></span>
-                            </asp:HyperLink>
-                            <asp:HyperLink ID="HLclasscheck" runat="server" NavigateUrl="~/teacher/check.aspx" CssClass="manage-link">
-                                <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"></path></svg></span>
-                                <span class="manage-link__text"><span class="manage-link__title">课前检查</span><span class="manage-link__desc">上课前机房与学生状态检查</span></span>
-                            </asp:HyperLink>
                             <asp:HyperLink ID="HLpingjia" runat="server" NavigateUrl="~/pingjia/pingjia.aspx" CssClass="manage-link">
                                 <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v12H7l-3 3V5z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg></span>
-                                <span class="manage-link__text"><span class="manage-link__title">学生评价</span><span class="manage-link__desc">进入学生综合评价模块</span></span>
+                                <span class="manage-link__text"><span class="manage-link__title">期末总评</span><span class="manage-link__desc">进入学生期末综合评价模块</span></span>
                             </asp:HyperLink>
                             <asp:HyperLink ID="HLhonorboard" runat="server" NavigateUrl="~/teacher/honorboardmanage.aspx" CssClass="manage-link">
                                 <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v3a5 5 0 0 1-10 0V4z"></path><path d="M17 5h3a2 2 0 0 1-2 2"></path><path d="M7 5H4a2 2 0 0 0 2 2"></path></svg></span>
@@ -439,13 +431,17 @@
                                 <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"></path><path d="m5 7 7-4 7 4-7 4-7-4z"></path></svg></span>
                                 <span class="manage-link__text"><span class="manage-link__title">签到查看</span><span class="manage-link__desc">浏览学生签到历史和统计情况</span></span>
                             </asp:HyperLink>
+                            <asp:HyperLink ID="HLclasscheck" runat="server" NavigateUrl="~/teacher/check.aspx" CssClass="manage-link">
+                                <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"></path></svg></span>
+                                <span class="manage-link__text"><span class="manage-link__title">课前检查</span><span class="manage-link__desc">上课前机房与学生状态检查</span></span>
+                            </asp:HyperLink>
                             <asp:HyperLink ID="HLlesson" runat="server" NavigateUrl="~/kcb/CourseSchedule.aspx" CssClass="manage-link">
                                 <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4"></path><path d="M8 3v4"></path><path d="M3 11h18"></path></svg></span>
                                 <span class="manage-link__text"><span class="manage-link__title">课表管理</span><span class="manage-link__desc">维护机房课程表与上课时间安排</span></span>
                             </asp:HyperLink>
                             <asp:HyperLink ID="HLscoresettings" runat="server" NavigateUrl="~/teacher/scoresettings.aspx" CssClass="manage-link">
-                                <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg></span>
-                                <span class="manage-link__text"><span class="manage-link__title">学分计算</span><span class="manage-link__desc">设置综合得分比例与算分方式</span></span>
+                                <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"></path><circle cx="12" cy="12" r="10"></circle></svg></span>
+                                <span class="manage-link__text"><span class="manage-link__title">评分设置</span><span class="manage-link__desc">管理课堂表现评分项与分值</span></span>
                             </asp:HyperLink>
                         </div>
                     </div>

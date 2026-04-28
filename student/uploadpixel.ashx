@@ -18,7 +18,7 @@ public class uploadpixel : IHttpHandler {
             {
                 if (context.Request.Cookies[LearnSite.Common.CookieHelp.stuCookieNname] != null)
                 {
-                    bll.SaveTopic(id);
+                    bll.SavePixel(id);
                     context.Response.Write("保存成功！");
                 }
                 else

@@ -1,107 +1,165 @@
-<%@ Page Language="C#" AutoEventWireup="true" CodeFile="scoresettings.aspx.cs" Inherits="Teacher_scoresettings" MasterPageFile="~/teacher/Teach.master" %>
+<%@ Page Title="评分项设置" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="scoresettings.aspx.cs" Inherits="Teacher_scoresettings" %>
+<%@ Register Assembly="Anthem" Namespace="Anthem" TagPrefix="anthem" %>
+<asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
+    <style>
+        .score-settings-section { margin-bottom: 20px; padding: 20px; background: #f8f9fa; border-radius: 8px; }
+        .score-settings-title { font-size: 16px; font-weight: bold; color: #333; margin-bottom: 15px; }
+        .score-options-list { margin-bottom: 20px; }
+        .score-options-title { font-size: 14px; font-weight: bold; color: #333; margin-bottom: 10px; }
+        .score-option-tag { display: inline-block; padding: 6px 12px; margin: 5px; border-radius: 4px; font-size: 12px; }
+        .score-option-tag.add { background: #28a745; color: white; }
+        .score-option-tag.sub { background: #dc3545; color: white; }
+        .score-input-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 15px; }
+        .score-input { padding: 6px 10px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; }
+        .score-btn { padding: 8px 16px; border: none; border-radius: 4px; font-size: 12px; cursor: pointer; }
+        .score-btn.add { background: #28a745; color: white; }
+        .score-btn.sub { background: #dc3545; color: white; }
+        .score-btn:hover { opacity: 0.8; }
+        .score-msg { font-size: 12px; color: #dc3545; margin-top: 5px; }
+        .back-link { margin-bottom: 15px; font-size: 12px; color: #007bff; cursor: pointer; }
+        .back-link:hover { text-decoration: underline; }
+    </style>
 
-<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="Server">
-</asp:Content>
+    <div class="back-link" onclick="window.history.back();">← 返回上一页</div>
 
-<asp:Content ID="Content2" ContentPlaceHolderID="Content" runat="Server">
-    <div class="p-6">
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-slate-800 mb-2">综合得分比例设置</h1>
-            <p class="text-slate-500">设置表现分、作业分、测验分、签到分在综合得分中所占的比例</p>
+    <div class="score-settings-section">
+        <div class="score-settings-title">当前评分项列表</div>
+        
+        <div class="score-options-list">
+            <div class="score-options-title">+ 加分项</div>
+            <asp:Repeater ID="rptAddOptions" runat="server">
+                <ItemTemplate>
+                    <span class="score-option-tag add"><%# Eval("name") %> +<%# Eval("score") %></span>
+                </ItemTemplate>
+            </asp:Repeater>
         </div>
-
-        <div class="bg-slate-50 rounded-xl p-6 border border-slate-200">
-            <div class="space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
-                        <label class="block text-sm font-semibold text-slate-700 mb-3">表现分权重</label>
-                        <div class="flex items-center gap-3">
-                            <asp:TextBox ID="txtAttitude" runat="server" CssClass="flex-1 text-center text-2xl font-bold" MaxLength="5"></asp:TextBox>
-                            <span class="text-lg font-semibold text-slate-600">%</span>
-                        </div>
-                        <p class="text-xs text-slate-400 mt-2">学生课堂表现得分所占比例</p>
-                    </div>
-
-                    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
-                        <label class="block text-sm font-semibold text-slate-700 mb-3">作业分权重</label>
-                        <div class="flex items-center gap-3">
-                            <asp:TextBox ID="txtWork" runat="server" CssClass="flex-1 text-center text-2xl font-bold" MaxLength="5"></asp:TextBox>
-                            <span class="text-lg font-semibold text-slate-600">%</span>
-                        </div>
-                        <p class="text-xs text-slate-400 mt-2">学生作业完成得分所占比例</p>
-                    </div>
-
-                    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
-                        <label class="block text-sm font-semibold text-slate-700 mb-3">测验分权重</label>
-                        <div class="flex items-center gap-3">
-                            <asp:TextBox ID="txtExam" runat="server" CssClass="flex-1 text-center text-2xl font-bold" MaxLength="5"></asp:TextBox>
-                            <span class="text-lg font-semibold text-slate-600">%</span>
-                        </div>
-                        <p class="text-xs text-slate-400 mt-2">学生测验考试得分所占比例</p>
-                    </div>
-
-                    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
-                        <label class="block text-sm font-semibold text-slate-700 mb-3">签到分权重</label>
-                        <div class="flex items-center gap-3">
-                            <asp:TextBox ID="txtSignIn" runat="server" CssClass="flex-1 text-center text-2xl font-bold" MaxLength="5"></asp:TextBox>
-                            <span class="text-lg font-semibold text-slate-600">%</span>
-                        </div>
-                        <p class="text-xs text-slate-400 mt-2">学生课堂签到得分所占比例</p>
-                    </div>
-                </div>
-
-                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-200">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-3">
-                            <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                            </svg>
-                            <span class="text-sm font-medium text-slate-700">当前权重总和</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <asp:Label ID="lblTotal" runat="server" CssClass="text-xl font-bold" Text="100"></asp:Label>
-                            <span class="text-slate-500">%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-amber-50 rounded-xl p-5 border border-amber-200">
-                    <label class="block text-sm font-semibold text-slate-700 mb-4">算分方式</label>
-                    <div class="space-y-3">
-                        <label class="flex items-center gap-3 cursor-pointer">
-                            <asp:RadioButton ID="rdoProportion" runat="server" GroupName="CalculateType" Value="proportion" />
-                            <div>
-                                <div class="font-medium text-slate-800">按比例算分</div>
-                                <div class="text-xs text-slate-500">综合得分 = 表现分×权重 + 作业分×权重 + 测验分×权重 + 签到分×权重</div>
-                            </div>
-                        </label>
-                        <label class="flex items-center gap-3 cursor-pointer">
-                            <asp:RadioButton ID="rdoCumulative" runat="server" GroupName="CalculateType" Value="cumulative" Checked="true" />
-                            <div>
-                                <div class="font-medium text-slate-800">累计加分</div>
-                                <div class="text-xs text-slate-500">综合得分 = 表现分 + 作业分 + 测验分 + 签到分（各项直接累加）</div>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="flex gap-4">
-                    <asp:Button ID="btnSave" runat="server" Text="保存设置" CssClass="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-xl transition-all shadow-lg hover:shadow-xl" OnClick="btnSave_Click" />
-                    <asp:Button ID="btnReset" runat="server" Text="恢复默认" CssClass="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-all" OnClick="btnReset_Click" />
-                </div>
-            </div>
+        
+        <div class="score-options-list">
+            <div class="score-options-title">- 扣分项</div>
+            <asp:Repeater ID="rptSubOptions" runat="server">
+                <ItemTemplate>
+                    <span class="score-option-tag sub"><%# Eval("name") %> -<%# Eval("score") %></span>
+                </ItemTemplate>
+            </asp:Repeater>
         </div>
-
-        <div class="mt-6 bg-white rounded-xl p-6 border border-slate-200">
-            <h2 class="text-lg font-semibold text-slate-800 mb-4">综合得分计算公式</h2>
-            <div class="bg-slate-50 rounded-lg p-4 font-mono text-sm text-slate-700">
-                综合得分 = 表现分 × <asp:Label ID="lblAttitudeFormula" runat="server" Text="30%"></asp:Label> + 作业分 × <asp:Label ID="lblWorkFormula" runat="server" Text="40%"></asp:Label> + 测验分 × <asp:Label ID="lblExamFormula" runat="server" Text="20%"></asp:Label> + 签到分 × <asp:Label ID="lblSignInFormula" runat="server" Text="10%"></asp:Label>
-            </div>
-            <p class="mt-4 text-sm text-slate-500">
-                <strong>说明：</strong>各项比例之和必须等于100%。当某项没有数据时（如没有作业或测验），系统会使用默认值50分进行计算。调整比例可以帮助教师根据实际教学情况灵活控制学生的综合得分。
-            </p>
-        </div>
-
-        <asp:Label ID="lblMessage" runat="server" CssClass="mt-4 block px-4 py-3 rounded-lg" Visible="false"></asp:Label>
     </div>
+
+    <div class="score-settings-section">
+        <div class="score-settings-title">添加评分项</div>
+        <div class="score-input-group">
+            <span style="font-weight:bold;">类型：</span>
+            <select id="ddlAddType" class="score-input" style="width:80px;">
+                <option value="add">加分</option>
+                <option value="sub">扣分</option>
+            </select>
+            <span style="font-weight:bold;">名称：</span>
+            <input type="text" id="txtAddName" class="score-input" placeholder="输入名称" style="width:150px;" />
+            <span style="font-weight:bold;">分值：</span>
+            <input type="number" id="txtAddScore" class="score-input" placeholder="输入分值" min="1" max="100" style="width:80px;" />
+            <button class="score-btn add" onclick="addScoreOption()">添加评分项</button>
+        </div>
+        <asp:Label ID="lblAddMsg" runat="server" CssClass="score-msg"></asp:Label>
+    </div>
+
+    <div class="score-settings-section">
+        <div class="score-settings-title">修改评分项</div>
+        <div class="score-input-group">
+            <span style="font-weight:bold;">类型：</span>
+            <select id="ddlEditType" class="score-input" style="width:80px;">
+                <option value="add">加分</option>
+                <option value="sub">扣分</option>
+            </select>
+            <span style="font-weight:bold;">原名称：</span>
+            <input type="text" id="txtEditOldName" class="score-input" placeholder="输入原名称" style="width:150px;" />
+            <span style="font-weight:bold;">新名称：</span>
+            <input type="text" id="txtEditNewName" class="score-input" placeholder="输入新名称" style="width:150px;" />
+            <span style="font-weight:bold;">新分值：</span>
+            <input type="number" id="txtEditScore" class="score-input" placeholder="输入新分值" min="1" max="100" style="width:80px;" />
+            <button class="score-btn add" onclick="editScoreOption()">修改评分项</button>
+        </div>
+        <asp:Label ID="lblEditMsg" runat="server" CssClass="score-msg"></asp:Label>
+    </div>
+
+    <div class="score-settings-section">
+        <div class="score-settings-title">删除评分项</div>
+        <div class="score-input-group">
+            <span style="font-weight:bold;">类型：</span>
+            <select id="ddlDelType" class="score-input" style="width:80px;">
+                <option value="add">加分</option>
+                <option value="sub">扣分</option>
+            </select>
+            <span style="font-weight:bold;">名称：</span>
+            <input type="text" id="txtDelName" class="score-input" placeholder="输入要删除的名称" style="width:150px;" />
+            <button class="score-btn sub" onclick="deleteScoreOption()">删除评分项</button>
+        </div>
+        <asp:Label ID="lblDelMsg" runat="server" CssClass="score-msg"></asp:Label>
+    </div>
+
+    <script type="text/javascript">
+        function addScoreOption() {
+            var type = document.getElementById('ddlAddType').value;
+            var name = document.getElementById('txtAddName').value;
+            var score = document.getElementById('txtAddScore').value;
+            
+            if (!name || !score) {
+                alert('请填写名称和分值');
+                return;
+            }
+            
+            var form = document.forms[0];
+            var hiddenAction = document.createElement('input');
+            hiddenAction.type = 'hidden';
+            hiddenAction.name = 'Action';
+            hiddenAction.value = 'AddScoreOption';
+            form.appendChild(hiddenAction);
+            form.submit();
+        }
+
+        function editScoreOption() {
+            var type = document.getElementById('ddlEditType').value;
+            var oldName = document.getElementById('txtEditOldName').value;
+            var newName = document.getElementById('txtEditNewName').value;
+            var score = document.getElementById('txtEditScore').value;
+            
+            if (!oldName) {
+                alert('请输入原名称');
+                return;
+            }
+            
+            if (!newName && !score) {
+                alert('请至少修改一项（名称或分值）');
+                return;
+            }
+            
+            var form = document.forms[0];
+            var hiddenAction = document.createElement('input');
+            hiddenAction.type = 'hidden';
+            hiddenAction.name = 'Action';
+            hiddenAction.value = 'EditScoreOption';
+            form.appendChild(hiddenAction);
+            form.submit();
+        }
+
+        function deleteScoreOption() {
+            var type = document.getElementById('ddlDelType').value;
+            var name = document.getElementById('txtDelName').value;
+            
+            if (!name) {
+                alert('请输入要删除的名称');
+                return;
+            }
+            
+            if (!confirm('确定要删除该评分项吗？')) {
+                return;
+            }
+            
+            var form = document.forms[0];
+            var hiddenAction = document.createElement('input');
+            hiddenAction.type = 'hidden';
+            hiddenAction.name = 'Action';
+            hiddenAction.value = 'DeleteScoreOption';
+            form.appendChild(hiddenAction);
+            form.submit();
+        }
+    </script>
 </asp:Content>

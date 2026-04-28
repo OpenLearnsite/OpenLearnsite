@@ -230,15 +230,16 @@ sudo yum install -y mono-complete mono-xsp4
 - **Docker 仓库**：
   - [learnsite-web](https://hub.docker.com/r/orzg/learnsite-web)
 
-## 未来规划
+## 未来规划 TODO
 - [ ] Github Actions/Gitee流水线 自动化编译与发布测试流 (Release latest稳定版/alpha预览测试版)
 - [ ] Github Actions/Gitee流水线 自动化Windows运行环境测试流
 - [ ] Github Actions/Gitee流水线 自动化Linux运行环境测试流
-- [ ] Github Actions/Gitee流水线 自动化Docker运行环境测试流
+- [x] Github Actions/Gitee流水线 自动化Docker运行环境测试流
 - [ ] 数据库备份增强与优化
 - [ ] 适配MySQL数据库
 - [ ] 适配SQLite数据库
 - [ ] 适配PostgreSQL数据库
+- [ ] 适配Redis
 - [ ] 适配插件中心（方便外挂自建服务如easyvoice、peinture、飞象老师课件等）
 - [ ] 代码精简与屎山优化（移除过时服务如kindeditor）
 - [ ] 使用现代化技术栈前后端重构
@@ -312,6 +313,37 @@ sudo yum install -y mono-complete mono-xsp4
           <img src="https://www.gravatar.com/avatar/0?d=identicon" width="100px;" alt="Wu Xiangfeng"/>
           <br />
           <sub><b>Wu Xiangfeng</b></sub>
+        </a>
+        <br />
+        <sub>代码贡献</sub>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <a href="https://gitee.com/henggo">
+          <img src="https://gitee.com/henggo/avatar" width="100px;" alt="henggo"/>
+          <br />
+          <sub><b>henggo</b></sub>
+        </a>
+        <br />
+        <sub>代码贡献</sub>
+      </td>
+      <td align="center">
+        <a href="https://gitee.com/realiy">
+          <img src="https://gitee.com/realiy/avatar" width="100px;" alt="realiy"/>
+          <br />
+          <sub><b>realiy</b></sub>
+        </a>
+        <br />
+        <sub>代码贡献</sub>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <a href="https://gitee.com/chinatianya">
+          <img src="https://gitee.com/chinatianya/avatar" width="100px;" alt="chinatianya"/>
+          <br />
+          <sub><b>chinatianya</b></sub>
         </a>
         <br />
         <sub>代码贡献</sub>

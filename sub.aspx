@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" CodeFile="Sub.aspx.cs" Inherits="SubmitForm" %>
+<%@ Page Language="C#" AutoEventWireup="true" CodeFile="sub.aspx.cs" Inherits="SubmitForm" %>
 
 <!DOCTYPE html>
 <html>

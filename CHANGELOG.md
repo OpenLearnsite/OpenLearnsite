@@ -1,27 +1,46 @@
 # 更新日志 (CHANGELOG)
 
-## 2026-04-19
+## 2026-04-25
 
 ### 新功能
-- **管理端导航站点名称动态化**：`manager/Manage.master` 顶端导航中的站点名称由硬编码改为动态读取 `website.xml` 中的 `SiteTitle`，默认值更新为 `OpenLearnsite`；`manager/setting.aspx` 中修改站点名称的功能完整保留，修改后管理端导航实时生效。
-
-### 问题修复
-- **讨论页自动轮询刷新**：学生讨论页改为每 30 秒自动刷新帖子列表，帖子记录限制为最近 30 天，避免长期积累导致加载缓慢。
-- **教师端/管理端版本更新检测健壮性**：通过服务端代理绕过 Gitee raw CORS 限制，修复版本号超过 4 段时更新检测不触发的问题。
-- **教师端 header 布局修复**：移除 `overflow:hidden` 裁切，修复退出按钮被遮挡问题；修复折叠按钮颜色被父元素覆盖的问题。
-- **学生端 WebSocket 兼容性修复**：WebSocket 协议改为跟随页面 http/https，使用 `location.hostname` 避免端口重复，兼容 Windows/Linux 部署环境。
-- **学生端聊天布局修复**：修复发送按钮被裁切、progress 布局错位问题，`chat.js` 加版本号强制刷新缓存。
-- **考试管理与活动预览页样式修复**：`exam/examlist.aspx` dashboard header 链接超出右边界加 `flex-wrap`；`teacher/missionshow.aspx` 修复选项区错误继承编辑页样式占满整行的问题。
-- **数据库初始化重放修复**：收紧首次运行数据库初始化逻辑，避免重复执行导致的初始化失败。
+- **答题分析页筛选功能增强**：`webform/Analysis.aspx` 新增年级、班级、答卷下拉筛选框，教师可选择目标年级班级和答卷后查看对应的答题分析数据
 
 ### 升级增强
-- **版本号更新至 v2.0.0.2**：`release.log` 与 `update.json` 同步更新，时间戳 `20260419125025`。
+- **Answers表订正状态字段补齐**： Answers 表新增 `Arev` 字段用于标记学生答题订正状态，对应的 BLL/DAL/Model 层同步更新
+- **数据库迁移版本 1.9.1.5**：新增迁移补齐 Answers 表 Arev 字段，支持老库升级
 
 ### 涉及文件
-- 管理端导航：`manager/Manage.master`、`manager/Manage.master.cs`、`website.xml`
-- 学生端讨论与聊天：`student/chat.js`、讨论相关页面
-- 教师端/管理端版本检测：`teacher/Teach.master`、`manager/Manage.master`
-- 发布与版本治理：`release.log`、`update.json`、`docs/releases/RELEASE_NOTES_2026-04-19.md`
+- 答题分析页：`webform/Analysis.aspx`、`webform/Analysis.aspx.cs`
+- 答案数据层：`App_Code/Bll/Answers.cs`、`App_Code/Dal/Answers.cs`、`App_Code/Model/Answers.cs`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
+
+## 2026-04-23
+
+### 升级增强
+- **学生导入模板更新**：更新 `说明必读/学生导入模板.xls`，与当前 Students 表结构保持一致。
+
+### 问题修复
+- **切换年级误触发上课状态修复**：`teacher/start.aspx` 中 `Session[Hid + "grade"]` 和 `Session[Hid + "class"]` 同时承担了"记住下拉选择"与"标记上课状态"两个职责，导致教师切换年级后再切回原年级时，PostBack 误判为已开始上课并锁定控件。引入独立的 `Session[Hid + "teaching"]` 专门标记上课状态，页面首次加载时清除，仅在点击"上课"按钮后设置，与年级班级选择 Session 完全解耦。
+- **sysinfo.aspx 无 Accept-Language 请求头时 500 修复**：`Computer.GetServerLanguage()` 直接对可能为 null 的 `ServerVariables["HTTP_ACCEPT_LANGUAGE"]` 调用 `.ToString()`，在 curl、GUI 工具等不发送该请求头的客户端下抛出 `NullReferenceException`。改用 `?? ""` 空合并处理。
+
+### 新功能
+- **站点统计 JSON API**：新增 `api/SiteStats.ashx`，返回学案总数、学生总数、作品总数、运行时长、进程启动时间、内存占用、数据库大小等字段，供外部 GUI 工具直接消费，无需解析 HTML。
+
+### 涉及文件
+- 教师上课页：`teacher/start.aspx.cs`
+- 系统信息：`App_Code/Common/Computer.cs`
+- 站点统计接口：`api/SiteStats.ashx`
+- 学生导入模板：`说明必读/学生导入模板.xls`
+
+## 2026-04-20
+
+### 升级增强
+- **Students 表座位与运行时字段补齐**：`sql/learnsite.sql` 补入 `SigninCount`、`Sfixedip`、`Sseat`、`Theme` 四个字段及默认值，新装库可直接获得完整结构；同时新增迁移版本 `1.9.1.4`，老库升级时通过 `UpdateTable1830` 自动补齐缺失字段，避免运行时因字段不存在导致签到、座位、主题功能异常。
+
+### 涉及文件
+- 数据库初始化脚本：`sql/learnsite.sql`
+- 迁移链与版本检测：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
+- 回归测试：`Tests/TeacherRegressionTests/AdminBootstrapRegressionTests.cs`
 
 ## 2026-04-18
 
