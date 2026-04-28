@@ -17,6 +17,7 @@ public partial class Teacher_check : System.Web.UI.Page
         if (!IsPostBack)
         {
             verChecking();
+            EnsureTableExists();
             Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "课前检查表";
             if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
             {
@@ -29,6 +30,50 @@ public partial class Teacher_check : System.Web.UI.Page
                 Response.Redirect("~/teacher/index.aspx", true);
             }
             
+        }
+    }
+
+    private void EnsureTableExists()
+    {
+        try
+        {
+            using (SqlConnection conn = new SqlConnection(ConfigurationManager.ConnectionStrings["SqlServer"].ConnectionString))
+            {
+                string checkTableSql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'CheckRecords'";
+                SqlCommand cmd = new SqlCommand(checkTableSql, conn);
+                conn.Open();
+                int count = (int)cmd.ExecuteScalar();
+                if (count == 0)
+                {
+                    string createTableSql = @"
+                        CREATE TABLE CheckRecords (
+                            Id int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                            PcName nvarchar(50) NULL,
+                            IpAddress nvarchar(50) NULL,
+                            ClassName nvarchar(20) NULL,
+                            HasRubbish bit NULL,
+                            DrawerClean bit NULL,
+                            EquipmentArranged bit NULL,
+                            ChairAdjusted bit NULL,
+                            KeyboardMouseDamaged bit NULL,
+                            CableUnplugged bit NULL,
+                            PeripheralUnplugged bit NULL,
+                            ScreenMarked bit NULL,
+                            SubmitTime datetime DEFAULT GETDATE() NULL,
+                            snid int NULL,
+                            xuehao nvarchar(20) NULL,
+                            sname nvarchar(20) NULL,
+                            suser nvarchar(50) NULL,
+                            Comment nvarchar(500) NULL
+                        )";
+                    SqlCommand createCmd = new SqlCommand(createTableSql, conn);
+                    createCmd.ExecuteNonQuery();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            // 如果创建表也失败，记录错误但不中断程序
         }
     }
 
