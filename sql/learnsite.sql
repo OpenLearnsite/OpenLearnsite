@@ -1818,3 +1818,69 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
+/****** Object:  Table [dbo].[HonorBoardSettings]    Script Date: 2026/04/27 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[HonorBoardSettings](
+	[ID] [int] IDENTITY(1,1) NOT NULL,
+	[Syear] [nvarchar](10) NOT NULL,
+	[Scope] [nvarchar](20) NOT NULL,
+	[Sgrade] [int] NULL,
+	[Sclass] [int] NULL,
+	[CreateTime] [datetime] NULL,
+	[UpdateTime] [datetime] NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[ID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[CheckRecords]    Script Date: 2026/04/27 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[CheckRecords](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[PcName] [nvarchar](50) NULL,
+	[IpAddress] [nvarchar](50) NULL,
+	[ClassName] [nvarchar](20) NULL,
+	[HasRubbish] [bit] NULL,
+	[DrawerClean] [bit] NULL,
+	[EquipmentArranged] [bit] NULL,
+	[ChairAdjusted] [bit] NULL,
+	[KeyboardMouseDamaged] [bit] NULL,
+	[CableUnplugged] [bit] NULL,
+	[PeripheralUnplugged] [bit] NULL,
+	[ScreenMarked] [bit] NULL,
+	[SubmitTime] [datetime] DEFAULT GETDATE() NULL,
+	[snid] [int] NULL,
+	[xuehao] [nvarchar](20) NULL,
+	[sname] [nvarchar](20) NULL,
+	[suser] [nvarchar](50) NULL,
+	[Comment] [nvarchar](500) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[TimeSlots]    Script Date: 2026/04/27 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[TimeSlots](
+	[SlotID] [int] IDENTITY(1,1) NOT NULL,
+	[SlotName] [nvarchar](100) NOT NULL,
+	[StartTime] [time] NOT NULL,
+	[EndTime] [time] NOT NULL,
+	[DisplayOrder] [int] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[SlotID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
