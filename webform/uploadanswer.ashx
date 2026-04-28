@@ -54,46 +54,67 @@ public class uploadanswer : IHttpHandler
             WriteProgress(context, useJsonResponse, 1, "正在提交测验结果...");
 
             int eid = Int32.Parse(eidstr);
-            int lid = Int32.Parse(lidstr);
-            int cid = Int32.Parse(cidstr);
-            int score = Int32.Parse(scorestr);
-            int spend = Int32.Parse(spendstr);
-            int qcount = Int32.Parse(qcountstr);
-            bool enableAiAssessment = enableAistr == "1" || string.Equals(enableAistr, "true", StringComparison.OrdinalIgnoreCase);
+                int lid = Int32.Parse(lidstr);
+                int cid = Int32.Parse(cidstr);
+                int score = Int32.Parse(scorestr);
+                int spend = Int32.Parse(spendstr);
+                int qcount = Int32.Parse(qcountstr);
+                bool enableAiAssessment = enableAistr == "1" || string.Equals(enableAistr, "true", StringComparison.OrdinalIgnoreCase);
 
-            LearnSite.BLL.Answers ebll = new LearnSite.BLL.Answers();
-            LearnSite.Model.Answers emodel = ebll.GetModelme(eid, cook.Sid);
-            int aid = 0;
+                // 解析Adata获取正确题数
+                int correctAnswers = 0;
+                try
+                {
+                    if (!string.IsNullOrEmpty(adata))
+                    {
+                        Newtonsoft.Json.Linq.JObject submissionData = Newtonsoft.Json.JsonConvert.DeserializeObject<Newtonsoft.Json.Linq.JObject>(adata);
+                        if (submissionData != null && submissionData["summary"] != null && submissionData["summary"]["correctAnswers"] != null)
+                        {
+                            correctAnswers = submissionData["summary"]["correctAnswers"].ToObject<int>();
+                        }
+                    }
+                }
+                catch
+                {
+                    // 解析失败，使用默认值
+                }
 
-            if (emodel != null)
-            {
-                aid = emodel.Aid;
-                emodel.Atime = DateTime.Now;
-                emodel.Ascore = score;
-                emodel.Aspent = spend;
-                emodel.Adata = adata;
-                ebll.Update(emodel);
-            }
-            else
-            {
-                LearnSite.Model.Answers newmodel = new LearnSite.Model.Answers();
-                newmodel.Eid = eid;
-                newmodel.Asid = cook.Sid;
-                newmodel.Asnum = cook.Snum;
-                newmodel.Asname = cook.Sname;
-                newmodel.Asgrade = cook.Sgrade;
-                newmodel.Asclass = cook.Sclass;
-                newmodel.Atime = DateTime.Now;
-                newmodel.Ascore = score;
-                newmodel.Aspent = spend;
-                newmodel.Adata = adata;
-                aid = ebll.Add(newmodel);
+                LearnSite.BLL.Answers ebll = new LearnSite.BLL.Answers();
+                LearnSite.Model.Answers emodel = ebll.GetModelme(eid, cook.Sid);
+                int aid = 0;
+
+                if (emodel != null)
+                {
+                    aid = emodel.Aid;
+                    emodel.Atime = DateTime.Now;
+                    emodel.Ascore = score;
+                    emodel.Aspent = spend;
+                    emodel.Adata = adata;
+                    emodel.Arev = correctAnswers == qcount ? true : false;
+                    ebll.Update(emodel);
+                }
+                else
+                {
+                    LearnSite.Model.Answers newmodel = new LearnSite.Model.Answers();
+                    newmodel.Eid = eid;
+                    newmodel.Asid = cook.Sid;
+                    newmodel.Asnum = cook.Snum;
+                    newmodel.Asname = cook.Sname;
+                    newmodel.Asgrade = cook.Sgrade;
+                    newmodel.Asclass = cook.Sclass;
+                    newmodel.Atime = DateTime.Now;
+                    newmodel.Ascore = score;
+                    newmodel.Aspent = spend;
+                    newmodel.Adata = adata;
+                    newmodel.Arev = correctAnswers == qcount ? true : false;
+                    aid = ebll.Add(newmodel);
 
                 string wtime = cook.LoginTime;
                 DateTime wdate = DateTime.Now;
                 LearnSite.Model.MenuWorks kmodel = new LearnSite.Model.MenuWorks();
                 kmodel.Klid = lid;
                 kmodel.Ksid = cook.Sid;
+                kmodel.Kaid = aid; // 设置kaid字段为aid，关联到answers表的aid
                 kmodel.Ktime = LearnSite.Common.Computer.GoneMinute(DateTime.Parse(wtime), wdate);
                 kmodel.Kcheck = false;
                 LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();

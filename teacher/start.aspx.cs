@@ -19,6 +19,7 @@ public partial class Teacher_start : System.Web.UI.Page
             if (!IsPostBack)
             {
                 // 每次首次进入页面时清除上课状态的Session，实现点击导航链接后退出上课状态
+                Session.Remove(Hid + "teaching");
                 Session.Remove(Hid + "grade");
                 Session.Remove(Hid + "class");
                 Session.Remove(Hid + "StartTime");
@@ -58,7 +59,7 @@ public partial class Teacher_start : System.Web.UI.Page
             else
             {
                 // PostBack时检查上课状态并锁定控件
-                if (Session[Hid + "grade"] != null && Session[Hid + "class"] != null)
+                if (Session[Hid + "teaching"] != null)
                 {
                     // 已开始上课，锁定控件
                     Btnset.Enabled = false;
@@ -344,6 +345,7 @@ public partial class Teacher_start : System.Web.UI.Page
                 Application["MyNumGrade"] = DDLgrade.SelectedValue;//学生选择学号页面MyNum.aspx，自动呈现上课班级
                 Application[Application["MyNumGrade"] + "MyNumClass"] = DDLclass.SelectedValue;//学生选择学号页面MyNum.aspx，自动呈现上课班级
                 Session[Hid + "StartTime"] = DateTime.Now.ToString();
+                Session[Hid + "teaching"] = "1";
 
                 // 锁定控件，进入上课状态
                 Btnset.Enabled = false;
@@ -432,6 +434,7 @@ public partial class Teacher_start : System.Web.UI.Page
             Application["MyNumGrade"] = DDLgrade.SelectedValue;//学生选择学号页面MyNum.aspx，自动呈现上课班级
             Application[Application["MyNumGrade"] + "MyNumClass"] = DDLclass.SelectedValue;//学生选择学号页面MyNum.aspx，自动呈现上课班级
             Session[Hid + "StartTime"] = DateTime.Now.ToString();
+            Session[Hid + "teaching"] = "1";
             Btnset.Enabled = false;
             DDLgrade.Enabled = false;
             DDLclass.Enabled = false;

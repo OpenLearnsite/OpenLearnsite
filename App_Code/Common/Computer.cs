@@ -233,7 +233,7 @@ public class Computer
         /// <returns></returns>
         public static string GetServerLanguage()
         {
-            string str = HttpContext.Current.Request.ServerVariables["HTTP_ACCEPT_LANGUAGE"].ToString();
+            string str = HttpContext.Current.Request.ServerVariables["HTTP_ACCEPT_LANGUAGE"] ?? "";
             return str;
         }
         /// <summary>

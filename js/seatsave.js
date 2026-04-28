@@ -2,10 +2,11 @@ var docurl = document.URL;
 var ipurl = docurl.substring(0, docurl.lastIndexOf("/"));
 
 function SaveSeats(hid, collects) {
-    var saveurl = ipurl + "/saveseat.ashx?Hid=" + hid + "&Collects=" + collects;
+    var saveurl = ipurl + "/saveseat.ashx";
     $.ajax({
-        type: "Get",
+        type: "Post",
         url: saveurl,
+        data: { Hid: hid, Collects: collects },
         dataType: "html",
         success: function (data) {
             if (data.toString() == "1") {

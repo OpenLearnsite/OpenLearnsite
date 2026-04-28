@@ -91,6 +91,30 @@ public class AdminBootstrapRegressionTests
         Assert.Contains("禁止再额外播种", helperCode, StringComparison.Ordinal);
     }
 
+    [Fact(DisplayName = "AdminBootstrap_InitScript_ShouldCreateStudentsSeatColumns")]
+    public void AdminBootstrap_InitScript_ShouldCreateStudentsSeatColumns()
+    {
+        var sqlText = File.ReadAllText(_sqlScriptPath);
+
+        Assert.Contains("[SigninCount] [int] NULL", sqlText, StringComparison.Ordinal);
+        Assert.Contains("[Sfixedip] [nvarchar](50) NULL", sqlText, StringComparison.Ordinal);
+        Assert.Contains("[Sseat] [nvarchar](20) NULL", sqlText, StringComparison.Ordinal);
+        Assert.Contains("[Theme] [nvarchar](50) NULL", sqlText, StringComparison.Ordinal);
+        Assert.Contains("DEFAULT ((0)) FOR [SigninCount]", sqlText, StringComparison.Ordinal);
+    }
+
+    [Fact(DisplayName = "AdminBootstrap_Migrations_ShouldRegisterStudentsSeatRepair")]
+    public void AdminBootstrap_Migrations_ShouldRegisterStudentsSeatRepair()
+    {
+        var migrationCode = File.ReadAllText(Path.Combine(_repoRoot, "App_Code", "Utility", "DbMigration.cs"));
+        var updateGradeCode = File.ReadAllText(Path.Combine(_repoRoot, "App_Code", "Utility", "UpdateGrade.cs"));
+
+        Assert.Contains("Version = \"1.9.1.4\"", migrationCode, StringComparison.Ordinal);
+        Assert.Contains("Apply = UpdateGrade.UpdateTable1830", migrationCode, StringComparison.Ordinal);
+        Assert.Contains("HasStudentRuntimeColumns()", updateGradeCode, StringComparison.Ordinal);
+        Assert.Contains("return \"1914\";", updateGradeCode, StringComparison.Ordinal);
+    }
+
     private static AdminSeedState EnsureAdminSeed(AdminSeedState seed)
     {
         if (seed.AdminCount > 0)

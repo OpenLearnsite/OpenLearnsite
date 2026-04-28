@@ -284,7 +284,7 @@ public partial class student_examstart : System.Web.UI.Page
         {
             try
             {
-                var config = JsonConvert.DeserializeObject<ScoreConfig>(optionsJson);
+                var config = JsonConvert.DeserializeObject<LearnSite.Model.ScoreConfig>(optionsJson);
                 min = config.Min;
                 max = config.Max;
                 def = config.Default;

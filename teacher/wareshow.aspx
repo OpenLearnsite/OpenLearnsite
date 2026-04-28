@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" AutoEventWireup="true" CodeFile="wareshow.aspx.cs" Inherits="teacher_wareshow" ResponseEncoding="utf-8" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" AutoEventWireup="true" CodeFile="wareshow.aspx.cs" Inherits="teacher_wareshow" ResponseEncoding="utf-8" ValidateRequest="false" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link href="../App_Themes/Teacher/admin-form.css" rel="stylesheet" />

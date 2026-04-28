@@ -14,14 +14,45 @@ public partial class webform_preview : System.Web.UI.Page
     public string Examjson = "";
     public int Done = 0;
     public string Score = "";
+    public string StudentAnswers = "";
+    public bool IsRev = false;
+    public int AnswerAid = 0;
     protected void Page_Load(object sender, EventArgs e)
     {
-        LearnSite.Common.CookieHelp.KickStudent();
-        if (!IsPostBack)
+        if (LearnSite.Common.CookieHelp.IsStudentLogin())
         {
-            showExam();
+            if (Request.QueryString["lid"] != null)
+            {
+                LearnSite.Common.CookieHelp.KickStudent();
+                if (!IsPostBack)
+                {
+                    showExam();
+                }
+            }
+            
+            if (Request.HttpMethod == "POST" && Request.Form["action"] == "updateArev")
+            {
+                UpdateArev();
+                Response.Write("{\"success\":true}");
+                Response.End();
+            }
+        }
+        else
+        {
+            LearnSite.Common.CookieHelp.JudgeStudentCookies();
         }
 
+    }
+    
+    private void UpdateArev()
+    {
+        string aidStr = Request.Form["aid"];
+        int aid;
+        if (!string.IsNullOrEmpty(aidStr) && Int32.TryParse(aidStr, out aid))
+        {
+            LearnSite.BLL.Answers abll = new LearnSite.BLL.Answers();
+            abll.UpdateArev(aid, true);
+        }
     }
 
     private void showExam()
@@ -45,20 +76,29 @@ public partial class webform_preview : System.Web.UI.Page
                 LearnSite.BLL.Answers abll = new LearnSite.BLL.Answers();
                 LearnSite.Model.Answers amodel = new LearnSite.Model.Answers();
                 amodel = abll.GetModelme(Eid, cook.Sid);
-                
+                HyperLinkAnalysis.Visible = false;
                 bool isSimulatedStudent = cook.IsSimiStu();
-                
+                bool IsTeacher = LearnSite.Common.CookieHelp.IsTeacherLogin();
+                if (IsTeacher)
+                    {
+                        HyperLinkAnalysis.Visible = true;
+                        HyperLinkAnalysis.NavigateUrl = "Analysis.aspx?eid=" + Eid.ToString();
+                    }
                 if (amodel != null)
                 {
                     Done = 1;
                     Score = amodel.Ascore.ToString();
-                    HyperLinkAnalysis.Visible = true;
-                    HyperLinkAnalysis.NavigateUrl = "Analysis.aspx?eid=" + Eid.ToString();
+                    IsRev = amodel.Arev;
+                    AnswerAid = amodel.Aid;
+                    //HyperLinkAnalysis.Visible = true;
+                    //HyperLinkAnalysis.NavigateUrl = "Analysis.aspx?eid=" + Eid.ToString();
+                    StudentAnswers = amodel.Adata;
+                   
                 }
                 else
                 {
                     Done = 0;
-                    if (isSimulatedStudent)
+                    /* if (isSimulatedStudent)
                     {
                         HyperLinkAnalysis.Visible = true;
                         HyperLinkAnalysis.NavigateUrl = "Analysis.aspx?eid=" + Eid.ToString();
@@ -66,7 +106,7 @@ public partial class webform_preview : System.Web.UI.Page
                     else
                     {
                         HyperLinkAnalysis.Visible = false;
-                    }
+                    } */
                 }
             }
         }

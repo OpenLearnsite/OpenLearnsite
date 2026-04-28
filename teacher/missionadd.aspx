@@ -94,7 +94,8 @@
                         </div>
                     </div>
                     
-                    <div class="ai-assistant-panel">
+                    <div class="ai-assistant-panel is-collapsed" id="mission-ai-panel" data-collapsible-panel="true">
+                        <button type="button" class="ai-panel-toggle" onclick="toggleMissionAIPanel()" aria-expanded="false" aria-controls="mission-ai-panel-content">
                         <div class="ai-panel-header">
                             <span class="ai-panel-icon" aria-hidden="true">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a2 2 0 0 1 2 2c-.11.89-.34 2.08-1.52 3.16C11.3 8.24 10.38 9 8 9a2 2 0 0 1-2-2c.11-.89.34-2.08 1.52-3.16C8.7 2.76 9.62 2 12 2Z"></path><path d="M12 10v12"></path><path d="M12 10a2 2 0 0 0-2 2c.11.89.34 2.08 1.52 3.16.89.8 1.81 1.56 4.19 1.56a2 2 0 0 0 2-2c-.11-.89-.34-2.08-1.52-3.16C15.3 10.76 14.38 10 12 10Z"></path></svg>
@@ -103,7 +104,12 @@
                                 <strong class="ai-panel-title">AI 教学助手</strong>
                                 <p class="ai-panel-desc">围绕教学主题快速生成活动说明、学习目标、示例内容和练习素材。</p>
                             </div>
+                            <span class="ai-panel-toggle-indicator" aria-hidden="true">
+                                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7.5 10 12.5 15 7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                            </span>
                         </div>
+                        </button>
+                        <div class="ai-panel-collapsible" id="mission-ai-panel-content" hidden="hidden">
                         <div class="ai-panel-body">
                             <div class="ai-panel-tip">
                                 <span class="ai-panel-tip-badge">使用建议</span>
@@ -135,6 +141,7 @@
                         <div class="ai-panel-footer">
                             <button type="button" class="ai-action-btn" onclick="copyAIContent()">复制结果</button>
                             <button type="button" class="ai-action-btn primary" onclick="insertAIContent()">一键插入编辑器</button>
+                        </div>
                         </div>
                     </div>
                 </div>

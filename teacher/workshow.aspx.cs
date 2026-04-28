@@ -213,17 +213,17 @@ public partial class Teacher_workshow : System.Web.UI.Page
         ls = (Label)e.Item.FindControl("Labelscore");
         int Wscore = Int32.Parse(ls.Text);
         if (Wscore == 2 || Wscore == 1)
-            ((LinkButton)e.Item.FindControl("LE")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LE")).CssClass = "wscored grade-E";
         if (Wscore == 4 || Wscore == 3)
-            ((LinkButton)e.Item.FindControl("LD")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LD")).CssClass = "wscored grade-D";
         if (Wscore == 6 || Wscore == 5)
-            ((LinkButton)e.Item.FindControl("LC")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LC")).CssClass = "wscored grade-C";
         if (Wscore == 8 || Wscore == 7)
-            ((LinkButton)e.Item.FindControl("LB")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LB")).CssClass = "wscored grade-B";
         if (Wscore == 10 || Wscore == 9)
-            ((LinkButton)e.Item.FindControl("LA")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LA")).CssClass = "wscored grade-A";
         if (Wscore == 12)
-            ((LinkButton)e.Item.FindControl("LG")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LG")).CssClass = "wscored grade-G";
     }
     protected void DataListworks_ItemCommand(object source, DataListCommandEventArgs e)
     {

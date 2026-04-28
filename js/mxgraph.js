@@ -91,8 +91,8 @@ var editor;
 	                bg = '&bg=' + bg;
 	            }
 
-	            var id = "' + window.__mxgraphConfig.id + '";
-	            var urls = 'uploadgraph.ashx?id=' + id;
+var id = window.__mxgraphConfig.id;
+            var urls = 'uploadgraph.ashx?id=' + id;
 	            var formData = new FormData();
                 xml=encodeURIComponent(xml);
                 exml=encodeURIComponent(exml);//编码
@@ -140,7 +140,7 @@ var editor;
 	        var sessionxml = sessionStorage.getItem(savekey);
 	        console.log("本地存储：");
 	        //console.log(sessionxml);
-	        var codefile = "' + window.__mxgraphConfig.codefile + '";
+	        var codefile = window.__mxgraphConfig.codefile;
 	        //console.log(codefile);
 	        codefile = decodeURIComponent(codefile);
 	        codefile = decodeURIComponent(codefile);//二次加密，所以这里要二次解密
@@ -159,7 +159,7 @@ var editor;
 	        }
 	    }
 	    function returnurl() {
-	        window.location.href = "' + window.__mxgraphConfig.fpage + '";
+	        window.location.href = window.__mxgraphConfig.fpage;
 	    }
 
 	    function downFile(content, filename) {

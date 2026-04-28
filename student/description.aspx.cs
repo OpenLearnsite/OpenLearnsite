@@ -70,27 +70,40 @@ public partial class Student_description : System.Web.UI.Page
     protected void Btnread_Click(object sender, EventArgs e)
     {
         string Lid = Request.QueryString["lid"].ToString();
-        string star = Request.Form["TextBoxStar"];
         if (LearnSite.Common.WordProcess.IsNum(Lid))
         {
             string LoginTime = cook.LoginTime;
             int sid = cook.Sid;
             DateTime Wdate = DateTime.Now;
-            //添加课堂活动记录
+            
+            int seconds = Int32.Parse(LearnSite.Common.Computer.Datagone(DateTime.Parse(LoginTime), Wdate));
+            
+            int autoStar = CalculateAutoScore(seconds);
+
             LearnSite.Model.MenuWorks kmodel = new LearnSite.Model.MenuWorks();
             LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();
 
             kmodel.Klid = Int32.Parse(Lid);
             kmodel.Ksid = sid;
             kmodel.Ktime = LearnSite.Common.Computer.GoneMinute(DateTime.Parse(LoginTime), Wdate);
-            kmodel.Kseconds = Int32.Parse(LearnSite.Common.Computer.Datagone(DateTime.Parse(LoginTime), Wdate));
+            kmodel.Kseconds = seconds;
             kmodel.Kcheck = false;
-            kmodel.Kstar = Int32.Parse(star);
+            kmodel.Kstar = autoStar;
             kbll.Add(kmodel);
             Btnread.Visible = false;
             string url = "~/student/description.aspx?lid=" + Lid;
             Response.Redirect(url);
         }
 
+    }
+
+    private int CalculateAutoScore(int seconds)
+    {
+        if (seconds < 30) return 1;
+        if (seconds < 60) return 2;
+        if (seconds < 180) return 3;
+        if (seconds < 300) return 4;
+        if (seconds < 600) return 5;
+        return 6;
     }
 }

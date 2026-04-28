@@ -1,4 +1,4 @@
-﻿<%@ WebHandler Language="C#" Class="saveseat" %>
+﻿﻿<%@ WebHandler Language="C#" Class="saveseat" %>
 
 using System;
 using System.Web;
@@ -7,13 +7,16 @@ public class saveseat : IHttpHandler {
     
     public void ProcessRequest (HttpContext context) {
         context.Response.ContentType = "text/plain";
-        string myhid = context.Request.QueryString["Hid"].ToString();
-        string mycollects = context.Request.QueryString["Collects"].ToString();
+        string myhid = context.Request["Hid"];
+        string mycollects = context.Request["Collects"];
         string rstr = "0";
         bool isok = false;
-        if (HttpContext.Current.Request.Cookies[LearnSite.Common.CookieHelp.mngCookieNname] != null)//如果是管理员则
+        if (!string.IsNullOrEmpty(myhid) && !string.IsNullOrEmpty(mycollects))
         {
-            isok = savehouse(myhid, mycollects);
+            if (HttpContext.Current.Request.Cookies[LearnSite.Common.CookieHelp.mngCookieNname] != null)
+            {
+                isok = savehouse(myhid, mycollects);
+            }
         }
         if (isok)
         {

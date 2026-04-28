@@ -1,0 +1,8 @@
+-- MenuWorks表增加kaid字段 int
+ALTER TABLE MenuWorks
+ADD kaid INT;
+
+
+
+ALTER TABLE Answers ADD Arev bit DEFAULT 0; 
+--是否订正

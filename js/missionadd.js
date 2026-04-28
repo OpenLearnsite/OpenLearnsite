@@ -37,6 +37,36 @@ var missionToastTimer = null;
                         }, duration);
                     }
 
+                    function setCollapsiblePanelState(panel, isExpanded) {
+                        if (!panel) {
+                            return;
+                        }
+
+                        var toggle = panel.querySelector('.ai-panel-toggle');
+                        var content = panel.querySelector('.ai-panel-collapsible');
+                        panel.classList.toggle('is-collapsed', !isExpanded);
+                        if (toggle) {
+                            toggle.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+                        }
+                        if (content) {
+                            content.hidden = !isExpanded;
+                        }
+                    }
+
+                    function toggleMissionAIPanel(forceExpanded) {
+                        var panel = document.getElementById('mission-ai-panel');
+                        if (!panel) {
+                            return;
+                        }
+
+                        var isExpanded = typeof forceExpanded === 'boolean'
+                            ? forceExpanded
+                            : panel.classList.contains('is-collapsed');
+                        setCollapsiblePanelState(panel, isExpanded);
+                    }
+
+                    window.toggleMissionAIPanel = toggleMissionAIPanel;
+
                     var kindEditorObj;
                     var wangEditorObj;
                     var vditorObj;
@@ -178,7 +208,11 @@ var missionToastTimer = null;
                         });
                     }
 
-                    window.pastePlainTextToVditor = pastePlainTextToVditor;
+                     window.pastePlainTextToVditor = pastePlainTextToVditor;
+
+                     document.addEventListener('DOMContentLoaded', function () {
+                         toggleMissionAIPanel(false);
+                     });
 
                     function shouldRestoreSavedMarkdown(currentHtml) {
                         if (lastVditorMarkdown === null) return false;

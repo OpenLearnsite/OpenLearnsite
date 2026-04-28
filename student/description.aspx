@@ -2,10 +2,9 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
 <style>
-    /* 覆盖母版页和全局样式，允许图片按原始尺寸显示 */
-    body { overflow-x: auto !important; }
-    #Mcontent.mission-show-content img {
-        max-width: none !important;
+    #Mcontent.mission-show-content img,
+    #Mcontent img {
+        max-width: 500px !important;
         width: auto !important;
         height: auto !important;
     }
@@ -33,7 +32,7 @@
         <!-- Content Area -->
         <div id="Mcontent" class="mt-8 text-slate-700 leading-loose text-lg mission-show-content" style="word-wrap:break-word; word-break:break-word;" runat="server">	
         </div>
-        <style>#Mcontent img { max-width: 100% !important; height: auto !important; }</style>
+        <style>#Mcontent img { max-width: 500px !important; width: auto !important; height: auto !important; }</style>
         
         <!-- Star Rating Section -->
         <div class="mt-8 pt-6 border-t border-slate-100">
@@ -119,63 +118,32 @@
         
     (function() {
         function fixImages() {
-            // 使用多种方式获取 Mcontent 元素
             var mcontent = document.getElementById('<%= Mcontent.ClientID %>');
             if (!mcontent) {
                 mcontent = document.querySelector('[id$="Mcontent"]') || document.getElementById('Mcontent');
             }
             if (!mcontent) {
-                console.warn('[fixImages] 未找到 Mcontent 元素');
                 return;
             }
             
             var imgs = mcontent.getElementsByTagName('img');
-            console.log('[fixImages] 找到 ' + imgs.length + ' 张图片');
             
             for (var i = 0; i < imgs.length; i++) {
                 var img = imgs[i];
-                console.log('[fixImages] 图片' + i + ': src=' + img.src.substring(0,50) + ', naturalWidth=' + (img.naturalWidth || '未加载'));
-                
-                // 移除内联属性
+
                 img.removeAttribute('width');
                 img.removeAttribute('height');
-                // 强制设置样式
-                img.style.cssText = 'max-width:none!important;width:auto!important;height:auto!important;display:inline-block!important;';
-                
-                // 图片加载后设置原始尺寸
-                if (img.complete && img.naturalWidth > 0) {
-                    img.style.width = img.naturalWidth + 'px';
-                    img.style.height = img.naturalHeight + 'px';
-                    console.log('[fixImages] 图片' + i + ' 已设置尺寸: ' + img.naturalWidth + 'x' + img.naturalHeight);
-                } else {
-                    (function(el, idx) {
-                        el.onload = function() {
-                            this.style.cssText = 'max-width:none!important;width:' + this.naturalWidth + 'px!important;height:' + this.naturalHeight + 'px!important;';
-                            console.log('[fixImages] 图片' + idx + ' 加载后设置尺寸: ' + this.naturalWidth + 'x' + this.naturalHeight);
-                        };
-                    })(img, i);
-                }
+                img.style.maxWidth = '500px';
+                img.style.width = 'auto';
+                img.style.height = 'auto';
             }
-            
-            // 设置所有父容器允许溢出
-            var parent = mcontent;
-            var depth = 0;
-            while (parent && parent !== document.body && depth < 20) {
-                parent.style.overflowX = 'auto';
-                parent.style.maxWidth = 'none';
-                parent = parent.parentElement;
-                depth++;
-            }
-            
-            document.body.style.overflowX = 'auto';
         }
-        
-        // 多次执行确保生效
+
         fixImages();
         setTimeout(fixImages, 100);
         setTimeout(fixImages, 300);
         setTimeout(fixImages, 500);
-        
+
         window.addEventListener('load', function() {
             fixImages();
             setTimeout(fixImages, 200);

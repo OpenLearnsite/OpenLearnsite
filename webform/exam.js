@@ -3031,10 +3031,16 @@ function formatAnswer(answer, questionType, question) {
     
     switch(questionType) {
         case 'single_choice':
-            return String.fromCharCode(65 + answer);
+            const singleOption = question.options[answer];
+            const singleOptionData = parseOptionData(singleOption);
+            return `${String.fromCharCode(65 + answer)}. ${singleOptionData.text || ''}`;
         case 'multiple_choice':
             if (Array.isArray(answer)) {
-                return answer.map(index => String.fromCharCode(65 + index)).join('、');
+                return answer.map(index => {
+                    const option = question.options[index];
+                    const optionData = parseOptionData(option);
+                    return `${String.fromCharCode(65 + index)}. ${optionData.text || ''}`;
+                }).join('、');
             }
             return '未作答';
         case 'true_false':

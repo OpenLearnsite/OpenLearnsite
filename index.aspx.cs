@@ -24,10 +24,21 @@ public partial class index : System.Web.UI.Page
         }
         else
         {
+            if (!verChecking())
+                return;
+            
             if (!IsPostBack)
             {
-                if (!verChecking())
-                    return;
+                if (Session["LoginMessage"] != null)
+                {
+                    Labelmsg.Text = Session["LoginMessage"].ToString();
+                    Session.Remove("LoginMessage");
+                }
+                else
+                {
+                    Labelmsg.Text = "";
+                }
+                
                 ShowFoot();
                 Btnlogin.Attributes["onClick"] = "return doubleCheck()";
                 this.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle();
@@ -204,151 +215,129 @@ public partial class index : System.Web.UI.Page
         string Spwd = TextBoxpwd.Text.Trim();
         string lbip = Labelip.Text;
         string msg = "";
-        if (Snum != "" && Spwd != "")
+        
+        if (string.IsNullOrEmpty(Snum) || string.IsNullOrEmpty(Spwd))
         {
-            if (LearnSite.Common.WordProcess.IsNum(Snum) && LearnSite.Common.WordProcess.IsEnNum(Spwd))
+            msg = "请输入学号和密码！";
+            RedirectWithMessage(msg);
+            return;
+        }
+        
+        if (!LearnSite.Common.WordProcess.IsNum(Snum))
+        {
+            msg = "学号必须为数字！";
+            RedirectWithMessage(msg);
+            return;
+        }
+        
+        if (!LearnSite.Common.WordProcess.IsEnNum(Spwd))
+        {
+            msg = "密码只能包含字母和数字！";
+            RedirectWithMessage(msg);
+            return;
+        }
+        
+        LearnSite.Model.Students model = AuthenticateStudent(Snum, Spwd);
+        
+        if (model == null)
+        {
+            int loginm = LearnSite.Common.XmlHelp.LoginMode();
+            string msgstr = loginm == 1 ? "『当前为班级密码模式』" : "『当前为个人密码模式』";
+            msg = "用户名或密码错误！" + msgstr;
+            RedirectWithMessage(msg);
+            return;
+        }
+        
+        ProcessLoginSuccess(model, Snum, lbip);
+    }
+    
+    private LearnSite.Model.Students AuthenticateStudent(string Snum, string Spwd)
+    {
+        LearnSite.BLL.Students bll = new LearnSite.BLL.Students();
+        int loginm = LearnSite.Common.XmlHelp.LoginMode();
+        
+        if (loginm == 1)
+        {
+            if (bll.ExistsLogin(Snum, Spwd))
             {
-                LearnSite.Model.Students model = new LearnSite.Model.Students();
-                LearnSite.BLL.Students bll = new LearnSite.BLL.Students();
-                int loginm = LearnSite.Common.XmlHelp.LoginMode();//获取登录方式 0表示个人密码方式登录 1表示班级密码方式登录
-                if (loginm == 1)
-                {
-                    if (bll.ExistsLogin(Snum, Spwd))
-                    {
-                        model = bll.SnumGetModel(Snum);//查询该学号和班级密码的学生是否存在，存在返回实体，不存在返回null
-                    }
-                    else
-                    {
-                        //判断该学号是否允许个人模式登录
-                        if (bll.isRlogin(Snum))
-                        {
-                            model = bll.GetStudentModel(Snum, Spwd);//查询该学号密码学生是否存在，存在返回实体，不存在返回null
-                        }
-                        else
-                        {
-                            model = null;
-                        }
-                    }
-                }
-                else
-                {
-                    model = bll.GetStudentModel(Snum, Spwd);//查询该学号密码学生是否存在，存在返回实体，不存在返回null
-                }
-
-                if (model != null)
-                {
-                    int Qgrade = model.Sgrade.Value;
-                    int Qclass = model.Sclass.Value;
-                    int Qsid = model.Sid;
-                    string Qname = model.Sname;
-                    int Qsyear = model.Syear.Value;
-                    int Qterm = Int32.Parse(LearnSite.Common.XmlHelp.GetTerm());
-                    //以下代码为学生登录时把当前学案标题写入数据表Signin 湖南湘西罗启斌
-                    // 获取当前节次（使用统一的节次判断方法）
-                    string Qsession = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot();
-
-                    // 以下为新加学生登录把课程名写入数据表
-                    int Sgrade = Qgrade;
-                    int Sclass = Qclass;
-                    LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
-
-                    // 获取课程标题（多种方式获取，确保有值）
-                    string Qtitle = string.Empty;
-                    string teacherName = string.Empty;
-
-                    // 方法1：优先从Room表获取（教师点击开始上课后设置的课程）
-                    Qtitle = GetCourseTitleFromRoom(Sgrade, Sclass);
-
-                    // 方法2：从课程表获取（用于常规课程，根据时间自动匹配）
-                    if (string.IsNullOrEmpty(Qtitle))
-                    {
-                        Qtitle = GetCourseTitleFromSchedule(Sgrade, Sclass, out teacherName);
-                    }
-
-                    // 方法3：如果以上都没有获取到，使用默认课程标题
-                    if (string.IsNullOrEmpty(Qtitle))
-                    {
-                        Qtitle = "信息科技"; // 默认课程标题
-                    }
-                    //新增代码结束
-                    if (LearnSite.Common.XmlHelp.GetSingleLogin())//如果是单点登录
-                    {
-                        // 使用带IP检测的方法：如果检测到已登录，先清除旧状态，允许重新登录
-                        // 这样学生关闭浏览器或重启后，可以再次输入密码登录
-                        string existingIp = LearnSite.Common.App.GetUserIp(Snum);
-                        if (!string.IsNullOrEmpty(existingIp))
-                        {
-                            // 检测到用户已登录，先清除旧状态
-                            LearnSite.Common.App.AppUserRemove(Snum);
-                            LearnSite.Common.App.AppKickUserRemove(Snum);
-                        }
-
-                    if (LearnSite.Common.CookieHelp.SetStudentCookies(model, lbip))//写cookies
-                    {
-                        DateTime LoginTime = DateTime.Now;
-                        LearnSite.BLL.Signin gbll = new LearnSite.BLL.Signin();
-                        gbll.SigninToday(Snum, LoginTime, lbip, Qgrade, Qterm, Qsid, Qname, Qclass, Qsyear, Qtitle, Qsession);//签到 新增, Qtitle, Qsession 记录课程标题和节次
-                        // 更新学生的固定座位信息（仅在班级IP锁定且学生表中Sseat为空时）
-                        if (rm.IsLoginLock(Qgrade, Qclass) && string.IsNullOrEmpty(model.Sseat))
-                        {
-                            LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
-                            string seatInfo = GetHostNameMy(lbip); // 获取座位信息（主机名）
-                            sbll.UpdateFixedSeat(Snum, seatInfo);
-                        }
-
-                        Btnlogin.Enabled = false;
-                        LearnSite.Common.App.AppKickUserRemove(Snum);//将踢除列表中的学号去掉（2011-9-20修）
-                        LearnSite.Common.App.AppUserAddWithIp(Snum, lbip);//给网站全局变量列表中增加该用户及其IP
-                        System.Threading.Thread.Sleep(200);
-                        OpenJump(Qgrade, Qclass);//跳转选择
-                    }
-                    else
-                    {
-                        msg = "请不要换机，否则无法登录！";
-                    }
-                    }
-                    {
-                        if (LearnSite.Common.CookieHelp.SetStudentCookies(model, lbip))//写cookies
-                        {
-                            DateTime LoginTime = DateTime.Now;
-                            LearnSite.BLL.Signin gbll = new LearnSite.BLL.Signin();
-                            gbll.SigninToday(Snum, LoginTime, lbip, Qgrade, Qterm, Qsid, Qname, Qclass, Qsyear, Qtitle, Qsession);//签到 //新增：, Qtitle, Qsession 把课程标题和节次信息写入数据表
-
-                            // 更新学生的固定座位信息（仅在班级IP锁定且学生表中Sseat为空时）
-                            if (rm.IsLoginLock(Qgrade, Qclass) && string.IsNullOrEmpty(model.Sseat))
-                            {
-                                LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
-                                string seatInfo = GetHostNameMy(lbip); // 获取座位信息（主机名）
-                                sbll.UpdateFixedSeat(Snum, seatInfo);
-                            }
-
-                            Btnlogin.Enabled = false;
-                            System.Threading.Thread.Sleep(200);
-                            OpenJump(Qgrade, Qclass);//跳转选择
-                        }
-                        else
-                        {
-                            msg = "请不要换机，否则无法登录！";
-                        }
-                    }
-                }
-                else
-                {
-                    string msgstr = "『当前为班级密码模式』";
-                    if (loginm == 0)
-                        msgstr = "『当前为个人密码模式』";
-                    msg = "用户名或密码错误！" + msgstr;
-                    TextBoxuser.Text = "";
-                    TextBoxpwd.Text = "";
-                }
-
+                return bll.SnumGetModel(Snum);
             }
-            else
+            
+            if (bll.isRlogin(Snum))
             {
-                msg = "用户名或密码含有非法字符，学号必须为数字";
+                return bll.GetStudentModel(Snum, Spwd);
+            }
+            
+            return null;
+        }
+        
+        return bll.GetStudentModel(Snum, Spwd);
+    }
+    
+    private void ProcessLoginSuccess(LearnSite.Model.Students model, string Snum, string lbip)
+    {
+        int Qgrade = model.Sgrade.Value;
+        int Qclass = model.Sclass.Value;
+        int Qsid = model.Sid;
+        string Qname = model.Sname;
+        int Qsyear = model.Syear.Value;
+        int Qterm = Int32.Parse(LearnSite.Common.XmlHelp.GetTerm());
+        string Qsession = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot();
+        
+        int Sgrade = Qgrade;
+        int Sclass = Qclass;
+        LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
+        
+        string Qtitle = GetCourseTitleFromRoom(Sgrade, Sclass);
+        if (string.IsNullOrEmpty(Qtitle))
+        {
+            string teacherName;
+            Qtitle = GetCourseTitleFromSchedule(Sgrade, Sclass, out teacherName);
+        }
+        if (string.IsNullOrEmpty(Qtitle))
+        {
+            Qtitle = "信息科技";
+        }
+        
+        if (LearnSite.Common.XmlHelp.GetSingleLogin())
+        {
+            string existingIp = LearnSite.Common.App.GetUserIp(Snum);
+            if (!string.IsNullOrEmpty(existingIp))
+            {
+                LearnSite.Common.App.AppUserRemove(Snum);
+                LearnSite.Common.App.AppKickUserRemove(Snum);
             }
         }
-        Labelmsg.Text = msg;
+        
+        if (!LearnSite.Common.CookieHelp.SetStudentCookies(model, lbip))
+        {
+            RedirectWithMessage("请不要换机，否则无法登录！");
+            return;
+        }
+        
+        DateTime LoginTime = DateTime.Now;
+        LearnSite.BLL.Signin gbll = new LearnSite.BLL.Signin();
+        gbll.SigninToday(Snum, LoginTime, lbip, Qgrade, Qterm, Qsid, Qname, Qclass, Qsyear, Qtitle, Qsession);
+        
+        if (rm.IsLoginLock(Qgrade, Qclass) && string.IsNullOrEmpty(model.Sseat))
+        {
+            LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
+            string seatInfo = GetHostNameMy(lbip);
+            sbll.UpdateFixedSeat(Snum, seatInfo);
+        }
+        
+        LearnSite.Common.App.AppKickUserRemove(Snum);
+        LearnSite.Common.App.AppUserAddWithIp(Snum, lbip);
+        
+        System.Threading.Thread.Sleep(200);
+        OpenJump(Qgrade, Qclass);
+    }
+    
+    private void RedirectWithMessage(string message)
+    {
+        Session["LoginMessage"] = message;
+        Response.Redirect("index.aspx", false);
+        Context.ApplicationInstance.CompleteRequest();
     }
 
     private void OpenJump(int Sgrade, int Sclass)

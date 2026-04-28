@@ -7,21 +7,22 @@
     <title>学生成绩分析</title>
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/Analysis.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style type="text/css">
         .analysis-page { background: #f8fafc; min-height: 100vh; }
         .analysis-header { background: linear-gradient(135deg, #312e81 0%, #4338ca 100%); color: white; padding: 2rem; }
         .analysis-header h1 { margin: 0 0 0.5rem 0; font-size: 1.75rem; }
         .analysis-header p { margin: 0; opacity: 0.9; }
         .analysis-body { padding: 1.5rem; max-width: 1400px; margin: 0 auto; }
-        .stats-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
-        .stat-card { background: white; border-radius: 0.75rem; padding: 1.25rem; flex: 1; min-width: 150px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .stat-card h3 { margin: 0; font-size: 1.75rem; color: #1e40af; }
-        .stat-card p { margin: 0.25rem 0 0 0; color: #64748b; font-size: 0.875rem; }
+        .stats-row { display: flex; gap: 0.5rem; flex-wrap: nowrap; margin-bottom: 1rem; }
+        .stat-card { background: white; border-radius: 0.5rem; padding: 0.5rem; flex: 1; min-width: 100px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .stat-card h3 { margin: 0; font-size: 1.25rem; color: #1e40af; }
+        .stat-card p { margin: 0.25rem 0 0 0; color: #64748b; font-size: 0.75rem; }
         .stat-card.excellent { border-left: 4px solid #22c55e; }
         .stat-card.good { border-left: 4px solid #3b82f6; }
         .stat-card.pass { border-left: 4px solid #f59e0b; }
         .stat-card.fail { border-left: 4px solid #ef4444; }
-        .section { background: white; border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .section { background: white; border-radius: 0.75rem; padding: 1.25rem; margin-bottom: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
         .section-title { font-size: 1.125rem; font-weight: 600; margin: 0 0 1rem 0; color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.75rem; }
         .score-table { width: 100%; border-collapse: collapse; }
         .score-table th, .score-table td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
@@ -48,6 +49,23 @@
         .modal-content { background: white; border-radius: 1rem; max-width: 800px; width: 90%; max-height: 90vh; overflow-y: auto; }
         .modal-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
         .modal-header h3 { margin: 0; }
+        .expand-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .expand-btn:hover {
+            background: #2563eb;
+        }
+        .chart-container {
+            height: 200px;
+        }
         .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #64748b; }
         .modal-body { padding: 1.5rem; }
         .detail-item { margin-bottom: 1rem; }
@@ -78,32 +96,64 @@
 
             <div class="analysis-body">
                 <div class="refresh-info">
-                    <%=PageStatus %>
-                    <asp:Button ID="BtnRefresh" runat="server" Text="刷新数据" OnClick="BtnRefresh_Click" CssClass="action-btn" style="margin-left: 1rem;" />
-                </div>
-
-                <div class="stats-row">
-                    <div class="stat-card">
-                        <h3><%=TotalStudents %>人</h3>
-                        <p>班级总人数</p>
+                    <div style="display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; gap: 1rem;">
+                        <div>
+                            <label for="ddlGrade" style="margin-right: 0.5rem; font-size: 0.875rem; color: #475569;">年级：</label>
+                            <select id="ddlGrade" name="ddlGrade" onchange="this.form.submit();" style="padding: 0.25rem 0.5rem; border-radius: 0.375rem; border: 1px solid #e2e8f0; font-size: 0.875rem;" <%= !IsTeacher ? "disabled" : "" %>>
+                                <% foreach (var grade in Grades) { %>
+                                    <option value="<%= grade %>" <%= grade == SelectedGrade ? "selected" : "" %>>
+                                        <%= grade %>年级
+                                    </option>
+                                <% } %>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ddlClass" style="margin-right: 0.5rem; font-size: 0.875rem; color: #475569;">班级：</label>
+                            <select id="ddlClass" name="ddlClass" onchange="this.form.submit();" style="padding: 0.25rem 0.5rem; border-radius: 0.375rem; border: 1px solid #e2e8f0; font-size: 0.875rem;" <%= !IsTeacher ? "disabled" : "" %>>
+                                <% foreach (var cls in Classes) { %>
+                                    <option value="<%= cls %>" <%= cls == SelectedClass ? "selected" : "" %>>
+                                        <%= cls %>班
+                                    </option>
+                                <% } %>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ddlEid" style="margin-right: 0.5rem; font-size: 0.875rem; color: #475569;">答卷：</label>
+                            <select id="ddlEid" name="ddlEid" onchange="this.form.submit();" style="padding: 0.25rem 0.5rem; border-radius: 0.375rem; border: 1px solid #e2e8f0; font-size: 0.875rem;" <%= !IsTeacher ? "disabled" : "" %>>
+                                <% foreach (var exam in Exams) { %>
+                                    <option value="<%= exam.Eid %>" <%= exam.Eid.ToString() == SelectedEid ? "selected" : "" %>>
+                                        <%= exam.Etitle %>
+                                    </option>
+                                <% } %>
+                            </select>
+                        </div>
+                        <asp:Button ID="BtnFilter" runat="server" Text="筛选" OnClick="BtnFilter_Click" CssClass="action-btn" />
                     </div>
-                    <div class="stat-card">
-                        <h3><%=Persons %>人</h3>
-                        <p>已参与测验</p>
-                    </div>
-                    <div class="stat-card">
-                        <h3><%=avgScore %>分</h3>
-                        <p>平均分</p>
-                    </div>
-                    <div class="stat-card">
-                        <h3><%=avgSpent %>分钟</h3>
-                        <p>平均用时</p>
+                    <div style="text-align: center;">
+                        <%=PageStatus %>
+                        <asp:Button ID="BtnRefresh" runat="server" Text="刷新数据" OnClick="BtnRefresh_Click" CssClass="action-btn" style="margin-left: 1rem;" />
                     </div>
                 </div>
 
                 <div class="section">
                     <h3 class="section-title">成绩分布</h3>
                     <div class="stats-row">
+                        <div class="stat-card">
+                            <h3><%=TotalStudents %>人</h3>
+                            <p>班级总人数</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3><%=Persons %>人</h3>
+                            <p>已参与测验</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3><%=avgScore %>分</h3>
+                            <p>平均分</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3><%=avgSpent %>分钟</h3>
+                            <p>平均用时</p>
+                        </div>
                         <div class="stat-card excellent">
                             <h3><%=ExcellentCount %>人</h3>
                             <p>优秀 (≥90分)</p>
@@ -121,28 +171,7 @@
                             <p>不及格 (<60分)</p>
                         </div>
                     </div>
-                    <div class="distribution-chart">
-                        <div class="distribution-bar">
-                            <div class="bar" style="height: <%=GetBarHeight(ExcellentCount) %>%; background: #22c55e;"></div>
-                            <span class="count"><%=ExcellentCount %></span>
-                            <span class="label">优秀</span>
-                        </div>
-                        <div class="distribution-bar">
-                            <div class="bar" style="height: <%=GetBarHeight(GoodCount) %>%; background: #3b82f6;"></div>
-                            <span class="count"><%=GoodCount %></span>
-                            <span class="label">良好</span>
-                        </div>
-                        <div class="distribution-bar">
-                            <div class="bar" style="height: <%=GetBarHeight(PassCount) %>%; background: #f59e0b;"></div>
-                            <span class="count"><%=PassCount %></span>
-                            <span class="label">及格</span>
-                        </div>
-                        <div class="distribution-bar">
-                            <div class="bar" style="height: <%=GetBarHeight(FailCount) %>%; background: #ef4444;"></div>
-                            <span class="count"><%=FailCount %></span>
-                            <span class="label">不及格</span>
-                        </div>
-                    </div>
+
                 </div>
 
                 <div class="section">
@@ -152,12 +181,14 @@
                             <table class="score-table">
                                 <thead>
                                     <tr>
+                                        <th style="width: 50px;">数据库号</th>
                                         <th style="width: 50px;">序号</th>
                                         <th style="width: 100px;">姓名</th>
                                         <th style="width: 80px;">成绩</th>
                                         <th style="width: 80px;">等级</th>
                                         <th style="width: 80px;">用时</th>
-                                        <th>错题数</th>
+                                        <th style="width: 80px;">错题数</th>
+                                        <th>是否订正</th>
                                         <th style="width: 80px;">操作</th>
                                     </tr>
                                 </thead>
@@ -165,13 +196,23 @@
                         </HeaderTemplate>
                         <ItemTemplate>
                             <tr class="clickable" onclick="showStudentDetail(<%# Container.ItemIndex %>)">
+                                
+                                <td><%# Eval("Aid") %></td>
                                 <td><%# Container.ItemIndex + 1 %></td>
                                 <td><%# HttpUtility.UrlDecode(Eval("Asname").ToString()) %></td>
                                 <td><strong><%# Eval("Ascore") %></strong>分</td>
                                 <td><span class="score-badge <%# GetScoreClass(Eval("Ascore")) %>"><%# GetScoreLevel(Eval("Ascore")) %></span></td>
                                 <td><%# Eval("Aspent") %>分钟</td>
                                 <td><%# Eval("WrongCount") %>题</td>
-                                <td><span class="view-detail">查看详情</span></td>
+                                <td>
+                                    <%# Convert.ToBoolean(Eval("Arev")) ? "<span style='color: #22c55e; font-weight: bold;'>√</span>" : "<span style='color: #ef4444; font-weight: bold;'>×</span>" %>
+                                </td>
+                                <td>
+                                    <span class="view-detail">查看详情</span>
+                                    <span style="margin-left: 1rem;">
+                                        <%# ShowDeleteLink(Eval("Aid"), Request.QueryString["eid"], Eval("Asid")) %>
+                                    </span>
+                                </td>
                             </tr>
                         </ItemTemplate>
                         <FooterTemplate>
@@ -181,8 +222,15 @@
                     </asp:Repeater>
                 </div>
 
+                <% if (IsTeacher) { %>
                 <div class="section">
-                    <h3 class="section-title">题目分析（按错误率排序）</h3>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <h3 class="section-title">题目分析（按错误率排序）</h3>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button type="button" class="expand-btn" onclick="expandAll()">全部展开</button>
+                            <button type="button" class="expand-btn" onclick="collapseAll()">全部收起</button>
+                        </div>
+                    </div>
                     <asp:Repeater ID="RepeaterAnalysis" runat="server">
                         <HeaderTemplate>
                             <table class="score-table">
@@ -195,6 +243,7 @@
                                         <th style="width: 80px;">答错数</th>
                                         <th style="width: 120px;">正确率</th>
                                         <th style="width: 120px;">错误率</th>
+                                        <th style="width: 80px;">操作</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -218,6 +267,27 @@
                                         <div class="bar"><div class="bar-fill low" style="width: <%# Eval("ErrorRate") %>%;"></div></div>
                                     </div>
                                 </td>
+                                <td style="width: 80px;">
+                                    <button type="button" class="expand-btn" onclick="toggleChart('chart-<%# Container.ItemIndex %>')" style="display: <%# Eval("QuestionTypeText").ToString() == "单选题" ? "inline-block" : "none" %>">
+                                        展开
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr id="chart-row-<%# Container.ItemIndex %>" style="display: <%# Eval("QuestionTypeText").ToString() == "单选题" ? "table-row" : "none" %>">
+                                <td colspan="8">
+                                    <div id="chart-<%# Container.ItemIndex %>" class="chart-container" style="display: none; padding: 1rem; border-top: 1px solid #e2e8f0;">
+                                        <div style="display: flex; gap: 2rem;">
+                                            <div style="flex: 1;">
+                                                <h4>选项分布（条形图）</h4>
+                                                <canvas id="bar-chart-<%# Container.ItemIndex %>"></canvas>
+                                            </div>
+                                            <div style="flex: 1;">
+                                                <h4>选项占比（饼图）</h4>
+                                                <canvas id="pie-chart-<%# Container.ItemIndex %>"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
                             </tr>
                         </ItemTemplate>
                         <FooterTemplate>
@@ -226,7 +296,9 @@
                         </FooterTemplate>
                     </asp:Repeater>
                 </div>
+                <% } %>
 
+                <% if (IsTeacher) { %>
                 <div class="section">
                     <h3 class="section-title">高频错题（错误率≥50%）</h3>
                     <asp:Repeater ID="RepeaterHighError" runat="server">
@@ -259,6 +331,7 @@
                     </asp:Repeater>
                     <asp:Label ID="LabelNoHighError" runat="server" Text="暂无高频错题" CssClass="no-student" Visible="false"></asp:Label>
                 </div>
+                <% } %>
 
                 <div class="section">
                     <h3 class="section-title">未测验学生名单 (<%=NoPersons %>人)</h3>
@@ -290,9 +363,10 @@
 
     <script type="text/javascript">
         var studentData = <%=StudentJsonData %>;
+        var chartInstances = {};
 
         function showStudentDetail(index) {
-            var student = studentData[index];
+            var student = studentData.students[index];
             if (!student) return;
 
             var title = student.name + ' 的答题详情';
@@ -320,6 +394,8 @@
                     if (!ans.isCorrect) {
                         html += '<div style="font-size: 0.875rem;"><span style="color: #ef4444;">学生答案：</span>' + ans.studentAnswer + '</div>';
                         html += '<div style="font-size: 0.875rem;"><span style="color: #22c55e;">正确答案：</span>' + ans.correctAnswer + '</div>';
+                    } else {
+                        html += '<div style="font-size: 0.875rem;"><span style="color: #22c55e;">正确答案：</span>' + ans.correctAnswer + '</div>';
                     }
                     html += '</div>';
                 }
@@ -340,6 +416,178 @@
                 closeModal();
             }
         });
+
+        // 展开/折叠图表
+        function toggleChart(chartId) {
+            const chartContainer = document.getElementById(chartId);
+            const button = chartContainer.parentElement.parentElement.previousElementSibling.querySelector('.expand-btn');
+            if (chartContainer.style.display === 'none') {
+                chartContainer.style.display = 'block';
+                button.textContent = '折叠';
+                // 绘制图表
+                drawCharts(chartId);
+            } else {
+                chartContainer.style.display = 'none';
+                button.textContent = '展开';
+            }
+        }
+
+        // 全部展开
+        function expandAll() {
+            const chartContainers = document.querySelectorAll('.chart-container');
+            chartContainers.forEach((container, index) => {
+                if (container.style.display === 'none') {
+                    container.style.display = 'block';
+                    const button = container.parentElement.parentElement.previousElementSibling.querySelector('.expand-btn');
+                    if (button) {
+                        button.textContent = '折叠';
+                        // 绘制图表
+                        drawCharts(container.id);
+                    }
+                }
+            });
+        }
+
+        // 全部收起
+        function collapseAll() {
+            const chartContainers = document.querySelectorAll('.chart-container');
+            chartContainers.forEach((container, index) => {
+                if (container.style.display === 'block') {
+                    container.style.display = 'none';
+                    const button = container.parentElement.parentElement.previousElementSibling.querySelector('.expand-btn');
+                    if (button) {
+                        button.textContent = '展开';
+                    }
+                }
+            });
+        }
+
+        // 绘制图表
+        function drawCharts(chartId) {
+            const index = chartId.split('-')[1];
+            const barChartId = 'bar-chart-' + index;
+            const pieChartId = 'pie-chart-' + index;
+
+            // 从真实数据中获取选项分布
+            const labels = ['A', 'B', 'C', 'D'];
+            const data = [0, 0, 0, 0];
+            
+            // 查找当前题目的选项分布数据
+            if (studentData.questionStats && studentData.questionStats[index]) {
+                const optionDistribution = studentData.questionStats[index].optionDistribution;
+                if (optionDistribution) {
+                    labels.forEach((label, i) => {
+                        if (optionDistribution[label] !== undefined) {
+                            data[i] = optionDistribution[label];
+                        }
+                    });
+                }
+            }
+
+            // 为canvas元素设置固定大小
+            const barCanvas = document.getElementById(barChartId);
+            const pieCanvas = document.getElementById(pieChartId);
+            barCanvas.width = 300;
+            barCanvas.height = 160;
+            pieCanvas.width = 300;
+            pieCanvas.height = 160;
+
+            // 销毁之前的图表实例
+            if (chartInstances[barChartId]) {
+                chartInstances[barChartId].destroy();
+            }
+            if (chartInstances[pieChartId]) {
+                chartInstances[pieChartId].destroy();
+            }
+
+            // 绘制条形图
+            const barCtx = barCanvas.getContext('2d');
+            chartInstances[barChartId] = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '选择人数',
+                        data: data,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.6)',
+                            'rgba(54, 162, 235, 0.6)',
+                            'rgba(255, 206, 86, 0.6)',
+                            'rgba(75, 192, 192, 0.6)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(75, 192, 192, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: false,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 绘制饼图
+            const pieCtx = pieCanvas.getContext('2d');
+            chartInstances[pieChartId] = new Chart(pieCtx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.6)',
+                            'rgba(54, 162, 235, 0.6)',
+                            'rgba(255, 206, 86, 0.6)',
+                            'rgba(75, 192, 192, 0.6)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(75, 192, 192, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: false,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
     </script>
 </body>
 </html>
