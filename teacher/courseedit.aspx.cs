@@ -9,6 +9,12 @@ public partial class Teacher_courseedit : System.Web.UI.Page
     protected string FeedbackMessage = string.Empty;
     protected string FeedbackType = "info";
 
+    protected override void OnInit(EventArgs e)
+    {
+        base.OnInit(e);
+        this.Request.ValidationRequestMode = System.Web.UI.ValidationRequestMode.Disabled;
+    }
+
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
