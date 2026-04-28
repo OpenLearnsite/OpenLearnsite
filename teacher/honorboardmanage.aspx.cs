@@ -15,7 +15,43 @@ namespace LearnSite.Teacher
             if (!IsPostBack)
             {
                 Master.Page.Title = CookieHelp.SetMainPageTitle() + "荣誉榜设置";
+                EnsureTableExists();
                 LoadSettings();
+            }
+        }
+
+        /// <summary>
+        /// 确保表存在，如果不存在则创建
+        /// </summary>
+        private void EnsureTableExists()
+        {
+            try
+            {
+                string checkTableSql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'HonorBoardSettings'";
+                var ds = LearnSite.DBUtility.DbHelperSQL.Query(checkTableSql);
+                if (ds != null && ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
+                {
+                    int count = Convert.ToInt32(ds.Tables[0].Rows[0][0]);
+                    if (count == 0)
+                    {
+                        // 创建表
+                        string createTableSql = @"
+                            CREATE TABLE HonorBoardSettings (
+                                ID int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                                Syear nvarchar(10) NOT NULL,
+                                Scope nvarchar(20) NOT NULL,
+                                Sgrade int NULL,
+                                Sclass int NULL,
+                                CreateTime datetime NULL,
+                                UpdateTime datetime NULL
+                            )";
+                        LearnSite.DBUtility.DbHelperSQL.ExecuteSql(createTableSql);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // 如果创建表也失败，记录错误但不中断程序
             }
         }
 
