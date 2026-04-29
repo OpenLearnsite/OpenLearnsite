@@ -124,6 +124,7 @@ namespace LearnSite.DBUtility
             new MigrationEntry { Version = "1.8.1.2", Description = "新增考试题型字典表 ExamDictQuestionType",             Apply = UpdateGrade.UpdateTable1812 },
             new MigrationEntry { Version = "1.8.1.3", Description = "新增考试问卷表 ExamSurvey",                            Apply = UpdateGrade.UpdateTable1813 },
             new MigrationEntry { Version = "1.8.1.4", Description = "新增考试问卷答卷表 ExamSurveyAnswer",                  Apply = UpdateGrade.UpdateTable1814 },
+            new MigrationEntry { Version = "1.8.1.9", Description = "新增授课记录表 Skdj",                              Apply = UpdateGrade.UpdateTable1819 },
             new MigrationEntry { Version = "1.9.0",  Description = "新增 AICustomSkill 表",                                 Apply = UpdateGrade.UpdateTable1900 },
             new MigrationEntry { Version = "1.9.1.1",  Description = "新增学生测验 AI 评估表",                             Apply = UpdateGrade.UpdateTable1911 },
             new MigrationEntry { Version = "1.9.1.2",  Description = "为旧版 Survey 测验新增 AI 评价开关字段",              Apply = UpdateGrade.UpdateTable1912 },
