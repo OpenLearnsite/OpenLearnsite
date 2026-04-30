@@ -205,17 +205,35 @@ sudo yum install -y mono-complete mono-xsp4
 - **LearnSite 学习平台讨论 QQ 群**：5847120
 - **官方网站**：[OpenLearnSite](https://www.openlearnsite.com/)
 - **原作者**：[温州水乡 Github](https://github.com/WaterCountry/Learnsite)
-- **代码仓库**：
-  - [Gitee: LearnSite2.0](https://gitee.com/nylon26/openlearnsite)
-  - [下一代LearnSite（规划中）](https://gitee.com/aymwoo/OpenLearn-Next)
-  - [Gitee：LearnSite 1.x 主仓库源码](https://gitee.com/jnschool/learnsite-wz)
-  - [Gitee：LearnSite 1.x 成都版分支源码](https://gitee.com/jnschool/game/tree/master/LearnSite_ChengDu)
-  - [Github：learnsite-docker](https://github.com/RealKiro/learnsite-docker)
-  - [Gitee：learnsite-docker (同步 Github 镜像)](https://gitee.com/realiy/learnsite-docker)
-- **Docker 仓库**：
-  - [learnsite-web](https://hub.docker.com/r/orzg/learnsite-web)
-- **部署教程**：[LearnSite Docker 部署方案](https://gitee.com/realiy/learnsite-docker)
-- **详细文档**：[LearnSite 部署指南](https://www.aino.fun/archives/learnsite-guide)
+
+### 独立部署服务
+
+以下服务需要单独部署，作为 LearnSite 的扩展功能：
+
+| 服务 | 技术栈 | 端口 | 说明 |
+|------|--------|------|------|
+| [DeepSeek AI](https://gitee.com/realiy/learnsite-deepseek) | Flask + gevent | 5000 | AI 对话、OCR、语音合成 |
+| [LuckySheet 后端](https://gitee.com/realiy/learnsite-luckysheet) | Python pywss | 8180 | 在线协同表格后端 |
+| [AI 图像风格化](https://gitee.com/realiy/learnsite-stylization) | TensorFlow.js | - | 纯浏览器端画风迁移 |
+| [MQTT IoT](https://gitee.com/realiy/learnsite-mqtt) | .NET | 1883/5000 | 物联网设备控制 |
+
+### 代码仓库
+
+- [Gitee: LearnSite2.0](https://gitee.com/nylon26/openlearnsite)
+- [下一代LearnSite（规划中）](https://gitee.com/aymwoo/OpenLearn-Next)
+- [Gitee：LearnSite 1.x 主仓库源码](https://gitee.com/jnschool/learnsite-wz)
+- [Gitee：LearnSite 1.x 成都版分支源码](https://gitee.com/jnschool/game/tree/master/LearnSite_ChengDu)
+- [Github：learnsite-docker](https://github.com/RealKiro/learnsite-docker)
+- [Gitee：learnsite-docker (同步 Github 镜像)](https://gitee.com/realiy/learnsite-docker)
+
+### Docker 仓库
+
+- [learnsite-web](https://hub.docker.com/r/orzg/learnsite-web)
+
+### 部署教程
+
+- [LearnSite Docker 部署方案](https://gitee.com/realiy/learnsite-docker)
+- [详细文档：LearnSite 部署指南](https://www.aino.fun/archives/learnsite-guide)
 
 ## 未来规划
 
