@@ -43,26 +43,6 @@
 
 ---
 
-## 快速开始
-
-### 一行命令快速部署（Linux）
-
-```bash
-# 快速部署（使用默认配置）
-bash <(curl -L https://gitee.com/realiy/learnsite-docker/raw/main/deploy.sh) --quick
-```
-
-### 环境要求
-
-| 组件 | 要求 |
-|------|------|
-| Docker | 20.10+ |
-| Docker Compose | 2.0+ |
-| 内存 | 4GB+ |
-| 硬盘 | 20GB+ |
-
----
-
 ## 部署方式
 
 ### Docker 部署
@@ -179,25 +159,16 @@ sudo yum install -y mono-complete mono-xsp4
 
 ### Docker 环境变量
 
-| 变量名 | 说明 | 默认值 | 是否必填 |
-|--------|------|--------|----------|
-| `DB_HOST` | 数据库主机地址 | `mssql` | 是 |
-| `DB_NAME` | 数据库名称 | `learnsite` | 是 |
-| `DB_USER` | 数据库用户名 | `sa` | 是 |
-| `DB_PASSWORD` | 数据库密码 | `YourStrong@Passw0rd123` | 是 |
-| `AUTO_UPDATE_SOURCE` | 是否自动更新源码 | `false` | 否 |
-| `PRIMARY_REPO_URL` | 主源码仓库地址 | - | 否 |
-| `BRANCH` | 源码分支 | `dev` | 否 |
+| 变量名 | 说明 | 默认值 |
+|--------|------|--------|
+| `DB_HOST` | 数据库主机地址 | `mssql` |
+| `DB_NAME` | 数据库名称 | `learnsite` |
+| `DB_USER` | 数据库用户名 | `sa` |
+| `DB_PASSWORD` | 数据库密码 | `YourStrong@Passw0rd123` |
+| `MSSQL_SA_PASSWORD` | MSSQL SA 密码 | `YourStrong@Passw0rd123` |
+| `BRANCH` | 源码分支 | `dev` |
 
-### MSSQL 环境变量
-
-| 变量名 | 说明 | 默认值 | 是否必填 |
-|--------|------|--------|----------|
-| `ACCEPT_EULA` | 接受 EULA 协议 | `Y` | 是 |
-| `MSSQL_SA_PASSWORD` | SA 用户密码 | `YourStrong@Passw0rd123` | 是 |
-| `MSSQL_PID` | SQL Server 版本 | `Express` | 否 |
-| `TZ` | 时区 | `Asia/Shanghai` | 否 |
-| `MSSQL_COLLATION` | 排序规则 | `Chinese_PRC_CI_AS` | 否 |
+> 更多环境变量请参考 [learnsite-docker 部署仓库](https://gitee.com/realiy/learnsite-docker)。
 
 ### web.config 数据库配置
 
