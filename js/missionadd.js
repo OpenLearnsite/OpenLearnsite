@@ -79,6 +79,38 @@ var missionToastTimer = null;
                     var ty = "Course";
                     var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&Ty=' + ty;
                     var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&Ty=' + ty;
+                    var missionKindEditorModes = {
+                        file: {
+                            title: '插入文件',
+                            desc: '上传文件或填写链接后，会直接插入到当前 KindEditor 光标位置。',
+                            footNote: '文件模式继续复用现有 KindEditor 上传后端 upload_json.aspx。',
+                            confirmText: '确认插入文件'
+                        },
+                        image: {
+                            title: '插入图片',
+                            desc: '上传图片或填写链接后，会把图片节点插入当前 KindEditor 光标位置。',
+                            footNote: '图片模式继续复用现有 KindEditor 上传后端 upload_json.aspx 的 dir=image 契约。',
+                            confirmText: '确认插入图片'
+                        },
+                        flash: {
+                            title: '插入 Flash',
+                            desc: '上传 swf 或填写已有 Flash 链接后，会生成 KindEditor 兼容的 Flash 占位节点。',
+                            footNote: 'Flash 模式继续复用现有 KindEditor 上传后端 upload_json.aspx 的 dir=flash 契约。',
+                            confirmText: '确认插入 Flash'
+                        },
+                        video: {
+                            title: '插入 web 视频',
+                            desc: '填写 web 视频地址并确认后，会把嵌入片段写回当前 KindEditor 内容。',
+                            footNote: '视频模式只校验并插入当前教师填写的 web 视频地址，不改动其它编辑器。',
+                            confirmText: '确认插入视频'
+                        },
+                        freemind: {
+                            title: '插入思维导图',
+                            desc: '上传 FreeMind 文件或填写链接后，会生成当前页面既有的思维导图嵌入片段。',
+                            footNote: '思维导图模式继续复用现有 KindEditor 上传后端 upload_json.aspx 的 dir=freemind 契约。',
+                            confirmText: '确认插入思维导图'
+                        }
+                    };
                     var missionKindEditorModalState = {
                         mode: 'file',
                         selectionBookmark: null,
@@ -136,8 +168,46 @@ var missionToastTimer = null;
                         return (url || '').replace(/^\s+|\s+$/g, '');
                     }
 
+                    function normalizeMissionUrl(url) {
+                        return (url || '').replace(/^\s+|\s+$/g, '');
+                    }
+
+                    function parseMissionDimension(value) {
+                        return String(value || '').replace(/\D/g, '');
+                    }
+
+                    function setMissionKindEditorGenericStatus(fieldId, message, type, defaultMessage) {
+                        var status = getMissionKindEditorField(fieldId);
+                        if (!status) {
+                            return;
+                        }
+
+                        status.className = 'mission-kindeditor-modal__status';
+                        if (type) {
+                            status.className += ' is-' + type;
+                        }
+                        status.textContent = message || defaultMessage || '';
+                    }
+
                     function isHttpUrl(url) {
                         return /^https?:\/\//i.test(url || '');
+                    }
+
+                    function isMissionKindEditorInvalidUrl(url) {
+                        return !url || /[<>"]/.test(url);
+                    }
+
+                    function formatMissionKindEditorUploadUrl(url) {
+                        if (!url || !window.KindEditor || typeof window.KindEditor.formatUrl !== 'function') {
+                            return normalizeMissionUrl(url);
+                        }
+
+                        return window.KindEditor.formatUrl(url, 'absolute');
+                    }
+
+                    function isMissionKindEditorAcceptedUrl(url) {
+                        var normalizedUrl = normalizeMissionUrl(url);
+                        return normalizedUrl !== 'http://' && !isMissionKindEditorInvalidUrl(normalizedUrl);
                     }
 
                     function isSupportedMissionVideoUrl(url) {
@@ -163,6 +233,78 @@ var missionToastTimer = null;
                         safeUrl = escapeHtml(url);
                         safeTitle = escapeHtml(title || getMissionKindEditorFileTitle(url) || url);
                         preview.innerHTML = '<a class="ke-insertfile" href="' + safeUrl + '" data-ke-src="' + safeUrl + '" target="_blank">' + safeTitle + '</a>';
+                    }
+
+                    function updateMissionKindEditorImagePreview() {
+                        var preview = getMissionKindEditorField('MissionKindEditorImagePreview');
+                        var url = normalizeMissionUrl((getMissionKindEditorField('MissionKindEditorImageUrl') || {}).value || '');
+                        var title = (getMissionKindEditorField('MissionKindEditorImageTitle') || {}).value || '';
+                        var width = parseMissionDimension((getMissionKindEditorField('MissionKindEditorImageWidth') || {}).value || '');
+                        var height = parseMissionDimension((getMissionKindEditorField('MissionKindEditorImageHeight') || {}).value || '');
+                        var align = (getMissionKindEditorField('MissionKindEditorImageAlign') || {}).value || '';
+                        var safeUrl;
+                        var safeTitle;
+                        var attrs = [];
+
+                        if (!preview) {
+                            return;
+                        }
+
+                        if (!url) {
+                            preview.innerHTML = '上传后会在这里显示将要插入编辑器的图片预览。';
+                            return;
+                        }
+
+                        if (!isMissionKindEditorAcceptedUrl(url)) {
+                            preview.textContent = '请输入有效的图片地址。';
+                            return;
+                        }
+
+                        safeUrl = escapeHtml(url);
+                        safeTitle = escapeHtml(title || getMissionKindEditorFileTitle(url) || '图片');
+                        if (width) {
+                            attrs.push(' width="' + escapeHtml(width) + '"');
+                        }
+                        if (height) {
+                            attrs.push(' height="' + escapeHtml(height) + '"');
+                        }
+                        if (align) {
+                            attrs.push(' align="' + escapeHtml(align) + '"');
+                        }
+                        preview.innerHTML = '<img src="' + safeUrl + '" data-ke-src="' + safeUrl + '" alt="' + safeTitle + '" title="' + safeTitle + '"' + attrs.join('') + ' />';
+                    }
+
+                    function buildMissionFlashHtml(url, width, height) {
+                        return KindEditor.mediaImg('../kindeditor/themes/common/blank.gif', {
+                            src: url,
+                            type: KindEditor.mediaType('.swf'),
+                            width: width,
+                            height: height,
+                            quality: 'high'
+                        });
+                    }
+
+                    function updateMissionKindEditorFlashPreview() {
+                        var preview = getMissionKindEditorField('MissionKindEditorFlashPreview');
+                        var url = normalizeMissionUrl((getMissionKindEditorField('MissionKindEditorFlashUrl') || {}).value || '');
+                        var width = parseMissionDimension((getMissionKindEditorField('MissionKindEditorFlashWidth') || {}).value || '550');
+                        var height = parseMissionDimension((getMissionKindEditorField('MissionKindEditorFlashHeight') || {}).value || '400');
+
+                        if (!preview) {
+                            return;
+                        }
+
+                        if (!url) {
+                            preview.innerHTML = '填写 Flash 地址后，会在这里展示将写入编辑器的占位信息。';
+                            return;
+                        }
+
+                        if (!isMissionKindEditorAcceptedUrl(url)) {
+                            preview.textContent = '请输入有效的 Flash 地址。';
+                            return;
+                        }
+
+                        preview.innerHTML = '<div class="mission-kindeditor-modal__embed-placeholder"><strong>Flash</strong><span>' + escapeHtml(url) + '</span><span>' + escapeHtml(width || '550') + ' x ' + escapeHtml(height || '400') + '</span></div>';
                     }
 
                     function buildMissionVideoHtml(url, width, title, hideByDefault) {
@@ -218,6 +360,51 @@ var missionToastTimer = null;
                         preview.innerHTML = buildMissionVideoHtml(url, width || '800', title, hideToggle);
                     }
 
+                    function buildMissionFreemindHtml(url, height) {
+                        var today = new Date();
+                        var uniqueId = 'PlayerMind' + today.getTime() + String(Math.floor(Math.random() * 1000));
+                        var safeUrl = escapeHtml(url);
+                        var safeHeight = escapeHtml(height || '500');
+                        var srcjs = '../Plugins/freemind/flashobject.js';
+
+                        return [
+                            '<div id="' + uniqueId + '" style="margin: auto; background:#666666;height:' + safeHeight + 'px">FreeMind </br>\r\n',
+                            '<script type="text/javascript" src="' + srcjs + '"><\/script>\r\n',
+                            '<script type="text/javascript">\r\n',
+                            '  var fo = new FlashObject("../Plugins/freemind/visorFreemind.swf", "visorFreeMind", "100%", "' + safeHeight + '", 6, "#9999ff");\r\n',
+                            '  fo.addParam("quality", "high");\r\n',
+                            '  fo.addParam("bgcolor", "#ffffff");\r\n',
+                            '  fo.addVariable("openUrl", "_blank");\r\n',
+                            '  fo.addVariable("initLoadFile", "' + safeUrl + '");\r\n',
+                            '  fo.addVariable("startCollapsedToLevel","5");\r\n',
+                            '  fo.write("' + uniqueId + '");\r\n',
+                            '<\/script>\r\n',
+                            '</div><br/>\r\n'
+                        ].join('');
+                    }
+
+                    function updateMissionKindEditorFreemindPreview() {
+                        var preview = getMissionKindEditorField('MissionKindEditorFreemindPreview');
+                        var url = normalizeMissionUrl((getMissionKindEditorField('MissionKindEditorFreemindUrl') || {}).value || '');
+                        var height = parseMissionDimension((getMissionKindEditorField('MissionKindEditorFreemindHeight') || {}).value || '500');
+
+                        if (!preview) {
+                            return;
+                        }
+
+                        if (!url) {
+                            preview.innerHTML = '填写思维导图地址后，会在这里展示将写入编辑器的嵌入信息。';
+                            return;
+                        }
+
+                        if (!isMissionKindEditorAcceptedUrl(url)) {
+                            preview.textContent = '请输入有效的思维导图地址。';
+                            return;
+                        }
+
+                        preview.innerHTML = '<div class="mission-kindeditor-modal__embed-placeholder"><strong>FreeMind</strong><span>' + escapeHtml(url) + '</span><span>高度 ' + escapeHtml(height || '500') + ' px</span></div>';
+                    }
+
                     function captureMissionKindEditorSelection() {
                         if (!kindEditorObj || currentEditor !== 'kindeditor' || !kindEditorObj.cmd || !kindEditorObj.cmd.range) {
                             missionKindEditorModalState.selectionBookmark = null;
@@ -261,6 +448,60 @@ var missionToastTimer = null;
                         updateMissionKindEditorFilePreview();
                     }
 
+                    function resetMissionKindEditorImageFields() {
+                        var url = getMissionKindEditorField('MissionKindEditorImageUrl');
+                        var title = getMissionKindEditorField('MissionKindEditorImageTitle');
+                        var width = getMissionKindEditorField('MissionKindEditorImageWidth');
+                        var height = getMissionKindEditorField('MissionKindEditorImageHeight');
+                        var align = getMissionKindEditorField('MissionKindEditorImageAlign');
+                        var upload = getMissionKindEditorField('MissionKindEditorImageUpload');
+
+                        if (url) {
+                            url.value = '';
+                        }
+                        if (title) {
+                            title.value = '';
+                        }
+                        if (width) {
+                            width.value = '';
+                        }
+                        if (height) {
+                            height.value = '';
+                        }
+                        if (align) {
+                            align.value = '';
+                        }
+                        if (upload) {
+                            upload.value = '';
+                        }
+
+                        setMissionKindEditorGenericStatus('MissionKindEditorImageStatus', '', '', '可直接输入已有图片链接，或选择本地图片上传。');
+                        updateMissionKindEditorImagePreview();
+                    }
+
+                    function resetMissionKindEditorFlashFields() {
+                        var url = getMissionKindEditorField('MissionKindEditorFlashUrl');
+                        var width = getMissionKindEditorField('MissionKindEditorFlashWidth');
+                        var height = getMissionKindEditorField('MissionKindEditorFlashHeight');
+                        var upload = getMissionKindEditorField('MissionKindEditorFlashUpload');
+
+                        if (url) {
+                            url.value = '';
+                        }
+                        if (width) {
+                            width.value = '550';
+                        }
+                        if (height) {
+                            height.value = '400';
+                        }
+                        if (upload) {
+                            upload.value = '';
+                        }
+
+                        setMissionKindEditorGenericStatus('MissionKindEditorFlashStatus', '', '', '可直接输入已有 swf 链接，或上传本地 Flash 文件。');
+                        updateMissionKindEditorFlashPreview();
+                    }
+
                     function resetMissionKindEditorVideoFields() {
                         var url = getMissionKindEditorField('MissionKindEditorVideoUrl');
                         var width = getMissionKindEditorField('MissionKindEditorVideoWidth');
@@ -286,62 +527,80 @@ var missionToastTimer = null;
                         updateMissionKindEditorVideoPreview();
                     }
 
+                    function resetMissionKindEditorFreemindFields() {
+                        var url = getMissionKindEditorField('MissionKindEditorFreemindUrl');
+                        var height = getMissionKindEditorField('MissionKindEditorFreemindHeight');
+                        var upload = getMissionKindEditorField('MissionKindEditorFreemindUpload');
+
+                        if (url) {
+                            url.value = '';
+                        }
+                        if (height) {
+                            height.value = '500';
+                        }
+                        if (upload) {
+                            upload.value = '';
+                        }
+
+                        setMissionKindEditorGenericStatus('MissionKindEditorFreemindStatus', '', '', '可直接输入已有思维导图链接，或上传本地导图文件。');
+                        updateMissionKindEditorFreemindPreview();
+                    }
+
                     function setMissionKindEditorModalMode(mode) {
                         var modal = getMissionKindEditorModal();
-                        var filePanel = getMissionKindEditorField('MissionKindEditorFilePanel');
-                        var videoPanel = getMissionKindEditorField('MissionKindEditorVideoPanel');
-                        var fileTab = getMissionKindEditorField('MissionKindEditorFileTab');
-                        var videoTab = getMissionKindEditorField('MissionKindEditorVideoTab');
+                        var normalizedMode = missionKindEditorModes[mode] ? mode : 'file';
+                        var modeConfig = missionKindEditorModes[normalizedMode];
+                        var panels = {
+                            file: getMissionKindEditorField('MissionKindEditorFilePanel'),
+                            image: getMissionKindEditorField('MissionKindEditorImagePanel'),
+                            flash: getMissionKindEditorField('MissionKindEditorFlashPanel'),
+                            video: getMissionKindEditorField('MissionKindEditorVideoPanel'),
+                            freemind: getMissionKindEditorField('MissionKindEditorFreemindPanel')
+                        };
+                        var tabs = {
+                            file: getMissionKindEditorField('MissionKindEditorFileTab'),
+                            image: getMissionKindEditorField('MissionKindEditorImageTab'),
+                            flash: getMissionKindEditorField('MissionKindEditorFlashTab'),
+                            video: getMissionKindEditorField('MissionKindEditorVideoTab'),
+                            freemind: getMissionKindEditorField('MissionKindEditorFreemindTab')
+                        };
                         var title = getMissionKindEditorField('MissionKindEditorModalTitle');
                         var desc = getMissionKindEditorField('MissionKindEditorModalDesc');
                         var footNote = getMissionKindEditorField('MissionKindEditorModalFootNote');
                         var confirm = getMissionKindEditorField('MissionKindEditorModalConfirm');
-                        var isFile = mode !== 'video';
+                        var key;
 
-                        missionKindEditorModalState.mode = isFile ? 'file' : 'video';
+                        missionKindEditorModalState.mode = normalizedMode;
 
                         if (modal) {
                             modal.setAttribute('data-mode', missionKindEditorModalState.mode);
                         }
 
-                        if (filePanel) {
-                            filePanel.hidden = !isFile;
-                            filePanel.className = 'mission-kindeditor-modal__panel' + (isFile ? ' is-active' : '');
-                        }
-
-                        if (videoPanel) {
-                            videoPanel.hidden = isFile;
-                            videoPanel.className = 'mission-kindeditor-modal__panel' + (isFile ? '' : ' is-active');
-                        }
-
-                        if (fileTab) {
-                            fileTab.className = 'mission-kindeditor-modal__tab' + (isFile ? ' is-active' : '');
-                            fileTab.setAttribute('aria-selected', isFile ? 'true' : 'false');
-                        }
-
-                        if (videoTab) {
-                            videoTab.className = 'mission-kindeditor-modal__tab' + (isFile ? '' : ' is-active');
-                            videoTab.setAttribute('aria-selected', isFile ? 'false' : 'true');
+                        for (key in panels) {
+                            if (panels[key]) {
+                                panels[key].hidden = key !== normalizedMode;
+                                panels[key].className = 'mission-kindeditor-modal__panel' + (key === normalizedMode ? ' is-active' : '');
+                            }
+                            if (tabs[key]) {
+                                tabs[key].className = 'mission-kindeditor-modal__tab' + (key === normalizedMode ? ' is-active' : '');
+                                tabs[key].setAttribute('aria-selected', key === normalizedMode ? 'true' : 'false');
+                            }
                         }
 
                         if (title) {
-                            title.textContent = isFile ? '插入文件' : '插入 web 视频';
+                            title.textContent = modeConfig.title;
                         }
 
                         if (desc) {
-                            desc.textContent = isFile
-                                ? '上传文件或填写链接后，会直接插入到当前 KindEditor 光标位置。'
-                                : '填写 web 视频地址并确认后，会把嵌入片段写回当前 KindEditor 内容。';
+                            desc.textContent = modeConfig.desc;
                         }
 
                         if (footNote) {
-                            footNote.textContent = isFile
-                                ? '文件模式继续复用现有 KindEditor 上传后端 upload_json.aspx。'
-                                : '视频模式只校验并插入当前教师填写的 web 视频地址，不改动其它编辑器。';
+                            footNote.textContent = modeConfig.footNote;
                         }
 
                         if (confirm) {
-                            confirm.textContent = isFile ? '确认插入文件' : '确认插入视频';
+                            confirm.textContent = modeConfig.confirmText;
                         }
                     }
 
@@ -367,9 +626,18 @@ var missionToastTimer = null;
                         if (missionKindEditorModalState.mode === 'file') {
                             resetMissionKindEditorFileFields();
                             target = getMissionKindEditorField('MissionKindEditorFileUrl');
-                        } else {
+                        } else if (missionKindEditorModalState.mode === 'image') {
+                            resetMissionKindEditorImageFields();
+                            target = getMissionKindEditorField('MissionKindEditorImageUrl');
+                        } else if (missionKindEditorModalState.mode === 'flash') {
+                            resetMissionKindEditorFlashFields();
+                            target = getMissionKindEditorField('MissionKindEditorFlashUrl');
+                        } else if (missionKindEditorModalState.mode === 'video') {
                             resetMissionKindEditorVideoFields();
                             target = getMissionKindEditorField('MissionKindEditorVideoUrl');
+                        } else {
+                            resetMissionKindEditorFreemindFields();
+                            target = getMissionKindEditorField('MissionKindEditorFreemindUrl');
                         }
 
                         if (target) {
@@ -407,6 +675,27 @@ var missionToastTimer = null;
                         return true;
                     }
 
+                    function insertImageIntoKindEditor(url, title, width, height, align) {
+                        var normalizedTitle = title || getMissionKindEditorFileTitle(url) || '图片';
+                        var attrs = [];
+
+                        attrs.push(' src="' + escapeHtml(url) + '"');
+                        attrs.push(' data-ke-src="' + escapeHtml(url) + '"');
+                        attrs.push(' alt="' + escapeHtml(normalizedTitle) + '"');
+                        attrs.push(' title="' + escapeHtml(normalizedTitle) + '"');
+                        if (width) {
+                            attrs.push(' width="' + escapeHtml(width) + '"');
+                        }
+                        if (height) {
+                            attrs.push(' height="' + escapeHtml(height) + '"');
+                        }
+                        if (align) {
+                            attrs.push(' align="' + escapeHtml(align) + '"');
+                        }
+
+                        return insertHtmlIntoKindEditor('<img' + attrs.join('') + ' />');
+                    }
+
                     function submitMissionKindEditorFile() {
                         var urlField = getMissionKindEditorField('MissionKindEditorFileUrl');
                         var titleField = getMissionKindEditorField('MissionKindEditorFileTitle');
@@ -414,8 +703,8 @@ var missionToastTimer = null;
                         var title = (titleField && titleField.value ? titleField.value : '').replace(/^\s+|\s+$/g, '');
                         var html;
 
-                        if (!isHttpUrl(url)) {
-                            setMissionKindEditorStatus('请输入有效的文件链接，必须以 http:// 或 https:// 开头。', 'error');
+                        if (!isMissionKindEditorAcceptedUrl(url)) {
+                            setMissionKindEditorStatus('请输入有效的文件链接。', 'error');
                             if (urlField) {
                                 urlField.focus();
                             }
@@ -430,6 +719,88 @@ var missionToastTimer = null;
                         html = '<a class="ke-insertfile" href="' + escapeHtml(url) + '" data-ke-src="' + escapeHtml(url) + '" target="_blank">' + escapeHtml(title) + '</a>';
                         if (insertHtmlIntoKindEditor(html)) {
                             showToast('文件链接已插入 KindEditor', 'success');
+                        }
+                        return false;
+                    }
+
+                    function submitMissionKindEditorImage() {
+                        var urlField = getMissionKindEditorField('MissionKindEditorImageUrl');
+                        var titleField = getMissionKindEditorField('MissionKindEditorImageTitle');
+                        var widthField = getMissionKindEditorField('MissionKindEditorImageWidth');
+                        var heightField = getMissionKindEditorField('MissionKindEditorImageHeight');
+                        var alignField = getMissionKindEditorField('MissionKindEditorImageAlign');
+                        var url = normalizeMissionUrl(urlField && urlField.value ? urlField.value : '');
+                        var title = normalizeMissionUrl(titleField && titleField.value ? titleField.value : '');
+                        var width = parseMissionDimension(widthField && widthField.value ? widthField.value : '');
+                        var height = parseMissionDimension(heightField && heightField.value ? heightField.value : '');
+                        var align = alignField && alignField.value ? alignField.value : '';
+                        if (!isMissionKindEditorAcceptedUrl(url)) {
+                            setMissionKindEditorGenericStatus('MissionKindEditorImageStatus', '请输入有效的图片链接。', 'error', '可直接输入已有图片链接，或选择本地图片上传。');
+                            if (urlField) {
+                                urlField.focus();
+                            }
+                            return false;
+                        }
+
+                        if (widthField && widthField.value && !width) {
+                            setMissionKindEditorGenericStatus('MissionKindEditorImageStatus', '图片宽度必须为数字。', 'error', '可直接输入已有图片链接，或选择本地图片上传。');
+                            widthField.focus();
+                            return false;
+                        }
+
+                        if (heightField && heightField.value && !height) {
+                            setMissionKindEditorGenericStatus('MissionKindEditorImageStatus', '图片高度必须为数字。', 'error', '可直接输入已有图片链接，或选择本地图片上传。');
+                            heightField.focus();
+                            return false;
+                        }
+
+                        title = title || getMissionKindEditorFileTitle(url) || '图片';
+                        if (titleField) {
+                            titleField.value = title;
+                        }
+
+                        if (insertImageIntoKindEditor(url, title, width, height, align)) {
+                            showToast('图片已插入 KindEditor', 'success');
+                        }
+                        return false;
+                    }
+
+                    function submitMissionKindEditorFlash() {
+                        var urlField = getMissionKindEditorField('MissionKindEditorFlashUrl');
+                        var widthField = getMissionKindEditorField('MissionKindEditorFlashWidth');
+                        var heightField = getMissionKindEditorField('MissionKindEditorFlashHeight');
+                        var url = normalizeMissionUrl(urlField && urlField.value ? urlField.value : '');
+                        var width = parseMissionDimension(widthField && widthField.value ? widthField.value : '550');
+                        var height = parseMissionDimension(heightField && heightField.value ? heightField.value : '400');
+                        var html;
+
+                        if (!isMissionKindEditorAcceptedUrl(url)) {
+                            setMissionKindEditorGenericStatus('MissionKindEditorFlashStatus', '请输入有效的 Flash 链接。', 'error', '可直接输入已有 swf 链接，或上传本地 Flash 文件。');
+                            if (urlField) {
+                                urlField.focus();
+                            }
+                            return false;
+                        }
+
+                        if (!width) {
+                            setMissionKindEditorGenericStatus('MissionKindEditorFlashStatus', 'Flash 宽度必须为数字。', 'error', '可直接输入已有 swf 链接，或上传本地 Flash 文件。');
+                            if (widthField) {
+                                widthField.focus();
+                            }
+                            return false;
+                        }
+
+                        if (!height) {
+                            setMissionKindEditorGenericStatus('MissionKindEditorFlashStatus', 'Flash 高度必须为数字。', 'error', '可直接输入已有 swf 链接，或上传本地 Flash 文件。');
+                            if (heightField) {
+                                heightField.focus();
+                            }
+                            return false;
+                        }
+
+                        html = buildMissionFlashHtml(url, width, height);
+                        if (insertHtmlIntoKindEditor(html)) {
+                            showToast('Flash 已插入 KindEditor', 'success');
                         }
                         return false;
                     }
@@ -475,10 +846,86 @@ var missionToastTimer = null;
                         return false;
                     }
 
-                    function uploadMissionKindEditorFile(file) {
-                        var fileUrlField = getMissionKindEditorField('MissionKindEditorFileUrl');
-                        var fileTitleField = getMissionKindEditorField('MissionKindEditorFileTitle');
-                        var uploadUrl = appendQueryParam(upjs, 'dir=file');
+                    function submitMissionKindEditorFreemind() {
+                        var urlField = getMissionKindEditorField('MissionKindEditorFreemindUrl');
+                        var heightField = getMissionKindEditorField('MissionKindEditorFreemindHeight');
+                        var url = normalizeMissionUrl(urlField && urlField.value ? urlField.value : '');
+                        var height = parseMissionDimension(heightField && heightField.value ? heightField.value : '500');
+                        var html;
+
+                        if (!isMissionKindEditorAcceptedUrl(url)) {
+                            setMissionKindEditorGenericStatus('MissionKindEditorFreemindStatus', '请输入有效的思维导图链接。', 'error', '可直接输入已有思维导图链接，或上传本地导图文件。');
+                            if (urlField) {
+                                urlField.focus();
+                            }
+                            return false;
+                        }
+
+                        if (!height) {
+                            setMissionKindEditorGenericStatus('MissionKindEditorFreemindStatus', '思维导图高度必须为数字。', 'error', '可直接输入已有思维导图链接，或上传本地导图文件。');
+                            if (heightField) {
+                                heightField.focus();
+                            }
+                            return false;
+                        }
+
+                        html = buildMissionFreemindHtml(url, height);
+                        if (insertHtmlIntoKindEditor(html)) {
+                            showToast('思维导图已插入 KindEditor', 'success');
+                        }
+                        return false;
+                    }
+
+                    function uploadMissionKindEditorAsset(file, mode) {
+                        var configMap = {
+                            file: {
+                                urlFieldId: 'MissionKindEditorFileUrl',
+                                titleFieldId: 'MissionKindEditorFileTitle',
+                                statusFieldId: 'MissionKindEditorFileStatus',
+                                previewFn: updateMissionKindEditorFilePreview,
+                                dir: 'file',
+                                uploadingMessage: '正在上传文件，请稍候...',
+                                successMessage: '文件上传成功，确认后会把链接写入 KindEditor。',
+                                defaultMessage: '可直接输入已有文件链接，或选择本地文件上传。'
+                            },
+                            image: {
+                                urlFieldId: 'MissionKindEditorImageUrl',
+                                titleFieldId: 'MissionKindEditorImageTitle',
+                                statusFieldId: 'MissionKindEditorImageStatus',
+                                previewFn: updateMissionKindEditorImagePreview,
+                                dir: 'image',
+                                uploadingMessage: '正在上传图片，请稍候...',
+                                successMessage: '图片上传成功，确认后会把图片插入 KindEditor。',
+                                defaultMessage: '可直接输入已有图片链接，或选择本地图片上传。'
+                            },
+                            flash: {
+                                urlFieldId: 'MissionKindEditorFlashUrl',
+                                titleFieldId: '',
+                                statusFieldId: 'MissionKindEditorFlashStatus',
+                                previewFn: updateMissionKindEditorFlashPreview,
+                                dir: 'flash',
+                                uploadingMessage: '正在上传 Flash，请稍候...',
+                                successMessage: 'Flash 上传成功，确认后会把占位节点写入 KindEditor。',
+                                defaultMessage: '可直接输入已有 swf 链接，或上传本地 Flash 文件。'
+                            },
+                            freemind: {
+                                urlFieldId: 'MissionKindEditorFreemindUrl',
+                                titleFieldId: '',
+                                statusFieldId: 'MissionKindEditorFreemindStatus',
+                                previewFn: updateMissionKindEditorFreemindPreview,
+                                dir: 'freemind',
+                                uploadingMessage: '正在上传思维导图，请稍候...',
+                                successMessage: '思维导图上传成功，确认后会把嵌入片段写入 KindEditor。',
+                                defaultMessage: '可直接输入已有思维导图链接，或上传本地导图文件。'
+                            }
+                        };
+                        var config = configMap[mode || 'file'];
+                        var fileUrlField = getMissionKindEditorField(config.urlFieldId);
+                        var fileTitleField = config.titleFieldId ? getMissionKindEditorField(config.titleFieldId) : null;
+                        var imageWidthField = getMissionKindEditorField('MissionKindEditorImageWidth');
+                        var imageHeightField = getMissionKindEditorField('MissionKindEditorImageHeight');
+                        var imageAlignField = getMissionKindEditorField('MissionKindEditorImageAlign');
+                        var uploadUrl = appendQueryParam(upjs, 'dir=' + config.dir);
 
                         if (!file) {
                             return;
@@ -489,23 +936,67 @@ var missionToastTimer = null;
                         }
 
                         missionKindEditorModalState.isUploading = true;
-                        setMissionKindEditorStatus('正在上传文件，请稍候...', 'info');
+                        setMissionKindEditorGenericStatus(config.statusFieldId, config.uploadingMessage, 'info', config.defaultMessage);
 
                         LearnSiteEditorUploadHelper.uploadToKindEditor(uploadUrl, file, function (res) {
+                            var uploadedUrl;
                             missionKindEditorModalState.isUploading = false;
                             if (res && res.error === 0 && res.url) {
+                                uploadedUrl = formatMissionKindEditorUploadUrl(res.url);
                                 if (fileUrlField) {
-                                    fileUrlField.value = res.url;
+                                    fileUrlField.value = uploadedUrl;
                                 }
                                 if (fileTitleField && !fileTitleField.value) {
-                                    fileTitleField.value = res.filename || file.name || getMissionKindEditorFileTitle(res.url);
+                                    fileTitleField.value = res.filename || res.title || file.name || getMissionKindEditorFileTitle(uploadedUrl);
                                 }
-                                setMissionKindEditorStatus('文件上传成功，确认后会把链接写入 KindEditor。', 'success');
-                                updateMissionKindEditorFilePreview();
+                                if (mode === 'image') {
+                                    if (fileTitleField && res.title) {
+                                        fileTitleField.value = res.title;
+                                    }
+                                    if (imageWidthField && res.width) {
+                                        imageWidthField.value = parseMissionDimension(res.width);
+                                    }
+                                    if (imageHeightField && res.height) {
+                                        imageHeightField.value = parseMissionDimension(res.height);
+                                    }
+                                    if (imageAlignField && res.align) {
+                                        imageAlignField.value = res.align;
+                                    }
+                                }
+                                setMissionKindEditorGenericStatus(config.statusFieldId, config.successMessage, 'success', config.defaultMessage);
+                                config.previewFn();
+                                if (mode === 'image') {
+                                    if (insertImageIntoKindEditor(
+                                        uploadedUrl,
+                                        (fileTitleField && fileTitleField.value) || res.title || '',
+                                        parseMissionDimension((res && res.width) || (imageWidthField && imageWidthField.value) || ''),
+                                        parseMissionDimension((res && res.height) || (imageHeightField && imageHeightField.value) || ''),
+                                        (res && res.align) || (imageAlignField && imageAlignField.value) || ''
+                                    )) {
+                                        showToast('图片上传成功并已插入 KindEditor', 'success');
+                                    }
+                                    return;
+                                }
                             } else {
-                                setMissionKindEditorStatus((res && res.message) || '文件上传失败，请重试。', 'error');
+                                setMissionKindEditorGenericStatus(config.statusFieldId, (res && res.message) || '上传失败，请重试。', 'error', config.defaultMessage);
                             }
                         });
+                    }
+
+                    function uploadMissionKindEditorFile(file) {
+                        uploadMissionKindEditorAsset(file, 'file');
+                    }
+
+                    function uploadMissionKindEditorImage(file) {
+                        uploadMissionKindEditorAsset(file, 'image');
+                    }
+
+                    function uploadMissionKindEditorFlash(file) {
+                        uploadMissionKindEditorAsset(file, 'flash');
+                    }
+
+                    function uploadMissionKindEditorFreemind(file) {
+                        uploadMissionKindEditorAsset(file, 'freemind');
                     }
 
                     function bindMissionKindEditorModalEvents() {
@@ -513,15 +1004,34 @@ var missionToastTimer = null;
                         var closeButton = getMissionKindEditorField('MissionKindEditorModalClose');
                         var cancelButton = getMissionKindEditorField('MissionKindEditorModalCancel');
                         var confirmButton = getMissionKindEditorField('MissionKindEditorModalConfirm');
-                        var fileTab = getMissionKindEditorField('MissionKindEditorFileTab');
-                        var videoTab = getMissionKindEditorField('MissionKindEditorVideoTab');
+                        var modeTabs = {
+                            file: getMissionKindEditorField('MissionKindEditorFileTab'),
+                            image: getMissionKindEditorField('MissionKindEditorImageTab'),
+                            flash: getMissionKindEditorField('MissionKindEditorFlashTab'),
+                            video: getMissionKindEditorField('MissionKindEditorVideoTab'),
+                            freemind: getMissionKindEditorField('MissionKindEditorFreemindTab')
+                        };
                         var fileUrl = getMissionKindEditorField('MissionKindEditorFileUrl');
                         var fileTitle = getMissionKindEditorField('MissionKindEditorFileTitle');
                         var fileUpload = getMissionKindEditorField('MissionKindEditorFileUpload');
+                        var imageUrl = getMissionKindEditorField('MissionKindEditorImageUrl');
+                        var imageTitle = getMissionKindEditorField('MissionKindEditorImageTitle');
+                        var imageWidth = getMissionKindEditorField('MissionKindEditorImageWidth');
+                        var imageHeight = getMissionKindEditorField('MissionKindEditorImageHeight');
+                        var imageAlign = getMissionKindEditorField('MissionKindEditorImageAlign');
+                        var imageUpload = getMissionKindEditorField('MissionKindEditorImageUpload');
+                        var flashUrl = getMissionKindEditorField('MissionKindEditorFlashUrl');
+                        var flashWidth = getMissionKindEditorField('MissionKindEditorFlashWidth');
+                        var flashHeight = getMissionKindEditorField('MissionKindEditorFlashHeight');
+                        var flashUpload = getMissionKindEditorField('MissionKindEditorFlashUpload');
                         var videoUrl = getMissionKindEditorField('MissionKindEditorVideoUrl');
                         var videoWidth = getMissionKindEditorField('MissionKindEditorVideoWidth');
                         var videoTitle = getMissionKindEditorField('MissionKindEditorVideoTitle');
                         var videoHide = getMissionKindEditorField('MissionKindEditorVideoHide');
+                        var freemindUrl = getMissionKindEditorField('MissionKindEditorFreemindUrl');
+                        var freemindHeight = getMissionKindEditorField('MissionKindEditorFreemindHeight');
+                        var freemindUpload = getMissionKindEditorField('MissionKindEditorFreemindUpload');
+                        var mode;
 
                         if (!modal || modal.getAttribute('data-bound') === 'true') {
                             return;
@@ -539,24 +1049,31 @@ var missionToastTimer = null;
 
                         if (confirmButton) {
                             confirmButton.onclick = function () {
-                                return missionKindEditorModalState.mode === 'video'
-                                    ? submitMissionKindEditorVideo()
-                                    : submitMissionKindEditorFile();
+                                if (missionKindEditorModalState.mode === 'image') {
+                                    return submitMissionKindEditorImage();
+                                }
+                                if (missionKindEditorModalState.mode === 'flash') {
+                                    return submitMissionKindEditorFlash();
+                                }
+                                if (missionKindEditorModalState.mode === 'video') {
+                                    return submitMissionKindEditorVideo();
+                                }
+                                if (missionKindEditorModalState.mode === 'freemind') {
+                                    return submitMissionKindEditorFreemind();
+                                }
+                                return submitMissionKindEditorFile();
                             };
                         }
 
-                        if (fileTab) {
-                            fileTab.onclick = function () {
-                                setMissionKindEditorModalMode('file');
-                                return false;
-                            };
-                        }
-
-                        if (videoTab) {
-                            videoTab.onclick = function () {
-                                setMissionKindEditorModalMode('video');
-                                return false;
-                            };
+                        for (mode in modeTabs) {
+                            if (modeTabs[mode]) {
+                                (function (targetMode) {
+                                    modeTabs[targetMode].onclick = function () {
+                                        setMissionKindEditorModalMode(targetMode);
+                                        return false;
+                                    };
+                                })(mode);
+                            }
                         }
 
                         if (fileUrl) {
@@ -571,6 +1088,54 @@ var missionToastTimer = null;
                             fileUpload.addEventListener('change', function () {
                                 if (fileUpload.files && fileUpload.files.length) {
                                     uploadMissionKindEditorFile(fileUpload.files[0]);
+                                }
+                            });
+                        }
+
+                        if (imageUrl) {
+                            imageUrl.addEventListener('input', updateMissionKindEditorImagePreview);
+                        }
+
+                        if (imageTitle) {
+                            imageTitle.addEventListener('input', updateMissionKindEditorImagePreview);
+                        }
+
+                        if (imageWidth) {
+                            imageWidth.addEventListener('input', updateMissionKindEditorImagePreview);
+                        }
+
+                        if (imageHeight) {
+                            imageHeight.addEventListener('input', updateMissionKindEditorImagePreview);
+                        }
+
+                        if (imageAlign) {
+                            imageAlign.addEventListener('change', updateMissionKindEditorImagePreview);
+                        }
+
+                        if (imageUpload) {
+                            imageUpload.addEventListener('change', function () {
+                                if (imageUpload.files && imageUpload.files.length) {
+                                    uploadMissionKindEditorImage(imageUpload.files[0]);
+                                }
+                            });
+                        }
+
+                        if (flashUrl) {
+                            flashUrl.addEventListener('input', updateMissionKindEditorFlashPreview);
+                        }
+
+                        if (flashWidth) {
+                            flashWidth.addEventListener('input', updateMissionKindEditorFlashPreview);
+                        }
+
+                        if (flashHeight) {
+                            flashHeight.addEventListener('input', updateMissionKindEditorFlashPreview);
+                        }
+
+                        if (flashUpload) {
+                            flashUpload.addEventListener('change', function () {
+                                if (flashUpload.files && flashUpload.files.length) {
+                                    uploadMissionKindEditorFlash(flashUpload.files[0]);
                                 }
                             });
                         }
@@ -591,6 +1156,22 @@ var missionToastTimer = null;
                             videoHide.addEventListener('change', updateMissionKindEditorVideoPreview);
                         }
 
+                        if (freemindUrl) {
+                            freemindUrl.addEventListener('input', updateMissionKindEditorFreemindPreview);
+                        }
+
+                        if (freemindHeight) {
+                            freemindHeight.addEventListener('input', updateMissionKindEditorFreemindPreview);
+                        }
+
+                        if (freemindUpload) {
+                            freemindUpload.addEventListener('change', function () {
+                                if (freemindUpload.files && freemindUpload.files.length) {
+                                    uploadMissionKindEditorFreemind(freemindUpload.files[0]);
+                                }
+                            });
+                        }
+
                         modal.onclick = function (event) {
                             if (event.target === modal) {
                                 closeMissionKindEditorModal();
@@ -604,18 +1185,30 @@ var missionToastTimer = null;
                         }
 
                         editor.__missionKindEditorHooksBound = true;
+                        editor.clickToolbar('image', function () {
+                            return openMissionKindEditorModal('image');
+                        });
+                        editor.clickToolbar('flash', function () {
+                            return openMissionKindEditorModal('flash');
+                        });
                         editor.clickToolbar('insertfile', function () {
                             return openMissionKindEditorModal('file');
                         });
                         editor.clickToolbar('flv', function () {
                             return openMissionKindEditorModal('video');
                         });
+                        editor.clickToolbar('freemind', function () {
+                            return openMissionKindEditorModal('freemind');
+                        });
                     }
 
                     window.openMissionKindEditorModal = openMissionKindEditorModal;
                     window.closeMissionKindEditorModal = closeMissionKindEditorModal;
                     window.submitMissionKindEditorFile = submitMissionKindEditorFile;
+                    window.submitMissionKindEditorImage = submitMissionKindEditorImage;
+                    window.submitMissionKindEditorFlash = submitMissionKindEditorFlash;
                     window.submitMissionKindEditorVideo = submitMissionKindEditorVideo;
+                    window.submitMissionKindEditorFreemind = submitMissionKindEditorFreemind;
 
                     KindEditor.ready(function (K) {
                         kindEditorObj = K.create('textarea[name="textareaItem"]', {
