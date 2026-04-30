@@ -7,12 +7,10 @@
 
 - [项目介绍](#项目介绍)
 - [功能结构](#功能结构)
-- [快速开始](#快速开始)
 - [部署方式](#部署方式)
   - [Docker 部署](#docker-部署)
   - [Linux 部署](#linux-部署)
   - [Windows 部署](#windows-部署)
-- [环境变量说明](#环境变量说明)
 - [常见问题](#常见问题)
 - [相关资源](#相关资源)
 - [未来规划](#未来规划)
@@ -73,6 +71,19 @@ docker compose -f docker-compose.yml up -d
 ```
 
 > 更多部署方式（仅数据库、仅应用、健康检查等）请参考 [learnsite-docker 部署仓库](https://gitee.com/realiy/learnsite-docker)。
+
+#### 环境变量
+
+| 变量名 | 说明 | 默认值 |
+|--------|------|--------|
+| `DB_HOST` | 数据库主机地址 | `mssql` |
+| `DB_NAME` | 数据库名称 | `learnsite` |
+| `DB_USER` | 数据库用户名 | `sa` |
+| `DB_PASSWORD` | 数据库密码 | `YourStrong@Passw0rd123` |
+| `MSSQL_SA_PASSWORD` | MSSQL SA 密码 | `YourStrong@Passw0rd123` |
+| `BRANCH` | 源码分支 | `dev` |
+
+> 更多环境变量请参考 [learnsite-docker 部署仓库](https://gitee.com/realiy/learnsite-docker)。
 
 ### Linux 部署
 
@@ -152,33 +163,6 @@ sudo yum install -y mono-complete mono-xsp4
 
 5. **启动网站**
    在 IIS 管理器中启动网站
-
----
-
-## 环境变量说明
-
-### Docker 环境变量
-
-| 变量名 | 说明 | 默认值 |
-|--------|------|--------|
-| `DB_HOST` | 数据库主机地址 | `mssql` |
-| `DB_NAME` | 数据库名称 | `learnsite` |
-| `DB_USER` | 数据库用户名 | `sa` |
-| `DB_PASSWORD` | 数据库密码 | `YourStrong@Passw0rd123` |
-| `MSSQL_SA_PASSWORD` | MSSQL SA 密码 | `YourStrong@Passw0rd123` |
-| `BRANCH` | 源码分支 | `dev` |
-
-> 更多环境变量请参考 [learnsite-docker 部署仓库](https://gitee.com/realiy/learnsite-docker)。
-
-### web.config 数据库配置
-
-```xml
-<connectionStrings>
-  <add name="LearnSiteConnectionString"
-       connectionString="Data Source=localhost;Initial Catalog=learnsite;User ID=sa;Password=YourStrong!Passw0rd;Encrypt=false;"
-       providerName="System.Data.SqlClient" />
-</connectionStrings>
-```
 
 ---
 
