@@ -22,6 +22,15 @@
         .mgr-backup-item__name { font-size: 14px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .mgr-backup-item__meta { font-size: 12px; color: #64748b; }
         .mgr-msg { font-size: 14px; font-weight: 700; color: #dc2626; }
+        .mgr-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .mgr-table th, .mgr-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        .mgr-table th { background: #f8fafc; font-weight: 700; color: #334155; }
+        .mgr-table tr:hover { background: #f8fafc; }
+        .status-success { color: #16a34a; font-weight: 700; }
+        .status-failed { color: #dc2626; font-weight: 700; }
+        .backup-type { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .backup-type.manual { background: #dbeafe; color: #1d4ed8; }
+        .backup-type.auto { background: #dcfce7; color: #166534; }
     </style>
     <div class="mgr-page">
         <div class="mgr-shell">
@@ -45,7 +54,36 @@
 
             <div class="mgr-card">
                 <div class="mgr-card__head">
-                    <h2 class="mgr-card__title">备份列表</h2>
+                    <h2 class="mgr-card__title">备份日志</h2>
+                </div>
+                <div class="mgr-card__body">
+                    <asp:GridView ID="GvBackupLogs" runat="server" CssClass="mgr-table" AutoGenerateColumns="false" OnRowDataBound="GvBackupLogs_RowDataBound">
+                        <Columns>
+                            <asp:BoundField DataField="BackupFileName" HeaderText="备份文件名" />
+                            <asp:BoundField DataField="FileSizeKB" HeaderText="大小(KB)" />
+                            <asp:BoundField DataField="BackupTime" HeaderText="备份时间" DataFormatString="{0:yyyy-MM-dd HH:mm:ss}" />
+                            <asp:TemplateField HeaderText="备份类型">
+                                <ItemTemplate>
+                                    <span class='backup-type <%# Eval("BackupType") %>'><%# Eval("BackupType") == "manual" ? "手动" : "自动" %></span>
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                            <asp:TemplateField HeaderText="状态">
+                                <ItemTemplate>
+                                    <asp:Label ID="LblStatus" runat="server"></asp:Label>
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                            <asp:BoundField DataField="Message" HeaderText="消息" />
+                        </Columns>
+                    </asp:GridView>
+                    <div style="color:#64748b;font-size:12px;margin-top:8px;">
+                        注：备份自动保留最近30天的数据，最多保留50个备份文件
+                    </div>
+                </div>
+            </div>
+
+            <div class="mgr-card">
+                <div class="mgr-card__head">
+                    <h2 class="mgr-card__title">备份文件列表</h2>
                     <asp:Button ID="Btnbackup" runat="server" Text="立即备份" onclick="Btnbackup_Click" CssClass="mgr-btn mgr-btn--primary" />
                 </div>
                 <div class="mgr-card__body">
