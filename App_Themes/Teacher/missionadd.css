@@ -578,7 +578,7 @@
             background: rgba(37, 99, 235, 0.96);
         }
 
-        .mission-add-page .mission-kindeditor-modal {
+        .mission-kindeditor-modal {
             position: fixed;
             inset: 0;
             z-index: 3200;
@@ -590,11 +590,11 @@
             backdrop-filter: blur(4px);
         }
 
-        .mission-add-page .mission-kindeditor-modal.is-open {
+        .mission-kindeditor-modal.is-open {
             display: flex;
         }
 
-        .mission-add-page .mission-kindeditor-modal__dialog {
+        .mission-kindeditor-modal__dialog {
             width: min(840px, 100%);
             max-height: calc(100vh - 3rem);
             display: flex;
@@ -606,8 +606,8 @@
             box-shadow: 0 30px 60px -28px rgba(15, 23, 42, 0.55);
         }
 
-        .mission-add-page .mission-kindeditor-modal__header,
-        .mission-add-page .mission-kindeditor-modal__footer {
+        .mission-kindeditor-modal__header,
+        .mission-kindeditor-modal__footer {
             display: flex;
             align-items: flex-start;
             justify-content: space-between;
@@ -616,31 +616,31 @@
             background: #ffffff;
         }
 
-        .mission-add-page .mission-kindeditor-modal__header {
+        .mission-kindeditor-modal__header {
             border-bottom: 1px solid rgba(99, 102, 241, 0.1);
         }
 
-        .mission-add-page .mission-kindeditor-modal__footer {
+        .mission-kindeditor-modal__footer {
             align-items: center;
             border-top: 1px solid rgba(99, 102, 241, 0.1);
             background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
         }
 
-        .mission-add-page .mission-kindeditor-modal__title {
+        .mission-kindeditor-modal__title {
             margin: 0;
             font-size: 1.15rem;
             font-weight: 800;
             color: #1e1b4b;
         }
 
-        .mission-add-page .mission-kindeditor-modal__desc {
+        .mission-kindeditor-modal__desc {
             margin: 0.35rem 0 0;
             font-size: 0.86rem;
             line-height: 1.6;
             color: #475569;
         }
 
-        .mission-add-page .mission-kindeditor-modal__close {
+        .mission-kindeditor-modal__close {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -654,7 +654,7 @@
             flex: 0 0 auto;
         }
 
-        .mission-add-page .mission-kindeditor-modal__close svg {
+        .mission-kindeditor-modal__close svg {
             width: 1rem;
             height: 1rem;
             stroke: currentColor;
@@ -662,20 +662,21 @@
             fill: none;
         }
 
-        .mission-add-page .mission-kindeditor-modal__body {
+        .mission-kindeditor-modal__body {
             padding: 1.2rem 1.35rem 1.35rem;
             overflow-y: auto;
         }
 
-        .mission-add-page .mission-kindeditor-modal__tabs {
+        .mission-kindeditor-modal__tabs {
             display: inline-flex;
+            flex-wrap: wrap;
             gap: 0.55rem;
             padding: 0.35rem;
             border-radius: 999px;
             background: rgba(99, 102, 241, 0.08);
         }
 
-        .mission-add-page .mission-kindeditor-modal__tab {
+        .mission-kindeditor-modal__tab {
             min-height: 2.4rem;
             padding: 0 1rem;
             border: 0;
@@ -687,53 +688,53 @@
             cursor: pointer;
         }
 
-        .mission-add-page .mission-kindeditor-modal__tab.is-active {
+        .mission-kindeditor-modal__tab.is-active {
             background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
             color: #ffffff;
             box-shadow: 0 12px 24px -18px rgba(79, 70, 229, 0.85);
         }
 
-        .mission-add-page .mission-kindeditor-modal__content {
+        .mission-kindeditor-modal__content {
             margin-top: 1rem;
         }
 
-        .mission-add-page .mission-kindeditor-modal__panel {
+        .mission-kindeditor-modal__panel {
             display: none;
             gap: 1rem;
         }
 
-        .mission-add-page .mission-kindeditor-modal__panel.is-active {
+        .mission-kindeditor-modal__panel.is-active {
             display: grid;
         }
 
-        .mission-add-page .mission-kindeditor-modal__grid {
+        .mission-kindeditor-modal__grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 0.9rem;
         }
 
-        .mission-add-page .mission-kindeditor-modal__grid--video {
+        .mission-kindeditor-modal__grid--video {
             align-items: end;
         }
 
-        .mission-add-page .mission-kindeditor-modal__field {
+        .mission-kindeditor-modal__field {
             display: flex;
             flex-direction: column;
             gap: 0.45rem;
             min-width: 0;
         }
 
-        .mission-add-page .mission-kindeditor-modal__field--wide {
+        .mission-kindeditor-modal__field--wide {
             grid-column: 1 / -1;
         }
 
-        .mission-add-page .mission-kindeditor-modal__label {
+        .mission-kindeditor-modal__label {
             font-size: 0.82rem;
             font-weight: 700;
             color: #4338ca;
         }
 
-        .mission-add-page .mission-kindeditor-modal__input {
+        .mission-kindeditor-modal__input {
             width: 100%;
             min-height: 2.85rem;
             padding: 0.75rem 0.85rem;
@@ -745,13 +746,13 @@
             box-sizing: border-box;
         }
 
-        .mission-add-page .mission-kindeditor-modal__input:focus {
+        .mission-kindeditor-modal__input:focus {
             outline: none;
             border-color: #6366f1;
             box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
         }
 
-        .mission-add-page .mission-kindeditor-modal__upload-row {
+        .mission-kindeditor-modal__upload-row {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -762,8 +763,8 @@
             background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);
         }
 
-        .mission-add-page .mission-kindeditor-modal__upload-btn,
-        .mission-add-page .mission-kindeditor-modal__action {
+        .mission-kindeditor-modal__upload-btn,
+        .mission-kindeditor-modal__action {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -779,22 +780,22 @@
             text-decoration: none;
         }
 
-        .mission-add-page .mission-kindeditor-modal__action--primary,
-        .mission-add-page .mission-kindeditor-modal__upload-btn {
+        .mission-kindeditor-modal__action--primary,
+        .mission-kindeditor-modal__upload-btn {
             background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
             color: #ffffff;
             border-color: transparent;
             box-shadow: 0 12px 24px -18px rgba(79, 70, 229, 0.85);
         }
 
-        .mission-add-page .mission-kindeditor-modal__actions {
+        .mission-kindeditor-modal__actions {
             display: flex;
             flex-wrap: wrap;
             justify-content: flex-end;
             gap: 0.65rem;
         }
 
-        .mission-add-page .mission-kindeditor-modal__file-input {
+        .mission-kindeditor-modal__file-input {
             position: absolute;
             width: 1px;
             height: 1px;
@@ -805,14 +806,26 @@
             border: 0;
         }
 
-        .mission-add-page .mission-kindeditor-modal__status,
-        .mission-add-page .mission-kindeditor-modal__footnote {
+        .mission-kindeditor-modal__status,
+        .mission-kindeditor-modal__footnote {
             font-size: 0.82rem;
             line-height: 1.6;
             color: #64748b;
         }
 
-        .mission-add-page .mission-kindeditor-modal__preview-card {
+        .mission-kindeditor-modal__status.is-success {
+            color: #047857;
+        }
+
+        .mission-kindeditor-modal__status.is-error {
+            color: #b91c1c;
+        }
+
+        .mission-kindeditor-modal__status.is-info {
+            color: #1d4ed8;
+        }
+
+        .mission-kindeditor-modal__preview-card {
             display: flex;
             flex-direction: column;
             gap: 0.55rem;
@@ -822,13 +835,13 @@
             background: rgba(248, 250, 252, 0.9);
         }
 
-        .mission-add-page .mission-kindeditor-modal__preview-label {
+        .mission-kindeditor-modal__preview-label {
             font-size: 0.8rem;
             font-weight: 700;
             color: #6366f1;
         }
 
-        .mission-add-page .mission-kindeditor-modal__preview {
+        .mission-kindeditor-modal__preview {
             min-height: 5.5rem;
             padding: 0.85rem 0.95rem;
             border-radius: 0.9rem;
@@ -840,12 +853,45 @@
             box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.05);
         }
 
-        .mission-add-page .mission-kindeditor-modal__preview a {
+        .mission-kindeditor-modal__preview a {
             color: #4338ca;
             text-decoration: underline;
         }
 
-        .mission-add-page .mission-kindeditor-modal__checkbox {
+        .mission-kindeditor-modal__preview img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(99, 102, 241, 0.12);
+            background: #f8fafc;
+        }
+
+        .mission-kindeditor-modal__preview--compact {
+            min-height: auto;
+            padding: 0.7rem 0.8rem;
+            font-size: 0.84rem;
+        }
+
+        .mission-kindeditor-modal__embed-placeholder {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            padding: 0.1rem 0;
+        }
+
+        .mission-kindeditor-modal__embed-placeholder strong {
+            color: #312e81;
+            font-size: 0.86rem;
+        }
+
+        .mission-kindeditor-modal__embed-placeholder span {
+            color: #475569;
+            font-size: 0.84rem;
+            line-height: 1.6;
+        }
+
+        .mission-kindeditor-modal__checkbox {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
@@ -853,7 +899,7 @@
             color: #334155;
         }
 
-        .mission-add-page .mission-kindeditor-modal__checkbox input {
+        .mission-kindeditor-modal__checkbox input {
             margin: 0;
         }
 
@@ -876,12 +922,12 @@
                 top: auto;
             }
 
-            .mission-add-page .mission-kindeditor-modal__footer {
+            .mission-kindeditor-modal__footer {
                 flex-direction: column;
                 align-items: stretch;
             }
 
-            .mission-add-page .mission-kindeditor-modal__actions {
+            .mission-kindeditor-modal__actions {
                 justify-content: flex-start;
             }
         }
@@ -906,36 +952,36 @@
                 width: 100%;
             }
 
-            .mission-add-page .mission-kindeditor-modal {
+            .mission-kindeditor-modal {
                 padding: 1rem;
             }
 
-            .mission-add-page .mission-kindeditor-modal__header,
-            .mission-add-page .mission-kindeditor-modal__body,
-            .mission-add-page .mission-kindeditor-modal__footer {
+            .mission-kindeditor-modal__header,
+            .mission-kindeditor-modal__body,
+            .mission-kindeditor-modal__footer {
                 padding-left: 1rem;
                 padding-right: 1rem;
             }
 
-            .mission-add-page .mission-kindeditor-modal__header {
+            .mission-kindeditor-modal__header {
                 flex-direction: column;
             }
 
-            .mission-add-page .mission-kindeditor-modal__close {
+            .mission-kindeditor-modal__close {
                 align-self: flex-end;
             }
 
-            .mission-add-page .mission-kindeditor-modal__grid {
+            .mission-kindeditor-modal__grid {
                 grid-template-columns: 1fr;
             }
 
-            .mission-add-page .mission-kindeditor-modal__tabs,
-            .mission-add-page .mission-kindeditor-modal__actions {
+            .mission-kindeditor-modal__tabs,
+            .mission-kindeditor-modal__actions {
                 width: 100%;
             }
 
-            .mission-add-page .mission-kindeditor-modal__tab,
-            .mission-add-page .mission-kindeditor-modal__action {
+            .mission-kindeditor-modal__tab,
+            .mission-kindeditor-modal__action {
                 flex: 1 1 0;
             }
         }
