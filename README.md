@@ -45,18 +45,11 @@
 
 ## 快速开始
 
-### Docker 一键部署（推荐）
+### 一行命令快速部署（Linux）
 
 ```bash
-# 克隆项目
-git clone https://gitee.com/nylon26/openlearnsite.git
-cd openlearnsite
-
-# 启动服务
-docker-compose up -d
-
-# 访问系统
-open http://localhost:8080
+# 快速部署（使用默认配置）
+bash <(curl -L https://gitee.com/realiy/learnsite-docker/raw/main/deploy.sh) --quick
 ```
 
 ### 环境要求
@@ -72,52 +65,166 @@ open http://localhost:8080
 
 ## 部署方式
 
-### Docker 部署
+### 一键部署脚本（推荐）
 
-[![dev 最后更新](https://img.shields.io/badge/dynamic/json?label=dev%20%E6%9C%80%E5%90%8E%E6%9B%B4%E6%96%B0&query=%24.last_updated&url=https%3A%2F%2Fhub.docker.com%2Fv2%2Frepositories%2Forzg%2Flearnsite-web%2Ftags%2Fdev&color=blue&logo=docker)](https://hub.docker.com/r/orzg/learnsite-web)
+脚本支持交互式和命令行参数两种方式，适用于 Linux 环境。
+
+#### 使用方式
+
+```bash
+# 方式一：交互式部署（推荐新手）
+bash <(curl -L https://gitee.com/realiy/learnsite-docker/raw/main/deploy.sh)
+
+# 方式二：快速部署（默认配置）
+bash <(curl -L https://gitee.com/realiy/learnsite-docker/raw/main/deploy.sh) --quick
+
+# 方式三：自定义部署
+bash <(curl -L https://gitee.com/realiy/learnsite-docker/raw/main/deploy.sh) -p MySecret123 -w 80 -d 1433
+
+# 查看帮助
+bash <(curl -L https://gitee.com/realiy/learnsite-docker/raw/main/deploy.sh) --help
+```
+
+#### 参数说明
+
+| 参数 | 说明 | 默认值 |
+|------|------|--------|
+| `-q, --quick` | 快速模式，无需交互 | - |
+| `-p, --password` | 指定数据库密码 | `YourStrong@Passw0rd123` |
+| `-w, --web-port` | 指定Web服务端口 | `8080` |
+| `-d, --db-port` | 指定数据库端口 | `1433` |
+| `-h, --help` | 显示帮助信息 | - |
+
+#### 脚本功能
+
+- 自动获取 root 权限
+- 自动创建目录结构 `/docker/learnsite/{app, data}`
+- 自动下载最新配置文件
+- 支持自定义密码和端口
+- 自动完成 Docker Compose 部署
+- 兼容重复运行（已存在的资源自动跳过）
+
+### 完整部署（LearnSite + MSSQL）
+
+使用 `docker-compose.yml` 一键部署 LearnSite 应用和 MSSQL 数据库。
 
 #### 部署步骤
 
-1. **克隆项目**
+1. **克隆或下载配置文件**
    ```bash
-   git clone https://gitee.com/nylon26/openlearnsite.git
-   cd openlearnsite
+   git clone https://gitee.com/realiy/learnsite-docker.git
+   cd learnsite-docker
    ```
 
 2. **修改配置（可选）**
-   
-   编辑 `docker-compose.yml` 中的环境变量：
-   - `MSSQL_SA_PASSWORD`：数据库密码（默认 `YourStrong@Passw0rd123`）
-   - `DB_PASSWORD`：应用连接密码（必须与上面一致）
+
+   编辑 `docker-compose.yml`，主要修改：
+   - `MSSQL_SA_PASSWORD`：数据库密码
+   - `DB_PASSWORD`：应用连接数据库的密码（必须与上面一致）
+   - 端口映射（如需修改）
 
 3. **启动服务**
    ```bash
-   docker-compose up -d
+   docker compose -f docker-compose.yml up -d
    ```
 
 4. **查看状态**
    ```bash
-   docker-compose ps
+   docker compose -f docker-compose.yml ps
    ```
 
 5. **查看日志**
    ```bash
-   docker-compose logs -f
+   docker compose -f docker-compose.yml logs -f
    ```
 
 6. **停止服务**
    ```bash
-   docker-compose down
+   docker compose -f docker-compose.yml down
    ```
 
 #### 访问地址
 
 - LearnSite：http://localhost:8080
 
-#### 数据持久化
+### 仅部署 MSSQL 数据库
+
+使用 `docker-compose.mssql.yml` 单独部署 MSSQL 数据库。
+
+#### 适用场景
+
+- 已有外部数据库，仅需本地数据库
+- 需要将数据库与应用分开部署
+- 多个应用共享同一个数据库
+
+#### 部署步骤
+
+1. **下载配置文件**
+   ```bash
+   wget https://gitee.com/realiy/learnsite-docker/raw/main/docker-compose.mssql.yml
+   ```
+
+2. **修改配置**
+
+   编辑 `docker-compose.mssql.yml`：
+   - `MSSQL_SA_PASSWORD`：设置数据库密码
+   - 网络模式：host 或 bridge（根据需要选择）
+   - 端口映射（bridge 模式下需要）
+
+3. **启动数据库**
+   ```bash
+   docker compose -f docker-compose.mssql.yml up -d
+   ```
+
+4. **验证数据库**
+   ```bash
+   docker compose -f docker-compose.mssql.yml ps
+   ```
+
+#### 健康检查
+
+数据库容器内置健康检查，确保数据库正常运行后才标记为就绪。
+
+### 仅部署 LearnSite 应用
+
+使用 `docker-compose.learnsite.yml` 单独部署 LearnSite 应用，连接外部数据库。
+
+#### 适用场景
+
+- 使用外部云数据库
+- 数据库已单独部署
+- 需要频繁更新应用而不影响数据库
+
+#### 部署步骤
+
+1. **下载配置文件**
+   ```bash
+   wget https://gitee.com/realiy/learnsite-docker/raw/main/docker-compose.learnsite.yml
+   ```
+
+2. **修改数据库连接配置**
+
+   编辑 `docker-compose.learnsite.yml`：
+   - `DB_HOST`：数据库主机地址（默认 `host.docker.internal` 可访问宿主机）
+   - `DB_NAME`：数据库名称
+   - `DB_USER`：数据库用户名
+   - `DB_PASSWORD`：数据库密码（必须与数据库实际密码一致）
+   - 其他环境变量根据需要调整
+
+3. **启动应用**
+   ```bash
+   docker compose -f docker-compose.learnsite.yml up -d
+   ```
+
+4. **查看应用状态**
+   ```bash
+   docker compose -f docker-compose.learnsite.yml ps
+   ```
+
+### 数据持久化
 
 - 应用数据：`./app` 目录
-- 数据库数据：Docker 卷 `mssql_data`
+- 数据库数据：`./data` 目录
 
 ### Linux 部署
 
