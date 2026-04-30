@@ -765,14 +765,45 @@ public class TeacherRegressionTests
     {
         var missionAdd = File.ReadAllText(Path.Combine(TeacherRoot, "missionadd.aspx"));
         var missionScript = File.ReadAllText(Path.Combine(RepoRoot, "js", "missionadd.js"));
+        var missionCss = File.ReadAllText(Path.Combine(RepoRoot, "App_Themes", "Teacher", "missionadd.css"));
 
         Assert.Contains("id=\"mission-ai-panel\"", missionAdd, StringComparison.Ordinal);
         Assert.Contains("class=\"ai-assistant-panel is-collapsed\"", missionAdd, StringComparison.Ordinal);
         Assert.Contains("class=\"ai-panel-toggle\" onclick=\"toggleMissionAIPanel()\"", missionAdd, StringComparison.Ordinal);
         Assert.Contains("aria-controls=\"mission-ai-panel-content\"", missionAdd, StringComparison.Ordinal);
         Assert.Contains("id=\"mission-ai-panel-content\" hidden=\"hidden\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionKindEditorModal\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionKindEditorFilePanel\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionKindEditorVideoPanel\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("data-mission-kindeditor-tab=\"file\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("data-mission-kindeditor-tab=\"video\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionKindEditorFileUpload\"", missionAdd, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionKindEditorVideoUrl\"", missionAdd, StringComparison.Ordinal);
         Assert.Contains("function toggleMissionAIPanel(forceExpanded)", missionScript, StringComparison.Ordinal);
         Assert.Contains("toggleMissionAIPanel(false);", missionScript, StringComparison.Ordinal);
+        Assert.Contains("initializeMissionKindEditorToolbarHooks(this);", missionScript, StringComparison.Ordinal);
+        Assert.Contains("editor.clickToolbar('insertfile'", missionScript, StringComparison.Ordinal);
+        Assert.Contains("editor.clickToolbar('flv'", missionScript, StringComparison.Ordinal);
+        Assert.Contains("function openMissionKindEditorModal(mode)", missionScript, StringComparison.Ordinal);
+        Assert.Contains("function closeMissionKindEditorModal()", missionScript, StringComparison.Ordinal);
+        Assert.Contains("function submitMissionKindEditorFile()", missionScript, StringComparison.Ordinal);
+        Assert.Contains("function submitMissionKindEditorVideo()", missionScript, StringComparison.Ordinal);
+        Assert.Contains("function uploadMissionKindEditorFile(file)", missionScript, StringComparison.Ordinal);
+        Assert.Contains("LearnSiteEditorUploadHelper.uploadToKindEditor", missionScript, StringComparison.Ordinal);
+        Assert.Contains("appendQueryParam(upjs, 'dir=file')", missionScript, StringComparison.Ordinal);
+        Assert.Contains("buildMissionVideoHtml(url, width, title || 'web视频'", missionScript, StringComparison.Ordinal);
+        Assert.Contains("mission-kindeditor-modal__dialog", missionCss, StringComparison.Ordinal);
+        Assert.Contains("mission-kindeditor-modal__panel", missionCss, StringComparison.Ordinal);
+        Assert.DoesNotContain("fixKeDialogStyles", missionAdd, StringComparison.Ordinal);
+        Assert.DoesNotContain("fixKeDialogStyles", missionScript, StringComparison.Ordinal);
+        Assert.DoesNotContain("MutationObserver", missionAdd, StringComparison.Ordinal);
+        Assert.DoesNotContain("MutationObserver", missionScript, StringComparison.Ordinal);
+        Assert.DoesNotContain("TreeWalker", missionAdd, StringComparison.Ordinal);
+        Assert.DoesNotContain("TreeWalker", missionScript, StringComparison.Ordinal);
+        Assert.DoesNotContain("setInterval(fixKeDialogStyles, 500)", missionAdd, StringComparison.Ordinal);
+        Assert.DoesNotContain("setInterval(fixKeDialogStyles, 500)", missionScript, StringComparison.Ordinal);
+        Assert.DoesNotContain("body .ke-dialog", missionAdd, StringComparison.Ordinal);
+        Assert.DoesNotContain("body .ke-dialog", missionCss, StringComparison.Ordinal);
     }
 
     [Fact]
