@@ -107,6 +107,16 @@ docker compose -f docker-compose.yml exec mssql /opt/mssql-tools/bin/sqlcmd -S l
 docker compose -f docker-compose.yml down && docker compose -f docker-compose.yml up -d
 ```
 
+**如何备份应用数据？**
+```bash
+tar -czf learnsite-backup.tar.gz ./app
+```
+
+**首次访问显示空白页？**
+1. 访问 `http://localhost:8080/upgrade.aspx` 进行初始化
+2. 按照提示完成数据库配置
+3. 初始化完成后重新访问主页
+
 > 更多问题请参考 [learnsite-docker 部署仓库](https://gitee.com/realiy/learnsite-docker)。
 
 ### Linux 部署
