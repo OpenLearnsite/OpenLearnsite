@@ -85,6 +85,30 @@ docker compose -f docker-compose.yml up -d
 
 > 更多环境变量请参考 [learnsite-docker 部署仓库](https://gitee.com/realiy/learnsite-docker)。
 
+#### 常见问题
+
+**端口被占用？** 修改 `docker-compose.yml` 中的端口映射：
+```yaml
+ports:
+  - "8081:8080"
+```
+
+**数据库密码忘记？** 修改 `MSSQL_SA_PASSWORD` 和 `DB_PASSWORD`，然后重启服务。
+
+**应用无法连接数据库？** 检查 `DB_HOST` 是否正确、`DB_PASSWORD` 是否与 `MSSQL_SA_PASSWORD` 一致。
+
+**如何备份数据？**
+```bash
+docker compose -f docker-compose.yml exec mssql /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Passw0rd123' -Q "BACKUP DATABASE learnsite TO DISK='/var/opt/mssql/backup/learnsite.bak'"
+```
+
+**如何更新应用？**
+```bash
+docker compose -f docker-compose.yml down && docker compose -f docker-compose.yml up -d
+```
+
+> 更多问题请参考 [learnsite-docker 部署仓库](https://gitee.com/realiy/learnsite-docker)。
+
 ### Linux 部署
 
 **1. 安装依赖**
@@ -163,63 +187,6 @@ sudo yum install -y mono-complete mono-xsp4
 
 5. **启动网站**
    在 IIS 管理器中启动网站
-
----
-
-## 常见问题
-
-### 1. 端口被占用怎么办？
-
-修改 `docker-compose.yml` 中的端口映射：
-```yaml
-ports:
-  - "8081:8080"  # 将宿主机端口改为 8081
-```
-
-### 2. 数据库密码忘记了？
-
-修改 `docker-compose.yml` 中的 `MSSQL_SA_PASSWORD` 和 `DB_PASSWORD`，然后重启服务：
-```bash
-docker-compose down
-docker-compose up -d
-```
-
-### 3. 应用无法连接数据库？
-
-检查以下几点：
-- `DB_HOST` 是否正确（Docker 环境应为 `mssql`）
-- `DB_PASSWORD` 是否与 `MSSQL_SA_PASSWORD` 一致
-- 数据库容器是否健康运行：`docker ps`
-- 防火墙是否允许容器间通信
-
-### 4. 如何备份数据？
-
-```bash
-# 备份数据库数据
-docker-compose exec mssql /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Passw0rd123' -Q "BACKUP DATABASE learnsite TO DISK='/var/opt/mssql/backup/learnsite.bak'"
-
-# 备份应用数据
-tar -czf learnsite-backup.tar.gz ./app
-```
-
-### 5. 首次访问显示空白页？
-
-1. 访问 `http://localhost:8080/upgrade.aspx` 进行初始化
-2. 按照提示完成数据库配置
-3. 初始化完成后重新访问主页
-
-### 6. 如何更新应用？
-
-```bash
-# 停止服务
-docker-compose down
-
-# 拉取最新代码
-git pull
-
-# 重新启动
-docker-compose up -d
-```
 
 ---
 
