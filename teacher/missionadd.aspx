@@ -159,6 +159,79 @@
         <span id="mission-toast-icon" class="mission-toast-icon"></span>
         <span id="mission-toast-message" class="mission-toast-message"></span>
     </div>
+    <div id="MissionKindEditorModal" class="mission-kindeditor-modal" aria-hidden="true" data-mode="file">
+        <div class="mission-kindeditor-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="MissionKindEditorModalTitle">
+            <div class="mission-kindeditor-modal__header">
+                <div>
+                    <h2 id="MissionKindEditorModalTitle" class="mission-kindeditor-modal__title">插入文件</h2>
+                    <p id="MissionKindEditorModalDesc" class="mission-kindeditor-modal__desc">上传文件或填写链接后，会直接插入到当前 KindEditor 光标位置。</p>
+                </div>
+                <button type="button" id="MissionKindEditorModalClose" class="mission-kindeditor-modal__close" aria-label="关闭弹窗">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6l-12 12"></path></svg>
+                </button>
+            </div>
+            <div class="mission-kindeditor-modal__body">
+                <div class="mission-kindeditor-modal__tabs" role="tablist" aria-label="插入类型选择">
+                    <button type="button" id="MissionKindEditorFileTab" class="mission-kindeditor-modal__tab is-active" data-mission-kindeditor-tab="file" aria-controls="MissionKindEditorFilePanel" aria-selected="true">插入文件</button>
+                    <button type="button" id="MissionKindEditorVideoTab" class="mission-kindeditor-modal__tab" data-mission-kindeditor-tab="video" aria-controls="MissionKindEditorVideoPanel" aria-selected="false">web视频</button>
+                </div>
+                <div class="mission-kindeditor-modal__content">
+                    <section id="MissionKindEditorFilePanel" class="mission-kindeditor-modal__panel is-active" data-mission-kindeditor-panel="file">
+                        <div class="mission-kindeditor-modal__grid">
+                            <label class="mission-kindeditor-modal__field">
+                                <span class="mission-kindeditor-modal__label">文件链接</span>
+                                <input type="text" id="MissionKindEditorFileUrl" class="mission-kindeditor-modal__input" placeholder="上传成功后会自动填充，也可直接填写已有链接" />
+                            </label>
+                            <label class="mission-kindeditor-modal__field">
+                                <span class="mission-kindeditor-modal__label">文件说明</span>
+                                <input type="text" id="MissionKindEditorFileTitle" class="mission-kindeditor-modal__input" placeholder="默认使用文件名或链接末尾名称" />
+                            </label>
+                        </div>
+                        <div class="mission-kindeditor-modal__upload-row">
+                            <label for="MissionKindEditorFileUpload" class="mission-kindeditor-modal__upload-btn">选择文件并上传</label>
+                            <input type="file" id="MissionKindEditorFileUpload" class="mission-kindeditor-modal__file-input" />
+                            <span id="MissionKindEditorFileStatus" class="mission-kindeditor-modal__status" aria-live="polite">可直接输入已有文件链接，或选择本地文件上传。</span>
+                        </div>
+                        <div class="mission-kindeditor-modal__preview-card">
+                            <span class="mission-kindeditor-modal__preview-label">插入预览</span>
+                            <div id="MissionKindEditorFilePreview" class="mission-kindeditor-modal__preview">上传后会在这里显示将要插入编辑器的文件链接。</div>
+                        </div>
+                    </section>
+                    <section id="MissionKindEditorVideoPanel" class="mission-kindeditor-modal__panel" data-mission-kindeditor-panel="video" hidden="hidden">
+                        <div class="mission-kindeditor-modal__grid mission-kindeditor-modal__grid--video">
+                            <label class="mission-kindeditor-modal__field mission-kindeditor-modal__field--wide">
+                                <span class="mission-kindeditor-modal__label">视频地址</span>
+                                <input type="text" id="MissionKindEditorVideoUrl" class="mission-kindeditor-modal__input" placeholder="请输入 http:// 或 https:// 开头的视频地址" />
+                            </label>
+                            <label class="mission-kindeditor-modal__field">
+                                <span class="mission-kindeditor-modal__label">显示宽度</span>
+                                <input type="text" id="MissionKindEditorVideoWidth" class="mission-kindeditor-modal__input" value="800" maxlength="4" />
+                            </label>
+                            <label class="mission-kindeditor-modal__field">
+                                <span class="mission-kindeditor-modal__label">视频标题</span>
+                                <input type="text" id="MissionKindEditorVideoTitle" class="mission-kindeditor-modal__input" placeholder="可选，插入时显示为说明文字" />
+                            </label>
+                        </div>
+                        <label class="mission-kindeditor-modal__checkbox">
+                            <input type="checkbox" id="MissionKindEditorVideoHide" checked="checked" />
+                            <span>默认折叠视频区域，仅显示展开入口</span>
+                        </label>
+                        <div class="mission-kindeditor-modal__preview-card">
+                            <span class="mission-kindeditor-modal__preview-label">嵌入预览</span>
+                            <div id="MissionKindEditorVideoPreview" class="mission-kindeditor-modal__preview">输入视频地址后，会在这里展示将写入编辑器的嵌入片段预览。</div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+            <div class="mission-kindeditor-modal__footer">
+                <div id="MissionKindEditorModalFootNote" class="mission-kindeditor-modal__footnote">仅影响当前页面的 KindEditor 文件与视频插入，不改动 WangEditor、Vditor 和保存链路。</div>
+                <div class="mission-kindeditor-modal__actions">
+                    <button type="button" id="MissionKindEditorModalCancel" class="mission-kindeditor-modal__action">取消</button>
+                    <button type="button" id="MissionKindEditorModalConfirm" class="mission-kindeditor-modal__action mission-kindeditor-modal__action--primary">确认插入</button>
+                </div>
+            </div>
+        </div>
+    </div>
     <script type="text/javascript">
         window.__missionaddConfig = {
             myCid: '<%=myCid() %>'
