@@ -79,6 +79,543 @@ var missionToastTimer = null;
                     var ty = "Course";
                     var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&Ty=' + ty;
                     var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&Ty=' + ty;
+                    var missionKindEditorModalState = {
+                        mode: 'file',
+                        selectionBookmark: null,
+                        isUploading: false
+                    };
+
+                    function appendQueryParam(url, query) {
+                        if (!query) {
+                            return url;
+                        }
+
+                        return url + (url.indexOf('?') === -1 ? '?' : '&') + query;
+                    }
+
+                    function escapeHtml(value) {
+                        return (value || '').replace(/&/g, '&amp;')
+                            .replace(/</g, '&lt;')
+                            .replace(/>/g, '&gt;')
+                            .replace(/"/g, '&quot;')
+                            .replace(/'/g, '&#39;');
+                    }
+
+                    function getMissionKindEditorModal() {
+                        return document.getElementById('MissionKindEditorModal');
+                    }
+
+                    function getMissionKindEditorField(id) {
+                        return document.getElementById(id);
+                    }
+
+                    function setMissionKindEditorStatus(message, type) {
+                        var status = getMissionKindEditorField('MissionKindEditorFileStatus');
+                        if (!status) {
+                            return;
+                        }
+
+                        status.className = 'mission-kindeditor-modal__status';
+                        if (type) {
+                            status.className += ' is-' + type;
+                        }
+                        status.textContent = message || '可直接输入已有文件链接，或选择本地文件上传。';
+                    }
+
+                    function getMissionKindEditorFileTitle(url) {
+                        if (!url) {
+                            return '';
+                        }
+
+                        var cleaned = url.split('#')[0].split('?')[0];
+                        var segments = cleaned.split('/');
+                        return segments.length ? decodeURIComponent(segments[segments.length - 1]) : url;
+                    }
+
+                    function normalizeMissionVideoUrl(url) {
+                        return (url || '').replace(/^\s+|\s+$/g, '');
+                    }
+
+                    function isHttpUrl(url) {
+                        return /^https?:\/\//i.test(url || '');
+                    }
+
+                    function isSupportedMissionVideoUrl(url) {
+                        return /\.(mp4|flv|f4v|m3u8)(\?.*)?(#.*)?$/i.test(url || '');
+                    }
+
+                    function updateMissionKindEditorFilePreview() {
+                        var preview = getMissionKindEditorField('MissionKindEditorFilePreview');
+                        var url = (getMissionKindEditorField('MissionKindEditorFileUrl') || {}).value || '';
+                        var title = (getMissionKindEditorField('MissionKindEditorFileTitle') || {}).value || '';
+                        var safeUrl;
+                        var safeTitle;
+
+                        if (!preview) {
+                            return;
+                        }
+
+                        if (!url) {
+                            preview.innerHTML = '上传后会在这里显示将要插入编辑器的文件链接。';
+                            return;
+                        }
+
+                        safeUrl = escapeHtml(url);
+                        safeTitle = escapeHtml(title || getMissionKindEditorFileTitle(url) || url);
+                        preview.innerHTML = '<a class="ke-insertfile" href="' + safeUrl + '" data-ke-src="' + safeUrl + '" target="_blank">' + safeTitle + '</a>';
+                    }
+
+                    function buildMissionVideoHtml(url, width, title, hideByDefault) {
+                        var uniqueId = String(new Date().getTime()) + String(Math.floor(Math.random() * 1000));
+                        var safeUrl = escapeHtml(url);
+                        var safeWidth = escapeHtml(width || '800');
+                        var safeTitle = escapeHtml(title || 'web视频');
+                        var display = hideByDefault ? 'none' : 'block';
+                        var icon = '../kindeditor/themes/default/flvshow.gif';
+
+                        return [
+                            '<link rel="stylesheet" href="../kindeditor/plugins/video/video-js.css" />',
+                            '<div class="mission-kindeditor-video" data-mission-kindeditor-video="true">',
+                            '<img id="missionVideoToggle' + uniqueId + '" src="' + icon + '" alt="显示/隐藏视频" />',
+                            '<div id="missionVideoWrap' + uniqueId + '" style="display:' + display + ';">',
+                            '<script type="text/javascript">$(document).ready(function(){ $("#missionVideoToggle' + uniqueId + '").off("click.missionVideo").on("click.missionVideo", function(){ $("#missionVideoWrap' + uniqueId + '").toggle(); }); });<\/script>',
+                            '<script type="text/javascript" src="../kindeditor/plugins/video/video.js"><\/script>',
+                            '<div class="mission-kindeditor-video__inner">',
+                            '<p><a href="' + safeUrl + '" target="_blank">' + safeTitle + '</a></p>',
+                            '<video width="' + safeWidth + '" class="video-js vjs-big-play-centered" preload="auto" controls="" data-setup="{}"><source type="video/mp4" src="' + safeUrl + '"></video>',
+                            '</div>',
+                            '</div>',
+                            '</div><br/>'
+                        ].join('');
+                    }
+
+                    function updateMissionKindEditorVideoPreview() {
+                        var preview = getMissionKindEditorField('MissionKindEditorVideoPreview');
+                        var url = normalizeMissionVideoUrl((getMissionKindEditorField('MissionKindEditorVideoUrl') || {}).value || '');
+                        var width = ((getMissionKindEditorField('MissionKindEditorVideoWidth') || {}).value || '800').replace(/\D/g, '');
+                        var title = (getMissionKindEditorField('MissionKindEditorVideoTitle') || {}).value || '';
+                        var hideToggle = !!((getMissionKindEditorField('MissionKindEditorVideoHide') || {}).checked);
+
+                        if (!preview) {
+                            return;
+                        }
+
+                        if (!url) {
+                            preview.innerHTML = '输入视频地址后，会在这里展示将写入编辑器的嵌入片段预览。';
+                            return;
+                        }
+
+                        if (!isHttpUrl(url)) {
+                            preview.textContent = '仅支持 http:// 或 https:// 开头的视频地址。';
+                            return;
+                        }
+
+                        if (!isSupportedMissionVideoUrl(url)) {
+                            preview.textContent = '仅支持 mp4、flv、f4v、m3u8 这几种 web 视频地址。';
+                            return;
+                        }
+
+                        preview.innerHTML = buildMissionVideoHtml(url, width || '800', title, hideToggle);
+                    }
+
+                    function captureMissionKindEditorSelection() {
+                        if (!kindEditorObj || currentEditor !== 'kindeditor' || !kindEditorObj.cmd || !kindEditorObj.cmd.range) {
+                            missionKindEditorModalState.selectionBookmark = null;
+                            return;
+                        }
+
+                        kindEditorObj.focus();
+                        missionKindEditorModalState.selectionBookmark = kindEditorObj.cmd.range.createBookmark(true);
+                    }
+
+                    function restoreMissionKindEditorSelection() {
+                        if (!kindEditorObj) {
+                            return;
+                        }
+
+                        kindEditorObj.focus();
+                        if (missionKindEditorModalState.selectionBookmark && kindEditorObj.cmd && kindEditorObj.cmd.range) {
+                            kindEditorObj.cmd.range.moveToBookmark(missionKindEditorModalState.selectionBookmark);
+                            kindEditorObj.select();
+                        }
+                    }
+
+                    function resetMissionKindEditorFileFields() {
+                        var url = getMissionKindEditorField('MissionKindEditorFileUrl');
+                        var title = getMissionKindEditorField('MissionKindEditorFileTitle');
+                        var upload = getMissionKindEditorField('MissionKindEditorFileUpload');
+
+                        if (url) {
+                            url.value = '';
+                        }
+
+                        if (title) {
+                            title.value = '';
+                        }
+
+                        if (upload) {
+                            upload.value = '';
+                        }
+
+                        setMissionKindEditorStatus('', '');
+                        updateMissionKindEditorFilePreview();
+                    }
+
+                    function resetMissionKindEditorVideoFields() {
+                        var url = getMissionKindEditorField('MissionKindEditorVideoUrl');
+                        var width = getMissionKindEditorField('MissionKindEditorVideoWidth');
+                        var title = getMissionKindEditorField('MissionKindEditorVideoTitle');
+                        var hide = getMissionKindEditorField('MissionKindEditorVideoHide');
+
+                        if (url) {
+                            url.value = '';
+                        }
+
+                        if (width) {
+                            width.value = '800';
+                        }
+
+                        if (title) {
+                            title.value = '';
+                        }
+
+                        if (hide) {
+                            hide.checked = true;
+                        }
+
+                        updateMissionKindEditorVideoPreview();
+                    }
+
+                    function setMissionKindEditorModalMode(mode) {
+                        var modal = getMissionKindEditorModal();
+                        var filePanel = getMissionKindEditorField('MissionKindEditorFilePanel');
+                        var videoPanel = getMissionKindEditorField('MissionKindEditorVideoPanel');
+                        var fileTab = getMissionKindEditorField('MissionKindEditorFileTab');
+                        var videoTab = getMissionKindEditorField('MissionKindEditorVideoTab');
+                        var title = getMissionKindEditorField('MissionKindEditorModalTitle');
+                        var desc = getMissionKindEditorField('MissionKindEditorModalDesc');
+                        var footNote = getMissionKindEditorField('MissionKindEditorModalFootNote');
+                        var confirm = getMissionKindEditorField('MissionKindEditorModalConfirm');
+                        var isFile = mode !== 'video';
+
+                        missionKindEditorModalState.mode = isFile ? 'file' : 'video';
+
+                        if (modal) {
+                            modal.setAttribute('data-mode', missionKindEditorModalState.mode);
+                        }
+
+                        if (filePanel) {
+                            filePanel.hidden = !isFile;
+                            filePanel.className = 'mission-kindeditor-modal__panel' + (isFile ? ' is-active' : '');
+                        }
+
+                        if (videoPanel) {
+                            videoPanel.hidden = isFile;
+                            videoPanel.className = 'mission-kindeditor-modal__panel' + (isFile ? '' : ' is-active');
+                        }
+
+                        if (fileTab) {
+                            fileTab.className = 'mission-kindeditor-modal__tab' + (isFile ? ' is-active' : '');
+                            fileTab.setAttribute('aria-selected', isFile ? 'true' : 'false');
+                        }
+
+                        if (videoTab) {
+                            videoTab.className = 'mission-kindeditor-modal__tab' + (isFile ? '' : ' is-active');
+                            videoTab.setAttribute('aria-selected', isFile ? 'false' : 'true');
+                        }
+
+                        if (title) {
+                            title.textContent = isFile ? '插入文件' : '插入 web 视频';
+                        }
+
+                        if (desc) {
+                            desc.textContent = isFile
+                                ? '上传文件或填写链接后，会直接插入到当前 KindEditor 光标位置。'
+                                : '填写 web 视频地址并确认后，会把嵌入片段写回当前 KindEditor 内容。';
+                        }
+
+                        if (footNote) {
+                            footNote.textContent = isFile
+                                ? '文件模式继续复用现有 KindEditor 上传后端 upload_json.aspx。'
+                                : '视频模式只校验并插入当前教师填写的 web 视频地址，不改动其它编辑器。';
+                        }
+
+                        if (confirm) {
+                            confirm.textContent = isFile ? '确认插入文件' : '确认插入视频';
+                        }
+                    }
+
+                    function openMissionKindEditorModal(mode) {
+                        var modal = getMissionKindEditorModal();
+                        var target;
+
+                        if (!modal) {
+                            return false;
+                        }
+
+                        if (currentEditor !== 'kindeditor') {
+                            showToast('请先切换到 KindEditor，再使用文件或 web 视频插入。', 'info');
+                            return false;
+                        }
+
+                        captureMissionKindEditorSelection();
+                        setMissionKindEditorModalMode(mode || 'file');
+                        modal.className = 'mission-kindeditor-modal is-open';
+                        modal.setAttribute('aria-hidden', 'false');
+                        document.body.style.overflow = 'hidden';
+
+                        if (missionKindEditorModalState.mode === 'file') {
+                            resetMissionKindEditorFileFields();
+                            target = getMissionKindEditorField('MissionKindEditorFileUrl');
+                        } else {
+                            resetMissionKindEditorVideoFields();
+                            target = getMissionKindEditorField('MissionKindEditorVideoUrl');
+                        }
+
+                        if (target) {
+                            window.setTimeout(function () {
+                                target.focus();
+                            }, 0);
+                        }
+
+                        return false;
+                    }
+
+                    function closeMissionKindEditorModal() {
+                        var modal = getMissionKindEditorModal();
+                        if (!modal) {
+                            return false;
+                        }
+
+                        modal.className = 'mission-kindeditor-modal';
+                        modal.setAttribute('aria-hidden', 'true');
+                        document.body.style.overflow = '';
+                        missionKindEditorModalState.isUploading = false;
+                        restoreMissionKindEditorSelection();
+                        return false;
+                    }
+
+                    function insertHtmlIntoKindEditor(html) {
+                        if (!kindEditorObj || !html) {
+                            return false;
+                        }
+
+                        restoreMissionKindEditorSelection();
+                        kindEditorObj.insertHtml(html);
+                        missionKindEditorModalState.selectionBookmark = null;
+                        closeMissionKindEditorModal();
+                        return true;
+                    }
+
+                    function submitMissionKindEditorFile() {
+                        var urlField = getMissionKindEditorField('MissionKindEditorFileUrl');
+                        var titleField = getMissionKindEditorField('MissionKindEditorFileTitle');
+                        var url = (urlField && urlField.value ? urlField.value : '').replace(/^\s+|\s+$/g, '');
+                        var title = (titleField && titleField.value ? titleField.value : '').replace(/^\s+|\s+$/g, '');
+                        var html;
+
+                        if (!isHttpUrl(url)) {
+                            setMissionKindEditorStatus('请输入有效的文件链接，必须以 http:// 或 https:// 开头。', 'error');
+                            if (urlField) {
+                                urlField.focus();
+                            }
+                            return false;
+                        }
+
+                        title = title || getMissionKindEditorFileTitle(url) || url;
+                        if (titleField) {
+                            titleField.value = title;
+                        }
+
+                        html = '<a class="ke-insertfile" href="' + escapeHtml(url) + '" data-ke-src="' + escapeHtml(url) + '" target="_blank">' + escapeHtml(title) + '</a>';
+                        if (insertHtmlIntoKindEditor(html)) {
+                            showToast('文件链接已插入 KindEditor', 'success');
+                        }
+                        return false;
+                    }
+
+                    function submitMissionKindEditorVideo() {
+                        var urlField = getMissionKindEditorField('MissionKindEditorVideoUrl');
+                        var widthField = getMissionKindEditorField('MissionKindEditorVideoWidth');
+                        var titleField = getMissionKindEditorField('MissionKindEditorVideoTitle');
+                        var hideField = getMissionKindEditorField('MissionKindEditorVideoHide');
+                        var url = normalizeMissionVideoUrl(urlField && urlField.value ? urlField.value : '');
+                        var width = (widthField && widthField.value ? widthField.value : '800').replace(/\D/g, '');
+                        var title = (titleField && titleField.value ? titleField.value : '').replace(/^\s+|\s+$/g, '');
+                        var html;
+
+                        if (!isHttpUrl(url)) {
+                            showToast('web 视频地址必须以 http:// 或 https:// 开头', 'error');
+                            if (urlField) {
+                                urlField.focus();
+                            }
+                            return false;
+                        }
+
+                        if (!isSupportedMissionVideoUrl(url)) {
+                            showToast('当前仅支持 mp4、flv、f4v、m3u8 格式的 web 视频地址', 'error');
+                            if (urlField) {
+                                urlField.focus();
+                            }
+                            return false;
+                        }
+
+                        if (!width) {
+                            showToast('请输入有效的视频宽度', 'error');
+                            if (widthField) {
+                                widthField.focus();
+                            }
+                            return false;
+                        }
+
+                        html = buildMissionVideoHtml(url, width, title || 'web视频', !!(hideField && hideField.checked));
+                        if (insertHtmlIntoKindEditor(html)) {
+                            showToast('web 视频已插入 KindEditor', 'success');
+                        }
+                        return false;
+                    }
+
+                    function uploadMissionKindEditorFile(file) {
+                        var fileUrlField = getMissionKindEditorField('MissionKindEditorFileUrl');
+                        var fileTitleField = getMissionKindEditorField('MissionKindEditorFileTitle');
+                        var uploadUrl = appendQueryParam(upjs, 'dir=file');
+
+                        if (!file) {
+                            return;
+                        }
+
+                        if (missionKindEditorModalState.isUploading) {
+                            return;
+                        }
+
+                        missionKindEditorModalState.isUploading = true;
+                        setMissionKindEditorStatus('正在上传文件，请稍候...', 'info');
+
+                        LearnSiteEditorUploadHelper.uploadToKindEditor(uploadUrl, file, function (res) {
+                            missionKindEditorModalState.isUploading = false;
+                            if (res && res.error === 0 && res.url) {
+                                if (fileUrlField) {
+                                    fileUrlField.value = res.url;
+                                }
+                                if (fileTitleField && !fileTitleField.value) {
+                                    fileTitleField.value = res.filename || file.name || getMissionKindEditorFileTitle(res.url);
+                                }
+                                setMissionKindEditorStatus('文件上传成功，确认后会把链接写入 KindEditor。', 'success');
+                                updateMissionKindEditorFilePreview();
+                            } else {
+                                setMissionKindEditorStatus((res && res.message) || '文件上传失败，请重试。', 'error');
+                            }
+                        });
+                    }
+
+                    function bindMissionKindEditorModalEvents() {
+                        var modal = getMissionKindEditorModal();
+                        var closeButton = getMissionKindEditorField('MissionKindEditorModalClose');
+                        var cancelButton = getMissionKindEditorField('MissionKindEditorModalCancel');
+                        var confirmButton = getMissionKindEditorField('MissionKindEditorModalConfirm');
+                        var fileTab = getMissionKindEditorField('MissionKindEditorFileTab');
+                        var videoTab = getMissionKindEditorField('MissionKindEditorVideoTab');
+                        var fileUrl = getMissionKindEditorField('MissionKindEditorFileUrl');
+                        var fileTitle = getMissionKindEditorField('MissionKindEditorFileTitle');
+                        var fileUpload = getMissionKindEditorField('MissionKindEditorFileUpload');
+                        var videoUrl = getMissionKindEditorField('MissionKindEditorVideoUrl');
+                        var videoWidth = getMissionKindEditorField('MissionKindEditorVideoWidth');
+                        var videoTitle = getMissionKindEditorField('MissionKindEditorVideoTitle');
+                        var videoHide = getMissionKindEditorField('MissionKindEditorVideoHide');
+
+                        if (!modal || modal.getAttribute('data-bound') === 'true') {
+                            return;
+                        }
+
+                        modal.setAttribute('data-bound', 'true');
+
+                        if (closeButton) {
+                            closeButton.onclick = closeMissionKindEditorModal;
+                        }
+
+                        if (cancelButton) {
+                            cancelButton.onclick = closeMissionKindEditorModal;
+                        }
+
+                        if (confirmButton) {
+                            confirmButton.onclick = function () {
+                                return missionKindEditorModalState.mode === 'video'
+                                    ? submitMissionKindEditorVideo()
+                                    : submitMissionKindEditorFile();
+                            };
+                        }
+
+                        if (fileTab) {
+                            fileTab.onclick = function () {
+                                setMissionKindEditorModalMode('file');
+                                return false;
+                            };
+                        }
+
+                        if (videoTab) {
+                            videoTab.onclick = function () {
+                                setMissionKindEditorModalMode('video');
+                                return false;
+                            };
+                        }
+
+                        if (fileUrl) {
+                            fileUrl.addEventListener('input', updateMissionKindEditorFilePreview);
+                        }
+
+                        if (fileTitle) {
+                            fileTitle.addEventListener('input', updateMissionKindEditorFilePreview);
+                        }
+
+                        if (fileUpload) {
+                            fileUpload.addEventListener('change', function () {
+                                if (fileUpload.files && fileUpload.files.length) {
+                                    uploadMissionKindEditorFile(fileUpload.files[0]);
+                                }
+                            });
+                        }
+
+                        if (videoUrl) {
+                            videoUrl.addEventListener('input', updateMissionKindEditorVideoPreview);
+                        }
+
+                        if (videoWidth) {
+                            videoWidth.addEventListener('input', updateMissionKindEditorVideoPreview);
+                        }
+
+                        if (videoTitle) {
+                            videoTitle.addEventListener('input', updateMissionKindEditorVideoPreview);
+                        }
+
+                        if (videoHide) {
+                            videoHide.addEventListener('change', updateMissionKindEditorVideoPreview);
+                        }
+
+                        modal.onclick = function (event) {
+                            if (event.target === modal) {
+                                closeMissionKindEditorModal();
+                            }
+                        };
+                    }
+
+                    function initializeMissionKindEditorToolbarHooks(editor) {
+                        if (!editor || editor.__missionKindEditorHooksBound) {
+                            return;
+                        }
+
+                        editor.__missionKindEditorHooksBound = true;
+                        editor.clickToolbar('insertfile', function () {
+                            return openMissionKindEditorModal('file');
+                        });
+                        editor.clickToolbar('flv', function () {
+                            return openMissionKindEditorModal('video');
+                        });
+                    }
+
+                    window.openMissionKindEditorModal = openMissionKindEditorModal;
+                    window.closeMissionKindEditorModal = closeMissionKindEditorModal;
+                    window.submitMissionKindEditorFile = submitMissionKindEditorFile;
+                    window.submitMissionKindEditorVideo = submitMissionKindEditorVideo;
 
                     KindEditor.ready(function (K) {
                         kindEditorObj = K.create('textarea[name="textareaItem"]', {
@@ -91,6 +628,7 @@ var missionToastTimer = null;
                             filterMode: false,
                             afterCreate: function () {
                                 this.loadPlugin('autoheight');
+                                initializeMissionKindEditorToolbarHooks(this);
                                 window.setTimeout(autoSelectInitialEditor, 0);
                             }
                         });
@@ -211,8 +749,9 @@ var missionToastTimer = null;
                      window.pastePlainTextToVditor = pastePlainTextToVditor;
 
                      document.addEventListener('DOMContentLoaded', function () {
-                         toggleMissionAIPanel(false);
-                     });
+                          bindMissionKindEditorModalEvents();
+                          toggleMissionAIPanel(false);
+                      });
 
                     function shouldRestoreSavedMarkdown(currentHtml) {
                         if (lastVditorMarkdown === null) return false;
