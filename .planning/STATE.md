@@ -59,6 +59,7 @@ Progress: [██████████] 100%
 
 ### Decisions
 
+- [Phase 12 Added]: Remove global theme and implement on-demand CSS loading.
 - [v1.2 Roadmap]: Keep `teacher/courseedit.aspx` as the orchestration entry and preview surface.
 - [v1.2 Roadmap]: Reuse existing quiz, resource-study, and web courseware activity types before expanding to broader legacy coverage.
 - [v1.2 Roadmap]: Treat guided inquiry as the fallback block when existing activity types do not fit the lesson goal.
