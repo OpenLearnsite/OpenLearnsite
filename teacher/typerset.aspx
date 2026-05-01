@@ -38,7 +38,7 @@
                     </div>
                     <div class="typing-admin-inline-controls">
                         <span>选择年级</span>
-                        <asp:DropDownList ID="DDLgrade" runat="server" Font-Size="9pt"
+                        <asp:DropDownList ID="DDLgrade" runat="server" Font-Size="1em"
                             EnableTheming="True" Font-Names="Arial" AutoPostBack="True"
                             onselectedindexchanged="DDLgrade_SelectedIndexChanged" CssClass="typing-admin-select">
                         </asp:DropDownList>
