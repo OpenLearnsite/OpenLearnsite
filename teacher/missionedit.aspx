@@ -134,4 +134,87 @@
             }
         })();
     </script>
+    <div id="MissionEditKindEditorModal" class="missionedit-kindeditor-modal" aria-hidden="true" data-mode="image">
+        <div class="missionedit-kindeditor-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="MissionEditKindEditorModalTitle">
+            <div class="missionedit-kindeditor-modal__header">
+                <div>
+                    <h2 id="MissionEditKindEditorModalTitle" class="missionedit-kindeditor-modal__title">插入图片</h2>
+                    <p id="MissionEditKindEditorModalDesc" class="missionedit-kindeditor-modal__desc">上传图片或填写链接后，会把图片节点插入当前 KindEditor 光标位置。</p>
+                </div>
+                <button type="button" id="MissionEditKindEditorModalClose" class="missionedit-kindeditor-modal__close" aria-label="关闭弹窗">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6l-12 12"></path></svg>
+                </button>
+            </div>
+            <div class="missionedit-kindeditor-modal__body">
+                <section id="MissionEditKindEditorImagePanel" class="missionedit-kindeditor-modal__panel is-active" data-missionedit-kindeditor-panel="image">
+                    <div class="missionedit-kindeditor-modal__grid">
+                        <label class="missionedit-kindeditor-modal__field missionedit-kindeditor-modal__field--wide">
+                            <span class="missionedit-kindeditor-modal__label">图片地址</span>
+                            <input type="text" id="MissionEditKindEditorImageUrl" class="missionedit-kindeditor-modal__input" placeholder="上传成功后会自动填充，也可直接填写已有图片链接" />
+                        </label>
+                        <label class="missionedit-kindeditor-modal__field">
+                            <span class="missionedit-kindeditor-modal__label">图片说明</span>
+                            <input type="text" id="MissionEditKindEditorImageTitle" class="missionedit-kindeditor-modal__input" placeholder="可选，默认使用文件名" />
+                        </label>
+                        <label class="missionedit-kindeditor-modal__field">
+                            <span class="missionedit-kindeditor-modal__label">对齐方式</span>
+                            <select id="MissionEditKindEditorImageAlign" class="missionedit-kindeditor-modal__input">
+                                <option value="">默认方式</option>
+                                <option value="left">左对齐</option>
+                                <option value="right">右对齐</option>
+                            </select>
+                        </label>
+                        <label class="missionedit-kindeditor-modal__field">
+                            <span class="missionedit-kindeditor-modal__label">图片宽度</span>
+                            <input type="text" id="MissionEditKindEditorImageWidth" class="missionedit-kindeditor-modal__input" maxlength="4" placeholder="可选，例如 800" />
+                        </label>
+                        <label class="missionedit-kindeditor-modal__field">
+                            <span class="missionedit-kindeditor-modal__label">图片高度</span>
+                            <input type="text" id="MissionEditKindEditorImageHeight" class="missionedit-kindeditor-modal__input" maxlength="4" placeholder="可选，例如 600" />
+                        </label>
+                    </div>
+                    <div class="missionedit-kindeditor-modal__upload-row">
+                        <label for="MissionEditKindEditorImageUpload" class="missionedit-kindeditor-modal__upload-btn">选择图片并上传</label>
+                        <input type="file" id="MissionEditKindEditorImageUpload" class="missionedit-kindeditor-modal__file-input" accept="image/*" />
+                        <span id="MissionEditKindEditorImageStatus" class="missionedit-kindeditor-modal__status" aria-live="polite">可直接输入已有图片链接，或选择本地图片上传。</span>
+                    </div>
+                    <div class="missionedit-kindeditor-modal__preview-card">
+                        <span class="missionedit-kindeditor-modal__preview-label">插入预览</span>
+                        <div id="MissionEditKindEditorImagePreview" class="missionedit-kindeditor-modal__preview">上传后会在这里显示将要插入编辑器的图片预览。</div>
+                    </div>
+                </section>
+                <section id="MissionEditKindEditorVideoPanel" class="missionedit-kindeditor-modal__panel" data-missionedit-kindeditor-panel="video" hidden="hidden">
+                    <div class="missionedit-kindeditor-modal__grid missionedit-kindeditor-modal__grid--video">
+                        <label class="missionedit-kindeditor-modal__field missionedit-kindeditor-modal__field--wide">
+                            <span class="missionedit-kindeditor-modal__label">视频地址</span>
+                            <input type="text" id="MissionEditKindEditorVideoUrl" class="missionedit-kindeditor-modal__input" placeholder="请输入 http:// 或 https:// 开头的 mp4/flv/f4v/m3u8 地址" />
+                        </label>
+                        <label class="missionedit-kindeditor-modal__field">
+                            <span class="missionedit-kindeditor-modal__label">显示宽度</span>
+                            <input type="text" id="MissionEditKindEditorVideoWidth" class="missionedit-kindeditor-modal__input" value="800" maxlength="4" />
+                        </label>
+                        <label class="missionedit-kindeditor-modal__field">
+                            <span class="missionedit-kindeditor-modal__label">标题</span>
+                            <input type="text" id="MissionEditKindEditorVideoTitle" class="missionedit-kindeditor-modal__input" placeholder="默认显示 web视频" />
+                        </label>
+                        <label class="missionedit-kindeditor-modal__checkbox">
+                            <input type="checkbox" id="MissionEditKindEditorVideoHide" />
+                            <span>默认折叠视频区域</span>
+                        </label>
+                    </div>
+                    <div class="missionedit-kindeditor-modal__preview-card missionedit-kindeditor-modal__preview-card--compact">
+                        <span class="missionedit-kindeditor-modal__preview-label">嵌入预览</span>
+                        <div id="MissionEditKindEditorVideoPreview" class="missionedit-kindeditor-modal__preview">输入视频地址后，会在这里展示将写入编辑器的嵌入片段预览。</div>
+                    </div>
+                </section>
+            </div>
+            <div class="missionedit-kindeditor-modal__footer">
+                <p id="MissionEditKindEditorModalFootNote" class="missionedit-kindeditor-modal__footnote">图片模式继续复用现有 KindEditor 上传后端 upload_json.aspx 的 dir=image 契约。</p>
+                <div class="missionedit-kindeditor-modal__actions">
+                    <button type="button" id="MissionEditKindEditorModalCancel" class="missionedit-kindeditor-modal__action">取消</button>
+                    <button type="button" id="MissionEditKindEditorModalConfirm" class="missionedit-kindeditor-modal__action missionedit-kindeditor-modal__action--primary">确认插入图片</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </asp:Content>
