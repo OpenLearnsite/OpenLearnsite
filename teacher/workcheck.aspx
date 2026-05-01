@@ -5,7 +5,7 @@
 <head id="Head1" runat="server">
     <meta charset="utf-8" />
     <title>作品展示</title>
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/workcheck.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/teacher/workcheck.css" />
 </head>
 <body>
     <form id="form1" runat="server">

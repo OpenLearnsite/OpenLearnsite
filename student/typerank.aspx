@@ -29,7 +29,7 @@
 
 <body>
     <form id="form1" runat="server">
-    <div class="w-full max-w-6xl mx-auto p-4 sm:p-6 space-y-8">
+    <div class="w-full max-w-full mx-auto p-4 sm:p-6 space-y-8">
         <!-- Chinese Input Section -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
             <h2 class="text-xl font-extrabold text-slate-800 mb-6 flex items-center gap-2">

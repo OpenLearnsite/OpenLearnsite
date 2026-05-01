@@ -30,7 +30,7 @@
 
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../deepseek/all.min.css">
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Student/mxgraph.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/student/mxgraph.css" />
 </head>
 <body class="geEditor">
 <div class="graph-toolbar">

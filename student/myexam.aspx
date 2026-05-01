@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" AutoEventWireup="true" CodeFile="myexam.aspx.cs" Inherits="student_myexam" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
-<link href="../App_Themes/Student/myexam.css" rel="stylesheet" />
+<link href="../css/theme/student/myexam.css" rel="stylesheet" />
 
 
 <div class="survey-exam-page">

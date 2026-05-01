@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" AutoEventWireup="true" CodeFile="surveysettings.aspx.cs" Inherits="teacher_surveysettings" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link href="../App_Themes/Teacher/surveysettings.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/surveysettings.css" rel="stylesheet" />
 
     <div class="survey-settings-shell">
         <div class="survey-settings-toolbar">

@@ -12,7 +12,7 @@
     <script type="text/javascript" src="../code/imgchat/jquery.lineProgressbar.js"></script>
     <link rel="stylesheet" type="text/css" href="../code/imgchat/jquery.lineProgressbar.css" />
     
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Student/chat.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/student/chat.css" />
 </head>
 <body>
     <div class="imgBox"></div>

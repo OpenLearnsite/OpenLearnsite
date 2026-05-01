@@ -11,7 +11,7 @@
 </head>
 <body>
     <form id="form1" runat="server">
-<div class="w-full max-w-6xl mx-auto space-y-6 pt-8 pb-12 px-4 sm:px-6">
+<div class="w-full max-w-full mx-auto space-y-6 pt-8 pb-12 px-4 sm:px-6">
     <div class="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-200/60 p-6 sm:p-10 text-center relative overflow-hidden">
         <!-- Decorative background elements -->
         <div class="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 rounded-full bg-blue-50 opacity-50 blur-3xl pointer-events-none"></div>

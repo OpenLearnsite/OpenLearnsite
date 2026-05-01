@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="typeshow.aspx.cs" Inherits="Teacher_typeshow" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link href="../App_Themes/Teacher/typing-admin.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/typing-admin.css" rel="stylesheet" />
     <style type="text/css">
         .typing-article-detail-page {
             --typing-admin-page-bg: linear-gradient(180deg, #f8fafc 0%, #eef6ff 100%);

@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/manager/Manage.master" AutoEventWireup="true" CodeFile="dbupgrade.aspx.cs" Inherits="Manager_DbUpgrade" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" runat="server">
-<link href="../App_Themes/Teacher/dbupgrade.css" rel="stylesheet" />
+<link href="../css/theme/teacher/dbupgrade.css" rel="stylesheet" />
 
 <div class="dbu-wrap">
 <div class="dbu-shell">
