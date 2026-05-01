@@ -136,11 +136,11 @@
     </script>
     <div id="MissionEditKindEditorModal" class="missionedit-kindeditor-modal" aria-hidden="true" data-mode="image">
         <div class="missionedit-kindeditor-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="MissionEditKindEditorModalTitle">
-            <div class="missionedit-kindeditor-modal__header">
-                <div>
-                    <h2 id="MissionEditKindEditorModalTitle" class="missionedit-kindeditor-modal__title">插入图片</h2>
-                    <p id="MissionEditKindEditorModalDesc" class="missionedit-kindeditor-modal__desc">上传图片或填写链接后，会把图片节点插入当前 KindEditor 光标位置。</p>
-                </div>
+                <div class="missionedit-kindeditor-modal__header">
+                    <div>
+                        <h2 id="MissionEditKindEditorModalTitle" class="missionedit-kindeditor-modal__title">插入图片</h2>
+                        <p id="MissionEditKindEditorModalDesc" class="missionedit-kindeditor-modal__desc"></p>
+                    </div>
                 <button type="button" id="MissionEditKindEditorModalClose" class="missionedit-kindeditor-modal__close" aria-label="关闭弹窗">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6l-12 12"></path></svg>
                 </button>
@@ -209,7 +209,6 @@
                 </section>
             </div>
             <div class="missionedit-kindeditor-modal__footer">
-                <p id="MissionEditKindEditorModalFootNote" class="missionedit-kindeditor-modal__footnote"></p>
                 <div class="missionedit-kindeditor-modal__actions">
                     <button type="button" id="MissionEditKindEditorModalCancel" class="missionedit-kindeditor-modal__action">取消</button>
                     <button type="button" id="MissionEditKindEditorModalConfirm" class="missionedit-kindeditor-modal__action missionedit-kindeditor-modal__action--primary">确认插入图片</button>
