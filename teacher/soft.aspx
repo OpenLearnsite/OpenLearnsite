@@ -46,6 +46,12 @@
             text-decoration: none;
             font-weight: 700;
         }
+        .soft-hero__actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
         .soft-card {
             background: #fff;
             border: 1px solid #e2e8f0;
@@ -185,8 +191,10 @@
                         <h1 class="soft-hero__title">资源管理</h1>
                         <p class="soft-hero__subtitle">浏览、添加和维护教学资源，按分类筛选查看列表，快速切换发布状态与下载内容。</p>
                     </div>
-                    <asp:HyperLink ID="HLSoftAdd" runat="server" NavigateUrl="~/teacher/softadd.aspx" CssClass="soft-hero__action">+ 添加资源</asp:HyperLink>
-                    <asp:HyperLink ID="HLCategory" runat="server" NavigateUrl="~/teacher/softcategory.aspx" CssClass="soft-hero__action">分类管理</asp:HyperLink>
+                    <div class="soft-hero__actions">
+                        <asp:HyperLink ID="HLSoftAdd" runat="server" NavigateUrl="~/teacher/softadd.aspx" CssClass="soft-hero__action">+ 添加资源</asp:HyperLink>
+                        <asp:HyperLink ID="HLCategory" runat="server" NavigateUrl="~/teacher/softcategory.aspx" CssClass="soft-hero__action">分类管理</asp:HyperLink>
+                    </div>
                 </div>
             </div>
 
