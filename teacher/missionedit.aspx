@@ -209,7 +209,7 @@
                 </section>
             </div>
             <div class="missionedit-kindeditor-modal__footer">
-                <p id="MissionEditKindEditorModalFootNote" class="missionedit-kindeditor-modal__footnote">图片模式继续复用现有 KindEditor 上传后端 upload_json.aspx 的 dir=image 契约。</p>
+                <p id="MissionEditKindEditorModalFootNote" class="missionedit-kindeditor-modal__footnote"></p>
                 <div class="missionedit-kindeditor-modal__actions">
                     <button type="button" id="MissionEditKindEditorModalCancel" class="missionedit-kindeditor-modal__action">取消</button>
                     <button type="button" id="MissionEditKindEditorModalConfirm" class="missionedit-kindeditor-modal__action missionedit-kindeditor-modal__action--primary">确认插入图片</button>
