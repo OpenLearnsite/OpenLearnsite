@@ -80,17 +80,15 @@ function parseMissionEditDimension(value) {
 
 function setMissionEditKindEditorStatus(message, type, defaultMessage) {
   var statusFieldId = missionEditKindEditorModalState.mode === 'video'
-    ? 'MissionEditKindEditorModalFootNote'
+    ? null
     : 'MissionEditKindEditorImageStatus';
-  var status = getMissionEditKindEditorField(statusFieldId);
+  var status = statusFieldId ? getMissionEditKindEditorField(statusFieldId) : null;
   if (!status) {
     return;
   }
 
-  status.className = statusFieldId === 'MissionEditKindEditorImageStatus'
-    ? 'missionedit-kindeditor-modal__status'
-    : 'missionedit-kindeditor-modal__footnote';
-  if (type && statusFieldId === 'MissionEditKindEditorImageStatus') {
+  status.className = 'missionedit-kindeditor-modal__status';
+  if (type) {
     status.className += ' is-' + type;
   }
   status.textContent = message || defaultMessage || '';
