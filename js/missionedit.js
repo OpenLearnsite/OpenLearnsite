@@ -16,13 +16,13 @@ var missionEditKindEditorModes = {
   image: {
     title: '插入图片',
     desc: '上传图片或填写链接后，会把图片节点插入当前 KindEditor 光标位置。',
-    footNote: '图片模式继续复用现有 KindEditor 上传后端 upload_json.aspx 的 dir=image 契约。',
+    footNote: '',
     confirmText: '确认插入图片'
   },
   video: {
     title: '插入 web 视频',
     desc: '填写 web 视频地址并确认后，会把嵌入片段写回当前 KindEditor 内容。',
-    footNote: '视频模式只校验并插入当前教师填写的 web 视频地址，不改动其它编辑器。',
+    footNote: '',
     confirmText: '确认插入视频'
   }
 };
@@ -137,7 +137,7 @@ function updateMissionEditKindEditorImagePreview() {
   }
 
   if (!url) {
-    preview.innerHTML = '上传后会在这里显示将要插入编辑器的图片预览。';
+    preview.innerHTML = '';
     return;
   }
 
@@ -197,7 +197,7 @@ function updateMissionEditKindEditorVideoPreview() {
   }
 
   if (!url) {
-    preview.innerHTML = '输入视频地址后，会在这里展示将写入编辑器的嵌入片段预览。';
+    preview.innerHTML = '';
     return;
   }
 
@@ -263,7 +263,7 @@ function resetMissionEditKindEditorImageFields() {
     upload.value = '';
   }
 
-  setMissionEditKindEditorStatus('', '', '可直接输入已有图片链接，或选择本地图片上传。');
+  setMissionEditKindEditorStatus('', '', '');
   updateMissionEditKindEditorImagePreview();
 }
 
@@ -286,7 +286,7 @@ function resetMissionEditKindEditorVideoFields() {
     hide.checked = true;
   }
 
-  setMissionEditKindEditorStatus(missionEditKindEditorModes.video.footNote, '', missionEditKindEditorModes.video.footNote);
+  setMissionEditKindEditorStatus('', '', '');
   updateMissionEditKindEditorVideoPreview();
 }
 
