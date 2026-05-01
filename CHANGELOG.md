@@ -1,5 +1,16 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-05-01
+
+### 问题修复
+- **KindEditor 弹窗样式冲突修复（续）**：teacher/missionedit.aspx 中 KindEditor 的“插入图片、web视频”弹窗同样存在 CSS 与教师端全局样式冲突问题。复用 missionadd.aspx 已验证的页面内 modal 模式，替换原有 `.ke-dialog` 弹窗，保持与原插件一致的图片上传/链接/标题/对齐/宽高与视频嵌入行为。同时保留 `syncContent()`、Markdown 导入、WangEditor 和 Vditor 现有保存链路不变。
+
+### 涉及文件
+- 教师活动编辑页：`teacher/missionedit.aspx`
+- 页面脚本：`js/missionedit.js`
+- 页面样式：`App_Themes/Teacher/missionedit.css`
+- 回归测试：`Tests/TeacherRegressionTests/TeacherRegressionTests.cs`
+
 ## 2026-04-30
 
 ### 问题修复
