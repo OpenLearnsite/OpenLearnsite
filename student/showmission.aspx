@@ -5,8 +5,8 @@
 <link rel="stylesheet" href="../js/vendors/reveal/dist/reveal.css" />
 <link rel="stylesheet" href="../js/vendors/reveal/dist/theme/white.css" />
 <link rel="stylesheet" href="../js/vendors/highlight/github.min.css" />
-<link rel="stylesheet" href="~/css/theme/teacher/content-show-markdown.css" runat="server" />
-<link rel="stylesheet" type="text/css" href="~/css/theme/student/showmission.css" runat="server" />
+<link rel="stylesheet" href="../css/theme/teacher/content-show-markdown.css" />
+<link rel="stylesheet" type="text/css" href="../css/theme/student/showmission.css" />
 </asp:Content>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
