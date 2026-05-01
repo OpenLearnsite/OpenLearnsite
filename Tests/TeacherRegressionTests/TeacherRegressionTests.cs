@@ -835,6 +835,63 @@ public class TeacherRegressionTests
     }
 
     [Fact]
+    public void MissionEdit_ShouldUsePageScopedImageAndVideoModalWithoutKindEditorDialogFallback()
+    {
+        var missionEdit = File.ReadAllText(Path.Combine(TeacherRoot, "missionedit.aspx"));
+        var missionScript = File.ReadAllText(Path.Combine(RepoRoot, "js", "missionedit.js"));
+        var missionCss = File.ReadAllText(Path.Combine(RepoRoot, "App_Themes", "Teacher", "missionedit.css"));
+
+        Assert.Contains("id=\"MissionEditKindEditorModal\"", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("data-mode=\"image\"", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionEditKindEditorImagePanel\"", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionEditKindEditorVideoPanel\"", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionEditKindEditorImageUpload\"", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionEditKindEditorImageUrl\"", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionEditKindEditorImagePreview\"", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionEditKindEditorVideoUrl\"", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionEditKindEditorVideoPreview\"", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("id=\"MissionEditKindEditorVideoHide\"", missionEdit, StringComparison.Ordinal);
+
+        Assert.Contains("function openMissionEditKindEditorModal(mode)", missionScript, StringComparison.Ordinal);
+        Assert.Contains("function closeMissionEditKindEditorModal()", missionScript, StringComparison.Ordinal);
+        Assert.Contains("function submitMissionEditKindEditorImage()", missionScript, StringComparison.Ordinal);
+        Assert.Contains("function submitMissionEditKindEditorVideo()", missionScript, StringComparison.Ordinal);
+        Assert.Contains("function uploadMissionEditKindEditorImage(file)", missionScript, StringComparison.Ordinal);
+        Assert.Contains("function initializeMissionEditKindEditorToolbarHooks(editor)", missionScript, StringComparison.Ordinal);
+        Assert.Contains("editor.clickToolbar('image'", missionScript, StringComparison.Ordinal);
+        Assert.Contains("editor.clickToolbar('flv'", missionScript, StringComparison.Ordinal);
+        Assert.Contains("LearnSiteEditorUploadHelper.uploadToKindEditor", missionScript, StringComparison.Ordinal);
+        Assert.Contains("appendQueryParam(upjs, 'dir=image')", missionScript, StringComparison.Ordinal);
+        Assert.Contains("buildMissionEditVideoHtml(url, width, title || 'web视频'", missionScript, StringComparison.Ordinal);
+        Assert.Contains("return normalizedUrl !== 'http://' && !isMissionEditKindEditorInvalidUrl(normalizedUrl);", missionScript, StringComparison.Ordinal);
+        Assert.Contains("window.openMissionEditKindEditorModal = openMissionEditKindEditorModal;", missionScript, StringComparison.Ordinal);
+        Assert.Contains("window.closeMissionEditKindEditorModal = closeMissionEditKindEditorModal;", missionScript, StringComparison.Ordinal);
+        Assert.Contains("bindMissionEditKindEditorModalEvents();", missionScript, StringComparison.Ordinal);
+        Assert.Contains("initializeMissionEditKindEditorToolbarHooks(this);", missionScript, StringComparison.Ordinal);
+        Assert.Contains("syncContent()", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("editorContentPayload", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("editorSyncSource", missionEdit, StringComparison.Ordinal);
+        Assert.Contains("editorSyncLength", missionEdit, StringComparison.Ordinal);
+
+        Assert.Contains(".missionedit-kindeditor-modal__dialog", missionCss, StringComparison.Ordinal);
+        Assert.Contains(".missionedit-kindeditor-modal__panel", missionCss, StringComparison.Ordinal);
+        Assert.Contains(".missionedit-kindeditor-modal__preview", missionCss, StringComparison.Ordinal);
+        Assert.Contains(".missionedit-kindeditor-modal__checkbox", missionCss, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("body .ke-dialog", missionEdit, StringComparison.Ordinal);
+        Assert.DoesNotContain("body .ke-dialog", missionScript, StringComparison.Ordinal);
+        Assert.DoesNotContain("body .ke-dialog", missionCss, StringComparison.Ordinal);
+        Assert.DoesNotContain("MutationObserver", missionEdit, StringComparison.Ordinal);
+        Assert.DoesNotContain("MutationObserver", missionScript, StringComparison.Ordinal);
+        Assert.DoesNotContain("TreeWalker", missionEdit, StringComparison.Ordinal);
+        Assert.DoesNotContain("TreeWalker", missionScript, StringComparison.Ordinal);
+        Assert.DoesNotContain("fixKeDialogStyles", missionEdit, StringComparison.Ordinal);
+        Assert.DoesNotContain("fixKeDialogStyles", missionScript, StringComparison.Ordinal);
+        Assert.DoesNotContain("loadPlugin('image'", missionScript, StringComparison.Ordinal);
+        Assert.DoesNotContain("loadPlugin('flv'", missionScript, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void CourseEdit_ShouldExposeApplyAndResumePanelMarkup()
     {
         var courseEdit = File.ReadAllText(Path.Combine(TeacherRoot, "courseedit.aspx"));
