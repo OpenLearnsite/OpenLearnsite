@@ -1,5 +1,10 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Stud.master" StylesheetTheme="Student" AutoEventWireup="true" CodeFile="myinfo.aspx.cs" Inherits="Student_myinfo" ResponseEncoding="utf-8" %>
 
+<asp:Content ID="ContentHead" ContentPlaceHolderID="HeadContent" Runat="Server">
+    <link href="../css/theme/student/myinfo.css" rel="stylesheet" type="text/css" />
+    <link href="../css/theme/student/modern.css" rel="stylesheet" type="text/css" />
+    <link href="../css/theme/student/style.css" rel="stylesheet" type="text/css" />
+</asp:Content>
 <asp:Content ID="Content1" ContentPlaceHolderID="Cphs" Runat="Server">
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8 w-full max-w-full">
         <!-- Main Content (Left Column) -->
