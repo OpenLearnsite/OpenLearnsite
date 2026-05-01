@@ -6,7 +6,7 @@
         <meta charset="utf-8" />
 <title>自学园作品评价与展示</title>
     
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/softnomic.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/teacher/softnomic.css" />
 </head>
 <body>
     <form id="form1" runat="server">

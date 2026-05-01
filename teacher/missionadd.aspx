@@ -1,7 +1,8 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" Validaterequest="false" AutoEventWireup="true" CodeFile="missionadd.aspx.cs" Inherits="Teacher_missionadd" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link rel="stylesheet" type="text/css" href="/App_Themes/Teacher/missionadd.css" />
+    <link href="../css/theme/teacher/course-content-add.css" rel="stylesheet" />
+    <link rel="stylesheet" type="text/css" href="/css/theme/teacher/missionadd.css" />
 
     <div class="content-add-page mission-add-page">
         <div class="content-add-shell is-medium">
@@ -9,13 +10,13 @@
                 <div class="content-add-hero-content">
                     <span class="content-add-eyebrow">Add Learning Activity</span>
                     <h1 class="content-add-title">添加学习活动</h1>
-                    <p class="content-add-subtitle">保留活动标题、作品类型、提交方式、分组协作、远程图片和评价量规等原有业务逻辑，只重构页面布局与编辑体验。</p>
+                    <p class="content-add-subtitle">学习活动是课堂上的学习任务，通过提交作品来完成。</p>
                 </div>
             </section>
 
             <section class="content-add-panel">
                 <h2 class="content-add-section-title">活动设置</h2>
-                <p class="content-add-section-desc">以下字段仍沿用当前后台逻辑与提交方式，创建成功后继续返回当前学案页面。</p>
+                <p class="content-add-section-desc">创建成功后继续返回当前学案页面。</p>
                 <div class="content-add-grid">
                     <div class="content-add-field content-add-field-title">
                         <label class="content-add-label" for="<%= Texttitle.ClientID %>">活动名称</label>
@@ -29,7 +30,7 @@
 
                     <div class="content-add-field content-add-field-rubric">
                         <label class="content-add-label" for="<%= DDLMgid.ClientID %>">评价标准</label>
-                        <asp:DropDownList ID="DDLMgid" runat="server" Font-Size="9pt" Font-Names="Arial" CssClass="content-add-select"></asp:DropDownList>
+                        <asp:DropDownList ID="DDLMgid" runat="server"  Font-Names="Arial" CssClass="content-add-select"></asp:DropDownList>
                     </div>
 
                     <div class="content-add-field content-add-field-options">
@@ -54,7 +55,7 @@
                 <div class="content-add-editor-toolbar">
                     <div>
                         <h2 class="content-add-section-title">活动说明</h2>
-                        <p class="content-add-section-desc">支持 KindEditor、WangEditor 和 Vditor 三种编辑方式切换，仍通过原有 `textareaItem` 完成内容提交。</p>
+                        <p class="content-add-section-desc">支持 KindEditor、WangEditor 和 Vditor 三种编辑方式切换。</p>
                     </div>
                     <div class="mission-add-toolbar-actions">
                         <label class="content-add-label" for="editorSelector">编辑器选择</label><br />
@@ -75,7 +76,7 @@
                 <script charset="utf-8" src="../kindeditor/kindeditor-min.js"></script>
                 <script charset="utf-8" src="../kindeditor/lang/zh_CN.js"></script>
                 <script src="../teacher/editor-upload-helper.js" type="text/javascript"></script>
-                
+
 
                 <div class="editor-ai-layout">
                     <div class="editor-container">
@@ -93,7 +94,7 @@
                             <input type="hidden" id="editorContentPayload" name="editorContentPayload" />
                         </div>
                     </div>
-                    
+
                     <div class="ai-assistant-panel is-collapsed" id="mission-ai-panel" data-collapsible-panel="true">
                         <button type="button" class="ai-panel-toggle" onclick="toggleMissionAIPanel()" aria-expanded="false" aria-controls="mission-ai-panel-content">
                         <div class="ai-panel-header">
@@ -145,8 +146,8 @@
                         </div>
                     </div>
                 </div>
-                
-                
+
+
             </section>
 
             <section class="content-add-actions">

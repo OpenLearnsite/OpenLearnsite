@@ -6,7 +6,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <title>学生成绩分析</title>
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/Analysis.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/teacher/Analysis.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style type="text/css">
         .analysis-page { background: #f8fafc; min-height: 100vh; }

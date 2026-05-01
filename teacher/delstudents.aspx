@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master"  StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="delstudents.aspx.cs" Inherits="Teacher_delstudents" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link href="../App_Themes/Teacher/admin-form.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/admin-form.css" rel="stylesheet" />
     <style type="text/css">
         .recover-page {
             --admin-form-page-bg: linear-gradient(180deg, #f8fafc 0%, #eef6ff 100%);

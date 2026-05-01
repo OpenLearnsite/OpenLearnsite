@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" AutoEventWireup="true" CodeFile="judgeedit.aspx.cs" Inherits="Teacher_judgeedit" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-<link href="../App_Themes/Teacher/judgeedit.css" rel="stylesheet" />
+<link href="../css/theme/teacher/judgeedit.css" rel="stylesheet" />
 <link href="../code/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
 
 <div id="divmain">

@@ -19,7 +19,7 @@
 
 
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Student/handnum.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/student/handnum.css" />
 </head>
 
 <body>

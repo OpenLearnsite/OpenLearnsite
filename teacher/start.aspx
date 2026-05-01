@@ -2,14 +2,76 @@
 
 <%@ Register Assembly="Anthem" Namespace="Anthem" TagPrefix="anthem" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
+    <style>
+        .placehold { font-size: 16px; color: #334155; }
+        .startdiv {
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+            line-height: 1.8;
+        }
+        .startdiv select, .startdiv input[type="text"] {
+            padding: 6px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+            color: #1e293b;
+            background-color: #f8fafc;
+            outline: none;
+            transition: all 0.2s ease-in-out;
+            vertical-align: middle;
+        }
+        .startdiv select:focus, .startdiv input[type="text"]:focus {
+            border-color: #3b82f6;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        .startdiv input[type="submit"], .startdiv input[type="button"] {
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            vertical-align: middle;
+        }
+        .startdiv input[type="submit"]:hover, .startdiv input[type="button"]:hover {
+            filter: brightness(0.95);
+        }
+        .divonline, .divunline {
+            padding: 10px 15px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .divonline:hover, .divunline:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border-color: #cbd5e1;
+        }
+        .labelname {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .groupscore {
+            font-size: 13px !important;
+            color: #64748b;
+        }
+    </style>
     <div  class="placehold" >
     <div  class="startdiv">
         <div style="margin-bottom: 10px;">
-            <asp:Label ID="lblScheduleInfo" runat="server" Font-Size="10pt" ForeColor="Blue"></asp:Label>
+            <asp:Label ID="lblScheduleInfo" runat="server" ForeColor="Blue"></asp:Label>
         </div>
         <div id="weekendSelector" style="margin-bottom: 10px; display: none;">
             周末上课，请选择按哪天的课表：
-            <asp:DropDownList ID="DDLWeekendDay" runat="server" Font-Size="9pt" Width="100px">
+            <asp:DropDownList ID="DDLWeekendDay" runat="server" Width="100px">
                 <asp:ListItem Value="1" Text="星期一"></asp:ListItem>
                 <asp:ListItem Value="2" Text="星期二"></asp:ListItem>
                 <asp:ListItem Value="3" Text="星期三"></asp:ListItem>
@@ -20,14 +82,14 @@
                 onclick="BtnWeekendSelect_Click" BackColor="#9BCBFF" />
         </div>
         上课选择<asp:DropDownList ID="DDLgrade"
-            runat="server" Font-Size="9pt"
+            runat="server"
             Width="120px" EnableTheming="True" AutoPostBack="True"
             onselectedindexchanged="DDLgrade_SelectedIndexChanged">
         </asp:DropDownList>
-        年级<asp:DropDownList ID="DDLclass" runat="server" Font-Size="9pt" Width="120px"
+        年级<asp:DropDownList ID="DDLclass" runat="server" Width="120px"
             AutoPostBack="True" onselectedindexchanged="DDLclass_SelectedIndexChanged">
         </asp:DropDownList>
-        班 <asp:DropDownList ID="DDLCid" runat="server" Font-Size="9pt" Width="180px"
+        班 <asp:DropDownList ID="DDLCid" runat="server" Width="180px"
             AutoPostBack="True" onselectedindexchanged="DDLCid_SelectedIndexChanged">
         </asp:DropDownList>
         &nbsp; <asp:Button ID="Btnset" runat="server" Text="上课"  SkinID="BtnNormal"
@@ -84,7 +146,7 @@
         <asp:Label ID="Labelmore" runat="server" BackColor="#BCADE4" Width="12px" 
              Height="12px" EnableViewState="False" ToolTip="多个作品"></asp:Label>
          &nbsp;<asp:Label ID="Labelcount" runat="server" Width="290px" 
-             Font-Names="Arial" Font-Size="9pt" EnableViewState="False"></asp:Label>
+             Font-Names="Arial" EnableViewState="False"></asp:Label>
          今天已签到情况：<asp:Label ID="Labelsigin" runat="server" Width="60px"></asp:Label>位
 </div>
         <br />
@@ -93,18 +155,18 @@
             HorizontalAlign="Center" CellSpacing="5">
                     <ItemTemplate>
                         <div  class="divonline">
-                            <div><asp:Label ID="Labelqnum"  runat="server"  Text='<%# Eval("Qnum") %>' Font-Size="8pt" ></asp:Label></div>  
+                            <div><asp:Label ID="Labelqnum"  runat="server"  Text='<%# Eval("Qnum") %>' ></asp:Label></div>  
                             <div><asp:Label ID="HyperSname" runat="server" Text='<%# Eval("Qname") %>' CssClass="labelname"></asp:Label>
                             </div> 
-                            <div><asp:Label ID="LabelQmachine" runat="server"  Text='<%# Eval("QmachineShort") %>'  Font-Size="12pt"  ToolTip="座位号" ForeColor='<%# string.IsNullOrEmpty(Eval("Qname").ToString()) ? System.Drawing.Color.Black : System.Drawing.Color.Red %>' ></asp:Label>
+                            <div><asp:Label ID="LabelQmachine" runat="server"  Text='<%# Eval("QmachineShort") %>'  ToolTip="座位号" ForeColor='<%# string.IsNullOrEmpty(Eval("Qname").ToString()) ? System.Drawing.Color.Black : System.Drawing.Color.Red %>' ></asp:Label>
                             </div>                            
                             <div><asp:HyperLink ID="Groupflag" runat="server" >g</asp:HyperLink>
                             <asp:Label ID="Labelcolor" runat="server" Text='<%# Eval("Qgscore") %>' ToolTip='<%# "组评语："+Eval("Qgroup") %>'   CssClass="groupscore"></asp:Label>
                             <asp:LinkButton ID="Lunlock" runat="server" CommandArgument="Qid" CommandName="UnLock" ToolTip="单击执行：让该学生重新登录！" CssClass="lockbtn"></asp:LinkButton>
                             <div>                            
                             <asp:Label ID="Labelwork" runat="server" Text='<%# Eval("Qwork") %>' Visible="false" ></asp:Label>
-                            <asp:Label ID="Labelattitude" runat="server" Text='<%# Eval("Qattitude") %>' Font-Size="8pt" ToolTip="表现分" CssClass="groupscore"></asp:Label>
-                            <asp:Label ID="LabelWscore" runat="server" Text="" Font-Size="8pt" ToolTip="作业得分" CssClass="groupscore"></asp:Label>
+                            <asp:Label ID="Labelattitude" runat="server" Text='<%# Eval("Qattitude") %>' ToolTip="表现分" CssClass="groupscore"></asp:Label>
+                            <asp:Label ID="LabelWscore" runat="server" Text="" ToolTip="作业得分" CssClass="groupscore"></asp:Label>
                             <asp:Label ID="Labelnote" runat="server" Text='<%# Eval("Qnote") %>'></asp:Label>
                             <asp:Label ID="LabelSleader" runat="server" Text='<%# Eval("Sleader") %>' Visible="false" ></asp:Label>
                             <asp:Label ID="LabelSgroup" runat="server" Text='<%# Eval("Sgroup") %>' Visible="false" ></asp:Label>
@@ -115,8 +177,7 @@
                 </asp:DataList>
                 <asp:Label ID="lblNoData" runat="server" Text="暂无学生登录,不能排序" Visible="false" style="color:Red"></asp:Label>   
         <br />
-        <anthem:RadioButtonList ID="RBsort" runat="server" AutoPostBack="True" 
-            Font-Size="9pt" onselectedindexchanged="RBsort_SelectedIndexChanged" 
+        <anthem:RadioButtonList ID="RBsort" runat="server" AutoPostBack="True" onselectedindexchanged="RBsort_SelectedIndexChanged" 
             RepeatDirection="Horizontal" RepeatLayout="Flow">
             <Items>
             <asp:ListItem Value="3" Selected="True">机房视图</asp:ListItem>
@@ -192,20 +253,20 @@
                 HorizontalAlign="Center" CellSpacing="1">
                     <ItemTemplate>
                         <div class="divunline"> 
-                            <div><asp:Label ID="LabelNnum"  runat="server" Text='<%# Eval("Snum") %>' Font-Size="7pt" ></asp:Label></div>                                                  
+                            <div><asp:Label ID="LabelNnum"  runat="server" Text='<%# Eval("Snum") %>' ></asp:Label></div>                                                  
                             <div><asp:Label ID="lbQname" runat="server" Text='<%# Eval("Sname") %>' CssClass="labelname"></asp:Label>                            
                              </div>  
                             <div>
-                            <asp:Label ID="LabelSscore" runat="server" Text='<%# Eval("Sscore") %>' Font-Size="7pt" Width="30px" ToolTip="总学分"></asp:Label>
+                            <asp:Label ID="LabelSscore" runat="server" Text='<%# Eval("Sscore") %>' Width="30px" ToolTip="总学分"></asp:Label>
 
                             </div>
                         </div>
                     </ItemTemplate>
                 </asp:DataList>
         </div>
-        <asp:Label ID="Labelfresh" runat="server" Font-Names="Arial" Font-Size="9pt"></asp:Label> 
+        <asp:Label ID="Labelfresh" runat="server" Font-Names="Arial"></asp:Label> 
         <br />
-        <asp:DropDownList ID="DDLhouse" runat="server" Font-Size="9pt" Width="100px" 
+        <asp:DropDownList ID="DDLhouse" runat="server" Width="100px" 
             AutoPostBack="True" onselectedindexchanged="DDLhouse_SelectedIndexChanged">
         </asp:DropDownList>
         <asp:HyperLink ID="HyperLinkSeat" runat="server" Target="_blank" >座位表</asp:HyperLink>
@@ -271,7 +332,7 @@
         <asp:Button ID="BtnaAllQuit" runat="server" Text="全班下线"  SkinID="BtnSmall"
             onclick="BtnaAllQuit_Click" Visible="True" EnableViewState="False" />
         <br />
-        <asp:Label ID="LabelToday" runat="server" Font-Size="9pt" 
+        <asp:Label ID="LabelToday" runat="server" 
             ToolTip="*服务器日期校准：作品、签到日期以此为准*" Font-Bold="False"  ></asp:Label>
         <br />
         </div>

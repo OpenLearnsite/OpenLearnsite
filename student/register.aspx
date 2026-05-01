@@ -5,7 +5,7 @@
         <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>新学员注册</title>   
-    <link href="../App_Themes/student/StyleSheet.css" rel="stylesheet" type="text/css" />
+    <link href="../css/theme/student/StyleSheet.css" rel="stylesheet" type="text/css" />
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
     <style>
         body {
@@ -396,7 +396,7 @@
 <body class="bg-pattern min-h-screen flex flex-col font-sans text-gray-800">
     <form id="form1" runat="server" class="compact-shell flex-grow flex flex-col">
     <header class="index-header w-full bg-white border-b border-gray-200">
-        <div class="index-shell max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex justify-between items-center">
+        <div class="index-shell max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex justify-between items-center">
             <div class="index-brand flex items-center">
                 <svg class="index-logo h-8 w-8 text-blue-600 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
@@ -493,7 +493,7 @@
     </main>
 
     <footer class="index-footer w-full backdrop-blur-md border-t border-gray-200 py-3 mt-auto">
-        <div class="index-footer-inner max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center text-xs text-gray-500 space-y-2.5 md:space-y-0">
+        <div class="index-footer-inner max-w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center text-xs text-gray-500 space-y-2.5 md:space-y-0">
             <div class="index-footer-meta flex items-center space-x-4">
                 <asp:Label ID="Labelversion" runat="server"></asp:Label>
                 <asp:HyperLink ID="HLTeacher" runat="server" NavigateUrl="~/teacher/index.aspx" Target="_blank" CssClass="index-footer-link font-medium text-gray-600 hover:text-blue-600 transition-colors bg-gray-100 px-3 py-1 rounded-full border border-gray-200">
