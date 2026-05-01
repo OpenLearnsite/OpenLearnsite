@@ -6,9 +6,9 @@
     <link rel="stylesheet" href="../js/vendors/reveal/dist/theme/white.css" />
     <link rel="stylesheet" href="../js/vendors/highlight/github.min.css" />
     <script src="../webform/highlight.min.js"></script>
-    <link href="../App_Themes/Teacher/content-show-markdown.css" rel="stylesheet" />
-    <link href="../App_Themes/Teacher/admin-form.css" rel="stylesheet" />
-    <link href="../App_Themes/Teacher/course-content-add.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/content-show-markdown.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/admin-form.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/course-content-add.css" rel="stylesheet" />
     <style type="text/css">
         .python-show-page {
             --admin-form-page-bg: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);

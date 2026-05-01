@@ -1,14 +1,17 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" AutoEventWireup="true"  StylesheetTheme="Student"  CodeFile="showmission.aspx.cs" Inherits="Student_showmission" ResponseEncoding="utf-8" %>
 
-<asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
+<asp:Content ID="ContentHead" ContentPlaceHolderID="HeadContent" Runat="Server">
 <link rel="stylesheet" href="../js/vendors/vditor/index.css" />
 <link rel="stylesheet" href="../js/vendors/reveal/dist/reveal.css" />
 <link rel="stylesheet" href="../js/vendors/reveal/dist/theme/white.css" />
 <link rel="stylesheet" href="../js/vendors/highlight/github.min.css" />
+<link rel="stylesheet" href="~/css/theme/teacher/content-show-markdown.css" runat="server" />
+<link rel="stylesheet" type="text/css" href="~/css/theme/student/showmission.css" runat="server" />
+</asp:Content>
+
+<asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
 <script src="../markdown/lib/marked.min.js"></script>
 <script src="../webform/highlight.min.js"></script>
-<link rel="stylesheet" href="../App_Themes/Teacher/content-show-markdown.css" />
-    <link rel="stylesheet" type="text/css" href="/App_Themes/Student/showmission.css" />
 <div class="prog-wrap">
 <div id="showcontent" class="prog-grid">
 

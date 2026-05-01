@@ -12,7 +12,7 @@
 	
 
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Student/htmledit.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/student/htmledit.css" />
 </head>
 <body>
     <div>

@@ -6,12 +6,12 @@
 <head id="Head1" runat="server">
     <meta charset="UTF-8" />
     <title>LearnSite信息技术学习平台数据库更新页面</title>
-        <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/StyleSheet.css" />
+        <link rel="stylesheet" type="text/css" href="../css/theme/teacher/StyleSheet.css" />
     
 
     <link href="js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
     
-    <link rel="stylesheet" type="text/css" href="App_Themes/Teacher/upgrade.css" />
+    <link rel="stylesheet" type="text/css" href="css/theme/teacher/upgrade.css" />
 </head>
 <body>
        <form id="form1" runat="server" > 

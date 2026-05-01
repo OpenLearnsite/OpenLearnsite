@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" Validaterequest="false" AutoEventWireup="true" CodeFile="missionadd.aspx.cs" Inherits="Teacher_missionadd" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link rel="stylesheet" type="text/css" href="/App_Themes/Teacher/missionadd.css" />
+    <link rel="stylesheet" type="text/css" href="/css/theme/teacher/missionadd.css" />
 
     <div class="content-add-page mission-add-page">
         <div class="content-add-shell is-medium">

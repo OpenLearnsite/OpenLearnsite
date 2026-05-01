@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" AutoEventWireup="true" CodeFile="helper.aspx.cs" Inherits="Teacher_helper" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link rel="stylesheet" type="text/css" href="/App_Themes/Teacher/helper.css" />
+    <link rel="stylesheet" type="text/css" href="/css/theme/teacher/helper.css" />
 
     <div class="placehold helper-page">
         <div class="lesson-shell">

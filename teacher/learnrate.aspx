@@ -10,7 +10,7 @@
 
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
     
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/learnrate.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/teacher/learnrate.css" />
 </head>
 <body>
     <form id="form1" runat="server">

@@ -25,7 +25,7 @@
 </head>
 <body>
 <form id="form1" runat="server">
-<div class="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-4">
+<div class="w-full max-w-full mx-auto p-4 sm:p-6 space-y-4">
     <!-- Voting Header Card -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
         <div class="flex flex-wrap items-center gap-3 mb-4">
@@ -119,7 +119,7 @@
 </form>
 
 <!-- Preview Area -->
-<div class="w-full max-w-5xl mx-auto px-4 sm:px-6 pb-8">
+<div class="w-full max-w-full mx-auto px-4 sm:px-6 pb-8">
 	<asp:Literal ID="Literal1" runat="server"></asp:Literal> 
 	<asp:Label ID="Labelwname" runat="server" Visible="False"></asp:Label>
 	<asp:Label ID="lbMyFeedback" runat="server" Visible="False"></asp:Label>

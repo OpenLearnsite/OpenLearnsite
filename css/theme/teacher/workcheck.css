@@ -3,7 +3,7 @@ body { margin: 0; padding: 0; background: #f1f5f9; font-family: Arial, sans-seri
 
         /* ===== Page Shell ===== */
         .ws-shell {
-            max-width: 1400px;
+            max-width: 100%;
             margin: 0 auto;
             padding: 1.5rem 1rem 3rem;
         }

@@ -25,7 +25,7 @@
 	
 
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Student/pythonblockly.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/student/pythonblockly.css" />
 </head>
 <body>
 <div>

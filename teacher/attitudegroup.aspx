@@ -5,7 +5,7 @@
 <head runat="server">
         <meta charset="utf-8" />
 <title></title>
-    <link href="../App_Themes/Teacher/admin-form.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/admin-form.css" rel="stylesheet" />
     <style type="text/css">
         .popup-page {
             --admin-form-page-bg: linear-gradient(180deg, #f8fafc 0%, #eef6ff 100%);

@@ -11,7 +11,7 @@
 	<link rel="stylesheet" href="../deepseek/all.min.css">
 	
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Student/sokoban.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/student/sokoban.css" />
 </head>
 	<body onkeydown="doKeyDown(event)"><!--身体-->
 	<div id="main" >
