@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: "Completed quick task 260430-wrq: 按 CONTRIBUTING.md 创建 fix 分支，并用页面内 modal 替换 teacher/missionadd.aspx 的 KindEditor 插入文件与 web 视频弹窗"
-last_updated: "2026-04-30T15:53:38Z"
-last_activity: "2026-04-30 - Completed quick task 260430-wrq: 按 CONTRIBUTING.md 创建 fix 分支，并用页面内 modal 替换 teacher/missionadd.aspx 的 KindEditor 插入文件与 web 视频弹窗"
+stopped_at: "Completed quick task 260501-eh9: teacher/missionedit.aspx页面中的上传图片,视频中这几个弹窗,也使用teacher/missionadd.aspx中的modal弹窗的方式处理,保持原来的行为"
+last_updated: "2026-05-01T02:33:55Z"
+last_activity: "2026-05-01 - Completed quick task 260501-eh9: teacher/missionedit.aspx页面中的上传图片,视频中这几个弹窗,也使用teacher/missionadd.aspx中的modal弹窗的方式处理,保持原来的行为"
 progress:
   total_phases: 4
   completed_phases: 4
@@ -91,6 +91,7 @@ Progress: [██████████] 100%
 - [quick 260420-dip]: `student/description.aspx` 图片尺寸异常不是单一的 Student 主题全局 `img` 规则问题；页面自身还用内联 CSS 和 `fixImages()` 把正文图片恢复成原始尺寸。最小修复应只落在该页本身，把 `#Mcontent` 图片统一限制为 `max-width: 500px`，并停止脚本写死原始像素宽高。
 - [quick 260420-nqd]: `teacher/systeminfo.aspx` 的“网站平台版本”字段虽然前半段使用了 `CurrentBuildInfo().Version`，但后半段又拼接了 `WordProcess.SysVerUpdate()` 的硬编码日期；这会把 `release.log` 版本真值与旧更新日期混在一起。最小修复应仅显示 `LearnSite` 与 `buildInfo.Version`，不再混入无关版本来源。
 - [quick 260430-wrq]: `teacher/missionadd.aspx` 的 KindEditor “插入文件 / web视频” 若继续依赖挂到 `body` 的 `.ke-dialog`，仍会被 Teacher 全局按钮和输入框样式污染；最小稳定修复是切到页面内 modal，同时继续复用原 `upload_json.aspx` 上传契约，并用源码级回归断言阻止回退。
+- [quick 260501-eh9]: `teacher/missionedit.aspx` 的 KindEditor 图片与 web 视频入口同样会受 Teacher 全局样式污染；最小稳定修复是复用 `missionadd` 已验证的页面内 modal 模式，只替换图片与视频交互层，同时保持 `syncContent()`、Markdown 导入、WangEditor 和 Vditor 现有保存链路不变。
 
 ### Pending Todos
 
@@ -147,9 +148,10 @@ Progress: [██████████] 100%
 | 260420-nqd | 检查 `teacher/systeminfo.aspx` 页面中的网站平台版本来源并修正为正确来源 | 2026-04-20 | df87cb1, 35a5710, 78f0a47 | [260420-nqd-teacher-systeminfo-aspx](./quick/260420-nqd-teacher-systeminfo-aspx/) |
 | 260421-fyl | 修复 student/mxgraph.aspx 页面控制台提示保存失败 | 2026-04-21 | 38acb55 | [260421-fyl-student-mxgraph-aspx](./quick/260421-fyl-student-mxgraph-aspx/) |
 | 260430-wrq | 按 CONTRIBUTING.md 创建 fix 分支，并用页面内 modal 替换 teacher/missionadd.aspx 的 KindEditor 插入文件与 web 视频弹窗 | 2026-04-30 | ed26919, c1d658d, 3474f67 | [260430-wrq-contributing-md-ije81r-issue-teacher-mis](./quick/260430-wrq-contributing-md-ije81r-issue-teacher-mis/) |
+| 260501-eh9 | teacher/missionedit.aspx页面中的上传图片,视频中这几个弹窗,也使用teacher/missionadd.aspx中的modal弹窗的方式处理,保持原来的行为 | 2026-05-01 | 4ba000e, e4fec68, 8ae62c4 | [260501-eh9-teacher-missionedit-aspx-teacher-mission](./quick/260501-eh9-teacher-missionedit-aspx-teacher-mission/) |
 
 ## Session Continuity
 
-Last session: 2026-04-30T15:53:38Z
-Stopped at: Completed quick task 260430-wrq: 按 CONTRIBUTING.md 创建 fix 分支，并用页面内 modal 替换 teacher/missionadd.aspx 的 KindEditor 插入文件与 web 视频弹窗
-Resume file: .planning/quick/260430-wrq-contributing-md-ije81r-issue-teacher-mis/260430-wrq-SUMMARY.md
+Last session: 2026-05-01T02:33:55Z
+Stopped at: Completed quick task 260501-eh9: teacher/missionedit.aspx页面中的上传图片,视频中这几个弹窗,也使用teacher/missionadd.aspx中的modal弹窗的方式处理,保持原来的行为
+Resume file: .planning/quick/260501-eh9-teacher-missionedit-aspx-teacher-mission/260501-eh9-SUMMARY.md
