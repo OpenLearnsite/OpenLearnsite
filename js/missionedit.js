@@ -344,6 +344,10 @@ function openMissionEditKindEditorModal(mode) {
     return false;
   }
 
+  if (modal.getAttribute('data-bound') !== 'true') {
+    bindMissionEditKindEditorModalEvents();
+  }
+
   captureMissionEditKindEditorSelection();
   setMissionEditKindEditorModalMode(mode || 'image');
   modal.className = 'missionedit-kindeditor-modal is-open';
@@ -611,7 +615,7 @@ function bindMissionEditKindEditorModalEvents() {
   }
 
   modal.onclick = function (event) {
-    if (event.target === modal) {
+    if (!event.target.closest('.missionedit-kindeditor-modal__dialog')) {
       closeMissionEditKindEditorModal();
     }
   };
