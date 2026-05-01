@@ -1,10 +1,10 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" Validaterequest="false"  AutoEventWireup="true" CodeFile="missionshow.aspx.cs" Inherits="Teacher_missionshow" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link href="../App_Themes/Teacher/admin-form.css" rel="stylesheet" />
-    <link href="../App_Themes/Teacher/course-content-add.css" rel="stylesheet" />
-    <link href="../App_Themes/Teacher/missionshow.css" rel="stylesheet" />
-    <link href="../App_Themes/Teacher/content-show-markdown.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/admin-form.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/course-content-add.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/missionshow.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/content-show-markdown.css" rel="stylesheet" />
     <link href="../kindeditor/plugins/code/prettify.css" rel="stylesheet" type="text/css" />
     <link rel="stylesheet" href="../js/vendors/reveal/dist/reveal.css" />
     <link rel="stylesheet" href="../js/vendors/reveal/dist/theme/white.css" />

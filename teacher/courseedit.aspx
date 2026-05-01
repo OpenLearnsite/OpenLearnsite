@@ -1,8 +1,8 @@
 <%@ Page ValidateRequest="false" Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher"  AutoEventWireup="true" CodeFile="courseedit.aspx.cs" Inherits="Teacher_courseedit" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link rel="stylesheet" type="text/css" href="/App_Themes/Teacher/courseshow.css" />
-    <link rel="stylesheet" type="text/css" href="/App_Themes/Teacher/courseedit.css" />
+    <link rel="stylesheet" type="text/css" href="/css/theme/teacher/courseshow.css" />
+    <link rel="stylesheet" type="text/css" href="/css/theme/teacher/courseedit.css" />
     <style type="text/css">
         .activity-plan-draft {
             display: flex;

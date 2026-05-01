@@ -7,7 +7,7 @@
             <asp:Label ID="LabelTid" runat="server" Visible="False"></asp:Label> 
 
 
-<div id="topper" class="w-full max-w-5xl mx-auto space-y-6">
+<div id="topper" class="w-full max-w-full mx-auto space-y-6">
     <!-- Topic Title -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="course-node-head p-6 sm:p-8">

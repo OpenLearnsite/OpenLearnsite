@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/profile/Pf.master"   StylesheetTheme="Student"  AutoEventWireup="true" CodeFile="myterm.aspx.cs" Inherits="Profile_myterm" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cstu" Runat="Server">
-<link rel="stylesheet" type="text/css" href="../App_Themes/Student/myterm.css" />
+<link rel="stylesheet" type="text/css" href="../css/theme/student/myterm.css" />
 
 <div class="pf-start">
   <div class="pf-hero pf-hero--blue">

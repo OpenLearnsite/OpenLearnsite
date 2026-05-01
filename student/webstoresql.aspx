@@ -15,7 +15,7 @@
 	
 
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Student/webstoresql.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/student/webstoresql.css" />
 </head>
 <body>
     <!-- 移除了表单标签，避免按钮点击导致表单提交 -->

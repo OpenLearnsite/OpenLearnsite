@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master"  StylesheetTheme="Teacher"  AutoEventWireup="true" CodeFile="softview.aspx.cs" Inherits="Teacher_softview" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="head" Runat="Server">
-    <link href="../App_Themes/Teacher/admin-form.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/admin-form.css" rel="stylesheet" />
     <style>
         .softview-info-bar {
             display: flex;

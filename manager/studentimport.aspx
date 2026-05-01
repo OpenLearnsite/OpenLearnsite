@@ -2,7 +2,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link href="../js/fileupload.css" rel="stylesheet" />
-    <link href="../App_Themes/Teacher/studentimport.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/studentimport.css" rel="stylesheet" />
     
     <div class="mgr-page">
         <div class="mgr-shell">
