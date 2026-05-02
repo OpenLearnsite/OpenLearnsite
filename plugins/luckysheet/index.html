@@ -22,8 +22,9 @@
     loadHandler();
 
     function loadHandler() {
-        var value = "demo.xlsx"; //文件链接
-        var name = ""; //文件名
+        var params = new URLSearchParams(window.location.search);
+        var value = params.get('file') || "demo.xlsx";
+        var name = "";
         LuckyExcel.transformExcelToLuckyByUrl(value, name, function (exportJson, luckysheetfile) {
 
             if (exportJson.sheets == null || exportJson.sheets.length == 0) {
