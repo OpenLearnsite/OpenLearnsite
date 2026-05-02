@@ -1964,9 +1964,9 @@ namespace LearnSite.Common
         /// <returns></returns>
         public static string xlsxView(string Wurl)
         {
-            Wurl = Wurl.Replace("~", "../..");
+            Wurl = Wurl.Replace("~", "");
             string encodedUrl = System.Web.HttpUtility.UrlEncode(Wurl);
-            return "<iframe src='../../plugins/luckysheet/index.html?file=" + encodedUrl + "' style='width:100%;height:600px;border:none;'></iframe>";
+            return "<iframe src='/plugins/luckysheet/index.html?file=" + encodedUrl + "' style='width:100%;height:600px;border:none;'></iframe>";
         }
 
 
