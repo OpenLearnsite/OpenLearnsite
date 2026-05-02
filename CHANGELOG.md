@@ -3,6 +3,12 @@
 ## 2026-05-02
 
 ### 问题修复
+- **mycourse.aspx 分页器文字颜色不可见**：分页器按钮和页码说明文字使用了 `text-slate-*` 系列颜色类，但项目引用的 `tailwind-utilities-2.2.19.min.css` 是静态提取文件，不包含 `slate` 颜色系列，导致颜色类无效、文字与灰色背景几乎无法区分。将所有 `slate` 颜色类替换为文件中实际存在的 `gray` 系列（`text-gray-600`、`text-gray-700`、`text-gray-900`）。
+
+### 涉及文件
+- 学生课程页：`student/mycourse.aspx`
+
+
 - **学生任务页 CSS 未加载**：`student/showmission.aspx` 中 `<link>` 标签使用 `~/` 加 `runat="server"` 在 Mono/XSP4 环境下不稳定，导致 `showmission.css` 和 `content-show-markdown.css` 未能正确加载，操作面板、切换开关、上传区域等全部无样式。改为与其他学生页一致的相对路径引用。
 - **学生任务页 SVG 图标铺满屏幕**：内联 SVG 缺少 `width`/`height` 属性，浏览器默认按 300px 渲染，导致操作面板图标异常放大。在 HTML 中直接为三处 SVG 补充尺寸属性。
 - **StyleSheet.css 布局规则污染 showmission 页**：`StyleSheet.css` 的"任务页面美化"节对 `#showcontent` 设置了 `display:flex !important`，与 `showmission.css` 的双列 Grid 布局冲突。将该节及响应式媒体查询中的 `#showcontent` 选择器限定为 `body:not(:has(.prog-wrap)) #showcontent`，排除新版布局页面。
