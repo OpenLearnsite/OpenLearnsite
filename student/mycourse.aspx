@@ -42,10 +42,10 @@
         </Columns>
        <PagerTemplate>
             <div class="flex items-center justify-between px-4 py-3 bg-slate-50 border-t border-slate-200 sm:px-6">
-                <div class="text-sm text-slate-600">
-                第<asp:Label ID="lblPageIndex" runat="server" CssClass="font-medium text-slate-900 mx-1" 
+                <div class="text-sm text-gray-600">
+                第<asp:Label ID="lblPageIndex" runat="server" CssClass="font-medium text-gray-900 mx-1" 
                     Text="<%# ((GridView)Container.Parent.Parent).PageIndex + 1 %>"></asp:Label>
-                页 / 共<asp:Label ID="lblPageCount" runat="server" CssClass="font-medium text-slate-900 mx-1" 
+                页 / 共<asp:Label ID="lblPageCount" runat="server" CssClass="font-medium text-gray-900 mx-1" 
                     Text="<%# ((GridView)Container.Parent.Parent).PageCount %>"></asp:Label>
                 页 
                 </div>
@@ -110,10 +110,10 @@
            </Columns>
            <PagerTemplate>
                 <div class="flex items-center justify-between px-4 py-3 bg-slate-50 border-t border-slate-200 sm:px-6">
-                    <div class="text-sm text-slate-600">
-                    第<asp:Label ID="lblPageIndex" runat="server" CssClass="font-medium text-slate-900 mx-1" 
+                    <div class="text-sm text-gray-600">
+                    第<asp:Label ID="lblPageIndex" runat="server" CssClass="font-medium text-gray-900 mx-1" 
                         Text="<%# ((GridView)Container.Parent.Parent).PageIndex + 1 %>"></asp:Label>
-                    页 / 共<asp:Label ID="lblPageCount" runat="server" CssClass="font-medium text-slate-900 mx-1" 
+                    页 / 共<asp:Label ID="lblPageCount" runat="server" CssClass="font-medium text-gray-900 mx-1" 
                         Text="<%# ((GridView)Container.Parent.Parent).PageCount %>"></asp:Label>
                     页 
                     </div>
