@@ -12,6 +12,7 @@ var editor;
                     var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&ty=' + ty;
                     KindEditor.ready(function (K) {
                         editor = K.create('textarea[name="textareaItem"]', {
+                            width: '100%',
                             resizeType: 1,
                             newlineTag: "br",
                             uploadJson: upjs,
