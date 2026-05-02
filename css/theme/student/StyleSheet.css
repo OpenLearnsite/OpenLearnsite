@@ -1088,7 +1088,8 @@ body:has(.menu) {
 }
 
 /* ===== 任务页面美化 ===== */
-#showcontent {
+/* 排除使用 prog-wrap 布局的新版页面（如 showmission.aspx） */
+body:not(:has(.prog-wrap)) #showcontent {
     max-width: 100% !important;
     width: 100% !important;
     margin: 0 auto !important;
@@ -1312,7 +1313,7 @@ body:has(.menu) {
         margin: 24px 0 !important;
     }
     
-    #showcontent {
+    body:not(:has(.prog-wrap)) #showcontent {
         flex-direction: column;
         padding: 24px 16px !important;
     }
@@ -1333,7 +1334,7 @@ body:has(.menu) {
         padding-left: 0;
     }
     
-    #showcontent {
+    body:not(:has(.prog-wrap)) #showcontent {
         padding: 16px 12px;
     }
     

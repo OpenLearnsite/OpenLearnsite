@@ -43,23 +43,23 @@
             </asp:BoundField>
         </Columns>
        <PagerTemplate>
-            <div class="flex items-center justify-between px-4 py-3 bg-slate-50 border-t border-slate-200 sm:px-6">
-                <div class="text-sm text-slate-500">
-                第<asp:Label ID="lblPageIndex" runat="server" CssClass="font-medium text-slate-900 mx-1" 
+            <div class="kc-pager">
+                <div class="kc-pager-info">
+                第<asp:Label ID="lblPageIndex" runat="server" CssClass="kc-pager-info-strong" 
                     Text="<%# ((GridView)Container.Parent.Parent).PageIndex + 1 %>"></asp:Label>
-                页 / 共<asp:Label ID="lblPageCount" runat="server" CssClass="font-medium text-slate-900 mx-1" 
+                页 / 共<asp:Label ID="lblPageCount" runat="server" CssClass="kc-pager-info-strong" 
                     Text="<%# ((GridView)Container.Parent.Parent).PageCount %>"></asp:Label>
                 页 
                 </div>
-                <div class="flex gap-2">
+                <div class="kc-pager-btns">
                 <asp:LinkButton ID="btnFirst" runat="server" CausesValidation="False" 
-                    CommandArgument="First" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-600" Text="首页"></asp:LinkButton>
+                    CommandArgument="First" CommandName="Page" CssClass="kc-pager-btn" Text="首页"></asp:LinkButton>
                 <asp:LinkButton ID="btnPrev" runat="server" CausesValidation="False" 
-                    CommandArgument="Prev" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-600" Text="上一页"></asp:LinkButton>
+                    CommandArgument="Prev" CommandName="Page" CssClass="kc-pager-btn" Text="上一页"></asp:LinkButton>
                 <asp:LinkButton ID="btnNext" runat="server" CausesValidation="False" 
-                    CommandArgument="Next" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-600" Text="下一页"></asp:LinkButton>
+                    CommandArgument="Next" CommandName="Page" CssClass="kc-pager-btn" Text="下一页"></asp:LinkButton>
                 <asp:LinkButton ID="btnLast" runat="server" CausesValidation="False" 
-                    CommandArgument="Last" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-600" Text="尾页"></asp:LinkButton>
+                    CommandArgument="Last" CommandName="Page" CssClass="kc-pager-btn" Text="尾页"></asp:LinkButton>
                 </div>
             </div>
         </PagerTemplate>
@@ -114,23 +114,23 @@
                </asp:BoundField>
            </Columns>
            <PagerTemplate>
-                <div class="flex items-center justify-between px-4 py-3 bg-slate-50 border-t border-slate-200 sm:px-6">
-                    <div class="text-sm text-slate-500">
-                    第<asp:Label ID="lblPageIndex" runat="server" CssClass="font-medium text-slate-900 mx-1" 
+                <div class="kc-pager">
+                    <div class="kc-pager-info">
+                    第<asp:Label ID="lblPageIndex" runat="server" CssClass="kc-pager-info-strong" 
                         Text="<%# ((GridView)Container.Parent.Parent).PageIndex + 1 %>"></asp:Label>
-                    页 / 共<asp:Label ID="lblPageCount" runat="server" CssClass="font-medium text-slate-900 mx-1" 
+                    页 / 共<asp:Label ID="lblPageCount" runat="server" CssClass="kc-pager-info-strong" 
                         Text="<%# ((GridView)Container.Parent.Parent).PageCount %>"></asp:Label>
                     页 
                     </div>
-                    <div class="flex gap-2">
+                    <div class="kc-pager-btns">
                     <asp:LinkButton ID="btnFirst" runat="server" CausesValidation="False" 
-                        CommandArgument="First" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-600" Text="首页"></asp:LinkButton>
+                        CommandArgument="First" CommandName="Page" CssClass="kc-pager-btn" Text="首页"></asp:LinkButton>
                     <asp:LinkButton ID="btnPrev" runat="server" CausesValidation="False" 
-                        CommandArgument="Prev" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-600" Text="上一页"></asp:LinkButton>
+                        CommandArgument="Prev" CommandName="Page" CssClass="kc-pager-btn" Text="上一页"></asp:LinkButton>
                     <asp:LinkButton ID="btnNext" runat="server" CausesValidation="False" 
-                        CommandArgument="Next" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-600" Text="下一页"></asp:LinkButton>
+                        CommandArgument="Next" CommandName="Page" CssClass="kc-pager-btn" Text="下一页"></asp:LinkButton>
                     <asp:LinkButton ID="btnLast" runat="server" CausesValidation="False" 
-                        CommandArgument="Last" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-600" Text="尾页"></asp:LinkButton>
+                        CommandArgument="Last" CommandName="Page" CssClass="kc-pager-btn" Text="尾页"></asp:LinkButton>
                     </div>
                 </div>
             </PagerTemplate>

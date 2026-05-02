@@ -90,8 +90,8 @@
     .prog-sidebar-card { background: linear-gradient(160deg, #ffffff 0%, #eef2ff 100%); }
     .prog-card__head { display: flex; align-items: center; gap: 10px; padding: 16px 20px 0; }
     .prog-card__title { margin: 0; font-size: 15px; font-weight: 800; color: #0f172a; flex: 1; }
-    .prog-sidebar-icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 0.5rem; background: #e0e7ff; color: #4338ca; flex-shrink: 0; }
-    .prog-sidebar-icon svg { width: 15px; height: 15px; }
+    .prog-sidebar-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 0.375rem; background: #e0e7ff; color: #4338ca; flex-shrink: 0; }
+    .prog-sidebar-icon svg { width: 12px !important; height: 12px !important; max-width: 12px !important; flex-shrink: 0; }
     .prog-card__body { padding: 14px 20px 18px; }
     .prog-divider { border: none; border-top: 1px solid #e2e8f0; margin: 12px 0; }
     .prog-btn-stack { display: flex; flex-direction: column; gap: 8px; }
@@ -103,8 +103,8 @@
     .prog-card__body .prog-btn-stack a.prog-btn-outline { width: 100% !important; min-height: 38px !important; height: auto !important; font-size: 13px !important; font-weight: 700 !important; background: #f0fdf4 !important; color: #14532d !important; border: 1px solid #bbf7d0 !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }
     /* sub-panels */
     .prog-subpanel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 12px 14px; margin-top: 10px; }
-    .prog-subpanel-title { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
-    .prog-subpanel-title svg { width: 13px; height: 13px; }
+    .prog-subpanel-title { font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+    .prog-subpanel-title svg { width: 11px !important; height: 11px !important; max-width: 11px !important; flex-shrink: 0; }
     .prog-submit-card {
         background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
         border-color: #dbeafe;
