@@ -1,6 +1,23 @@
 # 更新日志 (CHANGELOG)
 
-## 2026-05-01
+## 2026-05-02
+
+### 问题修复
+- **学生任务页 CSS 未加载**：`student/showmission.aspx` 中 `<link>` 标签使用 `~/` 加 `runat="server"` 在 Mono/XSP4 环境下不稳定，导致 `showmission.css` 和 `content-show-markdown.css` 未能正确加载，操作面板、切换开关、上传区域等全部无样式。改为与其他学生页一致的相对路径引用。
+- **学生任务页 SVG 图标铺满屏幕**：内联 SVG 缺少 `width`/`height` 属性，浏览器默认按 300px 渲染，导致操作面板图标异常放大。在 HTML 中直接为三处 SVG 补充尺寸属性。
+- **StyleSheet.css 布局规则污染 showmission 页**：`StyleSheet.css` 的"任务页面美化"节对 `#showcontent` 设置了 `display:flex !important`，与 `showmission.css` 的双列 Grid 布局冲突。将该节及响应式媒体查询中的 `#showcontent` 选择器限定为 `body:not(:has(.prog-wrap)) #showcontent`，排除新版布局页面。
+- **Luckysheet 资源路径大小写错误（Linux）**：`plugins/luckysheet/index.html`、`excel.html` 及两个 `luckysheet.umd.js` 打包文件中硬编码了 `../../Plugins/luckysheet/`（大写 P），在 Linux 文件系统下全部 404。统一改为小写 `plugins`。
+- **Luckysheet 容器高度为零**：`index.html` 的 `html`/`body` 未设置 `height:100%`，导致 `#lucky { height:90% }` 计算为 0，表格内容区不可见。补充 `html, body { height:100% }` 并将容器改为 `height:100%`。
+- **Luckysheet 整页 HTML 直接注入页面**：`xlsxView` 将完整的 `index.html`（含 `<html><head><body>`）嵌入到 `Literal1` 中，导致 DOM 结构混乱、CSS 冲突、luckysheet 定位容器失效。改为生成 `<iframe>` 并通过 `?file=` URL 参数传递文件路径，`index.html` 从 `URLSearchParams` 读取。
+- **Office 文件预览走旧 Flash 路径**：`ViewPage.SelectWritePlugin` 用 `Wtype`（活动配置类型，如 `"xls"`）决定渲染方式，但学生实际上传的是 `.xlsx` 文件，导致走 `flashofficehtmltea` 而非 luckysheet。在 `xls/doc/ppt` 等 case 中改为从 `Wurl` 提取实际扩展名，`.xlsx/.docx/.pptx` 分别路由到对应的现代渲染器。
+
+### 涉及文件
+- 学生任务页：`student/showmission.aspx`
+- 学生端样式：`css/theme/student/showmission.css`、`css/theme/student/StyleSheet.css`
+- Luckysheet 插件：`plugins/luckysheet/index.html`、`plugins/luckysheet/excel.html`、`plugins/luckysheet/js/luckysheet.umd.js`、`plugins/luckysheet/static/luckysheet.umd.js`
+- 作品渲染：`App_Code/Common/ViewPage.cs`、`App_Code/Common/WordProcess.cs`
+
+
 
 ### 问题修复
 - **KindEditor 弹窗样式冲突修复（续）**：teacher/missionedit.aspx 中 KindEditor 的“插入图片、web视频”弹窗同样存在 CSS 与教师端全局样式冲突问题。复用 missionadd.aspx 已验证的页面内 modal 模式，替换原有 `.ke-dialog` 弹窗，保持与原插件一致的图片上传/链接/标题/对齐/宽高与视频嵌入行为。同时保留 `syncContent()`、Markdown 导入、WangEditor 和 Vditor 现有保存链路不变。
