@@ -1,0 +1,49 @@
+/* ============================================
+   Attitude Modal — iframe 弹窗
+   替代 tinybox，样式更现代
+   ============================================ */
+
+/* Overlay */
+.att-overlay {
+    position: fixed; inset: 0; z-index: 9000;
+    background: rgba(15,23,42,0.45);
+    backdrop-filter: blur(4px);
+    opacity: 0; visibility: hidden;
+    transition: opacity .25s, visibility .25s;
+}
+.att-overlay.is-open { opacity: 1; visibility: visible; }
+
+/* Modal Shell */
+.att-modal {
+    position: fixed; z-index: 9001;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(.92);
+    width: 400px; height: 420px;
+    max-width: 94vw; max-height: 90vh;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 25px 60px rgba(15,23,42,.18), 0 0 0 1px rgba(0,0,0,.04);
+    opacity: 0; visibility: hidden;
+    transition: transform .28s cubic-bezier(.22,1,.36,1), opacity .25s, visibility .25s;
+    overflow: hidden;
+}
+.att-modal.is-open {
+    opacity: 1; visibility: visible;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+/* Close button */
+.att-close {
+    position: absolute; top: 10px; right: 10px; z-index: 10;
+    width: 32px; height: 32px; border-radius: 10px;
+    border: none; background: rgba(0,0,0,.06);
+    color: #475569; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
+}
+.att-close:hover { background: rgba(0,0,0,.12); }
+
+/* Iframe */
+.att-iframe {
+    width: 100%; height: 100%; border: none;
+}

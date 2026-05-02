@@ -339,8 +339,8 @@
         <script src="../js/jquery-1.8.2.min.js" type="text/javascript"></script>
         <link href="../js/tooltip.css" rel="stylesheet" type="text/css" />
         <script src="../js/spanToolTip.js" type="text/javascript"></script>
-        <link href="../js/tinybox.css" rel="stylesheet" type="text/css" />
-        <script src="../js/tinybox.js" type="text/javascript"></script>
+        <link href="../css/attitude-modal.css" rel="stylesheet" type="text/css" />
+        <script src="../js/attitude-modal.js" type="text/javascript"></script>
         
         <script type ="text/javascript" >
             function myrefresh() {
@@ -350,16 +350,9 @@
 
              function notsg(n, g, m) {
                 var urlsg ="../teacher/notsign.aspx?nnum=" +n + "&ngrade=" +g + "&qname=" + m;
-                TINY.box.show({ iframe: urlsg, boxid: 'frameless', width: 360, height: 260, fixed: false, maskopacity: 60, close: true })
+                window.open(urlsg, '_blank', 'width=400,height=300');
             }
-            function attitude(q, m, a,c) {
-                var urlat = "../teacher/attitude.aspx?qid=" + q + "&qname=" + m + "&qattitude=" + a + "&qcid=" + c;
-                TINY.box.show({ iframe: urlat, boxid: 'frameless', width: 360, height: 320, fixed: false, maskopacity: 60, close: true })
-            }
-            function attitudegroup(g, m, q, c) {
-                var urlat = "../teacher/attitudegroup.aspx?sg=" + g + "&ld=" + m + "&qd=" + q + "&qcid=" + c;
-                TINY.box.show({ iframe: urlat, boxid: 'frameless', width: 360, height: 200, fixed: false, maskopacity: 60, close:true })
-            }
+            // attitude() 和 attitudegroup() 由 attitude-modal.js 提供
             //随机抽问
             function SuiJiChouWen() {
            
