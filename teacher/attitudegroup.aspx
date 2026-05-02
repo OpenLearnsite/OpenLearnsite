@@ -1,76 +1,96 @@
-<%@ Page Title="" Language="C#" StylesheetTheme="Teacher" ValidateRequest="false"  AutoEventWireup="true" CodeFile="attitudegroup.aspx.cs" Inherits="Teacher_attitudegroup" ResponseEncoding="utf-8" %>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-
+<%@ Page Title="" Language="C#" StylesheetTheme="Teacher" ValidateRequest="false" AutoEventWireup="true" CodeFile="attitudegroup.aspx.cs" Inherits="Teacher_attitudegroup" ResponseEncoding="utf-8" %>
+<!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head runat="server">
-        <meta charset="utf-8" />
-<title></title>
-    <link href="../css/theme/teacher/admin-form.css" rel="stylesheet" />
+    <meta charset="utf-8" />
+    <title>小组评价</title>
     <style type="text/css">
-        .popup-page {
-            --admin-form-page-bg: linear-gradient(180deg, #f8fafc 0%, #eef6ff 100%);
-            --admin-form-hero-bg: linear-gradient(135deg, #0f766e 0%, #0f9b8e 55%, #22c55e 100%);
-            --admin-form-hero-shadow: 0 22px 45px -28px rgba(15, 118, 110, 0.72);
-            --admin-form-primary-bg: #0f766e;
-            --admin-form-primary-hover: #0d675f;
-            --admin-form-primary-shadow: 0 14px 24px -18px rgba(15, 118, 110, 0.85);
-            --admin-form-focus: #14b8a6;
-            --admin-form-focus-ring: rgba(20, 184, 166, 0.14);
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:#f8fafc; }
+        .att-page { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+        .att-hero {
+            padding:16px 20px;
+            background:linear-gradient(135deg,#0f766e 0%,#0f9b8e 55%,#22c55e 100%);
+            color:#fff;
         }
+        .att-hero-eye { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; opacity:.75; }
+        .att-hero-title { font-size:18px; font-weight:800; margin:2px 0; }
+        .att-hero-sub { font-size:13px; opacity:.88; }
+        .att-hero-sub strong { font-weight:700; }
+        .att-content { flex:1; padding:14px 18px; display:flex; flex-direction:column; gap:12px; overflow:hidden; }
+        .att-row { display:flex; align-items:center; gap:10px; }
+        .att-lbl { font-size:12px; font-weight:700; color:#475569; min-width:56px; flex-shrink:0; }
+        .att-select {
+            padding:5px 10px; border:1.5px solid #cbd5e1; border-radius:8px;
+            font-size:14px; font-weight:700; color:#1e293b; background:#fff;
+            outline:none; cursor:pointer;
+        }
+        .att-select:focus { border-color:#14b8a6; box-shadow:0 0 0 3px rgba(20,184,166,.12); }
+        .att-textarea {
+            width:100%; height:60px; padding:8px 10px;
+            border:1.5px solid #e2e8f0; border-radius:8px;
+            font-size:13px; color:#1e293b; background:#fffbf5;
+            resize:none; outline:none; font-family:inherit;
+        }
+        .att-textarea:focus { border-color:#14b8a6; box-shadow:0 0 0 3px rgba(20,184,166,.12); }
+        .att-footer {
+            padding:10px 18px 14px;
+            display:flex; align-items:center; justify-content:space-between; gap:10px;
+            border-top:1px solid #f1f5f9;
+        }
+        .att-msg { font-size:12px; font-weight:600; color:#16a34a; flex:1; }
+        .att-btn {
+            height:34px; padding:0 24px; border:none; border-radius:10px;
+            background:#0f766e; color:#fff; font-size:13px; font-weight:700;
+            cursor:pointer; box-shadow:0 4px 12px rgba(15,118,110,.22);
+            transition:background .15s;
+        }
+        .att-btn:hover { background:#0d675f; }
     </style>
 </head>
 <body>
     <form id="form1" runat="server">
-    <div class="admin-form-page popup-page">
-        <div class="admin-form-shell">
-            <section class="admin-form-hero">
-                <div class="admin-form-hero-content">
-                    <div class="admin-form-eyebrow">Group Score</div>
-                    <h1 class="admin-form-title">小组评价</h1>
-                    <p class="admin-form-subtitle">对 <asp:Label ID="Labelname" runat="server" Font-Bold="True"></asp:Label> 同学填写小组评语与评分。</p>
-                </div>
-            </section>
-            <section class="admin-form-panel">
-                <h2 class="admin-form-section-title">评分与评语</h2>
-                <p class="admin-form-section-desc">填写小组评价内容，并选择对应分值后提交。</p>
-                <div class="admin-form-grid">
-                    <div class="admin-form-field">
-                        <label class="admin-form-label" for="<%= DDLatt.ClientID %>">评分</label>
-                        <asp:DropDownList ID="DDLatt" runat="server" Font-Size="9pt" CssClass="admin-form-select">
-                            <asp:ListItem>10</asp:ListItem>
-                            <asp:ListItem>9</asp:ListItem>
-                            <asp:ListItem>8</asp:ListItem>
-                            <asp:ListItem>7</asp:ListItem>
-                            <asp:ListItem>6</asp:ListItem>
-                            <asp:ListItem Selected="True">5</asp:ListItem>
-                            <asp:ListItem>4</asp:ListItem>
-                            <asp:ListItem>3</asp:ListItem>
-                            <asp:ListItem>2</asp:ListItem>
-                            <asp:ListItem>1</asp:ListItem>
-                            <asp:ListItem>-1</asp:ListItem>
-                            <asp:ListItem>-2</asp:ListItem>
-                            <asp:ListItem>-3</asp:ListItem>
-                            <asp:ListItem>-4</asp:ListItem>
-                            <asp:ListItem>-5</asp:ListItem>
-                        </asp:DropDownList>
-                    </div>
-                    <div class="admin-form-field admin-form-field-wide">
-                        <label class="admin-form-label" for="<%= TextBox2.ClientID %>">小组评语</label>
-                        <asp:TextBox ID="TextBox2" runat="server" BackColor="#FFE7CE" Height="60px"
-                            TextMode="MultiLine" ToolTip="填写好自定义评语后，请手动上面您的评分！"
-                            Width="240px" CssClass="admin-form-input admin-form-textarea"></asp:TextBox>
-                    </div>
-                </div>
-                <div style="margin-top:1rem;"><asp:Label ID="Labelmsg" runat="server"></asp:Label></div>
-            </section>
-            <section class="admin-form-actions">
-                <div class="admin-form-action-row">
-                    <asp:Button ID="Btnattitude" runat="server" Text="确定"
-                        onclick="Btnattitude_Click" CssClass="admin-form-btn admin-form-btn--primary" />
-                </div>
-            </section>
+    <div class="att-page">
+        <div class="att-hero">
+            <div class="att-hero-eye">Group Score</div>
+            <div class="att-hero-title">小组评价</div>
+            <div class="att-hero-sub">对 <strong><asp:Label ID="Labelname" runat="server"></asp:Label></strong> 同学填写小组评语与评分</div>
+        </div>
+        <div class="att-content">
+            <div class="att-row">
+                <span class="att-lbl">评分</span>
+                <asp:DropDownList ID="DDLatt" runat="server" Font-Size="9pt" CssClass="att-select">
+                    <asp:ListItem>10</asp:ListItem>
+                    <asp:ListItem>9</asp:ListItem>
+                    <asp:ListItem>8</asp:ListItem>
+                    <asp:ListItem>7</asp:ListItem>
+                    <asp:ListItem>6</asp:ListItem>
+                    <asp:ListItem Selected="True">5</asp:ListItem>
+                    <asp:ListItem>4</asp:ListItem>
+                    <asp:ListItem>3</asp:ListItem>
+                    <asp:ListItem>2</asp:ListItem>
+                    <asp:ListItem>1</asp:ListItem>
+                    <asp:ListItem>-1</asp:ListItem>
+                    <asp:ListItem>-2</asp:ListItem>
+                    <asp:ListItem>-3</asp:ListItem>
+                    <asp:ListItem>-4</asp:ListItem>
+                    <asp:ListItem>-5</asp:ListItem>
+                </asp:DropDownList>
+            </div>
+            <div>
+                <div class="att-lbl" style="margin-bottom:4px;">小组评语</div>
+                <asp:TextBox ID="TextBox2" runat="server" TextMode="MultiLine"
+                    ToolTip="填写好评语后，请选择评分！"
+                    CssClass="att-textarea"></asp:TextBox>
+            </div>
+        </div>
+        <div class="att-footer">
+            <span class="att-msg"><asp:Label ID="Labelmsg" runat="server"></asp:Label></span>
+            <asp:Button ID="Btnattitude" runat="server" Text="确定"
+                onclick="Btnattitude_Click" CssClass="att-btn" />
         </div>
     </div>
     </form>
 </body>
 </html>
+

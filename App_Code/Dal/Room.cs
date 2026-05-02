@@ -1009,7 +1009,7 @@ namespace LearnSite.DAL
             string mysql = "UPDATE Room SET Rset=0,Rpwd=''  WHERE Rhid="+Rhid;
             DbHelperSQL.ExecuteSql(mysql);
             System.Threading.Thread.Sleep(500);
-            string sql = "UPDATE Room SET Rset=1,Rpwd='" + Rpwd +"' WHERE Rhid="+Rhid+" and Rgrade=" + Rgrade + " and  Rclass=" + Rclass;
+            string sql = "UPDATE Room SET Rset=1,Rpwd='" + Rpwd +"', Rhid="+Rhid+" WHERE Rgrade=" + Rgrade + " and  Rclass=" + Rclass;
             DbHelperSQL.ExecuteSql(sql);
            // string strsql = "UPDATE Students SET Spwd='" + Rpwd + "'  WHERE Sgrade=" + Rgrade + " and  Sclass=" + Rclass;
            // DbHelperSQL.ExecuteSql(strsql);
