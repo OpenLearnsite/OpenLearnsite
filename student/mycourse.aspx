@@ -51,13 +51,13 @@
                 </div>
                 <div class="flex gap-2">
                 <asp:LinkButton ID="btnFirst" runat="server" CausesValidation="False" 
-                    CommandArgument="First" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-700" Text="首页"></asp:LinkButton>
+                    CommandArgument="First" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-gray-700" Text="首页"></asp:LinkButton>
                 <asp:LinkButton ID="btnPrev" runat="server" CausesValidation="False" 
-                    CommandArgument="Prev" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-700" Text="上一页"></asp:LinkButton>
+                    CommandArgument="Prev" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-gray-700" Text="上一页"></asp:LinkButton>
                 <asp:LinkButton ID="btnNext" runat="server" CausesValidation="False" 
-                    CommandArgument="Next" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-700" Text="下一页"></asp:LinkButton>
+                    CommandArgument="Next" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-gray-700" Text="下一页"></asp:LinkButton>
                 <asp:LinkButton ID="btnLast" runat="server" CausesValidation="False" 
-                    CommandArgument="Last" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-700" Text="尾页"></asp:LinkButton>
+                    CommandArgument="Last" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-gray-700" Text="尾页"></asp:LinkButton>
                 </div>
             </div>
         </PagerTemplate>
@@ -119,13 +119,13 @@
                     </div>
                     <div class="flex gap-2">
                     <asp:LinkButton ID="btnFirst" runat="server" CausesValidation="False" 
-                        CommandArgument="First" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-700" Text="首页"></asp:LinkButton>
+                        CommandArgument="First" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-gray-700" Text="首页"></asp:LinkButton>
                     <asp:LinkButton ID="btnPrev" runat="server" CausesValidation="False" 
-                        CommandArgument="Prev" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-700" Text="上一页"></asp:LinkButton>
+                        CommandArgument="Prev" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-gray-700" Text="上一页"></asp:LinkButton>
                     <asp:LinkButton ID="btnNext" runat="server" CausesValidation="False" 
-                        CommandArgument="Next" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-700" Text="下一页"></asp:LinkButton>
+                        CommandArgument="Next" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-gray-700" Text="下一页"></asp:LinkButton>
                     <asp:LinkButton ID="btnLast" runat="server" CausesValidation="False" 
-                        CommandArgument="Last" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-slate-700" Text="尾页"></asp:LinkButton>
+                        CommandArgument="Last" CommandName="Page" CssClass="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-100 transition text-gray-700" Text="尾页"></asp:LinkButton>
                     </div>
                 </div>
             </PagerTemplate>
