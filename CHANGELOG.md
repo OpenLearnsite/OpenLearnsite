@@ -2,6 +2,14 @@
 
 ## 2026-05-03
 
+### 问题修复
+- **program.aspx 侧边栏图标过大**：`prog-sidebar-icon` 内的 SVG 缺少 `width`/`height` 属性，浏览器按默认 300px 渲染导致图标铺满屏幕。补充 `width="16" height="16"`。
+- **htmleditor.aspx 点击网页标签不插入内容**：`$(this).html()` 在内容含空白时导致 switch 匹配失败；`style` 标签的插入内容为纯空白，用户无感知。改用 `$.trim($(this).text())` 取纯文本匹配，并修正 `style` 的插入模板为 `<style></style>`。
+
+### 涉及文件
+- 编程活动页：`student/program.aspx`
+- 网页编辑器脚本：`js/htmleditor.js`
+
 ### 新功能
 - **学案导航条任务类型图标**：在 `student/showcourse.aspx` 等学案页面的导航条中，每个任务项名称前显示对应类型的 emoji 图标（作业📋、测验📝、讨论💬、编程💻、Python🐍、AI对话🤖等），帮助学生快速识别任务类型。(#IJKU2Z)
 
