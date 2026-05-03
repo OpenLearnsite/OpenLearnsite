@@ -828,7 +828,6 @@ table { max-width: 100% !important; }
 
 /* --- Login / Index --- */
 .bg {
-    background-image: url('bg.png');
     background-repeat: no-repeat;
     background-size: cover;
     width: 100%;
