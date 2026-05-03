@@ -36,7 +36,7 @@ function closePlay() {
         <br /><br />
     </div> 
 	<div id="keyhand"></div>
-    <div id="keyboard">
+    <div id="keyboard" style="width:510px;overflow:hidden;">
 <!--第一行-->
 	<div class="keyCom" id="keyDHSY">~<br />`</div><div class="keyCom" id="key1">!<br />1</div>
 	<div class="keyCom" id="key2">@<br />2</div><div class="keyCom" id="key3">#<br />3</div>
