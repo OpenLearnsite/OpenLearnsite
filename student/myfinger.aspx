@@ -6,7 +6,7 @@ function autoPlay(typ, word) {
     var myAuto = document.getElementById('myaudio');
     myAuto.src = "http://dict.youdao.com/dictvoice?type=" + typ + "&audio=" + word;
     myAuto.loop = false;
-    myAuto.play();
+    myAuto.play().catch(function() {});
 }
 function closePlay() {
     var myAuto = document.getElementById('myaudio');
