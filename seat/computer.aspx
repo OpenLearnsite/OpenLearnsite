@@ -64,12 +64,12 @@
             background-image: none;
         }
         .computer {
-            background-image: none; background-color: #dbeafe;
-            border: 1px solid #93c5fd; border-radius: 6px;
+            background-image: url('../js/images/computer.gif');
+            background-color: transparent; background-repeat: no-repeat;
+            border: none; border-radius: 0;
             color: #1e40af; font-size: 11px; font-weight: 700;
-            line-height: 38px; transition: background-color .15s;
+            line-height: 38px;
         }
-        .computer:hover { background-color: #bfdbfe; }
         /* 单选按钮行内显示 */
         .cp-radio { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #334155; }
     </style>
