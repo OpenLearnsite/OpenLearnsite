@@ -3,6 +3,11 @@
 ## 2026-05-03
 
 ### 问题修复
+- **非闯关模式下作业仍强制按顺序提交**：`student/showmission.aspx.cs` 的前序任务完成检查未受闯关模式开关（`Rpass`）控制，导致无论教师是否勾选闯关模式，学生都必须从第一个作业开始按顺序提交。现在只有闯关模式开启时才执行前序检查，非闯关模式下可任意顺序提交。(#IJKU34)
+
+### 涉及文件
+- 学生任务提交页：`student/showmission.aspx.cs`
+
 - **backup.aspx 编译报错 DataView 找不到**：`manager/backup.aspx.cs` 使用了 `DataView` 但缺少 `using System.Data;`，导致页面无法编译。补充该 using 指令。
 
 ### 涉及文件
