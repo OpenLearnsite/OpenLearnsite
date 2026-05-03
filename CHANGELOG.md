@@ -3,6 +3,19 @@
 ## 2026-05-03
 
 ### 问题修复
+- **中文打字空格计入正确数**：`Typer.js` 的 `checktype` 函数将空格输入视为正确字符并累加计数，导致刷空格可以刷高正确数。移除空格特判，统一按错误处理。(#IJJUYY)
+- **中文打字正确数不显示**：`wenzhi` 初始化时仅去除末尾空白，文章内容中的换行符保留，导致用户输入与原文对比时位置错位，`right` 始终为 0。改为去除所有空白字符，同时输入过滤也排除空格。(#IJJUYY)
+- **键盘布局在拼音/指法打字页连成一行**：`#keyboard` 的祖先容器使用了 `flex items-center`，导致内部 `float:left` 的按键全部挤成一行。为 `mychinese.aspx` 和 `myfinger.aspx` 的 `#keyboard` 补充 `width:510px; overflow:hidden` 恢复正常换行布局。(#IJJUYY)
+- **StyleSheet.css 引用不存在的 bg.png**：`.bg` 类引用了已删除的 `bg.png` 背景图，每次加载页面均触发 404。移除该 `background-image` 声明。
+- **typer.aspx 文章列表对齐混乱**：文章标题、文章类型、文章范围等列表头与单元格缺少对齐设置，显示错位。为所有列补充 `HeaderStyle` 和 `ItemStyle` 居中对齐。(#IJJUYY)
+
+### 涉及文件
+- 中文打字脚本：`js/Typer.js`
+- 拼音打字页：`student/mychinese.aspx`
+- 指法打字页：`student/myfinger.aspx`
+- 学生端样式：`css/theme/student/StyleSheet.css`
+- 打字文章管理：`teacher/typer.aspx`
+
 - **打字练习键盘图片全部 404**：`Finger.js` 和 `Chinese.js` 中图片目录路径使用了 `../Images/Fingering/` 和 `../images/Fingering/`，文件名也使用了 `keyCom.gif`/`keyCom2.gif`，而 Linux 文件系统下实际路径为 `images/fingering/keycom.gif`/`keycom2.gif`（全小写），导致键盘指法图片全部 404。统一修正路径和文件名大小写。(#IJJEXP)
 - **打字练习键盘布局连成一行**：`#keyboard` 的祖先容器使用了 `flex items-center`，导致内部 `float:left` 的键盘按键全部挤成一行。为 `#keyboard` 补充 `width:510px; overflow:hidden` 恢复正常换行布局。(#IJJEXP)
 - **打字练习页音频自动播放报错**：`autoPlay()` 在用户未与页面交互前被调用，浏览器抛出 `NotAllowedError`。为 `play()` 添加 `.catch()` 静默处理，不影响用户交互后的正常播放。(#IJJEXP)
