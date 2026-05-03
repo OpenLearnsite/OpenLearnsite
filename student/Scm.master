@@ -203,7 +203,7 @@
          */
         .scm-nav-items ul  { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; }
         .scm-nav-items li  { padding: 0; margin: 0; display: block; }
-        .scm-nav-items img { display: inline !important; width: 16px; height: 16px; vertical-align: middle; margin-right: 4px; flex-shrink: 0; }
+        .scm-nav-items img { display: none !important; }
 
         /* 所有菜单链接的基础样式 */
         .scm-nav-items a,
