@@ -5,7 +5,7 @@ CodeFile="index.aspx.cs" Inherits="index" %>
     <meta charset="utf-8" />
     <title>信息科技学习网站</title>
     <link
-      href="../css/theme/student/StyleSheet.css"
+      href="css/theme/student/StyleSheet.css"
       rel="stylesheet"
       type="text/css"
     />
