@@ -12,7 +12,13 @@ function SaveSeats(hid, collects) {
             if (data.toString() == "1") {
                 // 更新内存中的布置数据，使页面状态与数据库一致
                 window.__computerConfig.this_firstshow = collects;
-                $('#msg').html("当前布置提交成功!").css("color", "green");
+                var countdown = 3;
+                function tick() {
+                    $('#msg').html("当前布置提交成功，" + countdown + " 秒后关闭...").css("color", "green");
+                    if (countdown-- > 0) setTimeout(tick, 1000);
+                    else window.close();
+                }
+                tick();
             }
             else {
                 $('#msg').html("当前布置提交失败!").css("color", "red");
