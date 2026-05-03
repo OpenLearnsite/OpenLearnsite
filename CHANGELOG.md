@@ -3,6 +3,17 @@
 ## 2026-05-03
 
 ### 问题修复
+- **打字练习键盘图片全部 404**：`Finger.js` 和 `Chinese.js` 中图片目录路径使用了 `../Images/Fingering/` 和 `../images/Fingering/`，文件名也使用了 `keyCom.gif`/`keyCom2.gif`，而 Linux 文件系统下实际路径为 `images/fingering/keycom.gif`/`keycom2.gif`（全小写），导致键盘指法图片全部 404。统一修正路径和文件名大小写。(#IJJEXP)
+- **打字练习键盘布局连成一行**：`#keyboard` 的祖先容器使用了 `flex items-center`，导致内部 `float:left` 的键盘按键全部挤成一行。为 `#keyboard` 补充 `width:510px; overflow:hidden` 恢复正常换行布局。(#IJJEXP)
+- **打字练习页音频自动播放报错**：`autoPlay()` 在用户未与页面交互前被调用，浏览器抛出 `NotAllowedError`。为 `play()` 添加 `.catch()` 静默处理，不影响用户交互后的正常播放。(#IJJEXP)
+- **首页及学生页图片 404（chatsleep/robotsleep）**：`index.aspx` 使用了 `../css/` 相对路径引用 StyleSheet.css，导致 CSS 内图片路径解析错误；同时 StyleSheet.css 中图片使用相对路径 `../../images/`，在不同目录层级引用时均会出错。修正 `index.aspx` 路径，并将 CSS 内图片路径改为 `/images/` 绝对路径。
+
+### 涉及文件
+- 打字练习脚本：`js/Finger.js`、`js/Chinese.js`
+- 打字练习页：`student/myfinger.aspx`
+- 学生端样式：`css/theme/student/StyleSheet.css`
+- 首页：`index.aspx`
+
 - **机房布置提交后状态不同步**：`seat/computer.aspx` 点击"提交"后，AJAX 成功回调仅更新提示文字，未将内存中的布置数据同步为刚提交的内容，导致用户无法通过"恢复"操作验证提交结果，也无法感知提交是否生效。现在提交成功后同步更新 `window.__computerConfig.this_firstshow`，并为成功/失败消息加上颜色区分。(#IJDQ8G)
 
 ### 涉及文件
