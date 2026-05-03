@@ -3,6 +3,11 @@
 ## 2026-05-03
 
 ### 问题修复
+- **backup.aspx 编译报错 DataView 找不到**：`manager/backup.aspx.cs` 使用了 `DataView` 但缺少 `using System.Data;`，导致页面无法编译。补充该 using 指令。
+
+### 涉及文件
+- 数据库备份页：`manager/backup.aspx.cs`
+
 - **中文打字空格计入正确数**：`Typer.js` 的 `checktype` 函数将空格输入视为正确字符并累加计数，导致刷空格可以刷高正确数。移除空格特判，统一按错误处理。(#IJJUYY)
 - **中文打字正确数不显示**：`wenzhi` 初始化时仅去除末尾空白，文章内容中的换行符保留，导致用户输入与原文对比时位置错位，`right` 始终为 0。改为去除所有空白字符，同时输入过滤也排除空格。(#IJJUYY)
 - **键盘布局在拼音/指法打字页连成一行**：`#keyboard` 的祖先容器使用了 `flex items-center`，导致内部 `float:left` 的按键全部挤成一行。为 `mychinese.aspx` 和 `myfinger.aspx` 的 `#keyboard` 补充 `width:510px; overflow:hidden` 恢复正常换行布局。(#IJJUYY)
