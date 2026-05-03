@@ -1,4 +1,4 @@
-var wenzhi = $('#Tcontent').text().replace(/(\s*$)/g, "");
+var wenzhi = $('#Tcontent').text().replace(/\s+/g, '');
 var wln = wenzhi.length;
 var typestart = 0;
 var myspeed = 0;
@@ -11,7 +11,7 @@ var limitmsg = "你不可以一次输入超过" + lmm + "个汉字的长句子�
 $('#InputText')[0].focus();
 $('#InputText').keyup(function (event) {
     var strtxt = $('#InputText').val();
-    strtxt = strtxt.replace(/[a-zA-Z]/g, '');
+    strtxt = strtxt.replace(/[a-zA-Z\s]/g, '');
     //console.log(strtxt);
     var ln = strtxt.length;
     if (ln - oldln > lmm) {
@@ -49,17 +49,11 @@ function checktype(s,key) {
     for (var i = 0; i < ln; i++) {
         var inword = s.substr(i, 1);
         var tpword = wenzhi.substr(i, 1);
-        if (inword == tpword || inword==' ') {
-			if(inword==' '){
-				colorword += tpword;
-			}
-			else{
-				colorword += "<span class='truechar'>" + tpword + "</span>";
-			}
+        if (inword == tpword) {
+            colorword += "<span class='truechar'>" + tpword + "</span>";
             right++;
         }
         else{
-			//console.log(inword,inword.length);
             if(key == 32){
                 colorword += "<span class='falsechar'>" + tpword + "</span>";
                 wrong++;

@@ -47,22 +47,36 @@
                     PageSize="20" Width="98%" onpageindexchanging="GVType_PageIndexChanging"
                     onrowdatabound="GVType_RowDataBound" EnableModelValidation="True">
                     <Columns>
-                        <asp:BoundField HeaderText="序号" />
+                        <asp:BoundField HeaderText="序号">
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
+                        </asp:BoundField>
                         <asp:HyperLinkField DataNavigateUrlFields="Tid"
                             DataNavigateUrlFormatString="typeshow.aspx?tid={0}" DataTextField="Ttitle"
                             HeaderText="文章标题">
-                        <ItemStyle HorizontalAlign="Left" />
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Left" />
                         </asp:HyperLinkField>
-                        <asp:BoundField DataField="Ttype" HeaderText="文章类型" />
+                        <asp:BoundField DataField="Ttype" HeaderText="文章类型">
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
+                        </asp:BoundField>
                         <asp:BoundField DataField="Tuse" HeaderText="文章范围">
-                        <ControlStyle Width="30px" />
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
+                            <ControlStyle Width="30px" />
                         </asp:BoundField>
                         <asp:HyperLinkField DataNavigateUrlFields="Tid"
                             DataNavigateUrlFormatString="typeedit.aspx?tid={0}" Text="编辑">
-                        <ControlStyle Width="30px" />
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
+                            <ControlStyle Width="30px" />
                         </asp:HyperLinkField>
                         <asp:HyperLinkField DataNavigateUrlFields="Tid"
-                            DataNavigateUrlFormatString="typedel.aspx?tid={0}" Text="删除" />
+                            DataNavigateUrlFormatString="typedel.aspx?tid={0}" Text="删除">
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
+                        </asp:HyperLinkField>
                     </Columns>
                     <pagertemplate>
                         <div  class="pagediv">
