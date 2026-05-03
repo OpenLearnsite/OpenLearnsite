@@ -83,10 +83,10 @@ img {
     background-position: center;
     filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
 }
-.chatimg  { right: 100px; background-image: url('../../images/chatsleep.png'); }
-.robotimg { right: 40px;  background-image: url('../../images/robotsleep.png'); }
-.chatimg:hover  { opacity: 1; background-image: url('../../images/chat.png'); transform: scale(1.12); }
-.robotimg:hover { opacity: 1; background-image: url('../../images/robotchat.png'); transform: scale(1.12); }
+.chatimg  { right: 100px; background-image: url('/images/chatsleep.png'); }
+.robotimg { right: 40px;  background-image: url('/images/robotsleep.png'); }
+.chatimg:hover  { opacity: 1; background-image: url('/images/chat.png'); transform: scale(1.12); }
+.robotimg:hover { opacity: 1; background-image: url('/images/robotchat.png'); transform: scale(1.12); }
 
 
 /* --- Legacy Class Modernization ---
