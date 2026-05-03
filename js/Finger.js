@@ -227,11 +227,11 @@ function showKey(wordKeyObj) {
     if (!wordKeyObj) return;
     var ww = document.getElementById(oldwordKeyObj);
     if (ww != null) {
-        ww.style.backgroundImage = "url(../Images/Fingering/" + picKey + ")";
+        ww.style.backgroundImage = "url(../images/fingering/" + picKey + ")";
     }
     var aa = document.getElementById(wordKeyObj);
     if (aa != null) {
-        aa.style.backgroundImage = "url(../Images/Fingering/" + picWord + ")";
+        aa.style.backgroundImage = "url(../images/fingering/" + picWord + ")";
     }
     oldwordKeyObj = wordKeyObj;
 }

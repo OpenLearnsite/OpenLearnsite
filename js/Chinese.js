@@ -50,11 +50,11 @@ function presskey() {
 function showKey(wordKeyObj) {
     var ww = document.getElementById(oldwordKeyObj);
     if (ww != null) {
-        ww.style.backgroundImage = "url(../images/Fingering/" + picKey + ")";
+        ww.style.backgroundImage = "url(../images/fingering/" + picKey + ")";
     }
     var aa = document.getElementById(wordKeyObj);
     if (aa != null) {
-        aa.style.backgroundImage = "url(../images/Fingering/" + picWord + ")";
+        aa.style.backgroundImage = "url(../images/fingering/" + picWord + ")";
     }
     oldwordKeyObj = wordKeyObj;
 }
