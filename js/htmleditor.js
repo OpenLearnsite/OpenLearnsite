@@ -321,10 +321,7 @@ window.addEventListener('load', function () {
 
 
         $(".keyword").click(function () {
-            var keytxts = $(this).html();
-            var keystr = keytxts.split('<br>');
-            var keytxt = keystr[0];
-            console.log(keytxt);
+            var keytxt = $.trim($(this).text());
             var cmdstr = "";
             switch (keytxt) {
                 case "html":
@@ -337,7 +334,7 @@ window.addEventListener('load', function () {
                     cmdstr = "<title></title>";
                     break;
                 case "style":
-                    cmdstr = "\r\n\t";
+                    cmdstr = "\r\n\t<style>\r\n\t\t\r\n\t</style>";
                     break;
                 case "body":
                     cmdstr = '<body bgcolor=" " background=" ">\r\n\t</body>';
