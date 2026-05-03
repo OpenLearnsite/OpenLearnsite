@@ -427,14 +427,24 @@ public partial class Student_showmission : System.Web.UI.Page
             string Wmsort = LabelMsort.Text;
             if (!LearnSite.Common.WordProcess.IsNum(Wmsort))
                 return;
-            int minMsort = mbll.GetLastMaxMsort(Int32.Parse(Wcid), Int32.Parse(Wmsort));//任务活动中查询
-            bool isExitFirstWork = ws.ExistsMyFirstWork(Int32.Parse(Wcid), Snum, minMsort);
+
+            // 只有闯关模式下才检查前序任务是否完成
+            LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+            bool isPassMode = rbll.GetRpass(cook.Sgrade, cook.Sclass);
+
+            bool canSubmit = true;
+            if (isPassMode)
+            {
+                int minMsort = mbll.GetLastMaxMsort(Int32.Parse(Wcid), Int32.Parse(Wmsort));
+                bool isExitFirstWork = ws.ExistsMyFirstWork(Int32.Parse(Wcid), Snum, minMsort);
+                canSubmit = isExitFirstWork || minMsort == 0;
+            }
 
             if (LearnSite.Common.XmlHelp.GetWorkIpLimit())//判断有无进行IP限制
             {
                 if (SnumDone == "")
                 {
-                    if (isExitFirstWork || minMsort == 0)//如果是上个任务已经提交或是第一个任务，则显示提交按钮
+                    if (canSubmit)
                     {
                         ShowReadyToSubmitState();
                     }
@@ -450,7 +460,7 @@ public partial class Student_showmission : System.Web.UI.Page
             }
             else
             {
-                if (isExitFirstWork || minMsort == 0)//如果是上个任务已经提交或是第一个任务，则显示提交按钮
+                if (canSubmit)
                 {
                     ShowReadyToSubmitState();
                 }
