@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: "Completed quick task 260504-vhb: 修复 student/program.aspx 模拟学生页面中丢失的线上活动开关按钮 (#IJKUQE)"
-last_updated: "2026-05-04T14:39:59Z"
-last_activity: "2026-05-04 - Completed quick task 260504-vhb: 修复 student/program.aspx 模拟学生页面中丢失的线上活动开关按钮 (#IJKUQE)"
+stopped_at: "Completed quick task 260504-wbh: 修复 courseedit.aspx 中 style 标签导致编辑器误切换为 Vditor (#IJKU3N)"
+last_updated: "2026-05-04T15:16:11Z"
+last_activity: "2026-05-04 - Completed quick task 260504-wbh: 修复 courseedit.aspx 中 style 标签导致编辑器误切换为 Vditor (#IJKU3N)"
 progress:
   total_phases: 4
   completed_phases: 4
@@ -151,9 +151,10 @@ Progress: [██████████] 100%
 | 260430-wrq | 按 CONTRIBUTING.md 创建 fix 分支，并用页面内 modal 替换 teacher/missionadd.aspx 的 KindEditor 插入文件与 web 视频弹窗 | 2026-04-30 | ed26919, c1d658d, 3474f67 | [260430-wrq-contributing-md-ije81r-issue-teacher-mis](./quick/260430-wrq-contributing-md-ije81r-issue-teacher-mis/) |
 | 260501-eh9 | teacher/missionedit.aspx页面中的上传图片,视频中这几个弹窗,也使用teacher/missionadd.aspx中的modal弹窗的方式处理,保持原来的行为 | 2026-05-01 | 4ba000e, e4fec68, 8ae62c4 | [260501-eh9-teacher-missionedit-aspx-teacher-mission](./quick/260501-eh9-teacher-missionedit-aspx-teacher-mission/) |
 | 260504-vhb | 修复 student/program.aspx 模拟学生页面中丢失的线上活动开关按钮 (#IJKUQE) | 2026-05-04 | a10c7d6 | [260504-vhb-student-program-aspx-css](./quick/260504-vhb-student-program-aspx-css/) |
+| 260504-wbh | 修复 courseedit.aspx 中 style 标签导致编辑器误切换为 Vditor (#IJKU3N) | 2026-05-04 | 98af53d | [260504-wbh-courseedit-aspx-style-kindeditor-vditor](./quick/260504-wbh-courseedit-aspx-style-kindeditor-vditor/) |
 
 ## Session Continuity
 
-Last session: 2026-05-04T14:39:59Z
-Stopped at: Completed quick task 260504-vhb: 修复 student/program.aspx 模拟学生页面中丢失的线上活动开关按钮 (#IJKUQE)
-Resume file: .planning/quick/260504-vhb-student-program-aspx-css/260504-vhb-SUMMARY.md
+Last session: 2026-05-04T15:16:11Z
+Stopped at: Completed quick task 260504-wbh: 修复 courseedit.aspx 中 style 标签导致编辑器误切换为 Vditor (#IJKU3N)
+Resume file: .planning/quick/260504-wbh-courseedit-aspx-style-kindeditor-vditor/260504-wbh-SUMMARY.md
