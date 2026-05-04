@@ -111,6 +111,8 @@ Inherits="teacher_htmladd" ResponseEncoding="utf-8" %>
           src="../teacher/editor-upload-helper.js"
           type="text/javascript"
         ></script>
+        <link rel="stylesheet" href="../css/theme/teacher/editor-upload-modal.css" />
+        <script src="../teacher/editor-upload-modal.js" type="text/javascript"></script>
 
         <div
           class="content-add-editor-stage html-add-editor-stage custom-scrollbar"
