@@ -119,8 +119,8 @@ public partial class Student_program : System.Web.UI.Page
             ButtonClear.Visible = true;
             BtnScratch.Visible = true;
 
-            LearnSite.BLL.Room bll = new LearnSite.BLL.Room();
-            bool isBegin = bll.IsRscratch(Qgrade, Qclass);
+            LearnSite.BLL.Room roomBll = new LearnSite.BLL.Room();
+            bool isBegin = roomBll.IsRscratch(Qgrade, Qclass);
             Labelscratch.Text = isBegin ? "编程已开始!" : "编程未开始!";
         }
         else
