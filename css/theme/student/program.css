@@ -52,6 +52,10 @@
         line-height: 1.2;
         letter-spacing: -0.02em;
         color: var(--p-text);
+        flex: 1;
+    }
+    .prog-sidebar-card .prog-card__title {
+        padding-left: 10px;
     }
 
     .prog-card__body {
@@ -227,6 +231,10 @@
         color: var(--p-muted);
         line-height: 1.7;
         text-align: center;
+    }
+    .prog-errmsg {
+        color: #b91c1c !important;
+        font-weight: 700 !important;
     }
 
     /* ── Button group spacing ── */
