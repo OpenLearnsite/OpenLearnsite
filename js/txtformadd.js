@@ -35,7 +35,7 @@ function initializeTxtformKindEditorToolbarHooks(kEditor) {
     }
     kEditor.__txtformKindEditorHooksBound = true;
     kEditor.clickToolbar('image', function () { return openTxtformKindEditorModal('image'); });
-    kEditor.clickToolbar('flash', function () { return openTopicKindEditorModal('flash'); });
+    kEditor.clickToolbar('flash', function () { return openTxtformKindEditorModal('flash'); });
     kEditor.clickToolbar('insertfile', function () { return openTxtformKindEditorModal('file'); });
     kEditor.clickToolbar('flv', function () { return openTxtformKindEditorModal('video'); });
     kEditor.clickToolbar('freemind', function () { return openTxtformKindEditorModal('freemind'); });
