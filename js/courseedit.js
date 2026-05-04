@@ -137,7 +137,8 @@ var kindEditorObj;
                          var selector = document.getElementById('editorSelector');
                          var field = document.getElementById(window.__courseeditConfig.mcontentId);
                          if (!selector || !field) return;
-                         if (isLikelyMarkdown(field.value)) {
+                         var contentForDetection = field.value.replace(/<style[\s\S]*?<\/style>/gi, '');
+                        if (isLikelyMarkdown(contentForDetection)) {
                              selector.value = 'vditor';
                              switchEditor('vditor');
                          }
