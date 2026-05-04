@@ -117,7 +117,7 @@ public partial class UpGrade : System.Web.UI.Page
             }
             else
             {                
-                string ch = "已经更新过了！请点击跳回教师首页！\n若要求运行一次则补丁已经修正！";
+                string ch = "已经更新过了！请点击跳回教师首页！\\n若要求运行一次则补丁已经修正！";
                 LearnSite.Common.WordProcess.AlertJump(ch, "teacher/index.aspx", this.Page);
                 return;
             }

@@ -6,7 +6,7 @@
 <head id="Head1" runat="server">
     <meta charset="UTF-8" />
     <title>LearnSite信息技术学习平台数据库更新页面</title>
-        <link rel="stylesheet" type="text/css" href="../css/theme/teacher/StyleSheet.css" />
+        <link rel="stylesheet" type="text/css" href="css/theme/teacher/StyleSheet.css" />
     
 
     <link href="js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
@@ -139,9 +139,9 @@
                             <div class="upgrade-card__title" style="font-size:16px; margin-bottom:10px;">本次重点升级项</div>
                             <ol class="upgrade-list">
                                 <li>增加 AI 相关数据表与自定义技能表升级逻辑。</li>
-                                <li>为 `MenuWorks` 增加 `Kseconds` 字段，支持学生环节停留秒级统计。</li>
-                                <li>自动将已有 `Ktime` 历史数据回填为秒级值。</li>
-                                <li>新增 `IX_MenuWorks_Klid_Ksid` 索引，优化 `/teacher/learnrate.aspx` 查询性能。</li>
+                                <li>为 <code>MenuWorks</code> 增加 <code>Kseconds</code> 字段，支持学生环节停留秒级统计。</li>
+                                <li>自动将已有 <code>Ktime</code> 历史数据回填为秒级值。</li>
+                                <li>新增 <code>IX_MenuWorks_Klid_Ksid</code> 索引，优化 <code>/teacher/learnrate.aspx</code> 查询性能。</li>
                             </ol>
                         </div>
 
@@ -178,7 +178,7 @@
                             <div class="upgrade-form__row">
                                 <label class="upgrade-form__label" for="TextBoxDbUser">数据库用户</label>
                                 <asp:TextBox ID="TextBoxDbUser" runat="server" ToolTip="默认为sa，以便管理员后台备份数据库，否则备份不了！" CssClass="upgrade-input">sa</asp:TextBox>
-                                <div class="upgrade-form__hint">默认建议使用 `sa`，便于后续后台数据库备份功能。</div>
+                                <div class="upgrade-form__hint">默认建议使用 <code>sa</code>，便于后续后台数据库备份功能。</div>
                             </div>
                             <div class="upgrade-form__row">
                                 <label class="upgrade-form__label" for="TextBoxDbPwd">数据库密码</label>
