@@ -134,6 +134,7 @@ var kindEditorObj;
                      }
 
                      function autoSelectInitialEditor() {
+                         if (window.__courseeditConfig.myCid) return;
                          var selector = document.getElementById('editorSelector');
                          var field = document.getElementById(window.__courseeditConfig.mcontentId);
                          if (!selector || !field) return;
