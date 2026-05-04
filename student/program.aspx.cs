@@ -120,7 +120,7 @@ public partial class Student_program : System.Web.UI.Page
             BtnScratch.Visible = true;
 
             LearnSite.BLL.Room roomBll = new LearnSite.BLL.Room();
-            bool isBegin = roomBll.IsRscratch(Qgrade, Qclass);
+            bool isBegin = roomBll.IsRscratch(cook.Sgrade, cook.Sclass);
             Labelscratch.Text = isBegin ? "编程已开始!" : "编程未开始!";
         }
         else
