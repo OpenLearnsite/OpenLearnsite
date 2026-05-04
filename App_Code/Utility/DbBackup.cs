@@ -670,7 +670,7 @@ namespace LearnSite.DBUtility
                 try
                 {
                     conn.Open();
-                    string sql = $"SELECT TOP {topN} * FROM BackupLogs ORDER BY BackupTime DESC";
+                    string sql = string.Format("SELECT TOP {0} * FROM BackupLogs ORDER BY BackupTime DESC", topN);
                     using (SqlDataAdapter da = new SqlDataAdapter(sql, conn))
                     {
                         da.Fill(ds);
@@ -718,7 +718,7 @@ namespace LearnSite.DBUtility
                     string checksum = CalculateFileHash(backupFilePath);
 
                     LogBackupResult(fname + ".bak", backupFilePath, fileSize, backupType, "success", "备份成功", checksum);
-                    return $"数据库备份成功！文件大小：{(fileSize / 1024 / 1024):F2} MB";
+                    return string.Format("数据库备份成功！文件大小：{0:F2} MB", (fileSize / 1024.0 / 1024.0));
                 }
                 catch (Exception ex)
                 {
