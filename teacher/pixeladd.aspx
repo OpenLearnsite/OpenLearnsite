@@ -125,6 +125,8 @@
                 <script src="../js/vendors/vditor/index.min.js"></script>
                 <script src="../js/vendors/wangeditor/index.js"></script>
                 <script src="../teacher/editor-upload-helper.js" type="text/javascript"></script>
+                <link rel="stylesheet" href="../css/theme/teacher/editor-upload-modal.css" />
+                <script src="../teacher/editor-upload-modal.js" type="text/javascript"></script>
                 
                 <div class="content-add-editor-stage pixel-add-editor-stage custom-scrollbar">
                     <div id="wangeditor-wrap" style="display:none; width:100%; position:relative; border:1px solid #ccc; z-index:100;">

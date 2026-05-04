@@ -641,46 +641,8 @@ function wireUnifiedSubmitSync() {
 
 bindMarkdownImport();
 wireUnifiedSubmitSync();
-bindMissionEditKindEditorModalEvents();
 
 window.switchEditor = switchEditor;
 window.syncContent = syncContent;
-window.openMissionEditKindEditorModal = openMissionEditKindEditorModal;
-window.closeMissionEditKindEditorModal = closeMissionEditKindEditorModal;
-window.submitMissionEditKindEditorImage = submitMissionEditKindEditorImage;
-window.submitMissionEditKindEditorVideo = submitMissionEditKindEditorVideo;
 
-window.__missioneditTestHooks = {
-  computeEditorSyncState: computeEditorSyncState,
-  applyEditorSyncState: applyEditorSyncState,
-  syncEditorsBeforeSubmit: syncEditorsBeforeSubmit,
-  computeMarkdownImportState: computeMarkdownImportState,
-  applyMarkdownImportState: applyMarkdownImportState,
-  handleMarkdownImportSelection: handleMarkdownImportSelection,
-  setCurrentEditor: function (nextEditor) {
-    currentEditor = nextEditor;
-  },
-  setEditorInstances: function (instances) {
-    if (instances && Object.prototype.hasOwnProperty.call(instances, 'kindEditor')) {
-      kindEditorObj = instances.kindEditor;
-    }
-    if (instances && Object.prototype.hasOwnProperty.call(instances, 'wangEditor')) {
-      wangEditorObj = instances.wangEditor;
-    }
-    if (instances && Object.prototype.hasOwnProperty.call(instances, 'vditor')) {
-      vditorObj = instances.vditor;
-    }
-  },
-  setVditorReady: function (ready) {
-    vditorReady = !!ready;
-  },
-  getCurrentEditor: function () {
-    return currentEditor;
-  },
-  openMissionEditKindEditorModal: openMissionEditKindEditorModal,
-  closeMissionEditKindEditorModal: closeMissionEditKindEditorModal,
-  submitMissionEditKindEditorImage: submitMissionEditKindEditorImage,
-  submitMissionEditKindEditorVideo: submitMissionEditKindEditorVideo,
-  uploadMissionEditKindEditorImage: uploadMissionEditKindEditorImage,
-  initializeMissionEditKindEditorToolbarHooks: initializeMissionEditKindEditorToolbarHooks
-};
+
