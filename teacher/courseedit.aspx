@@ -3,6 +3,8 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link rel="stylesheet" type="text/css" href="/css/theme/teacher/courseshow.css" />
     <link rel="stylesheet" type="text/css" href="/css/theme/teacher/courseedit.css" />
+    <link rel="stylesheet" type="text/css" href="/css/theme/teacher/editor-upload-modal.css" />
+    <script type="text/javascript" src="/teacher/editor-upload-modal.js"></script>
     <style type="text/css">
         .activity-plan-draft {
             display: flex;

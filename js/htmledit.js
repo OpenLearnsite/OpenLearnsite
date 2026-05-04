@@ -10,55 +10,87 @@ var editor;
             var ty="Course";
             var upjs= '../kindeditor/aspnet/upload_json.aspx?cid='+cid+'&ty='+ty;
             var fmjs='../kindeditor/aspnet/file_manager_json.aspx?cid='+cid+'&ty='+ty;
-		    KindEditor.ready(function (K) {
-		        editor = K.create('textarea[name="ctl00$Content$mcontent"]', {
-		            resizeType: 1,
-		            newlineTag: "br",
-				uploadJson : upjs,
-				fileManagerJson : fmjs,
-				allowFileManager : true,
-                filterMode : false,
-                htmlTags : {
-                    script: ['src', 'type', 'charset'],
-                    noscript: ['class'],
-                    style: ['type', 'type'],
-                    p: ['style', 'class', 'id'],
-                    br: [],
-                    div: ['style', 'class', 'id', 'align'],
-                    li: ['style', 'class'],
-                    table: ['style', 'class', 'id', 'border', 'cellspacing', 'cellpadding', 'width', 'height', 'align'],
-                    'tr': ['style', 'class', 'align'],
-                    'td': ['style', 'class', 'align', 'valign', 'width', 'height', 'colspan', 'rowspan'],
-                    'th': ['style', 'class', 'align'],
-                    img: ['src', 'width', 'height', 'border', 'alt', 'title', 'align', 'style', 'class'],
-                    hr: ['class', 'pagebreak'],
-                    embed: ['src', 'width', 'height', 'type', 'loop', 'autostart', 'quality', 'style', 'align', 'allowscriptaccess', '/'],
-                    video: ['src', 'width', 'height', 'controls', 'autoplay', 'loop', 'muted', 'poster', 'preload', 'style'],
-                    audio: ['src', 'controls', 'autoplay', 'loop', 'muted', 'preload', 'style'],
-                    source: ['src', 'type'],
-                    iframe: ['src', 'width', 'height', 'frameborder', 'scrolling', 'sandbox', 'allowfullscreen', 'style', 'class'],
-                    form: ['action', 'method', 'target', 'enctype', 'style', 'class', 'id'],
-                    input: ['type', 'name', 'value', 'placeholder', 'style', 'class', 'id', 'checked', 'disabled', 'readonly', 'maxlength', 'size', 'onclick', 'onchange', 'onfocus', 'onblur'],
-                    textarea: ['name', 'placeholder', 'style', 'class', 'id', 'rows', 'cols', 'disabled', 'readonly'],
-                    button: ['type', 'name', 'value', 'style', 'class', 'id', 'onclick', 'disabled'],
-                    select: ['name', 'style', 'class', 'id', 'multiple', 'size', 'onchange'],
-                    option: ['value', 'selected', 'disabled'],
-                    label: ['for', 'style', 'class'],
-                    canvas: ['id', 'width', 'height', 'style', 'class'],
-                    svg: ['viewBox', 'width', 'height', 'xmlns', 'style', 'class']
-                },
-				afterCreate : function() {
-						this.loadPlugin('autoheight');
-                                window.setTimeout(autoSelectInitialEditor, 0);
-					},
-                afterChange : function() {
-                    var html = this.html();
-                    if (window.__editorInteractiveCheck) {
-                        window.__editorInteractiveCheck(html);
-                    }
-					}
-			        });
-		    });
+var editorModal = new EditorUploadModal({
+    cid: cid,
+    ty: ty,
+    kindEditor: null,
+    wangEditor: null,
+    vditor: null,
+    getCurrentEditor: function() { return currentEditor; }
+});
+
+function openHtmlKindEditorModal(mode) {
+    if (currentEditor !== 'kindeditor') {
+        alert('请先切换到 KindEditor，再使用文件或 web 视频插入。');
+        return false;
+    }
+    editorModal.open(mode);
+    return false;
+}
+
+function initializeHtmlKindEditorToolbarHooks(kEditor) {
+    if (!kEditor || kEditor.__htmlKindEditorHooksBound) {
+        return;
+    }
+    kEditor.__htmlKindEditorHooksBound = true;
+    kEditor.clickToolbar('image', function () { return openHtmlKindEditorModal('image'); });
+    kEditor.clickToolbar('flash', function () { return openHtmlKindEditorModal('flash'); });
+    kEditor.clickToolbar('insertfile', function () { return openHtmlKindEditorModal('file'); });
+    kEditor.clickToolbar('flv', function () { return openHtmlKindEditorModal('video'); });
+    kEditor.clickToolbar('freemind', function () { return openHtmlKindEditorModal('freemind'); });
+}
+
+KindEditor.ready(function (K) {
+    editor = K.create('textarea[name="ctl00$Content$mcontent"]', {
+        resizeType: 1,
+        newlineTag: "br",
+        uploadJson: upjs,
+        fileManagerJson: fmjs,
+        allowFileManager: true,
+        filterMode: false,
+        htmlTags: {
+            script: ['src', 'type', 'charset'],
+            noscript: ['class'],
+            style: ['type', 'type'],
+            p: ['style', 'class', 'id'],
+            br: [],
+            div: ['style', 'class', 'id', 'align'],
+            li: ['style', 'class'],
+            table: ['style', 'class', 'id', 'border', 'cellspacing', 'cellpadding', 'width', 'height', 'align'],
+            'tr': ['style', 'class', 'align'],
+            'td': ['style', 'class', 'align', 'valign', 'width', 'height', 'colspan', 'rowspan'],
+            'th': ['style', 'class', 'align'],
+            img: ['src', 'width', 'height', 'border', 'alt', 'title', 'align', 'style', 'class'],
+            hr: ['class', 'pagebreak'],
+            embed: ['src', 'width', 'height', 'type', 'loop', 'autostart', 'quality', 'style', 'align', 'allowscriptaccess', '/'],
+            video: ['src', 'width', 'height', 'controls', 'autoplay', 'loop', 'muted', 'poster', 'preload', 'style'],
+            audio: ['src', 'controls', 'autoplay', 'loop', 'muted', 'preload', 'style'],
+            source: ['src', 'type'],
+            iframe: ['src', 'width', 'height', 'frameborder', 'scrolling', 'sandbox', 'allowfullscreen', 'style', 'class'],
+            form: ['action', 'method', 'target', 'enctype', 'style', 'class', 'id'],
+            input: ['type', 'name', 'value', 'placeholder', 'style', 'class', 'id', 'checked', 'disabled', 'readonly', 'maxlength', 'size', 'onclick', 'onchange', 'onfocus', 'onblur'],
+            textarea: ['name', 'placeholder', 'style', 'class', 'id', 'rows', 'cols', 'disabled', 'readonly'],
+            button: ['type', 'name', 'value', 'style', 'class', 'id', 'onclick', 'disabled'],
+            select: ['name', 'style', 'class', 'id', 'multiple', 'size', 'onchange'],
+            option: ['value', 'selected', 'disabled'],
+            label: ['for', 'style', 'class'],
+            canvas: ['id', 'width', 'height', 'style', 'class'],
+            svg: ['viewBox', 'width', 'height', 'xmlns', 'style', 'class']
+        },
+        afterCreate: function () {
+            this.loadPlugin('autoheight');
+            editorModal.config.kindEditor = this;
+            initializeHtmlKindEditorToolbarHooks(this);
+            window.setTimeout(autoSelectInitialEditor, 0);
+        },
+        afterChange: function () {
+            var html = this.html();
+            if (window.__editorInteractiveCheck) {
+                window.__editorInteractiveCheck(html);
+            }
+        }
+    });
+});
              function isProbablyHtml(content) {
                  return /<\/?[a-z][\s\S]*>/i.test(content || '');
              }
@@ -138,6 +170,7 @@ var editor;
                          }
                      }
                  });
+                 editorModal.config.wangEditor = wangEditorObj;
                  createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
              }
 
@@ -169,6 +202,7 @@ var editor;
                          pendingVditorHtml = null;
                      }
                  });
+                 editorModal.config.vditor = vditorObj;
              }
 
              function switchEditor(type) {

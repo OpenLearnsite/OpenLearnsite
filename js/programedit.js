@@ -10,6 +10,37 @@ var editor;
                     var ty = "Course";
                     var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&ty=' + ty;
                     var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&ty=' + ty;
+                    var uploadModal;
+
+                    function initializeEditorUploadModal() {
+                      if (uploadModal) return;
+                      uploadModal = new EditorUploadModal({
+                        cid: cid,
+                        ty: ty,
+                        getCurrentEditor: function() {
+                          return currentEditor;
+                        }
+                      });
+                    }
+
+                    function openProgramEditKindEditorModal(mode) {
+                      if (currentEditor !== 'kindeditor') {
+                        return false;
+                      }
+                      initializeEditorUploadModal();
+                      uploadModal.open(mode);
+                      return false;
+                    }
+
+                    function initializeProgramEditKindEditorToolbarHooks(editor) {
+                      if (!editor || editor.__programEditHooksBound) return;
+                      editor.__programEditHooksBound = true;
+                      editor.clickToolbar('image', function() { return openProgramEditKindEditorModal('image'); });
+                      editor.clickToolbar('flash', function() { return openProgramEditKindEditorModal('flash'); });
+                      editor.clickToolbar('insertfile', function() { return openProgramEditKindEditorModal('file'); });
+                      editor.clickToolbar('flv', function() { return openProgramEditKindEditorModal('video'); });
+                    }
+
                     KindEditor.ready(function (K) {
                         editor = K.create('textarea[name="ctl00$Content$mcontent"]', {
                             resizeType: 1,
@@ -20,6 +51,9 @@ var editor;
                             filterMode: false,
                             afterCreate: function () {
                                 this.loadPlugin('autoheight');
+                                initializeEditorUploadModal();
+                                uploadModal.config.kindEditor = this;
+                                initializeProgramEditKindEditorToolbarHooks(this);
                                 window.setTimeout(autoSelectInitialEditor, 0);
                             }
                         });
@@ -103,6 +137,8 @@ var editor;
                                  }
                              }
                          });
+                         initializeEditorUploadModal();
+                         uploadModal.config.wangEditor = wangEditorObj;
                          createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
                      }
 
@@ -134,6 +170,8 @@ var editor;
                                  pendingVditorHtml = null;
                              }
                          });
+                         initializeEditorUploadModal();
+                         uploadModal.config.vditor = vditorObj;
                      }
 
                      function switchEditor(type) {
