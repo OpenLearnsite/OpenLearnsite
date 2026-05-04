@@ -5,6 +5,7 @@
 
 <div class="prog-wrap">
     <link href="../kindeditor/themes/me/me.css" rel="stylesheet" type="text/css" />
+    <link href="../css/theme/student/program.css" rel="stylesheet" type="text/css" />
     <script charset="utf-8" src="../kindeditor/kindeditor-min.js" type="text/javascript"></script>
     <script charset="utf-8" src="../kindeditor/lang/zh_CN.js" type="text/javascript"></script>
 
