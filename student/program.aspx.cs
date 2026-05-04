@@ -115,9 +115,13 @@ public partial class Student_program : System.Web.UI.Page
         }
         if (Snum.StartsWith("s") && cook.Sid < 0)
         {
-            BtnBegin.Visible = false;
+            BtnBegin.Visible = true;
             ButtonClear.Visible = true;
             BtnScratch.Visible = true;
+
+            LearnSite.BLL.Room bll = new LearnSite.BLL.Room();
+            bool isBegin = bll.IsRscratch(Qgrade, Qclass);
+            Labelscratch.Text = isBegin ? "编程已开始!" : "编程未开始!";
         }
         else
         {
