@@ -144,5 +144,7 @@
         </div>
     </div>
     <script src="../js/fileupload.js"></script>
+    <link rel="stylesheet" type="text/css" href="../css/theme/teacher/editor-upload-modal.css" />
+    <script src="../teacher/editor-upload-modal.js" type="text/javascript"></script>
     <script type="text/javascript" src="../js/softadd.js"></script>
 </asp:Content>

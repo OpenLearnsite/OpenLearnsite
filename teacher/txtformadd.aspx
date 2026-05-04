@@ -3,6 +3,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link href="../js/vendors/wangeditor/style.css" rel="stylesheet" />
     <link rel="stylesheet" href="../js/vendors/vditor/index.css" />
+    <link rel="stylesheet" href="../css/theme/teacher/editor-upload-modal.css" />
     
 
     <div class="content-add-page txtform-add-page">
@@ -51,6 +52,7 @@
                 <script src="../js/vendors/vditor/index.min.js"></script>
                 <script src="../js/vendors/wangeditor/index.js"></script>
                 <script src="../teacher/editor-upload-helper.js" type="text/javascript"></script>
+                <script src="../teacher/editor-upload-modal.js" type="text/javascript"></script>
                 
                 <div class="content-add-editor-stage txtform-add-editor-stage custom-scrollbar">
                     <div id="wangeditor-wrap" style="display:none; width:100%; position:relative; border:1px solid #ccc; z-index:100;">

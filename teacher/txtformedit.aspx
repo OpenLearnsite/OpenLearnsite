@@ -3,6 +3,8 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
 <link href="../js/vendors/wangeditor/style.css" rel="stylesheet" />
 <link rel="stylesheet" href="../js/vendors/vditor/index.css" />
+<link rel="stylesheet" href="../css/theme/teacher/editor-upload-modal.css" />
+<script src="../teacher/editor-upload-modal.js" type="text/javascript"></script>
 <div  class="cplace">
     <div  class="cleft">
         &nbsp;表格名称：<asp:TextBox ID="Texttitle" runat="server"  SkinID="TextBoxNormal" 

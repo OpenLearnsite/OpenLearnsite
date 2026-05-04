@@ -95,5 +95,7 @@
             myCid: '<%=myCid() %>'
         };
     </script>
+    <link rel="stylesheet" type="text/css" href="../css/theme/teacher/editor-upload-modal.css" />
+    <script src="../teacher/editor-upload-modal.js" type="text/javascript"></script>
     <script type="text/javascript" src="../js/kitymindadd.js"></script>
 </asp:Content>

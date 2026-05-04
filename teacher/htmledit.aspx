@@ -36,6 +36,8 @@
 		<script src="../js/vendors/vditor/index.min.js"></script>
 		<script src="../js/vendors/wangeditor/index.js"></script>
 		<script src="../teacher/editor-upload-helper.js" type="text/javascript"></script>
+		<link rel="stylesheet" href="../css/theme/teacher/editor-upload-modal.css" />
+		<script src="../teacher/editor-upload-modal.js" type="text/javascript"></script>
 		
     <div id="wangeditor-wrap" style="display:none; width: 830px; position:relative; border:1px solid #ccc; z-index:100; margin-bottom:10px;">
         <div id="wangeditor-toolbar" style="border-bottom:1px solid #ccc;"></div>
