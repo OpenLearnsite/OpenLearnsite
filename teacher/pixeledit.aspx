@@ -151,6 +151,8 @@
                 <script src="../js/vendors/vditor/index.min.js"></script>
                 <script src="../js/vendors/wangeditor/index.js"></script>
                 <script src="../teacher/editor-upload-helper.js" type="text/javascript"></script>
+                <link rel="stylesheet" href="../css/theme/teacher/editor-upload-modal.css" />
+                <script src="../teacher/editor-upload-modal.js" type="text/javascript"></script>
                 
 
                 <div class="admin-form-editor-stage">

@@ -75,6 +75,8 @@
                 <script charset="utf-8" src="../kindeditor/kindeditor-min.js"></script>
                 <script charset="utf-8" src="../kindeditor/lang/zh_CN.js"></script>
                 <script src="../teacher/editor-upload-helper.js" type="text/javascript"></script>
+                <link rel="stylesheet" href="../css/theme/teacher/editor-upload-modal.css" />
+                <script src="../teacher/editor-upload-modal.js" type="text/javascript"></script>
                 
 
             <div class="content-add-editor-stage exceladd-page">

@@ -42,6 +42,47 @@ var kindEditorObj;
                     var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&ty=' + ty;
                     var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&ty=' + ty;
 
+                    var editorModal = new EditorUploadModal({
+                        cid: cid,
+                        ty: ty,
+                        kindEditor: null,
+                        wangEditor: null,
+                        vditor: null,
+                        getCurrentEditor: function() { return currentEditor; }
+                    });
+
+                    function openCourseEditKindEditorModal(mode) {
+                        if (currentEditor !== 'kindeditor') {
+                            showCourseEditFeedbackModal('请先切换到 KindEditor，再使用文件或 web 视频插入。', 'info');
+                            return false;
+                        }
+                        editorModal.open(mode);
+                        return false;
+                    }
+
+                    function initializeCourseEditKindEditorToolbarHooks(editor) {
+                        if (!editor || editor.__courseEditKindEditorHooksBound) {
+                            return;
+                        }
+
+                        editor.__courseEditKindEditorHooksBound = true;
+                        editor.clickToolbar('image', function () {
+                            return openCourseEditKindEditorModal('image');
+                        });
+                        editor.clickToolbar('flash', function () {
+                            return openCourseEditKindEditorModal('flash');
+                        });
+                        editor.clickToolbar('insertfile', function () {
+                            return openCourseEditKindEditorModal('file');
+                        });
+                        editor.clickToolbar('flv', function () {
+                            return openCourseEditKindEditorModal('video');
+                        });
+                        editor.clickToolbar('freemind', function () {
+                            return openCourseEditKindEditorModal('freemind');
+                        });
+                    }
+
                     KindEditor.ready(function (K) {
                         kindEditorObj = K.create('textarea[name="ctl00$Content$mcontent"]', {
                             resizeType: 1,
@@ -52,6 +93,8 @@ var kindEditorObj;
                             allowFileManager: true,
                             filterMode: false,
                             afterCreate: function () {
+                                editorModal.config.kindEditor = this;
+                                initializeCourseEditKindEditorToolbarHooks(this);
                                 window.setTimeout(autoSelectInitialEditor, 0);
                             }});
                     });
@@ -243,7 +286,8 @@ var kindEditorObj;
                                  }
                              }
                          });
-                         createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
+                         editorModal.config.wangEditor = wangEditorObj;
+                        createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
                      }
 
                      function safeHtml2Md(html) {
@@ -269,6 +313,7 @@ var kindEditorObj;
                              cache: { enable: false },
                               after: () => {
                                   vditorReady = true;
+                                  editorModal.config.vditor = vditorObj;
                                   let contentToSet = pendingVditorHtml !== null ? pendingVditorHtml : initialContent;
                                   vditorObj.setValue(contentToSet || '');
                                   if (vditorObj.vditor && vditorObj.vditor.options && vditorObj.vditor.options.preview) {
