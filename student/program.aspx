@@ -46,7 +46,7 @@
                                 d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
                         </svg>
                     </div>
-                    <h3 class="prog-card__title" style="flex:1; padding-left:10px;">操作面板</h3>
+                    <h3 class="prog-card__title">操作面板</h3>
                 </div>
 
                 <div class="prog-card__body">
@@ -105,8 +105,7 @@
 
                         <asp:Label ID="Labelmsg" runat="server"
                             SkinID="LabelMsgRed"
-                            CssClass="prog-info-label"
-                            style="color:#b91c1c; font-weight:700;"></asp:Label>
+                            CssClass="prog-info-label prog-errmsg"></asp:Label>
 
                         <asp:Image ID="ImagePass" runat="server"
                             ImageUrl="~/images/sucessed.png"
