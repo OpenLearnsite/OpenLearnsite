@@ -1,0 +1,474 @@
+# 更新日志 (CHANGELOG)
+
+## 2026-05-05
+
+### 问题修复
+- **style 标签导致编辑器误切换为 Vditor**：courseedit.aspx 学案内容含 `<style>` 标签时，`isLikelyMarkdown()` 将 CSS 的 `* { }` 误判为 Markdown 列表语法，导致 KindEditor 自动切换为 Vditor；此外 `content-show-markdown.js` 的 `getMarkdownSource()` 同样将含 style 的 HTML 误判为 Markdown，用 `marked.parse()` 重新渲染后 HTML 标签被当作文本显示。修复：编辑已有学案时跳过编辑器自动检测；display 页检测到有意义 HTML 结构时跳过 Markdown 渲染，保留服务端渲染结果。(#IJKU3N)
+- **myinfo 页面退出按钮文字看不清**：退出按钮 `Text` 初始为空，且 JS 中 `setbar()` 的判断条件 `btnObj.value !== ""` 反了，导致"系统退出"文字永远不会被设置，用户看到的是无文字的红底按钮。修复：服务端直接设置 `Text="系统退出"`，JS 移除无效条件判断。(#IJL0FR)
+- **kitymindadd.js 文件损坏导致 switchEditor 未定义**：commit 990d59a 引入占位文本替换了 `isLikelyMarkdown`、`autoSelectInitialEditor`、`safeHtml2Md` 等 8 个函数，导致脚本解析失败，页面编辑器选择器切换时报 `ReferenceError`。修复：从原始提交恢复被替换的函数代码。
+- **kitymindadd 页面 KindEditor 宽度受限**：KindEditor 初始化时未指定 `width`，默认继承 textarea 的 830px 固定宽度。添加 `width: '100%'` 使编辑器自适应容器宽度。
+- **kitymind.aspx 脚本加载顺序导致 angular 未定义**：`kitymind.js` 使用 `angular.module()` 但其 `<script>` 标签早于 `angular.js` 加载，导致 `ReferenceError: angular is not defined`。修复：将 `kitymind.js` 移至 AngularJS 和 kityminder 组件之后加载。
+- **workcheck.aspx 评分卡片优化**：去除学生作品卡片和小组作品卡片的固定宽度限制，使卡片内容自适应；评分按钮（G/A/B/C/D/E）从胶囊形改为矩形标志（`border-radius: 4px`）；当前评分按钮高亮放大显示，未选中按钮半透明减淡，便于教师快速识别评分状态。(#IJJZ64)
+- **graphadd.aspx KindEditor 宽度受限**：移除了 `graphadd.css` 中 textarea 的固定 `width: 830px`，并将编辑器容器的 `max-width: 100%` 改为 `max-width: none`，使编辑器自适应容器宽度。
+- **graphedit.aspx 页面美化**：将页面从旧的 `cplace/cleft/placehold` 布局迁移至统一的 `content-add` 设计系统，引入绿色主题色系（`--content-add-primary-bg: #15803d`），保持与其他编辑页面一致的视觉风格。新增 `css/theme/teacher/graphedit.css` 作为页面专属样式表。
+- **graphedit.aspx 反馈区条件显示**：处理反馈面板仅在 postback 产生错误/成功消息时渲染，初始加载时不再显示空的"处理反馈"标题。
+- **graphedit.aspx 实例文件链接高度对齐**：将"查看实例"链接的高度与"发布设置"复选框区域对齐，统一为 `min-height: 2.95rem`。
+
+### 新功能
+- **WebSocket 聊天服务器**：新增基于 Mono/.NET 的 WebSocket 聊天服务（端口 8188），为课堂小组讨论提供实时消息推送。包含 RFC 6455 完整协议实现（握手、帧编解码、掩码处理、心跳）、基于 Trie 的敏感词过滤器、按天分文件的聊天日志记录。服务器嵌入 ASP.NET 进程（Global.asax 生命周期管理），新增 `teacher/chatmanage.aspx` 教师管理页面支持启停控制和事件日志查看，作为服务管理的首选方式。(#IJ8EWS)
+
+### 涉及文件
+- 编辑器自动检测与同步：`js/courseedit.js`
+- 内容展示 Markdown 检测：`js/content-show-markdown.js`
+- 学生个人信息页：`student/myinfo.aspx`、`js/myinfo.js`
+- 思维导图编辑页：`js/kitymindadd.js`、`teacher/kitymindadd.aspx`
+- 思维导图学生页：`student/kitymind.aspx`、`js/kitymind.js`
+- 作品检查评分页：`css/theme/teacher/workcheck.css`、`teacher/workcheck.aspx.cs`
+- 流程图编辑页美化：`teacher/graphedit.aspx`、`css/theme/teacher/graphedit.css`
+- 流程图新建页宽度修复：`css/theme/teacher/graphadd.css`
+- WebSocket 聊天服务：`App_Code/ChatServer/ChatServer.cs`、`App_Code/ChatServer/WsContext.cs`、`App_Code/ChatServer/SensitiveFilter.cs`、`App_Code/ChatServer/ChatLogger.cs`、`App_Code/ChatServer/ChatServerManager.cs`、`websocket/Program.cs`、`websocket/sensitive_words.txt`、`websocket/build.sh`、`Global.asax`、`teacher/chatmanage.aspx`、`teacher/chatmanage.aspx.cs`、`teacher/ChatLogProxy.ashx`、`teacher/teachermanage.aspx`、`teacher/Teach.master`、`Dockerfile`、`entrypoint.sh`
+
+## 2026-05-03
+
+### 问题修复
+- **program.aspx 侧边栏图标过大**：`prog-sidebar-icon` 内的 SVG 缺少 `width`/`height` 属性，浏览器按默认 300px 渲染导致图标铺满屏幕。补充 `width="16" height="16"`。
+- **htmleditor.aspx 点击网页标签不插入内容**：`$(this).html()` 在内容含空白时导致 switch 匹配失败；`style` 标签的插入内容为纯空白，用户无感知。改用 `$.trim($(this).text())` 取纯文本匹配，并修正 `style` 的插入模板为 `<style></style>`。
+
+### 涉及文件
+- 编程活动页：`student/program.aspx`
+- 网页编辑器脚本：`js/htmleditor.js`
+
+### 新功能
+- **学案导航条任务类型图标**：在 `student/showcourse.aspx` 等学案页面的导航条中，每个任务项名称前显示对应类型的 emoji 图标（作业📋、测验📝、讨论💬、编程💻、Python🐍、AI对话🤖等），帮助学生快速识别任务类型。(#IJKU2Z)
+
+### 涉及文件
+- 学案导航母版页：`student/Scm.master`、`student/Scm.master.cs`
+
+### 问题修复
+- **非闯关模式下作业仍强制按顺序提交**：`student/showmission.aspx.cs` 的前序任务完成检查未受闯关模式开关（`Rpass`）控制，导致无论教师是否勾选闯关模式，学生都必须从第一个作业开始按顺序提交。现在只有闯关模式开启时才执行前序检查，非闯关模式下可任意顺序提交。(#IJKU34)
+
+### 涉及文件
+- 学生任务提交页：`student/showmission.aspx.cs`
+
+- **backup.aspx 编译报错 DataView 找不到**：`manager/backup.aspx.cs` 使用了 `DataView` 但缺少 `using System.Data;`，导致页面无法编译。补充该 using 指令。
+
+### 涉及文件
+- 数据库备份页：`manager/backup.aspx.cs`
+
+- **中文打字空格计入正确数**：`Typer.js` 的 `checktype` 函数将空格输入视为正确字符并累加计数，导致刷空格可以刷高正确数。移除空格特判，统一按错误处理。(#IJJUYY)
+- **中文打字正确数不显示**：`wenzhi` 初始化时仅去除末尾空白，文章内容中的换行符保留，导致用户输入与原文对比时位置错位，`right` 始终为 0。改为去除所有空白字符，同时输入过滤也排除空格。(#IJJUYY)
+- **键盘布局在拼音/指法打字页连成一行**：`#keyboard` 的祖先容器使用了 `flex items-center`，导致内部 `float:left` 的按键全部挤成一行。为 `mychinese.aspx` 和 `myfinger.aspx` 的 `#keyboard` 补充 `width:510px; overflow:hidden` 恢复正常换行布局。(#IJJUYY)
+- **StyleSheet.css 引用不存在的 bg.png**：`.bg` 类引用了已删除的 `bg.png` 背景图，每次加载页面均触发 404。移除该 `background-image` 声明。
+- **typer.aspx 文章列表对齐混乱**：文章标题、文章类型、文章范围等列表头与单元格缺少对齐设置，显示错位。为所有列补充 `HeaderStyle` 和 `ItemStyle` 居中对齐。(#IJJUYY)
+
+### 涉及文件
+- 中文打字脚本：`js/Typer.js`
+- 拼音打字页：`student/mychinese.aspx`
+- 指法打字页：`student/myfinger.aspx`
+- 学生端样式：`css/theme/student/StyleSheet.css`
+- 打字文章管理：`teacher/typer.aspx`
+
+- **打字练习键盘图片全部 404**：`Finger.js` 和 `Chinese.js` 中图片目录路径使用了 `../Images/Fingering/` 和 `../images/Fingering/`，文件名也使用了 `keyCom.gif`/`keyCom2.gif`，而 Linux 文件系统下实际路径为 `images/fingering/keycom.gif`/`keycom2.gif`（全小写），导致键盘指法图片全部 404。统一修正路径和文件名大小写。(#IJJEXP)
+- **打字练习键盘布局连成一行**：`#keyboard` 的祖先容器使用了 `flex items-center`，导致内部 `float:left` 的键盘按键全部挤成一行。为 `#keyboard` 补充 `width:510px; overflow:hidden` 恢复正常换行布局。(#IJJEXP)
+- **打字练习页音频自动播放报错**：`autoPlay()` 在用户未与页面交互前被调用，浏览器抛出 `NotAllowedError`。为 `play()` 添加 `.catch()` 静默处理，不影响用户交互后的正常播放。(#IJJEXP)
+- **首页及学生页图片 404（chatsleep/robotsleep）**：`index.aspx` 使用了 `../css/` 相对路径引用 StyleSheet.css，导致 CSS 内图片路径解析错误；同时 StyleSheet.css 中图片使用相对路径 `../../images/`，在不同目录层级引用时均会出错。修正 `index.aspx` 路径，并将 CSS 内图片路径改为 `/images/` 绝对路径。
+
+### 涉及文件
+- 打字练习脚本：`js/Finger.js`、`js/Chinese.js`
+- 打字练习页：`student/myfinger.aspx`
+- 学生端样式：`css/theme/student/StyleSheet.css`
+- 首页：`index.aspx`
+
+- **机房布置提交后状态不同步**：`seat/computer.aspx` 点击"提交"后，AJAX 成功回调仅更新提示文字，未将内存中的布置数据同步为刚提交的内容，导致用户无法通过"恢复"操作验证提交结果，也无法感知提交是否生效。现在提交成功后同步更新 `window.__computerConfig.this_firstshow`，并为成功/失败消息加上颜色区分。(#IJDQ8G)
+
+### 涉及文件
+- 机房布置脚本：`js/seatsave.js`
+
+## 2026-05-03
+
+### 升级增强
+- **清理已追踪的编译产物和临时日志**：`Benchmark/bin/`、`PerfBench/bin/` 下的编译输出文件及 `npm_output.log` 此前被错误纳入版本追踪，现从仓库中移除并补充 `.gitignore` 规则，避免后续构建产物再次被提交。
+
+### 涉及文件
+- 忽略规则：`.gitignore`
+
+## 2026-05-02
+
+### 问题修复
+- **mycourse.aspx 分页器文字颜色不可见**：分页器按钮和页码说明文字使用了 `text-slate-*` 系列颜色类，但项目引用的 `tailwind-utilities-2.2.19.min.css` 是静态提取文件，不包含 `slate` 颜色系列，导致颜色类无效、文字与灰色背景几乎无法区分。将所有 `slate` 颜色类替换为文件中实际存在的 `gray` 系列（`text-gray-600`、`text-gray-700`、`text-gray-900`）。
+- **txtformadd.aspx KindEditor 宽度固定 650px**：KindEditor 默认宽度为 650px，初始化时未传入 `width` 参数，导致编辑器无法自适应容器。在 `K.create()` 中加入 `width: '100%'`。
+- **txtform.aspx 操作面板图标异常巨大**：内联 SVG 缺少 `width`/`height` 属性，浏览器默认按 300px 渲染，导致图标铺满屏幕。补充 `width="12" height="12"` 属性。
+
+### 涉及文件
+- 学生课程页：`student/mycourse.aspx`
+- 教师文本表单添加页脚本：`js/txtformadd.js`
+- 学生文本表单页：`student/txtform.aspx`
+
+
+- **学生任务页 CSS 未加载**：`student/showmission.aspx` 中 `<link>` 标签使用 `~/` 加 `runat="server"` 在 Mono/XSP4 环境下不稳定，导致 `showmission.css` 和 `content-show-markdown.css` 未能正确加载，操作面板、切换开关、上传区域等全部无样式。改为与其他学生页一致的相对路径引用。
+- **学生任务页 SVG 图标铺满屏幕**：内联 SVG 缺少 `width`/`height` 属性，浏览器默认按 300px 渲染，导致操作面板图标异常放大。在 HTML 中直接为三处 SVG 补充尺寸属性。
+- **StyleSheet.css 布局规则污染 showmission 页**：`StyleSheet.css` 的"任务页面美化"节对 `#showcontent` 设置了 `display:flex !important`，与 `showmission.css` 的双列 Grid 布局冲突。将该节及响应式媒体查询中的 `#showcontent` 选择器限定为 `body:not(:has(.prog-wrap)) #showcontent`，排除新版布局页面。
+- **Luckysheet 资源路径大小写错误（Linux）**：`plugins/luckysheet/index.html`、`excel.html` 及两个 `luckysheet.umd.js` 打包文件中硬编码了 `../../Plugins/luckysheet/`（大写 P），在 Linux 文件系统下全部 404。统一改为小写 `plugins`。
+- **Luckysheet 容器高度为零**：`index.html` 的 `html`/`body` 未设置 `height:100%`，导致 `#lucky { height:90% }` 计算为 0，表格内容区不可见。补充 `html, body { height:100% }` 并将容器改为 `height:100%`。
+- **Luckysheet 整页 HTML 直接注入页面**：`xlsxView` 将完整的 `index.html`（含 `<html><head><body>`）嵌入到 `Literal1` 中，导致 DOM 结构混乱、CSS 冲突、luckysheet 定位容器失效。改为生成 `<iframe>` 并通过 `?file=` URL 参数传递文件路径，`index.html` 从 `URLSearchParams` 读取。
+- **Office 文件预览走旧 Flash 路径**：`ViewPage.SelectWritePlugin` 用 `Wtype`（活动配置类型，如 `"xls"`）决定渲染方式，但学生实际上传的是 `.xlsx` 文件，导致走 `flashofficehtmltea` 而非 luckysheet。在 `xls/doc/ppt` 等 case 中改为从 `Wurl` 提取实际扩展名，`.xlsx/.docx/.pptx` 分别路由到对应的现代渲染器。
+
+### 涉及文件
+- 学生任务页：`student/showmission.aspx`
+- 学生端样式：`css/theme/student/showmission.css`、`css/theme/student/StyleSheet.css`
+- Luckysheet 插件：`plugins/luckysheet/index.html`、`plugins/luckysheet/excel.html`、`plugins/luckysheet/js/luckysheet.umd.js`、`plugins/luckysheet/static/luckysheet.umd.js`
+- 作品渲染：`App_Code/Common/ViewPage.cs`、`App_Code/Common/WordProcess.cs`
+
+
+
+### 问题修复
+- **KindEditor 弹窗样式冲突修复（续）**：teacher/missionedit.aspx 中 KindEditor 的“插入图片、web视频”弹窗同样存在 CSS 与教师端全局样式冲突问题。复用 missionadd.aspx 已验证的页面内 modal 模式，替换原有 `.ke-dialog` 弹窗，保持与原插件一致的图片上传/链接/标题/对齐/宽高与视频嵌入行为。同时保留 `syncContent()`、Markdown 导入、WangEditor 和 Vditor 现有保存链路不变。
+
+### 涉及文件
+- 教师活动编辑页：`teacher/missionedit.aspx`
+- 页面脚本：`js/missionedit.js`
+- 页面样式：`App_Themes/Teacher/missionedit.css`
+- 回归测试：`Tests/TeacherRegressionTests/TeacherRegressionTests.cs`
+
+## 2026-04-30
+
+### 问题修复
+- **KindEditor 弹窗样式冲突修复**：teacher/missionadd.aspx 中 KindEditor 的“插入文件、图片、Flash、web视频、思维导图”弹窗因 CSS 与教师端全局样式冲突导致按钮和输入框显示异常。改用页面内自定义 modal 替换原有 `.ke-dialog` 弹窗，移除旧的 TreeWalker/MutationObserver 补丁脚本。新 modal 继续复用 KindEditor 上传后端 `upload_json.aspx`，并补齐 `MissionAdd` 源码级回归测试锁定新交互契约。
+
+### 涉及文件
+- 教师活动添加页：`teacher/missionadd.aspx`
+- 页面脚本：`js/missionadd.js`
+- 页面样式：`App_Themes/Teacher/missionadd.css`
+- 回归测试：`Tests/TeacherRegressionTests/TeacherRegressionTests.cs`
+
+## 2026-04-25
+
+### 新功能
+- **答题分析页筛选功能增强**：`webform/Analysis.aspx` 新增年级、班级、答卷下拉筛选框，教师可选择目标年级班级和答卷后查看对应的答题分析数据
+
+### 升级增强
+- **Answers表订正状态字段补齐**： Answers 表新增 `Arev` 字段用于标记学生答题订正状态，对应的 BLL/DAL/Model 层同步更新
+- **数据库迁移版本 1.9.1.5**：新增迁移补齐 Answers 表 Arev 字段，支持老库升级
+
+### 涉及文件
+- 答题分析页：`webform/Analysis.aspx`、`webform/Analysis.aspx.cs`
+- 答案数据层：`App_Code/Bll/Answers.cs`、`App_Code/Dal/Answers.cs`、`App_Code/Model/Answers.cs`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
+
+## 2026-04-23
+
+### 升级增强
+- **学生导入模板更新**：更新 `说明必读/学生导入模板.xls`，与当前 Students 表结构保持一致。
+
+### 问题修复
+- **切换年级误触发上课状态修复**：`teacher/start.aspx` 中 `Session[Hid + "grade"]` 和 `Session[Hid + "class"]` 同时承担了"记住下拉选择"与"标记上课状态"两个职责，导致教师切换年级后再切回原年级时，PostBack 误判为已开始上课并锁定控件。引入独立的 `Session[Hid + "teaching"]` 专门标记上课状态，页面首次加载时清除，仅在点击"上课"按钮后设置，与年级班级选择 Session 完全解耦。
+- **sysinfo.aspx 无 Accept-Language 请求头时 500 修复**：`Computer.GetServerLanguage()` 直接对可能为 null 的 `ServerVariables["HTTP_ACCEPT_LANGUAGE"]` 调用 `.ToString()`，在 curl、GUI 工具等不发送该请求头的客户端下抛出 `NullReferenceException`。改用 `?? ""` 空合并处理。
+
+### 新功能
+- **站点统计 JSON API**：新增 `api/SiteStats.ashx`，返回学案总数、学生总数、作品总数、运行时长、进程启动时间、内存占用、数据库大小等字段，供外部 GUI 工具直接消费，无需解析 HTML。
+
+### 涉及文件
+- 教师上课页：`teacher/start.aspx.cs`
+- 系统信息：`App_Code/Common/Computer.cs`
+- 站点统计接口：`api/SiteStats.ashx`
+- 学生导入模板：`说明必读/学生导入模板.xls`
+
+## 2026-04-20
+
+### 升级增强
+- **Students 表座位与运行时字段补齐**：`sql/learnsite.sql` 补入 `SigninCount`、`Sfixedip`、`Sseat`、`Theme` 四个字段及默认值，新装库可直接获得完整结构；同时新增迁移版本 `1.9.1.4`，老库升级时通过 `UpdateTable1830` 自动补齐缺失字段，避免运行时因字段不存在导致签到、座位、主题功能异常。
+
+### 涉及文件
+- 数据库初始化脚本：`sql/learnsite.sql`
+- 迁移链与版本检测：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
+- 回归测试：`Tests/TeacherRegressionTests/AdminBootstrapRegressionTests.cs`
+
+## 2026-04-18
+
+### 新功能
+- **源码构建来源可见化**：教师端与管理端版本区现在会在保留 `.git` 的源码工作区中补充分支名与短提交号，便于区分“同版本号但来源不同”的实例，并明确开发分支与发布线的比较边界。
+
+### 问题修复
+- **初始化与升级重复创建 admin 修复**：收紧数据库初始化与升级链路中的管理员种子写入逻辑，避免新装或升级后出现两个 `admin` 用户、影响默认管理入口识别和后续运维排查。
+- **AI Provider 编辑保存与按钮样式修复**：`teacher/aiconfig.aspx` 编辑弹窗改为保留已配置的 API Key，不再把掩码误保存回数据库；同时把测试连接、保存和导入按钮样式收口到局部作用域，修复被母版页全局按钮规则覆盖后的配色和可读性问题，并补强 Windows 下测试请求兼容性。
+- **学生学案导航标题截断优化**：`student/Scm.master` 的活动标题截断从简单长度裁剪改为按中英文宽度折算，避免长标题挤压导航布局，同时保留更可读的关键前缀。
+- **在线更新检测健壮性修复**：教师端与管理端的远端更新检测改为统一使用仓库 raw `release.log` 和 `update.json`，并对 403、空响应、非 JSON 返回和元数据版本不一致场景做静默降级，避免后台页面控制台继续报错或错误提示下载入口。
+
+### 升级增强
+- **版本真值与发布元数据统一**：`release.log` 继续作为系统唯一版本真值，发布脚本在打包前会强制写入版本并校验 `update.json` 同步；本次发版升级到 `v2.0.1.20260418111118`，用四段数字版本兼容现有页面比较逻辑，同时保留时间戳区分不同发布批次。
+
+### 涉及文件
+- 发布与版本治理：`release.log`、`update.json`、`scripts/build_release.sh`、`CONTRIBUTING.md`、`docs/releases/RELEASE_NOTES_2026-04-18.md`
+- 教师端与管理端版本区：`teacher/Teach.master`、`teacher/Teach.master.cs`、`manager/Manage.master`、`manager/Manage.master.cs`、`teacher/systeminfo.aspx.cs`
+- AI Provider 与学生导航：`teacher/aiconfig.aspx`、`student/Scm.master`
+- 初始化与回归测试：数据库初始化相关代码与 `Tests/CommonLogicTests`、`Tests/TeacherRegressionTests`
+
+## 2026-04-16
+
+### 新功能
+- **学案创建支持选择学期**：在学案创建页面将默认的当前学期文本替换为下拉选择，允许教师在创建时直接指定目标学期。
+
+### 问题修复
+- **脑图实例缺失时禁用无效链接**：`teacher/kitymindshow.aspx.cs` 在未配置实例文件时改为显示“暂无实例文件”，同时为教师端后台表单链接补充禁用态样式，避免页面继续渲染空跳转链接造成误点击和视觉混淆。
+- **作品展示页皮肤干扰与滚动异常修复**：`teacher/workcheck.aspx` 移除旧的教师主题皮肤和 Tailwind utilities 依赖，改为完全使用独立样式表控制按钮与布局，并在 `workcheck.css` 补齐页面边距、滚动与基础间距规则，避免旧皮肤注入导致按钮样式混杂和页面滚动表现异常。
+
+### 涉及文件
+- 教师端学案创建页：`teacher/coursecreate.aspx`、`teacher/coursecreate.aspx.cs`
+- 教师端脑图展示页：`teacher/kitymindshow.aspx.cs`、`App_Themes/Teacher/admin-form.css`
+- 教师端作品展示页：`teacher/workcheck.aspx`、`App_Themes/Teacher/workcheck.css`
+
+## 2026-04-14
+
+### 新功能
+- **在线版本更新检测与下载**：在项目根目录新增 `release.log` 存放本地版本，同时在教师后台与管理后台侧边栏底部的版本号处引入 Gitee 最新版本检测。当有新 release 时，会在版本号下方高亮提示并提供一键下载对应压缩包的入口。
+
+### 问题修复
+- **页面全屏布局失效与干扰样式修复**：移除了 `manager/clearold.aspx`、`manager/copygood.aspx`、`manager/dbupgrade.aspx` 等页面错误引用的 `StylesheetTheme="Teacher"`，并彻底清理过期 `SkinID`，解决主题被启用时加载过多不相关 CSS 样式引发的宽度无法自适应全屏及排版冲刷问题。
+
+### 升级增强
+- **发布说明目录结构优化**：新建 `docs/releases/` 目录专门用于归档 `RELEASE_NOTES_*.md` 发版说明，以保持项目根目录整洁，并在 `CONTRIBUTING.md` 中同步更新相关路径规约。
+
+### 涉及文件
+- 管理后台与升级页：`manager/clearold.aspx`、`manager/copygood.aspx`、`manager/dbupgrade.aspx`
+- 结构规约更新：`docs/releases/`、`CONTRIBUTING.md`、`release.log`
+
+## 2026-04-12
+
+### 问题修复
+- **学案列表日期列恢复居中显示**：`teacher/course.aspx` 相关样式补齐日期列的居中规则，避免课程管理页中“日期”列与其他操作列视觉错位。
+- **课堂守则页返回入口修正**：`student/myrule.aspx` 将原“关闭”按钮改为“返回首页”，避免学生在普通浏览场景下点击后直接关闭窗口。
+- **考试管理标题可读性修复**：`exam/examlist.aspx` 为 `exam-hero` 补充深色渐变背景并同步调整标题文字颜色，解决标题与浅背景对比不足的问题。
+- **活动预览页选项区横向排布修复**：`teacher/missionshow.aspx` 补齐 `missionshow.css` 引用，并对“是否提交、上次作品、是否发布、小组合作”四个选项做局部样式覆盖，修复其错误继承编辑页整块样式后占满整行的问题。
+
+### 升级增强
+- **学案管理页顶部操作区整合**：`teacher/course.aspx` 将“导入学案”“学案仓库”移动到“添加学案”右侧，并补充按钮间距，减少页面底部重复操作区，提高教师端常用操作集中度。
+- **活动预览页渲染开关视觉升级**：`teacher/missionshow.aspx` 的 Markdown 与 Reveal 渲染开关改为更清晰的紫蓝渐变风格，增加状态文案、焦点态与层次阴影，提升可辨识性与交互质感。
+
+### 涉及文件
+- 教师端学案与活动页：`teacher/course.aspx`、`App_Themes/Teacher/course.css`、`teacher/missionshow.aspx`、`App_Themes/Teacher/missionshow.css`
+- 学生与考试页面：`student/myrule.aspx`、`exam/examlist.aspx`
+
+## 2026-04-10
+
+### 新功能
+- **首页站点标题支持配置化显示**：`index.aspx` 改为优先展示站点配置中的标题，首页品牌信息可以跟随站点设置统一调整，避免继续写死默认名称
+- **学生入口页补齐统一头尾信息**：`student/mynum.aspx`、`student/myrule.aspx`、`student/register.aspx` 新增与首页一致的站点头部和状态页脚，学生在学号查询、课堂守则和注册场景下也能直接看到站点标题、学期、机房主机和教师入口
+
+### 升级增强
+- **学生入口页信息展示复用现有站点配置**：相关后台代码统一补齐 `SiteTitle` 读取、页面标题设置与页脚状态展示逻辑，减少学生入口页与首页之间的信息割裂，便于后续继续统一公共入口体验
+- **课程页面按钮样式优化**：`teacher/works.aspx` 优化课程操作按钮的尺寸、对齐和交互效果，新增学期总评按钮专用样式，提升按钮可点击区域和视觉层次
+
+### 涉及文件
+- 首页与公共入口：`index.aspx`、`index.aspx.cs`
+- 学生入口页：`student/mynum.aspx`、`student/mynum.aspx.cs`、`student/myrule.aspx`、`student/myrule.aspx.cs`、`student/register.aspx`、`student/register.aspx.cs`
+- 课程页面：`teacher/works.aspx`
+
+## 2026-04-09
+
+### 新功能
+- **量规项管理页面卡片式重构**：`teacher/gaugeitem.aspx` 重构为现代卡片式布局，引入独立样式表 `gaugeitem.css`，增加 Hero 区域、说明卡片和量规项列表分区，提升页面可读性和维护性
+- **帮助中心页面布局重构**：`teacher/helper.aspx` 统一使用 lesson-shell 布局模式，新增 `helper.css` 样式表，优化信息展示和工具链接网格布局
+- **任务添加页 AI 助手面板优化**：`teacher/missionadd.aspx` 的 AI 助手面板增加使用建议提示和更清晰的标题描述，样式通过 `missionadd.css` 独立管理
+- **教师端菜单折叠交互增强**：`teacher/Teach.master` 新增菜单折叠状态记忆（localStorage）和平滑过渡动画，提升教师端导航体验
+
+### 问题修复
+- **量规项删除按钮空值保护**：`teacher/gaugeitem.aspx.cs` 补齐删除按钮空值判断，避免异常数据下出现 `NullReferenceException`
+
+### 升级增强
+- **页面样式表外置化**：为 `gauge.aspx`、`aiconfig.aspx`、`helper.aspx`、`missionadd.aspx` 等页面新增/重构独立样式表，统一资源组织方式，提升离线可用性与后续维护性
+- **团队协作文档完善**：新增 `CONTRIBUTING.md` 贡献指南、`.github/pull_request_template.md` PR 模板，并在 `README.md` 中补充协作文档链接
+
+### 涉及文件
+- 教师端页面重构：`teacher/gaugeitem.aspx`、`teacher/gauge.aspx`、`teacher/helper.aspx`、`teacher/missionadd.aspx`、`teacher/aiconfig.aspx`、`teacher/Teach.master`
+- 样式表资源：`App_Themes/Teacher/gaugeitem.css`、`App_Themes/Teacher/gauge.css`、`App_Themes/Teacher/missionadd.css`、`App_Themes/Teacher/helper.css`、`App_Themes/Teacher/aiconfig.css`
+- 团队协作：`CONTRIBUTING.md`、`.github/pull_request_template.md`、`README.md`
+
+## 2026-04-07
+
+### 新功能
+- **数据库首次安装初始化增强**：`upgrade.aspx` 现在支持在已连通 SQL Server 但目标数据库不存在时，直接自动创建 `learnsite` 数据库并完成基础表结构导入与初始化迁移；当目标数据库已存在但仍为空库时，也可一键完成建表与初始化
+- **后台数据库升级页初始化入口**：`manager/dbupgrade.aspx` 新增“创建数据库并初始化 / 创建数据表并初始化”入口，后台可直接识别“数据库不存在”“空库未初始化”“需要升级”“已是最新版”等不同状态并执行对应操作
+- **Reveal.js 演示能力增强**：任务与学案相关页面补充 Reveal.js 演示模式切换、官方主题支持和全屏状态联动，改善学生查看演示型内容时的展示体验
+
+### 问题修复
+- **空库初始化握手失败修复**：针对新建数据库后立即连接目标库时偶发出现的 `pre-login handshake` 异常，增加数据库就绪等待与短时重试机制，降低首次初始化失败概率
+- **数据库连接与跳转流程修复**：优化升级页和相关入口页的数据库可用性判断、跳转与提示信息，减少连接异常时的误导性提示
+- **Reveal.js 与离线资源兼容修复**：将 Reveal.js 主题和相关样式资源补齐为本地化引用，修复主题切换、离线访问和页面局部样式丢失问题
+
+### 升级增强
+- **数据库初始化公共工具抽取**：新增 `DatabaseSetupHelper`，统一封装连接配置读取、`master` 可用性检查、目标数据库存在性判断、建库、等待新库可连接与建表重试逻辑，减少升级页与后台升级页的重复实现
+- **SQL 脚本导入能力补强**：`SqlHelper` 新增可指定目标连接串的建表导入入口，方便首次安装、空库初始化和后续扩展初始化流程复用
+- **页面样式与资源外置化延续**：继续整理教师端、管理端与任务相关页面的内联样式/脚本，统一资源组织方式，提升离线可用性与后续维护性
+
+### 涉及文件
+- 数据库初始化与升级：`upgrade.aspx`、`upgrade.aspx.cs`、`manager/dbupgrade.aspx`、`manager/dbupgrade.aspx.cs`、`App_Code/Utility/DatabaseSetupHelper.cs`、`App_Code/Utility/SqlHelper.cs`
+- Reveal.js 与任务展示：任务编辑/展示相关页面、Reveal.js 本地主题与样式资源
+
+## 2026-04-06
+
+### 新功能
+- **AI 量规生成 skill 场景落地**：`teacher/gauge.aspx` 新增量规创建 AI 流程，点击“添加量规”后通过 SSE 实时显示后端真实进度，自动调用默认 AI Provider 生成量规项，并在 `teacher/gaugeitem.aspx` 中展示生成结果、Provider 名称和明细预览
+- **量规 AI 二次生成增强**：`teacher/gaugeitem.aspx` 新增“重新用AI生成一次”和“追加AI生成”两个入口，支持覆盖生成与保留原量规后追加生成，过程同样使用 SSE 实时进度
+- **学生测验 AI 评估 skill**：新增默认 `student_exam` 场景 skill“AI测验评估助手”，学生在 `student/myexam.aspx` 提交测验后会自动调用默认 AI Provider 生成评估摘要、分析建议和学习日志，并把结果入库
+- **教师端实时动态 AI 详情 modal**：`teacher/start.aspx` 的实时动态学生卡片支持点击查看详情，modal 中展示学生 AI 测验评估概览、Provider、Skill、生成时间、学习日志和可读化答题记录
+- **学生测验 AI 评估存储表**：新增 `AIStudentExamAssessment` 表及迁移 `1.9.1.1`，用于保存学生测验 AI 分析结果、答题日志与学习日志
+- **问卷设置中心**：新增 `teacher/surveysettings.aspx`，教师可集中配置问卷开关、说明和相关参数，配合 `Survey` 的 BLL/DAL/Model 调整，补齐问卷管理入口
+- **测验与问卷体验升级**：重做 `student/myexam.aspx`、`webform/exam.aspx`、`webform/preview.aspx` 与 `lessons/presurvey.aspx` 的界面和交互，并新增问卷设置中心，统一测验、预览、打印和问卷管理体验
+- **活动页与编辑器能力增强**：新增 `CustomActivityCatalog`、`IframeUrlHelper`，提升 `student/iframe.aspx` 的活动解析能力，同时升级像素画编辑器以及多类学生活动页、AI 工具页的工具栏和操作体验
+
+### 问题修复
+- **量规 AI 重新生成安全性优化**：覆盖模式改为“先生成后替换”，避免 AI 调用失败时先清空原量规项
+- **答题日志可读性提升**：教师端实时动态 modal 不再直接显示原始答题 JSON，而是解析为逐题的正确/错误清单和学生作答内容
+- **教师端富文本编辑器样式修复**：排查所有接入 Vditor 和 WangEditor 的教师页面，补齐缺失的 CSS 引入，修复 `programedit.aspx` 等页面因漏载样式导致的工具栏、按钮和编辑区错位放大问题
+- **静态前端库本地化**：将教师端编辑器资源以及全站使用的 Tailwind utilities、Font Awesome、clipboard.js、FileSaver.js 等静态库切换为本地文件，减少对外部 CDN 的依赖
+- **学生测验 AI 评估兼容修复**：当数据库尚未创建 `AIStudentExamAssessment` 表时，学生提交测验不再失败，教师端实时动态也不会因读取 AI 评估表异常而整体失效；同时补充了教师端学生管理页控件类型不一致导致的 `InvalidCastException` 修复
+- **Tailwind 本地版本回退修复**：将误替换为 Tailwind v4 本地文件的页面统一改回匹配原 CDN 的 `2.2.19 utilities` 本地版本，修复教师端顶部栏、侧边栏等布局样式回归问题
+- **问卷、测验与活动页稳定性修复**：修正 `Survey` 数据映射、测验提交流程、像素画编辑处理和活动目录逻辑，减少教师端与学生端在问卷、测验和活动页中的异常情况
+- **课程与升级页逻辑修正**：补齐 `teacher/courseshow.aspx.cs`、`upgrade.aspx.cs`、`start.aspx.cs` 等页面的边界处理，提升课程展示和升级流程稳定性
+
+### 升级增强
+- **数据库升级中心预检查**：`upgrade.aspx` 新增数据库类型识别、升级结论、风险等级、待执行迁移列表和风险提示，帮助用户在“解压覆盖旧站点再升级”的场景下先判断是否适合直接升级
+- **升级迁移自动补齐**：升级入口现在会在旧补丁链之后自动执行 `DbMigration.RunAllPending()`，确保新版本迁移（例如 `1.9.1.1`）不会因为旧升级入口遗漏而失效
+- **升级检查辅助工具**：新增“重新检查数据库”和“导出检查报告”能力，并显示当前连接数据库名、最近预检查时间，以及按结构变更 / 初始化数据 / 性能优化分组的迁移清单
+- **升级页长列表与高风险交互优化**：对“升级前检查结果”“风险提示”“待执行迁移”及分组迁移列表增加默认折叠、展开/收起按钮和高风险高亮；当系统判断“不能直接升级”时，会自动禁用升级按钮，避免误操作
+- **升级页首屏信息压缩与版本对比优化**：将数据库名、预检查时间和迁移版本对比统一到紧凑概览区，移除多余版本目标卡片，简化为“旧版本 → 新版本”展示，并把升级说明改为默认摘要 + 按需展开，缩短首屏高度
+
+### 涉及文件
+- AI 量规与测验评估：`teacher/gauge*`、`teacher/start.aspx`、`student/myexam.aspx`、`student/uploadexam.ashx`
+- 问卷与试卷：`teacher/surveysettings.aspx`、`lessons/presurvey.aspx`、`webform/exam.aspx`、`webform/preview.aspx`
+- 活动页与编辑器：`student/iframe.aspx`、`student/Scm.master.cs`、`teacher/pixel*.aspx`、`js/toolbar-buttons.css`
+- 后端与迁移：`App_Code/Common/*`、`App_Code/Dal/Survey.cs`、`App_Code/Bll/AIStudentExamAssessment.cs`、`App_Code/Utility/DbMigration.cs`
+
+## 2026-04-05
+
+### 新功能
+- **学生端 `prog-*` 设计系统落地**：将使用 `Scm.master` 的学生页面统一迁移到 `prog-*` 视觉与布局体系，减少对运行时 Tailwind 的依赖，并统一按钮、卡片、侧栏与内容区样式
+
+### 问题修复
+- **学案导航与 sticky 侧栏修复**：调整 `Scm.master` 导航解析逻辑，并移除影响 `position: sticky` 的裁剪样式，修复学案导航不显示和侧栏滚动消失的问题
+- **旧皮肤样式覆盖修复**：压制 `buttonSkinPink`、`HyperLinkPink` 等皮肤注入的内联样式，避免按钮尺寸、字号和背景色破坏新版页面布局
+
+### 涉及文件
+- 母版页与导航：`student/Scm.master`
+- 学生端页面：`student/program.aspx`、`student/showcourse.aspx`、`student/txtform.aspx`、`student/showmission.aspx`、`student/showtask.aspx`、`student/console.aspx` 等
+
+## 2026-04-03
+
+### 新功能
+- **教师端界面现代化升级**：manager 与教师后台页面统一改为更轻量的浅色视觉体系，优化卡片、表格、布局宽度、机房选择和上传交互
+- **AI 教学能力接入**：任务创建页新增 AI 教学助手侧边栏，`aiprovider_api.ashx` 新增 chat 接口，支持通过默认 AI Provider 生成内容
+- **课程与后台功能增强**：课程编辑支持学案封面图上传与预览，管理控制台增加快捷退出入口
+
+### 问题修复
+- **空值检查增强**：`start.aspx.cs` 和 `student.aspx.cs` 添加 room model 空值检查，防止 null 引用异常
+- **课程列表组件优化**：`courseshow.aspx` 从 GridView 改为 Repeater，简化代码结构
+- **删除逻辑优化**：课程菜单删除操作使用模型获取数据，避免依赖行索引
+- **复选框样式改进**：教师添加页面的权限复选框使用自定义样式，对齐更合理
+
+### 升级增强
+- **后台交互与代码结构优化**：精简课程菜单拖拽排序逻辑，合并冗余分支，并在多个后台页面中同步提升可维护性与交互一致性
+
+### 涉及文件
+- 教师与管理后台：`teacher/systeminfo.aspx`、`teacher/works.aspx`、`teacher/student.aspx`、`teacher/index.aspx`、`teacher/Teach.master`
+- 课程与任务：`teacher/courseedit.aspx`、`teacher/courseshow.aspx`、`teacher/missionadd.aspx`
+- 学生与工具页：`student/chat.aspx`、`student/kitymind.aspx` 及相关学生页面
+- AI 与开发环境：`aiprovider_api.ashx`、测试项目、`start_dev.sh`
+
+## 2026-04-02
+
+### 新功能
+- **AI 模型提供商管理上线**：新增 `aiprovider.aspx` 页面，支持新增、编辑、删除、测试连接和批量导入 AI Provider 配置，并自动完成建表和默认数据初始化
+- **编辑器与教师后台现代化升级**：课程与活动编辑页支持 KindEditor、WangEditor、Vditor 切换，教师后台同步完成一轮现代化 UI 改造
+- **学生端与周边工具界面重构**：学生页面及 `student/chat.aspx`、`student/kitymind.aspx` 等工具页改为更现代的自适应布局与交互风格
+- **测试与开发环境补强**：引入 xUnit 测试基础设施，并新增 `start_dev.sh` 以简化本地开发环境启动
+
+### 问题修复
+- **AI 接口与编辑器兼容修复**：修复 `aiprovider_api.ashx` 编译问题、Vditor `html2md` 初始化异常，并切换到更可用的编辑器静态资源来源
+- **教师端页面结构修复**：修复 `teacher/works.aspx`、`teacher/student.aspx`、`teacher/index.aspx` 和 `teacher/Teach.master` 中的结构与样式问题，提升后台页面稳定性
+- **开发环境与弹窗逻辑修复**：替换不可用的 MSSQL 镜像，并将教师模块的 TinyBox 弹窗统一为母版页共享 Modal 组件
+
+### 升级增强
+- **后台入口与可维护性增强**：教师导航栏新增 AI 模型提供商入口，多个页面在这次重构中同步减少重复代码并提升可维护性
+
+### 涉及文件
+- AI Provider 与编辑器：`aiprovider.aspx`、`aiprovider_api.ashx`、`teacher/courseedit.aspx`、`teacher/missionadd.aspx`、`teacher/missionedit.aspx`
+- 教师后台：`teacher/systeminfo.aspx`、`teacher/works.aspx`、`teacher/student.aspx`、`teacher/index.aspx`、`teacher/Teach.master`
+- 学生与工具页：`student/chat.aspx`、`student/kitymind.aspx` 及相关学生页面
+- 测试与开发环境：测试项目、`start_dev.sh`
+
+## 2026-04-01
+
+### 问题修复
+- **SQL 注入安全修复**：修复 `SurveyFeedback.GetClassScore` 与 `Soft.cs` 中的 SQL 注入风险，统一改为更安全的参数化查询方式
+
+### 升级增强
+- **核心查询与批处理性能优化**：对成绩统计、自动分配、排序、列表拼接和批量更新等逻辑进行集中优化，减少 N+1 查询、字符串分配和逐条数据库写入带来的开销
+- **基础代码清理与重构**：清理冗余构造函数、注释代码和多处重复实现，重构 SQL 脚本解析与资源释放逻辑，提升底层代码可维护性
+
+### 涉及文件
+- 安全修复：`SurveyFeedback`、`Soft.cs`
+- 性能优化：`TopicReply`、`Students`、`Computers`、`TurtleQuestion`、`Courses`、`SoftCategory`、`TxtFormBack`
+- 基础重构：`SharpZip.cs`、`UpdateStscore`、`DbLinkEdit`、`SqlHelper`、`SurveyQuestion` 及多个工具类
+
+## 2026-03-31
+
+### 升级增强
+- **常规业务更新**：同步罗老师的常规功能与业务调整
+
+## 2026-03-27
+
+### 新功能
+- **项目源码基线切换**：以周老师 `LearnSiteCode2026-1-27` 源码为基础继续开展后续改造
+
+### 升级增强
+- **工程兼容性升级**：批量统一项目文件编码为 UTF-8，并更新 `web.config` 以支持 .NET 4.8 运行环境
+
+### 涉及文件
+- 项目配置与编码：全站项目文件、`web.config`
+
+## 2026-03-01
+
+### 升级增强
+- **上游版本同步**：同步 `2026-1-5` 版本的更新内容，为后续改造提供统一基础
+
+## 2026-02-26
+
+### 新功能
+- **学案模板补充**：新增来源于 `openlearnsite.com` 的学案模板资源
+
+### 升级增强
+- **项目结构与文档整理**：完成项目结构梳理，并更新 `README` 说明文档
+
+### 涉及文件
+- 项目结构与文档：目录结构、`README`
+- 模板资源：学案模板相关文件
+
+## 2026-02-25
+
+### 新功能
+- **Docker 环境配置补充**：新增 `web.config.docker`，为容器化部署与开发环境提供独立配置
+
+### 升级增强
+- **项目初始化整理**：统一全站文件编码为 UTF-8，调整目录结构，并同步优化项目说明文档
+
+### 涉及文件
+- 配置文件：`web.config.docker`
+- 工程整理：全站文件编码、目录结构、项目说明文档
+
+## 2026-01-10
+
+### 新功能
+- **源码版本入库**：导入 LearnSite 信息学习平台 `2025-12-30` 版源码，以及 `LearnSiteCode2026-1-5` 版源码
+
+### 涉及文件
+- 基础源码：LearnSite 平台初始代码与对应资源文件
+
+## 2025-11-01
+
+### 新功能
+- **新课标能力增强**：补充更多符合 `2025-09-19` 新课标要求的功能内容
+
+## 2024-09-14
+
+### 新功能
+- **项目初始化**：完成项目初始提交（Initial commit）

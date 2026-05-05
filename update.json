@@ -1,0 +1,7 @@
+{
+  "version": "v2.0.0.2.20260419125025",
+  "downloadUrl": "https://gitee.com/nylon26/openlearnsite/releases",
+  "htmlUrl": "https://gitee.com/nylon26/openlearnsite/releases",
+  "notes": "v2.0.0.2 管理端导航站点名称改为动态读取，默认值更新为 OpenLearnsite；修复多处教师端/学生端布局与兼容性问题；讨论页支持自动轮询刷新。",
+  "publishedAt": "2026-04-19T12:50:25Z"
+}
