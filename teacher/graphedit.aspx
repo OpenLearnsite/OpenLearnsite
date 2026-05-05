@@ -33,7 +33,7 @@
 
                 <div class="content-add-field">
                     <label class="content-add-label" for="<%= HlExample.ClientID %>">实例文件</label>
-                    <asp:HyperLink ID="HlExample" runat="server" Target="_blank" CssClass="content-add-secondary" style="display:inline-block;padding:6px 14px;text-decoration:none;">查看实例</asp:HyperLink>
+                    <asp:HyperLink ID="HlExample" runat="server" Target="_blank" CssClass="content-add-secondary">查看实例</asp:HyperLink>
                 </div>
 
                 <div class="content-add-field content-add-field-wide">
@@ -84,10 +84,12 @@
             </div>
         </section>
 
+        <% if (!string.IsNullOrEmpty(Labelmsg.Text)) { %>
         <section class="content-add-feedback">
             <h2 class="content-add-section-title">处理反馈</h2>
             <asp:Label ID="Labelmsg" runat="server"></asp:Label>
         </section>
+        <% } %>
 
         <section class="content-add-actions">
             <asp:Button ID="Btnedit" runat="server" Text="修改主题" OnClick="Btnedit_Click" OnClientClick="return syncContent();" CssClass="content-add-primary" />

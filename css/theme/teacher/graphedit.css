@@ -43,6 +43,13 @@
     height: 450px;
 }
 
+.graph-edit-page a.content-add-secondary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.95rem;
+    text-decoration: none;
+}
+
 .graph-edit-editor-stage #wangeditor-wrap,
 .graph-edit-editor-stage #vditor-wrap,
 .graph-edit-editor-stage textarea,
