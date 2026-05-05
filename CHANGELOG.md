@@ -9,6 +9,10 @@
 - **kitymindadd 页面 KindEditor 宽度受限**：KindEditor 初始化时未指定 `width`，默认继承 textarea 的 830px 固定宽度。添加 `width: '100%'` 使编辑器自适应容器宽度。
 - **kitymind.aspx 脚本加载顺序导致 angular 未定义**：`kitymind.js` 使用 `angular.module()` 但其 `<script>` 标签早于 `angular.js` 加载，导致 `ReferenceError: angular is not defined`。修复：将 `kitymind.js` 移至 AngularJS 和 kityminder 组件之后加载。
 - **workcheck.aspx 评分卡片优化**：去除学生作品卡片和小组作品卡片的固定宽度限制，使卡片内容自适应；评分按钮（G/A/B/C/D/E）从胶囊形改为矩形标志（`border-radius: 4px`）；当前评分按钮高亮放大显示，未选中按钮半透明减淡，便于教师快速识别评分状态。(#IJJZ64)
+- **graphadd.aspx KindEditor 宽度受限**：移除了 `graphadd.css` 中 textarea 的固定 `width: 830px`，并将编辑器容器的 `max-width: 100%` 改为 `max-width: none`，使编辑器自适应容器宽度。
+- **graphedit.aspx 页面美化**：将页面从旧的 `cplace/cleft/placehold` 布局迁移至统一的 `content-add` 设计系统，引入绿色主题色系（`--content-add-primary-bg: #15803d`），保持与其他编辑页面一致的视觉风格。新增 `css/theme/teacher/graphedit.css` 作为页面专属样式表。
+- **graphedit.aspx 反馈区条件显示**：处理反馈面板仅在 postback 产生错误/成功消息时渲染，初始加载时不再显示空的"处理反馈"标题。
+- **graphedit.aspx 实例文件链接高度对齐**：将"查看实例"链接的高度与"发布设置"复选框区域对齐，统一为 `min-height: 2.95rem`。
 
 ### 新功能
 - **WebSocket 聊天服务器**：新增基于 Mono/.NET 的 WebSocket 聊天服务（端口 8188），为课堂小组讨论提供实时消息推送。包含 RFC 6455 完整协议实现（握手、帧编解码、掩码处理、心跳）、基于 Trie 的敏感词过滤器、按天分文件的聊天日志记录。服务器嵌入 ASP.NET 进程（Global.asax 生命周期管理），新增 `teacher/chatmanage.aspx` 教师管理页面支持启停控制和事件日志查看，作为服务管理的首选方式。(#IJ8EWS)
@@ -20,6 +24,8 @@
 - 思维导图编辑页：`js/kitymindadd.js`、`teacher/kitymindadd.aspx`
 - 思维导图学生页：`student/kitymind.aspx`、`js/kitymind.js`
 - 作品检查评分页：`css/theme/teacher/workcheck.css`、`teacher/workcheck.aspx.cs`
+- 流程图编辑页美化：`teacher/graphedit.aspx`、`css/theme/teacher/graphedit.css`
+- 流程图新建页宽度修复：`css/theme/teacher/graphadd.css`
 - WebSocket 聊天服务：`App_Code/ChatServer/ChatServer.cs`、`App_Code/ChatServer/WsContext.cs`、`App_Code/ChatServer/SensitiveFilter.cs`、`App_Code/ChatServer/ChatLogger.cs`、`App_Code/ChatServer/ChatServerManager.cs`、`websocket/Program.cs`、`websocket/sensitive_words.txt`、`websocket/build.sh`、`Global.asax`、`teacher/chatmanage.aspx`、`teacher/chatmanage.aspx.cs`、`teacher/ChatLogProxy.ashx`、`teacher/teachermanage.aspx`、`teacher/Teach.master`、`Dockerfile`、`entrypoint.sh`
 
 ## 2026-05-03
