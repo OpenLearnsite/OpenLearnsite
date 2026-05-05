@@ -43,6 +43,7 @@ var editor;
 
                     KindEditor.ready(function (K) {
                         editor = K.create('textarea[name="textareaItem"]', {
+                            width: '100%',
                             resizeType: 1,
                             newlineTag: "br",
                             uploadJson: upjs,
