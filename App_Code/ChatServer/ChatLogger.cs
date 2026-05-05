@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -64,6 +65,30 @@ namespace LearnSite.ChatServer
             {
                 File.AppendAllText(logFile, line, Encoding.UTF8);
             }
+        }
+
+        /// <summary>
+        /// 读取今天事件日志的最后 N 行
+        /// </summary>
+        public List<string> GetRecentEvents(int maxLines = 100)
+        {
+            var today = DateTime.Now.ToString("yyyy-MM-dd");
+            var logFile = Path.Combine(_logDir, "chat-event-" + today + ".log");
+            return ReadLastLines(logFile, maxLines);
+        }
+
+        private List<string> ReadLastLines(string path, int maxLines)
+        {
+            var result = new List<string>();
+            if (!File.Exists(path)) return result;
+            lock (_lock)
+            {
+                var lines = File.ReadAllLines(path, Encoding.UTF8);
+                int start = Math.Max(0, lines.Length - maxLines);
+                for (int i = start; i < lines.Length; i++)
+                    result.Add(lines[i]);
+            }
+            return result;
         }
     }
 }
