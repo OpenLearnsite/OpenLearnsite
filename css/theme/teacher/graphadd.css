@@ -14,7 +14,6 @@
         }
 
         .graph-add-editor-stage textarea {
-            width: 830px;
             height: 450px;
         }
 
@@ -49,5 +48,5 @@
         .graph-add-editor-stage textarea,
         .graph-add-editor-stage .ke-container {
             width: 100% !important;
-            max-width: 100%;
+            max-width: none;
         }
