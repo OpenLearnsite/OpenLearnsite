@@ -232,7 +232,10 @@
             Text="小组讨论" AutoPostBack="True" 
             oncheckedchanged="CheckBoxGroupChat_CheckedChanged" 
             ToolTip="提示：选中表示启用小组讨论功能，未选表示禁用小组讨论功能！" />
-        <anthem:CheckBox ID="chkSummaryEnabled" runat="server" Text="学习汇总" 
+        &nbsp;<asp:HyperLink ID="HLChatManage" runat="server" Target="_blank"
+            NavigateUrl="~/teacher/chatmanage.aspx" ToolTip="管理小组讨论聊天室"
+            CssClass="textcenter20" Font-Underline="False">聊天管理</asp:HyperLink>
+        <anthem:CheckBox ID="chkSummaryEnabled" runat="server" Text="学习汇总"
             AutoPostBack="true" OnCheckedChanged="chkSummaryEnabled_CheckedChanged" 
             ToolTip="提示：选中表示学生导航中显示学习汇总链接，未选表示隐藏该链接！" />
         <anthem:CheckBox ID="chkHonorsEnabled" runat="server" Text="荣誉榜" 
