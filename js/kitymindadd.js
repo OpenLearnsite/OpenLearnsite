@@ -10,8 +10,40 @@ var editor;
                     var ty = "Course";
                     var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&ty=' + ty;
                     var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&ty=' + ty;
+                    var uploadModal;
+                    
+                    function initializeEditorUploadModal() {
+                      if (uploadModal) return;
+                      uploadModal = new EditorUploadModal({
+                        cid: cid,
+                        ty: ty,
+                        getCurrentEditor: function() {
+                          return currentEditor;
+                        }
+                      });
+                    }
+                    
+                    function openKitymindAddKindEditorModal(mode) {
+                      if (currentEditor !== 'kindeditor') {
+                        return false;
+                      }
+                      initializeEditorUploadModal();
+                      uploadModal.open(mode);
+                      return false;
+                    }
+                    
+                    function initializeKitymindAddKindEditorToolbarHooks(editor) {
+                      if (!editor || editor.__kitymindAddHooksBound) return;
+                      editor.__kitymindAddHooksBound = true;
+                      editor.clickToolbar('image', function() { return openKitymindAddKindEditorModal('image'); });
+                      editor.clickToolbar('flash', function() { return openKitymindAddKindEditorModal('flash'); });
+                      editor.clickToolbar('insertfile', function() { return openKitymindAddKindEditorModal('file'); });
+                      editor.clickToolbar('flv', function() { return openKitymindAddKindEditorModal('video'); });
+                    }
+
                     KindEditor.ready(function (K) {
                         editor = K.create('textarea[name="textareaItem"]', {
+                            width: '100%',
                             resizeType: 1,
                             newlineTag: "br",
                             uploadJson: upjs,
@@ -20,6 +52,9 @@ var editor;
                             filterMode: false,
                             afterCreate: function () {
                                 this.loadPlugin('autoheight');
+                                initializeEditorUploadModal();
+                                uploadModal.config.kindEditor = this;
+                                initializeKitymindAddKindEditorToolbarHooks(this);
                                 window.setTimeout(autoSelectInitialEditor, 0);
                             }
                         });
@@ -103,9 +138,10 @@ var editor;
                                  }
                              }
                          });
+                         initializeEditorUploadModal();
+                         uploadModal.config.wangEditor = wangEditorObj;
                          createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
                      }
-
                      function safeHtml2Md(html) {
                          try {
                              if (vditorObj && vditorObj.vditor && vditorObj.vditor.lute) return vditorObj.vditor.lute.HTML2Md(html);
@@ -115,7 +151,6 @@ var editor;
                              return html;
                          }
                      }
-
                      function initVditor() {
                          if (vditorObj) return;
                          const field = document.getElementsByName('textareaItem')[0];
@@ -134,6 +169,8 @@ var editor;
                                  pendingVditorHtml = null;
                              }
                          });
+                         initializeEditorUploadModal();
+                         uploadModal.config.vditor = vditorObj;
                      }
 
                      function switchEditor(type) {

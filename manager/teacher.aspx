@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/manager/Manage.master" AutoEventWireup="true" CodeFile="teacher.aspx.cs" Inherits="Manager_teacher" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link href="../App_Themes/Teacher/teacher.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/teacher.css" rel="stylesheet" />
     <div class="mgr-page">
         <div class="mgr-shell">
             <div class="mgr-hero">

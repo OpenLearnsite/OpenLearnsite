@@ -12,6 +12,35 @@ var cid = window.__missioneditConfig.myCid;
 var ty = 'Course';
 var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&Ty=' + ty;
 var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&Ty=' + ty;
+var uploadModal;
+
+function initializeEditorUploadModal() {
+  if (uploadModal) return;
+  
+  uploadModal = new EditorUploadModal({
+    cid: cid,
+    ty: ty,
+    getCurrentEditor: function() {
+      return currentEditor;
+    }
+  });
+}
+
+function initializeMissionEditKindEditorToolbarHooks(editor) {
+  if (!editor || editor.__missionEditKindEditorHooksBound) {
+    return;
+  }
+  
+  initializeEditorUploadModal();
+  editor.__missionEditKindEditorHooksBound = true;
+  
+  editor.clickToolbar('image', function () {
+    uploadModal.open('image');
+  });
+  editor.clickToolbar('flv', function () {
+    uploadModal.open('video');
+  });
+}
 
 KindEditor.ready(function (K) {
   kindEditorObj = K.create('textarea[name="ctl00$Content$mcontent"]', {
@@ -23,10 +52,14 @@ KindEditor.ready(function (K) {
     filterMode: false,
     afterCreate: function () {
       this.loadPlugin('autoheight');
+      initializeEditorUploadModal();
+      uploadModal.config.kindEditor = this;
+      initializeMissionEditKindEditorToolbarHooks(this);
       window.setTimeout(autoSelectInitialEditor, 0);
     }
   });
 });
+
 
 function isProbablyHtml(content) {
   return /<\/?[a-z][\s\S]*>/i.test(content || '');
@@ -244,6 +277,8 @@ function initWangEditor() {
     }
   });
 
+  initializeEditorUploadModal();
+  uploadModal.config.wangEditor = wangEditorObj;
   editorFactory.createToolbar({
     editor: wangEditorObj,
     selector: '#wangeditor-toolbar',
@@ -282,6 +317,8 @@ function initVditor() {
       window.setTimeout(attachVditorPasteHandler, 0);
     }
   });
+  initializeEditorUploadModal();
+  uploadModal.config.vditor = vditorObj;
 }
 
 function switchEditor(type) {
@@ -608,31 +645,4 @@ wireUnifiedSubmitSync();
 window.switchEditor = switchEditor;
 window.syncContent = syncContent;
 
-window.__missioneditTestHooks = {
-  computeEditorSyncState: computeEditorSyncState,
-  applyEditorSyncState: applyEditorSyncState,
-  syncEditorsBeforeSubmit: syncEditorsBeforeSubmit,
-  computeMarkdownImportState: computeMarkdownImportState,
-  applyMarkdownImportState: applyMarkdownImportState,
-  handleMarkdownImportSelection: handleMarkdownImportSelection,
-  setCurrentEditor: function (nextEditor) {
-    currentEditor = nextEditor;
-  },
-  setEditorInstances: function (instances) {
-    if (instances && Object.prototype.hasOwnProperty.call(instances, 'kindEditor')) {
-      kindEditorObj = instances.kindEditor;
-    }
-    if (instances && Object.prototype.hasOwnProperty.call(instances, 'wangEditor')) {
-      wangEditorObj = instances.wangEditor;
-    }
-    if (instances && Object.prototype.hasOwnProperty.call(instances, 'vditor')) {
-      vditorObj = instances.vditor;
-    }
-  },
-  setVditorReady: function (ready) {
-    vditorReady = !!ready;
-  },
-  getCurrentEditor: function () {
-    return currentEditor;
-  }
-};
+

@@ -1,5 +1,146 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-05-05
+
+### 问题修复
+- **style 标签导致编辑器误切换为 Vditor**：courseedit.aspx 学案内容含 `<style>` 标签时，`isLikelyMarkdown()` 将 CSS 的 `* { }` 误判为 Markdown 列表语法，导致 KindEditor 自动切换为 Vditor；此外 `content-show-markdown.js` 的 `getMarkdownSource()` 同样将含 style 的 HTML 误判为 Markdown，用 `marked.parse()` 重新渲染后 HTML 标签被当作文本显示。修复：编辑已有学案时跳过编辑器自动检测；display 页检测到有意义 HTML 结构时跳过 Markdown 渲染，保留服务端渲染结果。(#IJKU3N)
+- **myinfo 页面退出按钮文字看不清**：退出按钮 `Text` 初始为空，且 JS 中 `setbar()` 的判断条件 `btnObj.value !== ""` 反了，导致"系统退出"文字永远不会被设置，用户看到的是无文字的红底按钮。修复：服务端直接设置 `Text="系统退出"`，JS 移除无效条件判断。(#IJL0FR)
+- **kitymindadd.js 文件损坏导致 switchEditor 未定义**：commit 990d59a 引入占位文本替换了 `isLikelyMarkdown`、`autoSelectInitialEditor`、`safeHtml2Md` 等 8 个函数，导致脚本解析失败，页面编辑器选择器切换时报 `ReferenceError`。修复：从原始提交恢复被替换的函数代码。
+- **kitymindadd 页面 KindEditor 宽度受限**：KindEditor 初始化时未指定 `width`，默认继承 textarea 的 830px 固定宽度。添加 `width: '100%'` 使编辑器自适应容器宽度。
+- **kitymind.aspx 脚本加载顺序导致 angular 未定义**：`kitymind.js` 使用 `angular.module()` 但其 `<script>` 标签早于 `angular.js` 加载，导致 `ReferenceError: angular is not defined`。修复：将 `kitymind.js` 移至 AngularJS 和 kityminder 组件之后加载。
+- **workcheck.aspx 评分卡片优化**：去除学生作品卡片和小组作品卡片的固定宽度限制，使卡片内容自适应；评分按钮（G/A/B/C/D/E）从胶囊形改为矩形标志（`border-radius: 4px`）；当前评分按钮高亮放大显示，未选中按钮半透明减淡，便于教师快速识别评分状态。(#IJJZ64)
+- **graphadd.aspx KindEditor 宽度受限**：移除了 `graphadd.css` 中 textarea 的固定 `width: 830px`，并将编辑器容器的 `max-width: 100%` 改为 `max-width: none`，使编辑器自适应容器宽度。
+- **graphedit.aspx 页面美化**：将页面从旧的 `cplace/cleft/placehold` 布局迁移至统一的 `content-add` 设计系统，引入绿色主题色系（`--content-add-primary-bg: #15803d`），保持与其他编辑页面一致的视觉风格。新增 `css/theme/teacher/graphedit.css` 作为页面专属样式表。
+- **graphedit.aspx 反馈区条件显示**：处理反馈面板仅在 postback 产生错误/成功消息时渲染，初始加载时不再显示空的"处理反馈"标题。
+- **graphedit.aspx 实例文件链接高度对齐**：将"查看实例"链接的高度与"发布设置"复选框区域对齐，统一为 `min-height: 2.95rem`。
+
+### 新功能
+- **WebSocket 聊天服务器**：新增基于 Mono/.NET 的 WebSocket 聊天服务（端口 8188），为课堂小组讨论提供实时消息推送。包含 RFC 6455 完整协议实现（握手、帧编解码、掩码处理、心跳）、基于 Trie 的敏感词过滤器、按天分文件的聊天日志记录。服务器嵌入 ASP.NET 进程（Global.asax 生命周期管理），新增 `teacher/chatmanage.aspx` 教师管理页面支持启停控制和事件日志查看，作为服务管理的首选方式。(#IJ8EWS)
+
+### 涉及文件
+- 编辑器自动检测与同步：`js/courseedit.js`
+- 内容展示 Markdown 检测：`js/content-show-markdown.js`
+- 学生个人信息页：`student/myinfo.aspx`、`js/myinfo.js`
+- 思维导图编辑页：`js/kitymindadd.js`、`teacher/kitymindadd.aspx`
+- 思维导图学生页：`student/kitymind.aspx`、`js/kitymind.js`
+- 作品检查评分页：`css/theme/teacher/workcheck.css`、`teacher/workcheck.aspx.cs`
+- 流程图编辑页美化：`teacher/graphedit.aspx`、`css/theme/teacher/graphedit.css`
+- 流程图新建页宽度修复：`css/theme/teacher/graphadd.css`
+- WebSocket 聊天服务：`App_Code/ChatServer/ChatServer.cs`、`App_Code/ChatServer/WsContext.cs`、`App_Code/ChatServer/SensitiveFilter.cs`、`App_Code/ChatServer/ChatLogger.cs`、`App_Code/ChatServer/ChatServerManager.cs`、`websocket/Program.cs`、`websocket/sensitive_words.txt`、`websocket/build.sh`、`Global.asax`、`teacher/chatmanage.aspx`、`teacher/chatmanage.aspx.cs`、`teacher/ChatLogProxy.ashx`、`teacher/teachermanage.aspx`、`teacher/Teach.master`、`Dockerfile`、`entrypoint.sh`
+
+## 2026-05-03
+
+### 问题修复
+- **program.aspx 侧边栏图标过大**：`prog-sidebar-icon` 内的 SVG 缺少 `width`/`height` 属性，浏览器按默认 300px 渲染导致图标铺满屏幕。补充 `width="16" height="16"`。
+- **htmleditor.aspx 点击网页标签不插入内容**：`$(this).html()` 在内容含空白时导致 switch 匹配失败；`style` 标签的插入内容为纯空白，用户无感知。改用 `$.trim($(this).text())` 取纯文本匹配，并修正 `style` 的插入模板为 `<style></style>`。
+
+### 涉及文件
+- 编程活动页：`student/program.aspx`
+- 网页编辑器脚本：`js/htmleditor.js`
+
+### 新功能
+- **学案导航条任务类型图标**：在 `student/showcourse.aspx` 等学案页面的导航条中，每个任务项名称前显示对应类型的 emoji 图标（作业📋、测验📝、讨论💬、编程💻、Python🐍、AI对话🤖等），帮助学生快速识别任务类型。(#IJKU2Z)
+
+### 涉及文件
+- 学案导航母版页：`student/Scm.master`、`student/Scm.master.cs`
+
+### 问题修复
+- **非闯关模式下作业仍强制按顺序提交**：`student/showmission.aspx.cs` 的前序任务完成检查未受闯关模式开关（`Rpass`）控制，导致无论教师是否勾选闯关模式，学生都必须从第一个作业开始按顺序提交。现在只有闯关模式开启时才执行前序检查，非闯关模式下可任意顺序提交。(#IJKU34)
+
+### 涉及文件
+- 学生任务提交页：`student/showmission.aspx.cs`
+
+- **backup.aspx 编译报错 DataView 找不到**：`manager/backup.aspx.cs` 使用了 `DataView` 但缺少 `using System.Data;`，导致页面无法编译。补充该 using 指令。
+
+### 涉及文件
+- 数据库备份页：`manager/backup.aspx.cs`
+
+- **中文打字空格计入正确数**：`Typer.js` 的 `checktype` 函数将空格输入视为正确字符并累加计数，导致刷空格可以刷高正确数。移除空格特判，统一按错误处理。(#IJJUYY)
+- **中文打字正确数不显示**：`wenzhi` 初始化时仅去除末尾空白，文章内容中的换行符保留，导致用户输入与原文对比时位置错位，`right` 始终为 0。改为去除所有空白字符，同时输入过滤也排除空格。(#IJJUYY)
+- **键盘布局在拼音/指法打字页连成一行**：`#keyboard` 的祖先容器使用了 `flex items-center`，导致内部 `float:left` 的按键全部挤成一行。为 `mychinese.aspx` 和 `myfinger.aspx` 的 `#keyboard` 补充 `width:510px; overflow:hidden` 恢复正常换行布局。(#IJJUYY)
+- **StyleSheet.css 引用不存在的 bg.png**：`.bg` 类引用了已删除的 `bg.png` 背景图，每次加载页面均触发 404。移除该 `background-image` 声明。
+- **typer.aspx 文章列表对齐混乱**：文章标题、文章类型、文章范围等列表头与单元格缺少对齐设置，显示错位。为所有列补充 `HeaderStyle` 和 `ItemStyle` 居中对齐。(#IJJUYY)
+
+### 涉及文件
+- 中文打字脚本：`js/Typer.js`
+- 拼音打字页：`student/mychinese.aspx`
+- 指法打字页：`student/myfinger.aspx`
+- 学生端样式：`css/theme/student/StyleSheet.css`
+- 打字文章管理：`teacher/typer.aspx`
+
+- **打字练习键盘图片全部 404**：`Finger.js` 和 `Chinese.js` 中图片目录路径使用了 `../Images/Fingering/` 和 `../images/Fingering/`，文件名也使用了 `keyCom.gif`/`keyCom2.gif`，而 Linux 文件系统下实际路径为 `images/fingering/keycom.gif`/`keycom2.gif`（全小写），导致键盘指法图片全部 404。统一修正路径和文件名大小写。(#IJJEXP)
+- **打字练习键盘布局连成一行**：`#keyboard` 的祖先容器使用了 `flex items-center`，导致内部 `float:left` 的键盘按键全部挤成一行。为 `#keyboard` 补充 `width:510px; overflow:hidden` 恢复正常换行布局。(#IJJEXP)
+- **打字练习页音频自动播放报错**：`autoPlay()` 在用户未与页面交互前被调用，浏览器抛出 `NotAllowedError`。为 `play()` 添加 `.catch()` 静默处理，不影响用户交互后的正常播放。(#IJJEXP)
+- **首页及学生页图片 404（chatsleep/robotsleep）**：`index.aspx` 使用了 `../css/` 相对路径引用 StyleSheet.css，导致 CSS 内图片路径解析错误；同时 StyleSheet.css 中图片使用相对路径 `../../images/`，在不同目录层级引用时均会出错。修正 `index.aspx` 路径，并将 CSS 内图片路径改为 `/images/` 绝对路径。
+
+### 涉及文件
+- 打字练习脚本：`js/Finger.js`、`js/Chinese.js`
+- 打字练习页：`student/myfinger.aspx`
+- 学生端样式：`css/theme/student/StyleSheet.css`
+- 首页：`index.aspx`
+
+- **机房布置提交后状态不同步**：`seat/computer.aspx` 点击"提交"后，AJAX 成功回调仅更新提示文字，未将内存中的布置数据同步为刚提交的内容，导致用户无法通过"恢复"操作验证提交结果，也无法感知提交是否生效。现在提交成功后同步更新 `window.__computerConfig.this_firstshow`，并为成功/失败消息加上颜色区分。(#IJDQ8G)
+
+### 涉及文件
+- 机房布置脚本：`js/seatsave.js`
+
+## 2026-05-03
+
+### 升级增强
+- **清理已追踪的编译产物和临时日志**：`Benchmark/bin/`、`PerfBench/bin/` 下的编译输出文件及 `npm_output.log` 此前被错误纳入版本追踪，现从仓库中移除并补充 `.gitignore` 规则，避免后续构建产物再次被提交。
+
+### 涉及文件
+- 忽略规则：`.gitignore`
+
+## 2026-05-02
+
+### 问题修复
+- **mycourse.aspx 分页器文字颜色不可见**：分页器按钮和页码说明文字使用了 `text-slate-*` 系列颜色类，但项目引用的 `tailwind-utilities-2.2.19.min.css` 是静态提取文件，不包含 `slate` 颜色系列，导致颜色类无效、文字与灰色背景几乎无法区分。将所有 `slate` 颜色类替换为文件中实际存在的 `gray` 系列（`text-gray-600`、`text-gray-700`、`text-gray-900`）。
+- **txtformadd.aspx KindEditor 宽度固定 650px**：KindEditor 默认宽度为 650px，初始化时未传入 `width` 参数，导致编辑器无法自适应容器。在 `K.create()` 中加入 `width: '100%'`。
+- **txtform.aspx 操作面板图标异常巨大**：内联 SVG 缺少 `width`/`height` 属性，浏览器默认按 300px 渲染，导致图标铺满屏幕。补充 `width="12" height="12"` 属性。
+
+### 涉及文件
+- 学生课程页：`student/mycourse.aspx`
+- 教师文本表单添加页脚本：`js/txtformadd.js`
+- 学生文本表单页：`student/txtform.aspx`
+
+
+- **学生任务页 CSS 未加载**：`student/showmission.aspx` 中 `<link>` 标签使用 `~/` 加 `runat="server"` 在 Mono/XSP4 环境下不稳定，导致 `showmission.css` 和 `content-show-markdown.css` 未能正确加载，操作面板、切换开关、上传区域等全部无样式。改为与其他学生页一致的相对路径引用。
+- **学生任务页 SVG 图标铺满屏幕**：内联 SVG 缺少 `width`/`height` 属性，浏览器默认按 300px 渲染，导致操作面板图标异常放大。在 HTML 中直接为三处 SVG 补充尺寸属性。
+- **StyleSheet.css 布局规则污染 showmission 页**：`StyleSheet.css` 的"任务页面美化"节对 `#showcontent` 设置了 `display:flex !important`，与 `showmission.css` 的双列 Grid 布局冲突。将该节及响应式媒体查询中的 `#showcontent` 选择器限定为 `body:not(:has(.prog-wrap)) #showcontent`，排除新版布局页面。
+- **Luckysheet 资源路径大小写错误（Linux）**：`plugins/luckysheet/index.html`、`excel.html` 及两个 `luckysheet.umd.js` 打包文件中硬编码了 `../../Plugins/luckysheet/`（大写 P），在 Linux 文件系统下全部 404。统一改为小写 `plugins`。
+- **Luckysheet 容器高度为零**：`index.html` 的 `html`/`body` 未设置 `height:100%`，导致 `#lucky { height:90% }` 计算为 0，表格内容区不可见。补充 `html, body { height:100% }` 并将容器改为 `height:100%`。
+- **Luckysheet 整页 HTML 直接注入页面**：`xlsxView` 将完整的 `index.html`（含 `<html><head><body>`）嵌入到 `Literal1` 中，导致 DOM 结构混乱、CSS 冲突、luckysheet 定位容器失效。改为生成 `<iframe>` 并通过 `?file=` URL 参数传递文件路径，`index.html` 从 `URLSearchParams` 读取。
+- **Office 文件预览走旧 Flash 路径**：`ViewPage.SelectWritePlugin` 用 `Wtype`（活动配置类型，如 `"xls"`）决定渲染方式，但学生实际上传的是 `.xlsx` 文件，导致走 `flashofficehtmltea` 而非 luckysheet。在 `xls/doc/ppt` 等 case 中改为从 `Wurl` 提取实际扩展名，`.xlsx/.docx/.pptx` 分别路由到对应的现代渲染器。
+
+### 涉及文件
+- 学生任务页：`student/showmission.aspx`
+- 学生端样式：`css/theme/student/showmission.css`、`css/theme/student/StyleSheet.css`
+- Luckysheet 插件：`plugins/luckysheet/index.html`、`plugins/luckysheet/excel.html`、`plugins/luckysheet/js/luckysheet.umd.js`、`plugins/luckysheet/static/luckysheet.umd.js`
+- 作品渲染：`App_Code/Common/ViewPage.cs`、`App_Code/Common/WordProcess.cs`
+
+
+
+### 问题修复
+- **KindEditor 弹窗样式冲突修复（续）**：teacher/missionedit.aspx 中 KindEditor 的“插入图片、web视频”弹窗同样存在 CSS 与教师端全局样式冲突问题。复用 missionadd.aspx 已验证的页面内 modal 模式，替换原有 `.ke-dialog` 弹窗，保持与原插件一致的图片上传/链接/标题/对齐/宽高与视频嵌入行为。同时保留 `syncContent()`、Markdown 导入、WangEditor 和 Vditor 现有保存链路不变。
+
+### 涉及文件
+- 教师活动编辑页：`teacher/missionedit.aspx`
+- 页面脚本：`js/missionedit.js`
+- 页面样式：`App_Themes/Teacher/missionedit.css`
+- 回归测试：`Tests/TeacherRegressionTests/TeacherRegressionTests.cs`
+
+## 2026-04-30
+
+### 问题修复
+- **KindEditor 弹窗样式冲突修复**：teacher/missionadd.aspx 中 KindEditor 的“插入文件、图片、Flash、web视频、思维导图”弹窗因 CSS 与教师端全局样式冲突导致按钮和输入框显示异常。改用页面内自定义 modal 替换原有 `.ke-dialog` 弹窗，移除旧的 TreeWalker/MutationObserver 补丁脚本。新 modal 继续复用 KindEditor 上传后端 `upload_json.aspx`，并补齐 `MissionAdd` 源码级回归测试锁定新交互契约。
+
+### 涉及文件
+- 教师活动添加页：`teacher/missionadd.aspx`
+- 页面脚本：`js/missionadd.js`
+- 页面样式：`App_Themes/Teacher/missionadd.css`
+- 回归测试：`Tests/TeacherRegressionTests/TeacherRegressionTests.cs`
+
 ## 2026-04-25
 
 ### 新功能

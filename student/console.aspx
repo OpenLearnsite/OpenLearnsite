@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" AutoEventWireup="true" CodeFile="console.aspx.cs" Inherits="Student_console" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
-<link href="../App_Themes/Student/console.css" rel="stylesheet" />
+<link href="../css/theme/student/console.css" rel="stylesheet" />
 
 
 <asp:Label ID="LabelCid" runat="server" Visible="False"></asp:Label>

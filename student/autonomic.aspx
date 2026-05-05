@@ -6,7 +6,7 @@
 <head id="Head1" runat="server">
         <meta charset="utf-8" />
 <title></title>   
-    <link href="../App_Themes/student/StyleSheet.css" rel="stylesheet" type="text/css" />
+    <link href="../css/theme/student/StyleSheet.css" rel="stylesheet" type="text/css" />
     <style type="text/css">
         .divcate{margin:auto; padding: 2px; background-color: #E0ECFE; font-size: 11pt; font-weight: bold; text-align: left; height: 24px; width:100%;}
         .divlate{margin:auto; padding: 2px; background-color: #E0ECFE; font-size: 11pt; font-weight: bold; text-align: left; height: 24px; width:100%;}
@@ -22,7 +22,7 @@
       <div class="studmasterhead">
        <div class="banner"></div>
        <div class="path"></div>
-      <div class="w-full max-w-6xl mx-auto">
+      <div class="w-full max-w-full mx-auto">
 <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8 w-full max-w-full text-left p-4">
     <!-- Main Content -->
     <div class="lg:col-span-3 space-y-6 overflow-hidden min-w-0">

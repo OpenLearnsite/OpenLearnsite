@@ -23,5 +23,8 @@ if [ -n "$DB_PASSWORD_VALUE" ]; then
     sed -i "s|__DB_PASSWORD__|${ESCAPED_PASSWORD}|g" /app/web.config
 fi
 
+# ChatServer 已嵌入 ASP.NET 进程，由 Global.asax Application_Start 在端口 8188 启动
+echo "ChatServer will start in-process with ASP.NET on port 8188"
+
 echo "Starting XSP4..."
 exec xsp4 --port 8080 --root /app --nonstop

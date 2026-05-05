@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master"  StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="typeadd.aspx.cs" Inherits="Teacher_typeadd" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link href="../App_Themes/Teacher/course-content-add.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/course-content-add.css" rel="stylesheet" />
     <style type="text/css">
         .type-article-page {
             --content-add-page-bg: linear-gradient(180deg, #f8fafc 0%, #eef6ff 100%);

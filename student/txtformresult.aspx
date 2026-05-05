@@ -28,7 +28,7 @@
 </head>
 <body oncontextmenu="return false" ondragstart="return false" onselectstart ="return false" onselect="document.selection.empty()" oncopy="document.selection.empty()" onbeforecopy="return false" onmouseup="document.selection.empty()">
     <form id="form1" runat="server">
-<div id="topper" class="w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
+<div id="topper" class="w-full max-w-full mx-auto p-4 sm:p-6 space-y-6">
     <!-- Title Card -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 text-center">
         <anthem:Image ID="Image2" runat="server" ImageUrl="~/images/inquiry.png" CssClass="w-8 h-8 inline-block mb-2" />

@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" AutoEventWireup="true" CodeFile="wareshow.aspx.cs" Inherits="teacher_wareshow" ResponseEncoding="utf-8" ValidateRequest="false" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link href="../App_Themes/Teacher/admin-form.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/admin-form.css" rel="stylesheet" />
     <style type="text/css">
         .ware-show-page {
             --admin-form-page-bg: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);

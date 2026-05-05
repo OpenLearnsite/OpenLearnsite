@@ -6,6 +6,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>信息科技教师网站</title>
+    <link href="~/css/theme/teacher/StyleSheet.css" runat="server" rel="stylesheet" type="text/css" />
     <asp:Literal ID="css1" runat="server" />
     <asp:Literal ID="css2" runat="server" />
     <asp:Literal ID="css3" runat="server" />
@@ -192,6 +193,10 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-3 text-sm font-medium flex-shrink-0 min-w-0 pr-12">
+                     <a href="~/teacher/chatmanage.aspx" runat="server" id="alertBadge" class="alert-badge" style="display:none;align-items:center;gap:5px;padding:6px 12px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#dc2626;font-weight:700;font-size:12px;text-decoration:none;transition:all 0.15s ease;flex-shrink:0;" onmouseover="this.style.background='#fee2e2';" onmouseout="this.style.background='#fef2f2';">
+                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                         <span id="alertCount">0</span>
+                     </a>
                      <asp:HyperLink ID="LogoutBtn" runat="server" NavigateUrl="~/teacher/logout.aspx" ToolTip="退出登录"
                        onclick="return confirm('确定要退出登录吗？');"
                        style="display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:10px;background:#ffffff;border:1px solid #d1d5db;color:#374151;transition:all 0.2s;flex-shrink:0;"
@@ -213,54 +218,54 @@
                 <aside id="MenuDiv" class="w-48 lg:w-52 flex-shrink-0 bg-slate-50 border-r border-slate-200/80 flex flex-col z-10 transition-all duration-300">
                     <nav class="flex-1 overflow-y-auto py-3 custom-scrollbar">
                         <ul class="flex flex-col space-y-1.5 px-3.5">
-                            <li><a href="<%= ResolveUrl("~/teacher/start.aspx") %>" data-section="start" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/teacher/start.aspx" runat="server" data-section="start" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5v4m8-4v4"></path><rect x="4" y="7" width="16" height="12" rx="2"></rect><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">上课</span>
                             </a></li>
-                            <li><a href="<%= ResolveUrl("~/teacher/course.aspx") %>" data-section="course" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/teacher/course.aspx" runat="server" data-section="course" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h7a3 3 0 0 1 3 3v11H7a3 3 0 0 0-3 3z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 5h-7a3 3 0 0 0-3 3v11h7a3 3 0 0 1 3 3z"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">备课</span>
                             </a></li>
-                            <li><a href="<%= ResolveUrl("~/teacher/gauge.aspx") %>" data-section="gauge" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/teacher/gauge.aspx" runat="server" data-section="gauge" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5h14v14H5z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9h6M9 12h6M9 15h4"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">量规</span>
                             </a></li>
-                            <li><a href="<%= ResolveUrl("~/teacher/works.aspx") %>" data-section="works" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/teacher/works.aspx" runat="server" data-section="works" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m8 14 3-3 2 2 3-4"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">作品</span>
                             </a></li>
-                            <li><a href="<%= ResolveUrl("~/teacher/teachermanage.aspx") %>" data-section="manage" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/teacher/teachermanage.aspx" runat="server" data-section="manage" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M12 16v4"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">管理</span>
                             </a></li>
-                            <li><a href="<%= ResolveUrl("~/exam/examdashboard.aspx") %>" data-section="exam" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/exam/examdashboard.aspx" runat="server" data-section="exam" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2zm0 0V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10m-6 0a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2m0 0V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">检测</span>
                             </a></li>
-                            <li><a href="<%= ResolveUrl("~/teacher/soft.aspx") %>" data-section="soft" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/teacher/soft.aspx" runat="server" data-section="soft" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16"></path><rect x="4" y="7" width="16" height="12" rx="2"></rect><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 11h6M9 15h4"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">资源</span>
                             </a></li>
-                            <li><a href="<%= ResolveUrl("~/teacher/aiconfig.aspx") %>" data-section="ai" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/teacher/aiconfig.aspx" runat="server" data-section="ai" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="6" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h4m2.5-4.5-3 3m3 3-3-3"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">AI</span>
                             </a></li>
 
-                            <li><a href="<%= ResolveUrl("~/teacher/typer.aspx") %>" data-section="typing" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/teacher/typer.aspx" runat="server" data-section="typing" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M6 11h2m2 0h2m2 0h2m2 0h2M5 17h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">打字</span>
                             </a></li>
 
-                            <li><a href="<%= ResolveUrl("~/teacher/infomation.aspx") %>" data-section="info" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/teacher/infomation.aspx" runat="server" data-section="info" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3v5h5"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6M9 17h4"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">信息</span>
                             </a></li>
 
-                            <li><a href="<%= ResolveUrl("~/teacher/helper.aspx") %>" data-section="helper" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/teacher/helper.aspx" runat="server" data-section="helper" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.1 9a3 3 0 1 1 5.8 1c-.6 1.1-1.9 1.7-2.4 2.4-.3.4-.5.8-.5 1.6"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 17h.01"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">帮助</span>
                             </a></li>
-                            <li><a href="<%= ResolveUrl("~/teacher/systeminfo.aspx") %>" data-section="systeminfo" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                            <li><a href="~/teacher/systeminfo.aspx" runat="server" data-section="systeminfo" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 2"></path></svg>
                                 <span class="text-[13px] font-semibold tracking-wide leading-none">状态</span>
                             </a></li>
@@ -283,7 +288,7 @@
 
                 <!-- Content Area -->
                 <main class="flex-1 overflow-y-auto bg-slate-50/50 p-4 md:p-6 lg:p-8 relative custom-scrollbar">
-                    <div class="mx-auto min-h-full w-full max-w-[1600px]">
+                    <div class="mx-auto min-h-full w-full max-w-full">
                         <div class="bg-white shadow-sm ring-1 ring-slate-200/50 rounded-2xl min-h-[calc(100vh-8rem)] overflow-hidden">
                             <asp:ContentPlaceHolder id="Content" runat="server">
                             </asp:ContentPlaceHolder>
@@ -553,7 +558,7 @@
                 'course':     ['course'],
                 'gauge':      ['gauge'],
                 'works':      ['works', 'workcheck', 'worklist'],
-                'manage':     ['teachermanage', 'student', 'studentstats', 'signinmanage', 'postclasscheck', 'check', 'seatmanage', 'studentnumedit', 'honorboardmanage', 'skdjshow'],
+                'manage':     ['teachermanage', 'student', 'studentstats', 'signinmanage', 'postclasscheck', 'check', 'seatmanage', 'studentnumedit', 'honorboardmanage', 'skdjshow', 'chatmanage'],
                 'exam':       ['examlist', 'exam'],
                 'soft':       ['soft', 'softlist'],
                 'typing':     ['typer', 'type', 'typechinese', 'printtyper'],
@@ -852,6 +857,29 @@
                         .catch(function (error) { console.warn('Check update metadata failed:', error); });
                 })
                 .catch(function (error) { console.warn('Check update failed:', error); });
+        })();
+
+        // 敏感词告警轮询
+        (function() {
+            function checkAlerts() {
+                var xhr = new XMLHttpRequest();
+                xhr.open('GET', '/teacher/ChatLogProxy.ashx?action=alertcount&_=' + Date.now(), true);
+                xhr.onload = function() {
+                    var count = parseInt(xhr.responseText, 10) || 0;
+                    var badge = document.getElementById('alertBadge');
+                    if (!badge) return;
+                    var countEl = document.getElementById('alertCount');
+                    if (count > 0) {
+                        badge.style.display = 'inline-flex';
+                        if (countEl) countEl.textContent = count;
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                };
+                xhr.send();
+            }
+            checkAlerts();
+            setInterval(checkAlerts, 15000);
         })();
         </script>
     </form>

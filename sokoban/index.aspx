@@ -10,7 +10,7 @@
 		
 	
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/index.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/teacher/index.css" />
 </head>
 	<body onkeydown="doKeyDown(event)"><!--身体-->
 	<div id="main" >

@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="typechineseedit.aspx.cs" Inherits="Teacher_typechineseedit" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link href="../App_Themes/Teacher/course-content-add.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/course-content-add.css" rel="stylesheet" />
     <style type="text/css">
         .typechinese-edit-page {
             --content-add-page-bg: linear-gradient(180deg, #fdfaf6 0%, #fff7ed 100%);

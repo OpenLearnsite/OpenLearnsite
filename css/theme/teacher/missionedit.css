@@ -1,0 +1,494 @@
+.missionedit-page {
+    --content-add-page-bg: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+    --content-add-hero-bg: linear-gradient(135deg, #0f172a 0%, #312e81 55%, #4f46e5 100%);
+    --content-add-primary-bg: #4f46e5;
+    --content-add-primary-hover: #4338ca;
+    --content-add-primary-shadow: 0 14px 24px -18px rgba(79, 70, 229, 0.85);
+}
+
+.missionedit-page .missionedit-editor-wrap {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.missionedit-page .missionedit-editor-wrap .ke-container,
+.missionedit-page .missionedit-editor-wrap #wangeditor-wrap,
+.missionedit-page .missionedit-editor-wrap #vditor-wrap,
+.missionedit-page .missionedit-editor-wrap #vditor-container,
+.missionedit-page .missionedit-editor-wrap textarea,
+.missionedit-page .missionedit-editor-wrap .vditor {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+}
+
+.missionedit-message {
+    display: block;
+    min-height: 1.5rem;
+    color: #c2410c;
+    line-height: 1.8;
+}
+
+.missionedit-page .mission-add-toolbar-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.missionedit-page .mission-add-paste-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #dbe4ff;
+    border-radius: 0.85rem;
+    background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);
+}
+
+.missionedit-page .missionedit-import-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.45rem;
+    max-width: 24rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid #dbe4ff;
+    border-radius: 0.95rem;
+    background: linear-gradient(180deg, #f8faff 0%, #ffffff 100%);
+    box-shadow: 0 12px 24px -24px rgba(79, 70, 229, 0.75);
+}
+
+.missionedit-page .missionedit-import-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #4338ca;
+}
+
+.missionedit-page .missionedit-import-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.2rem;
+    padding: 0 0.95rem;
+    border-radius: 0.78rem;
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    color: #ffffff;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 12px 24px -20px rgba(79, 70, 229, 0.85);
+}
+
+.missionedit-page .missionedit-import-button:hover {
+    background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
+}
+
+.missionedit-page .missionedit-import-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.missionedit-page .missionedit-import-note {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: #64748b;
+    text-align: right;
+}
+
+.missionedit-page .mission-add-paste-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #4338ca;
+}
+
+.missionedit-page .mission-add-paste-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.82rem;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.missionedit-page .mission-add-paste-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2rem;
+    padding: 0 0.8rem;
+    border: 1px solid #c7d2fe;
+    border-radius: 0.7rem;
+    background: #eef2ff;
+    color: #3730a3;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.missionedit-page .mission-add-paste-btn:hover {
+    background: #e0e7ff;
+}
+
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar {
+    border-radius: 0;
+}
+
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item {
+    float: left;
+    border-radius: 0;
+}
+
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item .vditor-tooltipped,
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item button,
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item input,
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__divider {
+    border-radius: 0;
+    box-shadow: none;
+    appearance: none;
+}
+
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item .vditor-tooltipped {
+    min-width: auto;
+    min-height: 0;
+    padding: 10px 5px;
+    background: transparent;
+}
+
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item .vditor-tooltipped:hover,
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__item .vditor-tooltipped:focus {
+    transform: none;
+}
+
+.missionedit-page .missionedit-editor-wrap .vditor-toolbar__divider {
+    background: transparent;
+}
+
+.missionedit-kindeditor-modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: rgba(15, 23, 42, 0.56);
+    z-index: 3000;
+}
+
+.missionedit-kindeditor-modal.is-open {
+    display: flex;
+}
+
+.missionedit-kindeditor-modal__dialog {
+    width: min(100%, 900px);
+    max-height: min(92vh, 860px);
+    overflow: auto;
+    border-radius: 1.3rem;
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    background: #ffffff;
+    box-shadow: 0 32px 80px -36px rgba(15, 23, 42, 0.6);
+}
+
+.missionedit-kindeditor-modal__header,
+.missionedit-kindeditor-modal__footer {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.2rem 1.4rem;
+}
+
+.missionedit-kindeditor-modal__header {
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.missionedit-kindeditor-modal__footer {
+    border-top: 1px solid #e2e8f0;
+    align-items: center;
+}
+
+.missionedit-kindeditor-modal__title {
+    margin: 0;
+    font-size: 1.18rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.missionedit-kindeditor-modal__desc {
+    margin: 0.45rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: #475569;
+}
+
+.missionedit-kindeditor-modal__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid #dbe4ff;
+    border-radius: 999px;
+    background: #f8faff;
+    color: #475569;
+    cursor: pointer;
+}
+
+.missionedit-kindeditor-modal__close svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.missionedit-kindeditor-modal__body {
+    padding: 1.2rem 1.4rem;
+}
+
+.missionedit-kindeditor-modal__panel {
+    display: none;
+}
+
+.missionedit-kindeditor-modal__panel.is-active {
+    display: block;
+}
+
+.missionedit-kindeditor-modal__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.missionedit-kindeditor-modal__grid--video {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.missionedit-kindeditor-modal__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.missionedit-kindeditor-modal__field--wide {
+    grid-column: 1 / -1;
+}
+
+.missionedit-kindeditor-modal__label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #4338ca;
+}
+
+.missionedit-kindeditor-modal__input {
+    width: 100%;
+    min-height: 2.7rem;
+    padding: 0.72rem 0.86rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.85rem;
+    background: #ffffff;
+    color: #0f172a;
+    box-sizing: border-box;
+}
+
+.missionedit-kindeditor-modal__input:focus {
+    border-color: #818cf8;
+    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.18);
+    outline: none;
+}
+
+.missionedit-kindeditor-modal__upload-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 1rem;
+    padding: 0.95rem 1rem;
+    border: 1px dashed #c7d2fe;
+    border-radius: 1rem;
+    background: #f8faff;
+}
+
+.missionedit-kindeditor-modal__upload-btn,
+.missionedit-kindeditor-modal__action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.4rem;
+    padding: 0 1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.82rem;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.missionedit-kindeditor-modal__action--primary,
+.missionedit-kindeditor-modal__upload-btn {
+    border-color: transparent;
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    color: #ffffff;
+}
+
+.missionedit-kindeditor-modal__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.7rem;
+}
+
+.missionedit-kindeditor-modal__file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.missionedit-kindeditor-modal__status,
+.missionedit-kindeditor-modal__footnote {
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: #64748b;
+}
+
+.missionedit-kindeditor-modal__status.is-success {
+    color: #15803d;
+}
+
+.missionedit-kindeditor-modal__status.is-error {
+    color: #b91c1c;
+}
+
+.missionedit-kindeditor-modal__status.is-info {
+    color: #1d4ed8;
+}
+
+.missionedit-kindeditor-modal__preview-card {
+    margin-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    background: #fbfdff;
+}
+
+.missionedit-kindeditor-modal__preview-card--compact {
+    margin-top: 1.1rem;
+}
+
+.missionedit-kindeditor-modal__preview-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #4338ca;
+}
+
+.missionedit-kindeditor-modal__preview {
+    min-height: 5rem;
+    padding: 0.95rem;
+    border-radius: 0.9rem;
+    background: #ffffff;
+    border: 1px solid #dbe4ff;
+    color: #475569;
+    line-height: 1.7;
+    word-break: break-word;
+}
+
+.missionedit-kindeditor-modal__preview a {
+    color: #4338ca;
+}
+
+.missionedit-kindeditor-modal__preview img {
+    display: block;
+    max-width: min(100%, 420px);
+    height: auto;
+    border-radius: 0.85rem;
+    box-shadow: 0 12px 24px -24px rgba(15, 23, 42, 0.8);
+}
+
+.missionedit-kindeditor-modal__checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    align-self: end;
+    min-height: 2.7rem;
+    font-size: 0.82rem;
+    color: #475569;
+}
+
+.missionedit-kindeditor-modal__checkbox input {
+    margin: 0;
+}
+
+@media (max-width: 900px) {
+    .missionedit-kindeditor-modal__footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .missionedit-kindeditor-modal__actions {
+        justify-content: stretch;
+    }
+}
+
+@media (max-width: 720px) {
+    .missionedit-kindeditor-modal {
+        padding: 0.8rem;
+    }
+
+    .missionedit-kindeditor-modal__header,
+    .missionedit-kindeditor-modal__body,
+    .missionedit-kindeditor-modal__footer {
+        padding: 1rem;
+    }
+
+    .missionedit-kindeditor-modal__grid,
+    .missionedit-kindeditor-modal__grid--video,
+    .missionedit-kindeditor-modal__actions {
+        grid-template-columns: 1fr;
+        flex-direction: column;
+    }
+
+    .missionedit-kindeditor-modal__action {
+        width: 100%;
+    }
+}
+
+@media (max-width: 1100px) {
+    .missionedit-page .mission-add-toolbar-actions {
+        align-items: flex-start;
+    }
+
+    .missionedit-page .missionedit-import-controls {
+        align-items: flex-start;
+    }
+
+    .missionedit-page .missionedit-import-note {
+        text-align: left;
+    }
+
+    .missionedit-page .mission-add-paste-controls {
+        justify-content: flex-start;
+    }
+}

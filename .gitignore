@@ -3,6 +3,10 @@ CompilerTest/obj/
 perftest/
 Tests/**/bin/
 Tests/**/obj/
+Benchmark/bin/
+Benchmark/obj/
+PerfBench/bin/
+PerfBench/obj/
 node_modules/
 obj/
 TestResults/
@@ -10,6 +14,7 @@ test-results/
 playwright-report/
 package-lock.json
 log/
+npm_output.log
 
 # Local-only development environment
 .local-dev/
@@ -29,5 +34,5 @@ Tests/SharpZipTests/obj/
 /.codex
 openlearnsite/
 /package
-/homework/2008/7/1/3002/7002
-/homework/2008/7/1/3002/8002
+homework/
+website/

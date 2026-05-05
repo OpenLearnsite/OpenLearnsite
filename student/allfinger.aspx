@@ -16,7 +16,7 @@
         filter: brightness(1.03);
     }
 </style>
-<div class="w-full max-w-6xl mx-auto space-y-6">
+<div class="w-full max-w-full mx-auto space-y-6">
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200/60 p-6 sm:p-10 text-center">
         <h2 class="text-3xl font-extrabold text-slate-800 mb-6 flex items-center justify-center gap-3">
             <span class="text-4xl">👑</span> 英文输入英雄榜

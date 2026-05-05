@@ -1,7 +1,7 @@
 <%@ Page Title="AI 配置中心" Language="C#" MasterPageFile="~/teacher/Teach.master" AutoEventWireup="true" CodeFile="aiconfig.aspx.cs" Inherits="Teacher_aiconfig" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link rel="stylesheet" type="text/css" href="/App_Themes/Teacher/aiconfig.css" />
+    <link rel="stylesheet" type="text/css" href="/css/theme/teacher/aiconfig.css" />
     <script type="text/javascript">
         document.addEventListener('DOMContentLoaded', function () {
             var body = document.body;

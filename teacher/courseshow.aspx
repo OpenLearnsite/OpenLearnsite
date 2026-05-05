@@ -6,8 +6,8 @@
     <link rel="stylesheet" href="../js/vendors/reveal/dist/theme/white.css" />
     <link rel="stylesheet" href="../js/vendors/highlight/github.min.css" />
     <script src="../webform/highlight.min.js"></script>
-    <link href="../App_Themes/Teacher/content-show-markdown.css" rel="stylesheet" />
-    <link rel="stylesheet" type="text/css" href="/App_Themes/Teacher/courseshow.css" />
+    <link href="../css/theme/teacher/content-show-markdown.css" rel="stylesheet" />
+    <link rel="stylesheet" type="text/css" href="/css/theme/teacher/courseshow.css" />
 
     <div class="course-show-page course-page">
         <div class="course-show-shell course-shell">

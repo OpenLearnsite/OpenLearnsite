@@ -7,7 +7,7 @@
 <title>学生文档作品自动展示</title>
     <script src="../js/jquery.min.js" type="text/javascript"></script>
     
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/circleshow.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/teacher/circleshow.css" />
 </head>
 <body class="circle-page">
     <form id="form1" runat="server">

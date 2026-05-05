@@ -12,7 +12,7 @@
     <link href="../code/css/font-awesome.min.css" rel="stylesheet" type="text/css" />
 
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Student/groupshare.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/student/groupshare.css" />
 </head>
 <body  class="by">
     <form id="form1" class="dropzone" runat="server">

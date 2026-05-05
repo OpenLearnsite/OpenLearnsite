@@ -11,17 +11,50 @@ var kindEditorObj;
                     var upjs = '../kindeditor/aspnet/upload_json.aspx?cid='+cid+'&ty='+ty;
                     var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid='+cid+'&ty='+ty;
 
+                    var uploadModal;
+
+                    function initializeEditorUploadModal() {
+                      if (uploadModal) return;
+                      uploadModal = new EditorUploadModal({
+                        cid: cid,
+                        ty: ty,
+                        getCurrentEditor: function() {
+                          return currentEditor;
+                        }
+                      });
+                    }
+
+                    function openSoftAddKindEditorModal(mode) {
+                      if (currentEditor !== 'kindeditor') {
+                        return false;
+                      }
+                      initializeEditorUploadModal();
+                      uploadModal.open(mode);
+                      return false;
+                    }
+
+                    function initializeSoftAddKindEditorToolbarHooks(editor) {
+                      if (!editor || editor.__softAddHooksBound) return;
+                      editor.__softAddHooksBound = true;
+                      editor.clickToolbar('image', function() { return openSoftAddKindEditorModal('image'); });
+                      editor.clickToolbar('flash', function() { return openSoftAddKindEditorModal('flash'); });
+                      editor.clickToolbar('insertfile', function() { return openSoftAddKindEditorModal('file'); });
+                      editor.clickToolbar('flv', function() { return openSoftAddKindEditorModal('video'); });
+                    }
+
                     KindEditor.ready(function (K) {
                         kindEditorObj = K.create('textarea[name="textareaItem"]', {
                             resizeType: 1,
-                            newlineTag: "br",                    
-                            uploadJson : upjs,
-                            fileManagerJson : fmjs,
+                            newlineTag: "br",
+                            uploadJson: upjs,
+                            fileManagerJson: fmjs,
                             allowFileManager: true,
                             filterMode: false,
-                            width: '100%',
                             afterCreate: function () {
                                 this.loadPlugin('autoheight');
+                                initializeEditorUploadModal();
+                                uploadModal.config.kindEditor = this;
+                                initializeSoftAddKindEditorToolbarHooks(this);
                                 window.setTimeout(autoSelectInitialEditor, 0);
                             }
                         });
@@ -105,7 +138,9 @@ var kindEditorObj;
                                  }
                              }
                          });
-                         createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
+                          initializeEditorUploadModal();
+                          uploadModal.config.wangEditor = wangEditorObj;
+                          createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
                      }
 
                      function safeHtml2Md(html) {
@@ -133,10 +168,12 @@ var kindEditorObj;
                                  let contentToSet = pendingVditorHtml !== null ? pendingVditorHtml : initialContent;
                                  vditorObj.setValue(contentToSet || '');
                                  rememberVditorState();
-                                 pendingVditorHtml = null;
-                             }
-                         });
-                     }
+                                  pendingVditorHtml = null;
+                              }
+                          });
+                          initializeEditorUploadModal();
+                          uploadModal.config.vditor = vditorObj;
+                      }
 
                      function switchEditor(type) {
                          currentEditor = type;

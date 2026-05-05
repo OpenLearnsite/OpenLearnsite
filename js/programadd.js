@@ -7,23 +7,53 @@ var editor;
                     var vditorReady = false;
                     var pendingVditorHtml = null;
                     var cid = window.__programaddConfig.myCid;
-                    var ty = "Course";
-                    var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&ty=' + ty;
-                    var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&ty=' + ty;
-                    KindEditor.ready(function (K) {
-                        editor = K.create('textarea[name="textareaItem"]', {
-                            resizeType: 1,
-                            newlineTag: "br",
-                            uploadJson: upjs,
-                            fileManagerJson: fmjs,
-                            allowFileManager: true,
-                            filterMode: false,
-                            afterCreate: function () {
-                                this.loadPlugin('autoheight');
-                                window.setTimeout(autoSelectInitialEditor, 0);
-                            }
-                        });
-                    });
+var ty = "Course";
+var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&ty=' + ty;
+var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&ty=' + ty;
+
+var editorModal = new EditorUploadModal({
+  cid: cid,
+  ty: ty,
+  kindEditor: null,
+  wangEditor: null,
+  vditor: null,
+  getCurrentEditor: function() { return currentEditor; }
+});
+
+function openProgramAddKindEditorModal(mode) {
+  if (currentEditor !== 'kindeditor') {
+    return false;
+  }
+  editorModal.open(mode);
+  return false;
+}
+
+function initializeProgramAddKindEditorToolbarHooks(kEditor) {
+  if (!kEditor || kEditor.__programAddHooksBound) return;
+  kEditor.__programAddHooksBound = true;
+  kEditor.clickToolbar('image', function() { return openProgramAddKindEditorModal('image'); });
+  kEditor.clickToolbar('flash', function() { return openProgramAddKindEditorModal('flash'); });
+  kEditor.clickToolbar('insertfile', function() { return openProgramAddKindEditorModal('file'); });
+  kEditor.clickToolbar('flv', function() { return openProgramAddKindEditorModal('video'); });
+}
+
+KindEditor.ready(function (K) {
+    editor = K.create('textarea[name="textareaItem"]', {
+        resizeType: 1,
+        newlineTag: "br",
+        uploadJson: upjs,
+        fileManagerJson: fmjs,
+        allowFileManager: true,
+        filterMode: false,
+        afterCreate: function () {
+            this.loadPlugin('autoheight');
+            editorModal.config.kindEditor = this;
+            initializeProgramAddKindEditorToolbarHooks(this);
+            window.setTimeout(autoSelectInitialEditor, 0);
+        }
+    });
+});
+
                      function isProbablyHtml(content) {
                          return /<\/?[a-z][\s\S]*>/i.test(content || '');
                      }
@@ -103,7 +133,8 @@ var editor;
                                  }
                              }
                          });
-                         createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
+                          editorModal.config.wangEditor = wangEditorObj;
+                          createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
                      }
 
                      function safeHtml2Md(html) {
@@ -134,7 +165,8 @@ var editor;
                                  pendingVditorHtml = null;
                              }
                          });
-                     }
+                          editorModal.config.vditor = vditorObj;
+                      }
 
                      function switchEditor(type) {
                          currentEditor = type;

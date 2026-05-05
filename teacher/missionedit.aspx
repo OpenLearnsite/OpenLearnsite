@@ -1,8 +1,8 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" Validaterequest="false" AutoEventWireup="true" CodeFile="missionedit.aspx.cs" Inherits="Teacher_missionedit" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link href="../App_Themes/Teacher/course-content-add.css" rel="stylesheet" />
-    <link href="../App_Themes/Teacher/missionedit.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/course-content-add.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/missionedit.css" rel="stylesheet" />
 
     <div class="content-add-page mission-add-page missionedit-page">
         <div class="content-add-shell is-medium">
@@ -120,18 +120,8 @@
             mcontentId: '<%= mcontent.ClientID %>'
         };
     </script>
+    <link href="../css/theme/teacher/editor-upload-modal.css" rel="stylesheet" />
+    <script type="text/javascript" src="../teacher/editor-upload-modal.js"></script>
     <script type="text/javascript" src="../js/missionedit.js"></script>
-    <script type="text/javascript">
-        (function () {
-            var form = document.forms[0];
-            if (form && !form.getAttribute('data-missionedit-sync-bound')) {
-                form.setAttribute('data-missionedit-sync-bound', '1');
-                form.addEventListener('submit', function () {
-                    if (typeof syncContent === 'function') {
-                        syncContent();
-                    }
-                });
-            }
-        })();
-    </script>
+
 </asp:Content>

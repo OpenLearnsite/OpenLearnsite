@@ -43,6 +43,7 @@ Archive: `.planning/milestones/v1.1-ROADMAP.md`
 - [x] **Phase 9: Existing activity block composition** - AI selects reusable quiz, resource-study, and web courseware blocks for the lesson flow. (completed 2026-04-11)
 - [x] **Phase 10: Guided inquiry fallback and combined publish** - Mixed drafts can include guided inquiry and publish as one confirmed classroom set. (completed 2026-04-11)
 - [x] **Phase 11: Composed runtime and progress visibility** - Published lesson blocks run in student flow with per-block completion visibility. (completed 2026-04-11)
+- [ ] **Phase 12: Remove global theme and implement on-demand CSS loading** - Stop using ASP.NET Themes to avoid global CSS injection and load CSS explicitly per page or master page.
 
 ## Phase Details
 
@@ -120,3 +121,19 @@ Plans:
 | 9. Existing activity block composition | v1.2 | 2/2 | Complete | 2026-04-11 |
 | 10. Guided inquiry fallback and combined publish | v1.2 | 2/2 | Complete | 2026-04-11 |
 | 11. Composed runtime and progress visibility | v1.2 | 2/2 | Complete | 2026-04-11 |
+| 12. Remove global theme and implement on-demand CSS loading | v1.2 | 0/2 | Planned | |
+
+### Phase 12: Remove global theme and implement on-demand CSS loading
+**Goal**: Remove ASP.NET Theme auto-injection to prevent CSS cross-interference, and load CSS explicitly where needed across teacher, student, and manager pages.
+**Depends on**: Phase 11
+**Requirements**: THEME-01, THEME-02
+**Success Criteria** (what must be TRUE):
+  1. `Theme` and `StylesheetTheme` attributes are removed from `@Page` directives and `web.config`.
+  2. Master pages explicitly import global shared CSS (e.g., reset, base styles, layout).
+  3. Individual pages explicitly import the specific CSS they need without cross-interference.
+  4. Any control styling previously relying on `.skin` files continues to function (via migration to explicit CSS or keeping skin-only theme without CSS).
+**Plans**: 0 plans
+Plans:
+- [ ] 12-01-PLAN.md — Refactor Master pages and web.config to remove Theme usage and establish explicit `<link>` tags.
+- [ ] 12-02-PLAN.md — Migrate page-specific CSS imports and verify UI integrity.
+**UI hint**: yes

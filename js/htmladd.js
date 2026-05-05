@@ -48,21 +48,53 @@ var editor;
                     var ty = "Course";
                     var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&ty=' + ty;
                     var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&ty=' + ty;
-                    KindEditor.ready(function (K) {
-                        editor = K.create('textarea[name="textareaItem"]', {
-                            resizeType: 1,
-                            width: '100%',
-                            newlineTag: "br",
-                            uploadJson: upjs,
-                            fileManagerJson: fmjs,
-                            allowFileManager: true,
-                            filterMode: false,
-                            afterCreate: function () {
-                                this.loadPlugin('autoheight');
-                                window.setTimeout(autoSelectInitialEditor, 0);
-                            }
-                        });
-                    });
+                    var editorModal = new EditorUploadModal({
+    cid: cid,
+    ty: ty,
+    kindEditor: null,
+    wangEditor: null,
+    vditor: null,
+    getCurrentEditor: function() { return currentEditor; }
+});
+
+function openHtmlKindEditorModal(mode) {
+    if (currentEditor !== 'kindeditor') {
+        alert('请先切换到 KindEditor，再使用文件或 web 视频插入。');
+        return false;
+    }
+    editorModal.open(mode);
+    return false;
+}
+
+function initializeHtmlKindEditorToolbarHooks(kEditor) {
+    if (!kEditor || kEditor.__htmlKindEditorHooksBound) {
+        return;
+    }
+    kEditor.__htmlKindEditorHooksBound = true;
+    kEditor.clickToolbar('image', function () { return openHtmlKindEditorModal('image'); });
+    kEditor.clickToolbar('flash', function () { return openHtmlKindEditorModal('flash'); });
+    kEditor.clickToolbar('insertfile', function () { return openHtmlKindEditorModal('file'); });
+    kEditor.clickToolbar('flv', function () { return openHtmlKindEditorModal('video'); });
+    kEditor.clickToolbar('freemind', function () { return openHtmlKindEditorModal('freemind'); });
+}
+
+KindEditor.ready(function (K) {
+    editor = K.create('textarea[name="textareaItem"]', {
+        resizeType: 1,
+        width: '100%',
+        newlineTag: "br",
+        uploadJson: upjs,
+        fileManagerJson: fmjs,
+        allowFileManager: true,
+        filterMode: false,
+        afterCreate: function () {
+            this.loadPlugin('autoheight');
+            editorModal.config.kindEditor = this;
+            initializeHtmlKindEditorToolbarHooks(this);
+            window.setTimeout(autoSelectInitialEditor, 0);
+        }
+    });
+});
                      function isProbablyHtml(content) {
                          return /<\/?[a-z][\s\S]*>/i.test(content || '');
                      }
@@ -142,6 +174,7 @@ var editor;
                                  }
                              }
                          });
+                         editorModal.config.wangEditor = wangEditorObj;
                          createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
                      }
 
@@ -173,6 +206,7 @@ var editor;
                                  pendingVditorHtml = null;
                              }
                          });
+                         editorModal.config.vditor = vditorObj;
                      }
 
                      function switchEditor(type) {
