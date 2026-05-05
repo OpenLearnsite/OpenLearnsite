@@ -148,6 +148,74 @@ namespace LearnSite.ChatServer
             return new FilterResult { FilteredText = filtered, Hits = hits };
         }
 
+        /// <summary>
+        /// 获取所有已加载的敏感词
+        /// </summary>
+        public List<string> GetAllWords()
+        {
+            var words = new List<string>();
+            lock (_lock)
+            {
+                CollectWords(_root, "", words);
+            }
+            words.Sort();
+            return words;
+        }
+
+        private void CollectWords(TrieNode node, string prefix, List<string> result)
+        {
+            if (node.IsEnd) result.Add(prefix);
+            foreach (var kv in node.Children)
+                CollectWords(kv.Value, prefix + kv.Key, result);
+        }
+
+        /// <summary>
+        /// 从 Trie 中移除一个敏感词（软删除）
+        /// </summary>
+        public bool RemoveWord(string word)
+        {
+            if (string.IsNullOrEmpty(word)) return false;
+            lock (_lock)
+            {
+                var node = _root;
+                foreach (char c in word)
+                {
+                    if (!node.Children.TryGetValue(c, out node))
+                        return false;
+                }
+                if (node.IsEnd)
+                {
+                    node.IsEnd = false;
+                    node.Word = null;
+                    WordCount--;
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 清空所有敏感词并重新从文件加载
+        /// </summary>
+        public void ReloadFromFile(string path)
+        {
+            lock (_lock)
+            {
+                _root = new TrieNode();
+                WordCount = 0;
+            }
+            LoadFromFile(path);
+        }
+
+        /// <summary>
+        /// 将所有敏感词保存到文件（每行一个）
+        /// </summary>
+        public void SaveToFile(string path)
+        {
+            var words = GetAllWords();
+            System.IO.File.WriteAllLines(path, words.ToArray(), System.Text.Encoding.UTF8);
+        }
+
         class TrieNode
         {
             public Dictionary<char, TrieNode> Children = new Dictionary<char, TrieNode>();

@@ -57,6 +57,25 @@
     .chat-log-empty { color: #64748b; font-style: italic; }
     .chat-refresh { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; color: #475569; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.12s ease; }
     .chat-refresh:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .chat-alert-item { padding: 10px 14px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; margin-bottom: 8px; font-size: 13px; line-height: 1.6; }
+    .chat-alert-item__time { color: #dc2626; font-weight: 700; }
+    .chat-alert-item__hits { color: #b91c1c; }
+    .word-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .word-tag { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; background: #f1f5f9; color: #334155; font-size: 13px; font-weight: 600; border: 1px solid #e2e8f0; }
+    .word-tag__del { cursor: pointer; color: #94a3b8; font-weight: 700; font-size: 14px; line-height: 1; transition: color 0.12s; }
+    .word-tag__del:hover { color: #dc2626; }
+    .word-add-bar { display: flex; gap: 8px; margin-top: 12px; }
+    .word-add-bar input { flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 13px; }
+    .word-add-bar button { padding: 8px 16px; border-radius: 8px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .word-save-bar { display: flex; gap: 8px; margin-top: 16px; }
+    .word-save-bar button { padding: 8px 16px; border-radius: 8px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .btn-sm { padding: 8px 16px !important; border-radius: 8px !important; font-weight: 700 !important; font-size: 13px !important; cursor: pointer; border: none; width: auto !important; }
+    .btn-sm--blue { background: #3b82f6; color: #fff; }
+    .btn-sm--blue:hover { background: #2563eb; }
+    .btn-sm--slate { background: #64748b; color: #fff; }
+    .btn-sm--slate:hover { background: #475569; }
+    .btn-sm--green { background: #059669; color: #fff; }
+    .btn-sm--green:hover { background: #047857; }
 </style>
 
 <div class="chat-page">
@@ -131,7 +150,7 @@
         <div class="chat-card chat-card--log">
             <div class="chat-card__head">
                 <h2 class="chat-card__title">事件日志（今日）</h2>
-                <button type="button" class="chat-refresh" onclick="refreshLog();return false;">
+                <button type="button" class="chat-refresh" onclick="refreshLog('events','logViewer');return false;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                     刷新
                 </button>
@@ -140,30 +159,83 @@
                 <div id="logViewer" class="chat-log-viewer"><span class="chat-log-empty">加载中...</span></div>
             </div>
         </div>
+
+        <!-- Chat message log card -->
+        <div class="chat-card chat-card--log">
+            <div class="chat-card__head">
+                <h2 class="chat-card__title">聊天消息（今日）</h2>
+                <button type="button" class="chat-refresh" onclick="refreshLog('messages','msgViewer');return false;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    刷新
+                </button>
+            </div>
+            <div class="chat-card__body">
+                <div id="msgViewer" class="chat-log-viewer"><span class="chat-log-empty">加载中...</span></div>
+            </div>
+        </div>
+
+        <!-- Sensitive word management card -->
+        <div class="chat-card chat-card--log">
+            <div class="chat-card__head">
+                <h2 class="chat-card__title">敏感词管理</h2>
+                <span style="font-size:12px;color:#64748b;">共 <asp:Literal ID="LitWordCount" runat="server">0</asp:Literal> 个词</span>
+            </div>
+            <div class="chat-card__body">
+                <div class="word-tags" id="wordTags">
+                    <asp:Literal ID="LitWordTags" runat="server"></asp:Literal>
+                </div>
+                <div class="word-add-bar">
+                    <input type="text" id="txtNewWord" placeholder="输入新敏感词，回车添加" />
+                    <button type="button" class="btn-sm btn-sm--blue" onclick="addWord();return false;">添加</button>
+                </div>
+                <div class="word-save-bar">
+                    <asp:Button ID="BtnSaveWords" runat="server" Text="保存到文件" OnClick="BtnSaveWords_Click" CssClass="btn-sm btn-sm--green" />
+                    <asp:Button ID="BtnReloadWords" runat="server" Text="从文件重新加载" OnClick="BtnReloadWords_Click" CssClass="btn-sm btn-sm--slate" OnClientClick="return confirm('重新加载将丢失未保存的修改，确定继续？');" />
+                </div>
+                <asp:Literal ID="LitWordMsg" runat="server" />
+            </div>
+        </div>
     </div>
 </div>
 </div>
 
 <script>
-function refreshLog() {
+function ajaxGet(url, callback) {
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', 'ChatLogProxy.ashx?n=50', true);
-    xhr.onload = function() {
-        var el = document.getElementById('logViewer');
-        if (xhr.responseText.trim()) {
-            el.textContent = xhr.responseText;
-        } else {
-            el.innerHTML = '<span class="chat-log-empty">暂无日志记录。</span>';
-        }
-        el.scrollTop = el.scrollHeight;
-    };
-    xhr.onerror = function() {
-        document.getElementById('logViewer').innerHTML = '<span class="chat-log-empty">无法加载日志。</span>';
-    };
+    xhr.open('GET', url, true);
+    xhr.onload = function() { callback(xhr.responseText); };
     xhr.send();
 }
+
+function refreshLog(action, elId) {
+    ajaxGet('ChatLogProxy.ashx?action=' + action + '&n=50', function(text) {
+        var el = document.getElementById(elId);
+        if (text.trim()) {
+            el.textContent = text;
+        } else {
+            el.innerHTML = '<span class="chat-log-empty">暂无记录。</span>';
+        }
+        el.scrollTop = el.scrollHeight;
+    });
+}
+
 // 初始加载 & 每10秒自动刷新
-refreshLog();
-setInterval(refreshLog, 10000);
+refreshLog('events', 'logViewer');
+refreshLog('messages', 'msgViewer');
+setInterval(function() { refreshLog('events', 'logViewer'); }, 10000);
+setInterval(function() { refreshLog('messages', 'msgViewer'); }, 10000);
+
+function addWord() {
+    var input = document.getElementById('txtNewWord');
+    var word = input.value.trim();
+    if (!word) return;
+    __doPostBack('AddWord', word);
+    input.value = '';
+}
+
+function delWord(word) {
+    if (!confirm('确定要删除敏感词 "' + word + '" 吗？')) return;
+    __doPostBack('DelWord', word);
+}
 </script>
 </asp:Content>

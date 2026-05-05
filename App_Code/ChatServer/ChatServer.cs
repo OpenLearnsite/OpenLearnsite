@@ -35,6 +35,37 @@ namespace LearnSite.ChatServer
             return _logger.GetRecentEvents(maxLines);
         }
 
+        public List<string> GetRecentMessages(int maxLines = 100)
+        {
+            return _logger.GetRecentMessages(maxLines);
+        }
+
+        public List<string> GetSensitiveWords()
+        {
+            return _filter.GetAllWords();
+        }
+
+        public void AddSensitiveWord(string word)
+        {
+            _filter.AddWord(word);
+        }
+
+        public bool RemoveSensitiveWord(string word)
+        {
+            return _filter.RemoveWord(word);
+        }
+
+        public void SaveSensitiveWords(string path)
+        {
+            _filter.SaveToFile(path);
+        }
+
+        public void ReloadSensitiveWords()
+        {
+            var wordFile = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "websocket", "sensitive_words.txt");
+            _filter.ReloadFromFile(wordFile);
+        }
+
         public ChatServer(int port = 8188, string logDir = null)
         {
             Port = port;
@@ -148,6 +179,21 @@ namespace LearnSite.ChatServer
 
                 // 日志记录（记录原始内容和过滤后内容）
                 _logger.LogMessage(msg.Sgroup, msg.Snum, msg.Sname, msg.Word, filteredWord, filterResult.Hits);
+
+                // 敏感词告警推送
+                if (filterResult.Hits != null && filterResult.Hits.Count > 0)
+                {
+                    SensitiveAlertStore.Add(new SensitiveAlertEntry
+                    {
+                        Time = DateTime.Now,
+                        Group = msg.Sgroup,
+                        Snum = msg.Snum,
+                        Sname = msg.Sname,
+                        OriginalWord = msg.Word,
+                        FilteredWord = filteredWord,
+                        Hits = filterResult.Hits
+                    });
+                }
 
                 // 构建广播消息（使用过滤后的内容）
                 var broadcast = BuildMessage(

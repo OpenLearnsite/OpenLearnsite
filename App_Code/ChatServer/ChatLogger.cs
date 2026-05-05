@@ -77,6 +77,16 @@ namespace LearnSite.ChatServer
             return ReadLastLines(logFile, maxLines);
         }
 
+        /// <summary>
+        /// 读取今天聊天消息日志的最后 N 行
+        /// </summary>
+        public List<string> GetRecentMessages(int maxLines = 100)
+        {
+            var today = DateTime.Now.ToString("yyyy-MM-dd");
+            var logFile = Path.Combine(_logDir, "chat-" + today + ".log");
+            return ReadLastLines(logFile, maxLines);
+        }
+
         private List<string> ReadLastLines(string path, int maxLines)
         {
             var result = new List<string>();
