@@ -47,7 +47,6 @@
             id: "<%=Id %>"
         };
     </script>
-    <script type="text/javascript" src="../js/kitymind.js"></script>
     </form>
 <div class="fixed top-3 right-6 z-[9999] flex items-center gap-3">
     <a href="#" onclick="return downfile(this);" class="px-5 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-bold rounded-lg shadow-md hover:from-emerald-600 hover:to-teal-600 hover:shadow-lg transition-all duration-300 flex items-center gap-2 border border-emerald-400">
@@ -85,6 +84,7 @@
 
 <script src="../../plugins/km/kityminder.editor.js"></script>
 
+<script type="text/javascript" src="../js/kitymind.js"></script>
 
 <script src="../js/learnstatus.js" type="text/javascript"></script>
 
