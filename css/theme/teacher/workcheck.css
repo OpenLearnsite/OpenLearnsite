@@ -235,7 +235,6 @@ body { margin: 0; padding: 0; background: #f1f5f9; font-family: Arial, sans-seri
             border: 1px solid #cfe3ff !important;
             background: linear-gradient(180deg, #fffef7 0%, #f8fbff 100%) !important;
             border-radius: 14px !important;
-            width: 106px !important;
             padding: 8px 6px !important;
             text-align: center !important;
             box-shadow: 0 10px 24px rgba(59, 130, 246, 0.08);
@@ -250,11 +249,10 @@ body { margin: 0; padding: 0; background: #f1f5f9; font-family: Arial, sans-seri
             background: linear-gradient(135deg, #dbeafe, #bfdbfe) !important;
             color: #1e3a8a !important;
             border: 1px solid #93c5fd !important;
-            border-radius: 999px !important;
+            border-radius: 4px !important;
             padding: 2px 8px !important;
             font-size: 10pt !important;
             width: auto !important;
-            max-width: 90px !important;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -270,7 +268,7 @@ body { margin: 0; padding: 0; background: #f1f5f9; font-family: Arial, sans-seri
             background: linear-gradient(135deg, #e0f2fe, #bae6fd) !important;
             color: #075985 !important;
             border: 1px solid #7dd3fc !important;
-            border-radius: 999px !important;
+            border-radius: 4px !important;
             font-size: 10pt !important;
             height: 22px !important;
             line-height: 20px !important;
@@ -279,12 +277,26 @@ body { margin: 0; padding: 0; background: #f1f5f9; font-family: Arial, sans-seri
             cursor: pointer;
             font-weight: 700;
             box-shadow: 0 4px 10px rgba(14, 165, 233, 0.12);
-            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+            opacity: 0.32;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease, opacity 0.15s ease;
         }
         .wscored:hover {
             transform: translateY(-1px);
             filter: brightness(1.03);
             box-shadow: 0 6px 14px rgba(14, 165, 233, 0.18);
+            opacity: 0.6;
+        }
+        .wscored-active {
+            opacity: 1 !important;
+            transform: scale(1.12);
+            z-index: 1;
+            position: relative;
+            box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 6px 18px rgba(14, 165, 233, 0.35) !important;
+        }
+        .wscored-active:hover {
+            transform: scale(1.12);
+            filter: brightness(1.05);
+            box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 8px 22px rgba(14, 165, 233, 0.45) !important;
         }
         .wscored-g {
             background: linear-gradient(135deg, #fde68a, #f59e0b) !important;
@@ -328,7 +340,6 @@ body { margin: 0; padding: 0; background: #f1f5f9; font-family: Arial, sans-seri
             border: 1px solid #bbf7d0 !important;
             background: linear-gradient(180deg, #f7fff9 0%, #f0fdf4 100%) !important;
             border-radius: 14px !important;
-            width: 110px !important;
             padding: 8px 6px !important;
             text-align: center !important;
             box-shadow: 0 10px 24px rgba(16, 185, 129, 0.08);
@@ -343,11 +354,10 @@ body { margin: 0; padding: 0; background: #f1f5f9; font-family: Arial, sans-seri
             background: linear-gradient(135deg, #d1fae5, #a7f3d0) !important;
             color: #065f46 !important;
             border: 1px solid #6ee7b7 !important;
-            border-radius: 999px !important;
+            border-radius: 4px !important;
             padding: 2px 8px !important;
             font-size: 10pt !important;
             width: auto !important;
-            max-width: 96px !important;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
