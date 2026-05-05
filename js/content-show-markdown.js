@@ -224,15 +224,21 @@
         }
 
         var originalHtml = content.getAttribute('data-original-html') || content.innerHTML || '';
-        var text = content.textContent || '';
-        var allowPlainMultiline = !hasMeaningfulHtml(originalHtml);
 
-        if (looksLikeMarkdown(text, allowPlainMultiline)) {
+        // If the server-rendered content already contains meaningful HTML
+        // (e.g. KindEditor output with <div>, <style>, etc.), preserve it
+        // as-is. Only attempt markdown detection for plain-text content.
+        if (hasMeaningfulHtml(originalHtml)) {
+            return '';
+        }
+
+        var text = content.textContent || '';
+        if (looksLikeMarkdown(text, true)) {
             return text;
         }
 
         var plain = stripHtmlToText(originalHtml);
-        return looksLikeMarkdown(plain, allowPlainMultiline) ? plain : '';
+        return looksLikeMarkdown(plain, true) ? plain : '';
     }
 
     function wrapSpecialBlocks(root, enableReveal) {
