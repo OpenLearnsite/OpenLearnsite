@@ -204,17 +204,17 @@ public partial class Teacher_workcheck : System.Web.UI.Page
         ls = (Label)e.Item.FindControl("Labelscore");
         int Wscore = Int32.Parse(ls.Text);
         if (Wscore == 2 || Wscore == 1)
-            ((LinkButton)e.Item.FindControl("LE")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LE")).CssClass += " wscored-active";
         if (Wscore == 4 || Wscore == 3)
-            ((LinkButton)e.Item.FindControl("LD")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LD")).CssClass += " wscored-active";
         if (Wscore == 6 || Wscore == 5)
-            ((LinkButton)e.Item.FindControl("LC")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LC")).CssClass += " wscored-active";
         if (Wscore == 8 || Wscore == 7)
-            ((LinkButton)e.Item.FindControl("LB")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LB")).CssClass += " wscored-active";
         if (Wscore == 10 || Wscore == 9)
-            ((LinkButton)e.Item.FindControl("LA")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LA")).CssClass += " wscored-active";
         if (Wscore == 12)
-            ((LinkButton)e.Item.FindControl("LG")).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl("LG")).CssClass += " wscored-active";
     }
     protected void DataListworks_ItemCommand(object source, DataListCommandEventArgs e)
     {
@@ -388,7 +388,7 @@ public partial class Teacher_workcheck : System.Web.UI.Page
         if (Gscore > 2)
         {
             string cn = "L" + ls.Text;
-            ((LinkButton)e.Item.FindControl(cn)).BackColor = Labelscore.BackColor;
+            ((LinkButton)e.Item.FindControl(cn)).CssClass += " wscored-active";
         }
     }
     private void showGroup()
