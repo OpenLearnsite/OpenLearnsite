@@ -10,6 +10,9 @@
 - **kitymind.aspx 脚本加载顺序导致 angular 未定义**：`kitymind.js` 使用 `angular.module()` 但其 `<script>` 标签早于 `angular.js` 加载，导致 `ReferenceError: angular is not defined`。修复：将 `kitymind.js` 移至 AngularJS 和 kityminder 组件之后加载。
 - **workcheck.aspx 评分卡片优化**：去除学生作品卡片和小组作品卡片的固定宽度限制，使卡片内容自适应；评分按钮（G/A/B/C/D/E）从胶囊形改为矩形标志（`border-radius: 4px`）；当前评分按钮高亮放大显示，未选中按钮半透明减淡，便于教师快速识别评分状态。(#IJJZ64)
 
+### 新功能
+- **WebSocket 聊天服务器**：新增基于 Mono/.NET 的 WebSocket 聊天服务（端口 8188），为课堂小组讨论提供实时消息推送。包含 RFC 6455 完整协议实现（握手、帧编解码、掩码处理、心跳）、基于 Trie 的敏感词过滤器、按天分文件的聊天日志记录。服务器嵌入 ASP.NET 进程（Global.asax 生命周期管理），新增 `teacher/chatmanage.aspx` 教师管理页面支持启停控制和事件日志查看，作为服务管理的首选方式。(#IJ8EWS)
+
 ### 涉及文件
 - 编辑器自动检测与同步：`js/courseedit.js`
 - 内容展示 Markdown 检测：`js/content-show-markdown.js`
@@ -17,6 +20,7 @@
 - 思维导图编辑页：`js/kitymindadd.js`、`teacher/kitymindadd.aspx`
 - 思维导图学生页：`student/kitymind.aspx`、`js/kitymind.js`
 - 作品检查评分页：`css/theme/teacher/workcheck.css`、`teacher/workcheck.aspx.cs`
+- WebSocket 聊天服务：`App_Code/ChatServer/ChatServer.cs`、`App_Code/ChatServer/WsContext.cs`、`App_Code/ChatServer/SensitiveFilter.cs`、`App_Code/ChatServer/ChatLogger.cs`、`App_Code/ChatServer/ChatServerManager.cs`、`websocket/Program.cs`、`websocket/sensitive_words.txt`、`websocket/build.sh`、`Global.asax`、`teacher/chatmanage.aspx`、`teacher/chatmanage.aspx.cs`、`teacher/ChatLogProxy.ashx`、`teacher/teachermanage.aspx`、`teacher/Teach.master`、`Dockerfile`、`entrypoint.sh`
 
 ## 2026-05-03
 
