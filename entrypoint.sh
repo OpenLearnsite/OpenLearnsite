@@ -23,5 +23,20 @@ if [ -n "$DB_PASSWORD_VALUE" ]; then
     sed -i "s|__DB_PASSWORD__|${ESCAPED_PASSWORD}|g" /app/web.config
 fi
 
+# Start WebSocket chat server in background
+CHAT_LOG_DIR="${CHAT_LOG_DIR:-/app/log/chat}"
+export CHAT_LOG_DIR
+echo "Starting ChatServer on port 8188..."
+mono /app/websocket/ChatServer.exe --port 8188 --logdir "${CHAT_LOG_DIR}" &
+CHAT_PID=$!
+
+# Ensure ChatServer is cleaned up on exit
+cleanup() {
+    echo "Stopping ChatServer (PID $CHAT_PID)..."
+    kill "$CHAT_PID" 2>/dev/null || true
+    wait "$CHAT_PID" 2>/dev/null || true
+}
+trap cleanup EXIT
+
 echo "Starting XSP4..."
 exec xsp4 --port 8080 --root /app --nonstop

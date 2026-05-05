@@ -39,8 +39,11 @@ ENV MONO_TLS_PROVIDER=btls
 ENV MONO_MANAGED_WATCHER=disabled
 ENV MONO_DISABLE_AIO=1
 
+# 编译 WebSocket 聊天服务器
+RUN chmod +x /app/websocket/build.sh && /app/websocket/build.sh
+
 # 暴露端口
-EXPOSE 8080
+EXPOSE 8080 8188
 
 # 启动命令
 ENTRYPOINT ["/app/entrypoint.sh"]

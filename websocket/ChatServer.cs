@@ -1,0 +1,324 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+
+namespace LearnSite.ChatServer
+{
+    /// <summary>
+    /// 小组聊天 WebSocket 服务器
+    /// </summary>
+    public class ChatServer
+    {
+        private TcpListener _listener;
+        private volatile bool _running;
+        private Thread _acceptThread;
+        private ConcurrentDictionary<string, ClientInfo> _clients = new ConcurrentDictionary<string, ClientInfo>();
+        private SensitiveFilter _filter;
+        private ChatLogger _logger;
+        private string _logDir;
+
+        public int Port { get; private set; }
+
+        public ChatServer(int port = 8188, string logDir = null)
+        {
+            Port = port;
+            _logDir = logDir ?? "log";
+            _filter = new SensitiveFilter();
+            _logger = new ChatLogger(_logDir);
+
+            // 加载敏感词文件
+            var wordFile = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sensitive_words.txt");
+            _filter.LoadFromFile(wordFile);
+
+            _logger.LogEvent(string.Format("ChatServer 初始化完成，端口: {0}，已加载敏感词: {1}", Port, _filter.WordCount));
+        }
+
+        public void Start()
+        {
+            _running = true;
+            _listener = new TcpListener(IPAddress.Any, Port);
+            _listener.Start();
+            _logger.LogEvent("ChatServer 已启动，监听端口 " + Port);
+
+            _acceptThread = new Thread(AcceptLoop) { IsBackground = true };
+            _acceptThread.Start();
+        }
+
+        public void Stop()
+        {
+            _running = false;
+            try { _listener.Stop(); } catch { }
+            foreach (var c in _clients.Values)
+                c.Context.Close();
+            _clients.Clear();
+            _logger.LogEvent("ChatServer 已停止");
+        }
+
+        private void AcceptLoop()
+        {
+            while (_running)
+            {
+                try
+                {
+                    var tcpClient = _listener.AcceptTcpClient();
+                    var ctx = new WsContext(tcpClient);
+                    ThreadPool.QueueUserWorkItem(_ => HandleClient(ctx));
+                }
+                catch
+                {
+                    if (_running) Thread.Sleep(100);
+                }
+            }
+        }
+
+        private void HandleClient(WsContext ctx)
+        {
+            if (!ctx.Handshake())
+            {
+                _logger.LogEvent(string.Format("[{0}] WebSocket 握手失败", ctx.ClientId));
+                ctx.Close();
+                return;
+            }
+
+            var client = new ClientInfo { Context = ctx, Group = "", Sname = "", Snum = "" };
+            _clients[ctx.ClientId] = client;
+            _logger.LogEvent(string.Format("[{0}] 客户端已连接", ctx.ClientId));
+
+            try
+            {
+                while (_running && ctx.Connected)
+                {
+                    var message = ctx.ReadFrame();
+                    if (message == null) break;
+
+                    if (message == "ping")
+                    {
+                        try { ctx.SendText("pong"); } catch { break; }
+                        continue;
+                    }
+
+                    ProcessMessage(client, message);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogEvent(string.Format("[{0}] 异常: {1}", ctx.ClientId, ex.Message));
+            }
+            finally
+            {
+                ClientInfo removed;
+                _clients.TryRemove(ctx.ClientId, out removed);
+                _logger.LogEvent(string.Format("[{0}] 客户端已断开 (小组:{1} 姓名:{2})", ctx.ClientId, client.Group, client.Sname));
+                ctx.Close();
+            }
+        }
+
+        private void ProcessMessage(ClientInfo client, string message)
+        {
+            try
+            {
+                var msg = ParseMessage(message);
+                if (msg == null) return;
+
+                // 更新客户端信息
+                client.Sname = msg.Sname;
+                client.Snum = msg.Snum;
+                client.Group = msg.Sgroup;
+
+                // 敏感词过滤
+                var filterResult = _filter.FilterWithResult(msg.Word);
+                var filteredWord = filterResult.FilteredText;
+
+                // 日志记录（记录原始内容和过滤后内容）
+                _logger.LogMessage(msg.Sgroup, msg.Snum, msg.Sname, msg.Word, filteredWord, filterResult.Hits);
+
+                // 构建广播消息（使用过滤后的内容）
+                var broadcast = BuildMessage(
+                    msg.Head, filteredWord, msg.Snum, msg.Sname,
+                    msg.Txtform, msg.Sgroup, msg.Talktime);
+
+                // 广播到同组成员
+                Broadcast(msg.Sgroup, broadcast, client.Context.ClientId);
+            }
+            catch { /* 忽略单条消息解析错误 */ }
+        }
+
+        private ChatMessage ParseMessage(string raw)
+        {
+            try
+            {
+                // 解码 HTML 实体（客户端发送的内容可能包含编码后的 HTML）
+                raw = System.Web.HttpUtility.HtmlDecode(raw);
+
+                // 解析 JSON 数组: [head, word, snum, sname, txtform, sgroup, talktime]
+                // 使用简单的 JSON 解析避免依赖外部库
+                var parts = ParseJsonArray(raw);
+                if (parts == null || parts.Length < 7) return null;
+
+                return new ChatMessage
+                {
+                    Head = parts[0] ?? "",
+                    Word = parts[1] ?? "",
+                    Snum = parts[2] ?? "",
+                    Sname = parts[3] ?? "",
+                    Txtform = parts[4] ?? "chat",
+                    Sgroup = parts[5] ?? "",
+                    Talktime = parts[6] ?? DateTime.Now.ToString()
+                };
+            }
+            catch { return null; }
+        }
+
+        /// <summary>
+        /// 简单的 JSON 字符串数组解析（不依赖 Json.NET）
+        /// </summary>
+        private string[] ParseJsonArray(string raw)
+        {
+            raw = raw.Trim();
+            if (!raw.StartsWith("[") || !raw.EndsWith("]")) return null;
+
+            var inner = raw.Substring(1, raw.Length - 2);
+            var result = new List<string>();
+            int i = 0;
+            while (i < inner.Length)
+            {
+                // 跳过空白
+                while (i < inner.Length && (inner[i] == ' ' || inner[i] == '\t' || inner[i] == '\n' || inner[i] == '\r')) i++;
+                if (i >= inner.Length) break;
+
+                if (inner[i] == '"')
+                {
+                    // 处理转义的 JSON 字符串
+                    i++; // skip opening quote
+                    var sb = new StringBuilder();
+                    while (i < inner.Length)
+                    {
+                        if (inner[i] == '\\' && i + 1 < inner.Length)
+                        {
+                            i++;
+                            switch (inner[i])
+                            {
+                                case '"': sb.Append('"'); break;
+                                case '\\': sb.Append('\\'); break;
+                                case '/': sb.Append('/'); break;
+                                case 'n': sb.Append('\n'); break;
+                                case 'r': sb.Append('\r'); break;
+                                case 't': sb.Append('\t'); break;
+                                case 'u':
+                                    if (i + 4 < inner.Length)
+                                    {
+                                        var hex = inner.Substring(i + 1, 4);
+                                        sb.Append((char)Convert.ToInt32(hex, 16));
+                                        i += 4;
+                                    }
+                                    break;
+                                default: sb.Append(inner[i]); break;
+                            }
+                        }
+                        else if (inner[i] == '"')
+                        {
+                            i++; // skip closing quote
+                            break;
+                        }
+                        else
+                        {
+                            sb.Append(inner[i]);
+                        }
+                        i++;
+                    }
+                    result.Add(sb.ToString());
+                }
+                else
+                {
+                    // 非字符串值（数字、布尔等）
+                    int start = i;
+                    while (i < inner.Length && inner[i] != ',' && inner[i] != ']') i++;
+                    result.Add(inner.Substring(start, i - start).Trim());
+                }
+
+                // 跳过逗号
+                while (i < inner.Length && (inner[i] == ' ' || inner[i] == '\t')) i++;
+                if (i < inner.Length && inner[i] == ',') i++;
+            }
+            return result.ToArray();
+        }
+
+        private string BuildMessage(string head, string word, string snum, string sname,
+                                      string txtform, string sgroup, string talktime)
+        {
+            // 转义各字段为 JSON 字符串
+            var parts = new string[]
+            {
+                EscapeJson(head),
+                EscapeJson(word),
+                EscapeJson(snum),
+                EscapeJson(sname),
+                EscapeJson(txtform),
+                EscapeJson(sgroup),
+                EscapeJson(talktime)
+            };
+            return "[" + string.Join(",", parts) + "]";
+        }
+
+        private string EscapeJson(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "\"\"";
+            var sb = new StringBuilder("\"");
+            foreach (char c in s)
+            {
+                switch (c)
+                {
+                    case '"': sb.Append("\\\""); break;
+                    case '\\': sb.Append("\\\\"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    default: sb.Append(c); break;
+                }
+            }
+            sb.Append('"');
+            return sb.ToString();
+        }
+
+        private void Broadcast(string group, string message, string excludeClientId)
+        {
+            foreach (var kv in _clients)
+            {
+                if (kv.Key == excludeClientId) continue;
+                if (kv.Value.Group != group) continue;
+                try
+                {
+                    kv.Value.Context.SendText(message);
+                }
+                catch
+                {
+                    // 客户端可能已断开，下次清理
+                }
+            }
+        }
+
+        class ClientInfo
+        {
+            public WsContext Context;
+            public string Group;
+            public string Sname;
+            public string Snum;
+        }
+
+        class ChatMessage
+        {
+            public string Head;
+            public string Word;
+            public string Snum;
+            public string Sname;
+            public string Txtform;
+            public string Sgroup;
+            public string Talktime;
+        }
+    }
+}
