@@ -232,7 +232,7 @@ namespace LearnSite.ChatServer
             catch { }
         }
 
-        private struct RawFrame
+        private class RawFrame
         {
             public bool Fin;
             public int Opcode;
