@@ -8,6 +8,7 @@
 - **kitymindadd.js 文件损坏导致 switchEditor 未定义**：commit 990d59a 引入占位文本替换了 `isLikelyMarkdown`、`autoSelectInitialEditor`、`safeHtml2Md` 等 8 个函数，导致脚本解析失败，页面编辑器选择器切换时报 `ReferenceError`。修复：从原始提交恢复被替换的函数代码。
 - **kitymindadd 页面 KindEditor 宽度受限**：KindEditor 初始化时未指定 `width`，默认继承 textarea 的 830px 固定宽度。添加 `width: '100%'` 使编辑器自适应容器宽度。
 - **kitymind.aspx 脚本加载顺序导致 angular 未定义**：`kitymind.js` 使用 `angular.module()` 但其 `<script>` 标签早于 `angular.js` 加载，导致 `ReferenceError: angular is not defined`。修复：将 `kitymind.js` 移至 AngularJS 和 kityminder 组件之后加载。
+- **workcheck.aspx 评分卡片优化**：去除学生作品卡片和小组作品卡片的固定宽度限制，使卡片内容自适应；评分按钮（G/A/B/C/D/E）从胶囊形改为矩形标志（`border-radius: 4px`）；当前评分按钮高亮放大显示，未选中按钮半透明减淡，便于教师快速识别评分状态。(#IJJZ64)
 
 ### 涉及文件
 - 编辑器自动检测与同步：`js/courseedit.js`
@@ -15,6 +16,7 @@
 - 学生个人信息页：`student/myinfo.aspx`、`js/myinfo.js`
 - 思维导图编辑页：`js/kitymindadd.js`、`teacher/kitymindadd.aspx`
 - 思维导图学生页：`student/kitymind.aspx`、`js/kitymind.js`
+- 作品检查评分页：`css/theme/teacher/workcheck.css`、`teacher/workcheck.aspx.cs`
 
 ## 2026-05-03
 
