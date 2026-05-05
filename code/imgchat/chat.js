@@ -108,64 +108,83 @@ $(document).ready(function () {
     var wsurl = wsProtocol + hostip + ":8188/";
     window.ws = new WebSocket(wsurl);
     console.log(wsurl);
+
+    // 连接状态指示
+    updateStatus('connecting', '正在连接服务器...');
     //当客户端收到服务端发来的消息时，触发onmessage事件
     //参数e.data包含server传递过来的数据
-    window.ws.onmessage = function (evt) {
-        //console.log("接收小组讨论");
+    window.ws.addEventListener('open', function () {
+        console.log('[WS] onopen 触发');
+        updateStatus('connected', '已连接 — 小组讨论中');
+        isconneted = true;
+
+        try {
+            var idstr = "#stu" + snum + " label";
+            var imgstr = "#stu" + snum + " img";
+            $(idstr).removeClass("offline").addClass("online");
+            $(imgstr).removeClass("offline").addClass("online");
+            // 立即注册小组身份
+            onoffline("..上线了");
+        } catch (e) {
+            console.error('[WS] onopen 注册失败:', e);
+        }
+    });
+
+    window.ws.addEventListener('message', function (evt) {
         var msg = JSON.parse(evt.data);
-        var idstr = msg[0];
+        var txtform = msg[4];
+        if (txtform != "chat") return;
         var textstr = msg[1];
         var snumstr = msg[2];
         var namestr = msg[3];
-        var txtform = msg[4];
         var sgroupstr = msg[5];
         var talktimestr = msg[6];
 
-        if (txtform == "chat") {
-            if (sgroup == sgroupstr) {
-                view(namestr, textstr,talktimestr);
-                //console.log(namestr, textstr);
-				var idstr="#stu"+snumstr+" label";
-				var imgstr="#stu"+snumstr+" img";				
-				$(idstr).removeClass("offline").addClass("online");
-				$(imgstr).removeClass("offline").addClass("online");				
+        if (sgroup == sgroupstr) {
+            view(namestr, textstr, talktimestr);
+            var sid = "#stu" + snumstr + " label";
+            var simg = "#stu" + snumstr + " img";
+            $(sid).removeClass("offline").addClass("online");
+            $(simg).removeClass("offline").addClass("online");
+        } else {
+            if (snum.charAt(0) == 's') {
+                view(namestr, textstr, talktimestr);
             }
-            else{
-                if(snum.charAt(0)=='s'){                    
-                    view(namestr, textstr,talktimestr);
-                    //模拟学生账号获取所有学生的交流信息
-                }            
-            }
-        }				
-    };
+        }
+    });
 
-    // 当WebSocket创建成功时，触发onopen事件
-    window.ws.onopen = function () {
-		isconneted=true;
-        msg = '.. 已连接\n';
-        console.log(msg);
-		
-		var idstr="#stu"+snum+" label";
-		var imgstr="#stu"+snum+" img";
-		
-		$(idstr).removeClass("offline").addClass("online");
-		$(imgstr).removeClass("offline").addClass("online");
-        //$(".chat03_content li img").removeClass("offline").addClass("online");
-    };
-
-    // 当客户端收到服务端发送的关闭连接请求时，触发onclose事件
-    window.ws.onclose = function (e) {
-		isconneted=false;
-        msg = '.. 已断开\n';
-        console.log(msg);
+    window.ws.addEventListener('close', function (e) {
+        console.log('[WS] onclose 触发, code:', e.code);
+        isconneted = false;
         $(".chat03_content li img").removeClass("online").addClass("offline");
-    }
+        updateStatus('disconnected', '连接已断开 — 请刷新页面重连');
+    });
 
-    // 如果出现连接、处理、接收、发送数据失败的时候触发onerror事件
-    window.ws.onerror = function (e) {
-        console.log("发送失败!");
-    }
-	
+    window.ws.addEventListener('error', function (e) {
+        console.error('[WS] onerror 触发');
+        updateStatus('disconnected', '连接失败 — 请检查网络后刷新');
+    });
+
+    // 备用状态轮询（防止浏览器未触发 open 事件）
+    var statusPoll = setInterval(function () {
+        var rs = window.ws.readyState;
+        if (rs === WebSocket.OPEN && !isconneted) {
+            console.log('[WS] 轮询检测到 readyState=OPEN，补触发连接逻辑');
+            updateStatus('connected', '已连接 — 小组讨论中');
+            isconneted = true;
+            try {
+                var idstr = "#stu" + snum + " label";
+                var imgstr = "#stu" + snum + " img";
+                $(idstr).removeClass("offline").addClass("online");
+                $(imgstr).removeClass("offline").addClass("online");
+                onoffline("..上线了");
+            } catch (e) { console.error(e); }
+        }
+        if (rs === WebSocket.CLOSED) {
+            clearInterval(statusPoll);
+        }
+    }, 1000);
+
 	//心跳检测
 	var heartCheck = {
 		timeout: 6000,        //6秒发一次心跳
@@ -248,6 +267,10 @@ $(document).ready(function () {
     $(".chat02_bar li button").click(function () {
 		$(".wl_faces_box").hide();
 		var word=$(".textarea").html().trim();
+		word = word.replace(/<div><br\s*\/?><\/div>/gi, '\n');
+		word = word.replace(/<br\s*\/?>/gi, '\n');
+		word = word.replace(/<div>/gi, '\n');
+		word = word.replace(/<\/div>/gi, '');
 		//console.log(word);
 		if(word){
 			//word=encodeURIComponent(word);
@@ -291,14 +314,13 @@ $(document).ready(function () {
 		}
     });
 
-    function view(user, word,talktime) {	
+    function view(user, word,talktime) {
         var g = word;
-        //console.log(g);
-        var i = "<div class='message clearfix'>" + "<div class='wrap-text'>" + "<span class='name' >" + user + " </span><span class='time' >" + talktime + "</span>" + "<div>" + g + "</div>" + "</div>" + "</div>";
-        //console.log(i);
-        if( null != g && "" != g ){		
-			$(".mes").append(i), $(".chat01_content").scrollTop($(".mes").height()), $(".textarea").text(""), message() 
-		}
+        var selfClass = (user === sname) ? ' self' : '';
+        var i = "<div class='message clearfix" + selfClass + "'>" + "<div class='wrap-text'>" + "<span class='name' >" + user + " </span><span class='time' >" + talktime + "</span>" + "<div>" + g + "</div>" + "</div>" + "</div>";
+        if( null != g && "" != g ){
+            $(".mes").append(i), $(".chat01_content").scrollTop($(".mes").height()), $(".textarea").text(""), message()
+        }
     }
 	
 	$(".wl_emo_main").dblclick(function(){
@@ -409,6 +431,15 @@ $(document).ready(function () {
     $.fn.focusEnd = function () {
         this.setCursorPosition(this.val().length)
     }
+
+// 更新连接状态指示条
+function updateStatus(state, text) {
+    var bar = document.getElementById('chatStatusBar');
+    if (!bar) return;
+    bar.textContent = text;
+    bar.className = 'chat-status chat-status--' + state;
+}
+
 }), function (a) {
     a.extend({
         blinkTitle: {
