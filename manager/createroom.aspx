@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/manager/Manage.master" AutoEventWireup="true" CodeFile="createroom.aspx.cs" Inherits="Manager_createroom" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link href="../App_Themes/Teacher/createroom.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/createroom.css" rel="stylesheet" />
     
     <div class="room-page">
         <div class="room-shell">

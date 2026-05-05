@@ -1,4 +1,8 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master"   StylesheetTheme="Teacher" AutoEventWireup="true"  CodeFile="course.aspx.cs" Inherits="Teacher_course" ResponseEncoding="utf-8" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master"   StylesheetTheme="Teacher" AutoEventWireup="true"  CodeFile="course.aspx.cs" Inherits="Teacher_course" ResponseEncoding="utf-8" %>
+
+<asp:Content ID="ContentHead" ContentPlaceHolderID="head" Runat="Server">
+    <link href="../css/theme/teacher/course.css" rel="stylesheet" type="text/css" />
+</asp:Content>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link rel="stylesheet" type="text/css" href="../webform/bootstrap-icons.min.css" />

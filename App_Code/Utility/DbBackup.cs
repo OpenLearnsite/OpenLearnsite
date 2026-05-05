@@ -6,21 +6,21 @@ using System.Collections;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.Security.Cryptography;
+
 namespace LearnSite.DBUtility
 {
-    /// <summary>
-    ///DbBackup 的摘要说明
-    /// </summary>
     public class DbBackup
     {
         public DbBackup()
         {
-            //
-            //TODO: 在此处添加构造函数逻辑
-            //
         }
+        
         static string savedir = "~/backupdb";
         static string backupPathKey = "DbBackupPhysicalPath";
+        
+        private const int RETENTION_DAYS = 30;
+        private const int MAX_BACKUPS = 50;
 
         private static string GetWebBackupDirectory()
         {
@@ -573,6 +573,184 @@ namespace LearnSite.DBUtility
             return msg;
         }
 
+        #region 现代化备份功能
 
+        private static string CalculateFileHash(string filePath)
+        {
+            using (var sha256 = SHA256.Create())
+            {
+                using (var stream = File.OpenRead(filePath))
+                {
+                    byte[] hashBytes = sha256.ComputeHash(stream);
+                    return BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+                }
+            }
+        }
+
+        private static void LogBackupResult(string fileName, string filePath, long fileSize, string backupType, string status, string message, string checksum = null)
+        {
+            string connstr = SqlHelper.connectionString;
+            using (SqlConnection conn = new SqlConnection(connstr))
+            {
+                try
+                {
+                    conn.Open();
+                    string sql = @"
+                        INSERT INTO BackupLogs (BackupFileName, BackupPath, FileSizeKB, BackupType, Status, Message, Checksum)
+                        VALUES (@FileName, @FilePath, @FileSizeKB, @BackupType, @Status, @Message, @Checksum)";
+                    using (SqlCommand cmd = new SqlCommand(sql, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@FileName", fileName);
+                        cmd.Parameters.AddWithValue("@FilePath", filePath);
+                        cmd.Parameters.AddWithValue("@FileSizeKB", fileSize / 1024);
+                        cmd.Parameters.AddWithValue("@BackupType", backupType);
+                        cmd.Parameters.AddWithValue("@Status", status);
+                        cmd.Parameters.AddWithValue("@Message", message ?? string.Empty);
+                        cmd.Parameters.AddWithValue("@Checksum", checksum ?? (object)DBNull.Value);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        private static void CleanupOldBackups()
+        {
+            try
+            {
+                string webBackupDir = GetWebBackupDirectory();
+                if (!Directory.Exists(webBackupDir))
+                    return;
+
+                DirectoryInfo di = new DirectoryInfo(webBackupDir);
+                FileInfo[] fis = di.GetFiles("*.bak");
+                
+                Array.Sort(fis, (a, b) => b.CreationTime.CompareTo(a.CreationTime));
+                
+                for (int i = MAX_BACKUPS; i < fis.Length; i++)
+                {
+                    try
+                    {
+                        fis[i].Delete();
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                DateTime cutoffDate = DateTime.Now.AddDays(-RETENTION_DAYS);
+                foreach (FileInfo fi in fis)
+                {
+                    if (fi.CreationTime < cutoffDate)
+                    {
+                        try
+                        {
+                            fi.Delete();
+                        }
+                        catch
+                        {
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static DataView GetBackupLogs(int topN = 100)
+        {
+            string connstr = SqlHelper.connectionString;
+            DataSet ds = new DataSet();
+            
+            using (SqlConnection conn = new SqlConnection(connstr))
+            {
+                try
+                {
+                    conn.Open();
+                    string sql = string.Format("SELECT TOP {0} * FROM BackupLogs ORDER BY BackupTime DESC", topN);
+                    using (SqlDataAdapter da = new SqlDataAdapter(sql, conn))
+                    {
+                        da.Fill(ds);
+                    }
+                }
+                catch
+                {
+                }
+            }
+            
+            if (ds.Tables.Count > 0)
+            {
+                return ds.Tables[0].DefaultView;
+            }
+            return null;
+        }
+
+        public static string ModernBackup(string backupType = "manual")
+        {
+            string connstr = SqlHelper.connectionString;
+            string saverealpath = GetWebBackupDirectory();
+            
+            if (!Directory.Exists(saverealpath))
+            {
+                Directory.CreateDirectory(saverealpath);
+            }
+
+            CleanupOldBackups();
+
+            string dbName = GetMyDbName();
+            DateTime dt = DateTime.Now;
+            string fname = string.Format("{0:yyyyMMddHHmmss}", dt);
+            string backupFilePath = Path.Combine(saverealpath, fname + ".bak");
+
+            using (SqlConnection con = new SqlConnection(connstr))
+            {
+                try
+                {
+                    con.Open();
+                    string sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(backupFilePath) + "' with init, compression";
+                    SqlCommand cmd = new SqlCommand(sql, con);
+                    cmd.ExecuteNonQuery();
+
+                    long fileSize = new FileInfo(backupFilePath).Length;
+                    string checksum = CalculateFileHash(backupFilePath);
+
+                    LogBackupResult(fname + ".bak", backupFilePath, fileSize, backupType, "success", "备份成功", checksum);
+                    return string.Format("数据库备份成功！文件大小：{0:F2} MB", (fileSize / 1024.0 / 1024.0));
+                }
+                catch (Exception ex)
+                {
+                    LogBackupResult(fname + ".bak", backupFilePath, 0, backupType, "failed", ex.Message);
+                    return "数据库备份失败！" + ex.Message;
+                }
+            }
+        }
+
+        public static bool VerifyBackup(string backupFilePath)
+        {
+            if (!File.Exists(backupFilePath))
+                return false;
+
+            string connstr = SqlHelper.connectionString;
+            using (SqlConnection conn = new SqlConnection(connstr))
+            {
+                try
+                {
+                    conn.Open();
+                    string sql = "RESTORE VERIFYONLY FROM DISK = N'" + EscapeSqlString(backupFilePath) + "'";
+                    SqlCommand cmd = new SqlCommand(sql, conn);
+                    cmd.ExecuteNonQuery();
+                    return true;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+        }
+
+        #endregion
     }
 }

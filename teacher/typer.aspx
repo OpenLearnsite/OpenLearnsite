@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="typer.aspx.cs" Inherits="Teacher_typer" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-    <link href="../App_Themes/Teacher/typing-admin.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/typing-admin.css" rel="stylesheet" />
     <style type="text/css">
         .typing-article-page {
             --typing-admin-page-bg: linear-gradient(180deg, #f8fafc 0%, #eef6ff 100%);
@@ -47,41 +47,55 @@
                     PageSize="20" Width="98%" onpageindexchanging="GVType_PageIndexChanging"
                     onrowdatabound="GVType_RowDataBound" EnableModelValidation="True">
                     <Columns>
-                        <asp:BoundField HeaderText="序号" />
-                        <asp:HyperLinkField DataNavigateUrlFields="Tid" 
-                            DataNavigateUrlFormatString="typeshow.aspx?tid={0}" DataTextField="Ttitle" 
-                            HeaderText="文章标题">
-                        <ItemStyle HorizontalAlign="Left" />
-                        </asp:HyperLinkField>
-                        <asp:BoundField DataField="Ttype" HeaderText="文章类型" />
-                        <asp:BoundField DataField="Tuse" HeaderText="文章范围">
-                        <ControlStyle Width="30px" />
+                        <asp:BoundField HeaderText="序号">
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:HyperLinkField DataNavigateUrlFields="Tid" 
-                            DataNavigateUrlFormatString="typeedit.aspx?tid={0}" Text="编辑">
-                        <ControlStyle Width="30px" />
+                        <asp:HyperLinkField DataNavigateUrlFields="Tid"
+                            DataNavigateUrlFormatString="typeshow.aspx?tid={0}" DataTextField="Ttitle"
+                            HeaderText="文章标题">
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Left" />
                         </asp:HyperLinkField>
-                        <asp:HyperLinkField DataNavigateUrlFields="Tid" 
-                            DataNavigateUrlFormatString="typedel.aspx?tid={0}" Text="删除" />
+                        <asp:BoundField DataField="Ttype" HeaderText="文章类型">
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
+                        </asp:BoundField>
+                        <asp:BoundField DataField="Tuse" HeaderText="文章范围">
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
+                            <ControlStyle Width="30px" />
+                        </asp:BoundField>
+                        <asp:HyperLinkField DataNavigateUrlFields="Tid"
+                            DataNavigateUrlFormatString="typeedit.aspx?tid={0}" Text="编辑">
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
+                            <ControlStyle Width="30px" />
+                        </asp:HyperLinkField>
+                        <asp:HyperLinkField DataNavigateUrlFields="Tid"
+                            DataNavigateUrlFormatString="typedel.aspx?tid={0}" Text="删除">
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
+                        </asp:HyperLinkField>
                     </Columns>
                     <pagertemplate>
                         <div  class="pagediv">
-                            第<asp:Label ID="lblPageIndex" runat="server" 
+                            第<asp:Label ID="lblPageIndex" runat="server"
                                 text="<%# ((GridView)Container.Parent.Parent).PageIndex + 1  %>" />
-                            页  共<asp:Label ID="lblPageCount" runat="server" 
+                            页  共<asp:Label ID="lblPageCount" runat="server"
                                 text="<%# ((GridView)Container.Parent.Parent).PageCount  %>" />
-                            页 
-                            <asp:LinkButton ID="btnFirst" runat="server" causesvalidation="False" 
-                                commandargument="First" commandname="Page" Font-Underline="False" 
+                            页
+                            <asp:LinkButton ID="btnFirst" runat="server" causesvalidation="False"
+                                commandargument="First" commandname="Page" Font-Underline="False"
                                 ForeColor="Black" text="首页" />
-                            <asp:LinkButton ID="btnPrev" runat="server" causesvalidation="False" 
-                                commandargument="Prev" commandname="Page" Font-Underline="False" 
+                            <asp:LinkButton ID="btnPrev" runat="server" causesvalidation="False"
+                                commandargument="Prev" commandname="Page" Font-Underline="False"
                                 ForeColor="Black" text="上一页" />
-                            <asp:LinkButton ID="btnNext" runat="server" causesvalidation="False" 
-                                commandargument="Next" commandname="Page" Font-Underline="False" 
+                            <asp:LinkButton ID="btnNext" runat="server" causesvalidation="False"
+                                commandargument="Next" commandname="Page" Font-Underline="False"
                                 ForeColor="Black" text="下一页" />
-                            <asp:LinkButton ID="btnLast" runat="server" causesvalidation="False" 
-                                commandargument="Last" commandname="Page" Font-Underline="False" 
+                            <asp:LinkButton ID="btnLast" runat="server" causesvalidation="False"
+                                commandargument="Last" commandname="Page" Font-Underline="False"
                                 ForeColor="Black" text="尾页" />
                         </div>
                     </pagertemplate>
@@ -100,7 +114,7 @@
                         <p class="typing-admin-section-desc">按速度阈值清理记录，或直接清除班级中文打字和指法打字成绩。</p>
                     </div>
                     <div class="typing-admin-inline-controls">
-                        <asp:DropDownList ID="DDLpscore" runat="server" Font-Size="9pt" Width="60px" CssClass="typing-admin-select">
+                        <asp:DropDownList ID="DDLpscore" runat="server" Font-Size="1em" CssClass="typing-admin-select">
                     <asp:ListItem>200</asp:ListItem>
                     <asp:ListItem Selected="True">100</asp:ListItem>
                     <asp:ListItem>300</asp:ListItem>
@@ -111,13 +125,13 @@
                         <asp:Button ID="ButtonClearThis" runat="server" Text="清除"
                             onclick="ButtonClearThis_Click" ToolTip="清除超过指定速度的中文打字成绩" CssClass="typing-admin-btn typing-admin-btn--secondary" />
                         <asp:Button ID="ButtonClearType" runat="server" Text="清除中文打字成绩"
-                            onclick="ButtonClearType_Click" Width="140px" CssClass="typing-admin-btn typing-admin-btn--secondary" />
+                            onclick="ButtonClearType_Click" CssClass="typing-admin-btn typing-admin-btn--secondary" />
                         <asp:Button ID="ButtonClearFinger" runat="server" Text="清除指法打字成绩"
-                            onclick="ButtonClearFinger_Click" Width="140px" CssClass="typing-admin-btn typing-admin-btn--secondary" />
+                            onclick="ButtonClearFinger_Click" CssClass="typing-admin-btn typing-admin-btn--secondary" />
                         <asp:HyperLink ID="HLprint" runat="server"
-                            NavigateUrl="~/teacher/printtyper.aspx" Target="_blank" Height="18px" CssClass="typing-admin-link">排行榜打印</asp:HyperLink>
+                            NavigateUrl="~/teacher/printtyper.aspx" Target="_blank"  CssClass="typing-admin-link">排行榜打印</asp:HyperLink>
                         <asp:HyperLink ID="HLfinger" runat="server"
-                            NavigateUrl="~/en.aspx" Target="_blank" Height="18px" CssClass="typing-admin-link">指法英文字典</asp:HyperLink>
+                            NavigateUrl="~/en.aspx" Target="_blank"  CssClass="typing-admin-link">指法英文字典</asp:HyperLink>
                     </div>
                 </div>
             </section>

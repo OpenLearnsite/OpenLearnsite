@@ -80,6 +80,49 @@ var missionToastTimer = null;
                     var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&Ty=' + ty;
                     var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&Ty=' + ty;
 
+                    var editorModal = new EditorUploadModal({
+                        cid: cid,
+                        ty: ty,
+                        kindEditor: null, 
+                        wangEditor: null, 
+                        vditor: null,    
+                        getCurrentEditor: function() { return currentEditor; }
+                    });
+
+                    function openMissionKindEditorModal(mode) {
+                        if (currentEditor !== 'kindeditor') {
+                            showToast('请先切换到 KindEditor，再使用文件或 web 视频插入。', 'info');
+                            return false;
+                        }
+                        editorModal.open(mode);
+                        return false;
+                    }
+
+                    function initializeMissionKindEditorToolbarHooks(editor) {
+                        if (!editor || editor.__missionKindEditorHooksBound) {
+                            return;
+                        }
+
+                        editor.__missionKindEditorHooksBound = true;
+                        editor.clickToolbar('image', function () {
+                            return openMissionKindEditorModal('image');
+                        });
+                        editor.clickToolbar('flash', function () {
+                            return openMissionKindEditorModal('flash');
+                        });
+                        editor.clickToolbar('insertfile', function () {
+                            return openMissionKindEditorModal('file');
+                        });
+                        editor.clickToolbar('flv', function () {
+                            return openMissionKindEditorModal('video');
+                        });
+                        editor.clickToolbar('freemind', function () {
+                            return openMissionKindEditorModal('freemind');
+                        });
+                    }
+
+                    window.openMissionKindEditorModal = openMissionKindEditorModal;
+
                     KindEditor.ready(function (K) {
                         kindEditorObj = K.create('textarea[name="textareaItem"]', {
                             width: '100%',
@@ -91,6 +134,8 @@ var missionToastTimer = null;
                             filterMode: false,
                             afterCreate: function () {
                                 this.loadPlugin('autoheight');
+                                editorModal.config.kindEditor = this;
+                                initializeMissionKindEditorToolbarHooks(this);
                                 window.setTimeout(autoSelectInitialEditor, 0);
                             }
                         });
@@ -211,8 +256,8 @@ var missionToastTimer = null;
                      window.pastePlainTextToVditor = pastePlainTextToVditor;
 
                      document.addEventListener('DOMContentLoaded', function () {
-                         toggleMissionAIPanel(false);
-                     });
+                          toggleMissionAIPanel(false);
+                      });
 
                     function shouldRestoreSavedMarkdown(currentHtml) {
                         if (lastVditorMarkdown === null) return false;
@@ -279,6 +324,7 @@ var missionToastTimer = null;
                                 }
                             }
                         });
+                        editorModal.config.wangEditor = wangEditorObj;
 
                         createToolbar({
                             editor: wangEditorObj,
@@ -331,6 +377,7 @@ var missionToastTimer = null;
                                 window.setTimeout(attachVditorPasteHandler, 0);
                             }
                         });
+                        editorModal.config.vditor = vditorObj;
                     }
 
                     function switchEditor(type) {
@@ -415,7 +462,7 @@ var missionToastTimer = null;
                         return true;
                     }
 
-function setAIProgress(percent, text, note) {
+                    function setAIProgress(percent, text, note) {
                         var progressWrap = document.getElementById('ai-progress-wrap');
                         var progressBar = document.getElementById('ai-progress-bar');
                         var progressText = document.getElementById('ai-progress-text');

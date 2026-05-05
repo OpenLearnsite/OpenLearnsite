@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher"  Validaterequest="false"  AutoEventWireup="true" CodeFile="softedit.aspx.cs" Inherits="Teacher_softedit" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="head" Runat="Server">
-    <link href="../App_Themes/Teacher/admin-form.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/admin-form.css" rel="stylesheet" />
     <link href="../js/fileupload.css" rel="stylesheet" />
     <link href="../js/vendors/wangeditor/style.css" rel="stylesheet" />
     <link rel="stylesheet" href="../js/vendors/vditor/index.css" />
@@ -270,5 +270,7 @@
             mcontentId: '<%= mcontent.ClientID %>'
         };
     </script>
+    <link rel="stylesheet" type="text/css" href="../css/theme/teacher/editor-upload-modal.css" />
+    <script src="../teacher/editor-upload-modal.js" type="text/javascript"></script>
     <script type="text/javascript" src="../js/softedit.js"></script>
 </asp:Content>

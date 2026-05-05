@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: "Completed quick task 260420-dip: 修复 student/description.aspx 页面正文图片最大宽度被覆盖的问题"
-last_updated: "2026-04-20T09:05:15Z"
+stopped_at: context exhaustion at 75% (2026-05-05)
+last_updated: "2026-05-05T05:38:09.033Z"
 last_activity: "2026-04-20 - Completed quick task 260420-nqd: 检查 teacher/systeminfo.aspx 页面中的网站平台版本来源并修正为正确来源"
 progress:
-  total_phases: 4
+  total_phases: 5
   completed_phases: 4
-  total_plans: 8
+  total_plans: 9
   completed_plans: 8
-  percent: 100
+  percent: 89
 ---
 
 # Project State
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-04-20 - Completed quick task 260420-nqd: 检查 teacher/systeminfo.aspx 页面中的网站平台版本来源并修正为正确来源
+Last activity: 2026-05-05 - Completed quick task 260505-lqg: 优化 teacher/workcheck.aspx 去除宽度限制并改用矩形评价标志 (#IJJZ64)
 
 Progress: [██████████] 100%
 
@@ -59,6 +59,7 @@ Progress: [██████████] 100%
 
 ### Decisions
 
+- [Phase 12 Added]: Remove global theme and implement on-demand CSS loading.
 - [v1.2 Roadmap]: Keep `teacher/courseedit.aspx` as the orchestration entry and preview surface.
 - [v1.2 Roadmap]: Reuse existing quiz, resource-study, and web courseware activity types before expanding to broader legacy coverage.
 - [v1.2 Roadmap]: Treat guided inquiry as the fallback block when existing activity types do not fit the lesson goal.
@@ -90,6 +91,8 @@ Progress: [██████████] 100%
 - [quick 260420-dsm]: `teacher/teachermanage` 报错的根因不是页面自己新增了临时 `Sseat` 列，而是 `App_Code/Dal/Students.cs` 多处已经直接查询 `Students.Sfixedip/Sseat`，但 `sql/learnsite.sql` 仍未创建这些字段，且 `_DbMigrations` 也未登记 `UpdateTable1830()`；最小成体系修复是同时补齐 fresh init 脚本与一个受管 repair migration，避免新库和旧库继续 schema 漂移。
 - [quick 260420-dip]: `student/description.aspx` 图片尺寸异常不是单一的 Student 主题全局 `img` 规则问题；页面自身还用内联 CSS 和 `fixImages()` 把正文图片恢复成原始尺寸。最小修复应只落在该页本身，把 `#Mcontent` 图片统一限制为 `max-width: 500px`，并停止脚本写死原始像素宽高。
 - [quick 260420-nqd]: `teacher/systeminfo.aspx` 的“网站平台版本”字段虽然前半段使用了 `CurrentBuildInfo().Version`，但后半段又拼接了 `WordProcess.SysVerUpdate()` 的硬编码日期；这会把 `release.log` 版本真值与旧更新日期混在一起。最小修复应仅显示 `LearnSite` 与 `buildInfo.Version`，不再混入无关版本来源。
+- [quick 260430-wrq]: `teacher/missionadd.aspx` 的 KindEditor “插入文件 / web视频” 若继续依赖挂到 `body` 的 `.ke-dialog`，仍会被 Teacher 全局按钮和输入框样式污染；最小稳定修复是切到页面内 modal，同时继续复用原 `upload_json.aspx` 上传契约，并用源码级回归断言阻止回退。
+- [quick 260501-eh9]: `teacher/missionedit.aspx` 的 KindEditor 图片与 web 视频入口同样会受 Teacher 全局样式污染；最小稳定修复是复用 `missionadd` 已验证的页面内 modal 模式，只替换图片与视频交互层，同时保持 `syncContent()`、Markdown 导入、WangEditor 和 Vditor 现有保存链路不变。
 
 ### Pending Todos
 
@@ -145,9 +148,14 @@ Progress: [██████████] 100%
 | 260420-dip | 修复 `student/description.aspx` 页面正文图片被全局样式与本页反向覆盖后无法稳定限制宽度的问题 | 2026-04-20 | - | [260420-dip-student-description-image-max-width](./quick/260420-dip-student-description-image-max-width/) |
 | 260420-nqd | 检查 `teacher/systeminfo.aspx` 页面中的网站平台版本来源并修正为正确来源 | 2026-04-20 | df87cb1, 35a5710, 78f0a47 | [260420-nqd-teacher-systeminfo-aspx](./quick/260420-nqd-teacher-systeminfo-aspx/) |
 | 260421-fyl | 修复 student/mxgraph.aspx 页面控制台提示保存失败 | 2026-04-21 | 38acb55 | [260421-fyl-student-mxgraph-aspx](./quick/260421-fyl-student-mxgraph-aspx/) |
+| 260430-wrq | 按 CONTRIBUTING.md 创建 fix 分支，并用页面内 modal 替换 teacher/missionadd.aspx 的 KindEditor 插入文件与 web 视频弹窗 | 2026-04-30 | ed26919, c1d658d, 3474f67 | [260430-wrq-contributing-md-ije81r-issue-teacher-mis](./quick/260430-wrq-contributing-md-ije81r-issue-teacher-mis/) |
+| 260501-eh9 | teacher/missionedit.aspx页面中的上传图片,视频中这几个弹窗,也使用teacher/missionadd.aspx中的modal弹窗的方式处理,保持原来的行为 | 2026-05-01 | 4ba000e, e4fec68, 8ae62c4 | [260501-eh9-teacher-missionedit-aspx-teacher-mission](./quick/260501-eh9-teacher-missionedit-aspx-teacher-mission/) |
+| 260504-vhb | 修复 student/program.aspx 模拟学生页面中丢失的线上活动开关按钮 (#IJKUQE) | 2026-05-04 | a10c7d6 | [260504-vhb-student-program-aspx-css](./quick/260504-vhb-student-program-aspx-css/) |
+| 260504-wbh | 修复 courseedit.aspx 中 style 标签导致编辑器误切换为 Vditor (#IJKU3N) | 2026-05-04 | 98af53d | [260504-wbh-courseedit-aspx-style-kindeditor-vditor](./quick/260504-wbh-courseedit-aspx-style-kindeditor-vditor/) |
+| 260505-lqg | 优化 teacher/workcheck.aspx 去除宽度限制并改用矩形评价标志 (#IJJZ64) | 2026-05-05 | 9591a7c | [260505-lqg-contributing-md-id-ijjz64-issue-teacher-](./quick/260505-lqg-contributing-md-id-ijjz64-issue-teacher-/) |
 
 ## Session Continuity
 
-Last session: 2026-04-20T09:05:15Z
-Stopped at: Completed quick task 260420-nqd: 检查 teacher/systeminfo.aspx 页面中的网站平台版本来源并修正为正确来源
-Resume file: .planning/quick/260420-nqd-teacher-systeminfo-aspx/260420-nqd-SUMMARY.md
+Last session: 2026-05-05T05:38:09.028Z
+Stopped at: context exhaustion at 75% (2026-05-05)
+Resume file: None

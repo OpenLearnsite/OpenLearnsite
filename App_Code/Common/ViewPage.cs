@@ -133,7 +133,16 @@ namespace LearnSite.Common
                 case "wps":
                 case "dps":
                 case "et":
-                    str = WordProcess.flashofficehtmltea(Wurl, isflex);
+                    // 根据实际文件扩展名选择渲染方式
+                    string actualExt = System.IO.Path.GetExtension(Wurl).TrimStart('.').ToLower();
+                    if (actualExt == "xlsx")
+                        str = WordProcess.xlsxView(Wurl);
+                    else if (actualExt == "docx")
+                        str = WordProcess.docxView(Wurl);
+                    else if (actualExt == "pptx")
+                        str = WordProcess.pptxView(Wurl);
+                    else
+                        str = WordProcess.flashofficehtmltea(Wurl, isflex);
                     break;
                 case "mht":
                     string mhturl = Wurl.Replace("~", "..");

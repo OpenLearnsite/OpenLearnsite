@@ -2,8 +2,8 @@ var wordKeyObj; //当前要打的字符键对象
 var oldwordKeyObj; //上次字符键对象
 var downKeyWord; //按下键值转成的字符
 var downKeyObj; //按下的键对像
-var picWord = "keyCom2.gif"; //要打键的图
-var picKey = "keyCom.gif"; //键正常状态图
+var picWord = "keycom2.gif"; //要打键的图
+var picKey = "keycom.gif"; //键正常状态图
 var picErr = ""; //键错误图
 var pos = 0;        //初始化当前位置为0 
 var apples = 0; //苹果数
@@ -50,11 +50,11 @@ function presskey() {
 function showKey(wordKeyObj) {
     var ww = document.getElementById(oldwordKeyObj);
     if (ww != null) {
-        ww.style.backgroundImage = "url(../images/Fingering/" + picKey + ")";
+        ww.style.backgroundImage = "url(../images/fingering/" + picKey + ")";
     }
     var aa = document.getElementById(wordKeyObj);
     if (aa != null) {
-        aa.style.backgroundImage = "url(../images/Fingering/" + picWord + ")";
+        aa.style.backgroundImage = "url(../images/fingering/" + picWord + ")";
     }
     oldwordKeyObj = wordKeyObj;
 }

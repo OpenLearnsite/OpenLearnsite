@@ -39,8 +39,10 @@ ENV MONO_TLS_PROVIDER=btls
 ENV MONO_MANAGED_WATCHER=disabled
 ENV MONO_DISABLE_AIO=1
 
+# ChatServer 已嵌入 ASP.NET 进程，由 Global.asax Application_Start 启动
+
 # 暴露端口
-EXPOSE 8080
+EXPOSE 8080 8188
 
 # 启动命令
 ENTRYPOINT ["/app/entrypoint.sh"]

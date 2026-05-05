@@ -1,7 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master"  Validaterequest="false" AutoEventWireup="true" CodeFile="exceladd.aspx.cs" Inherits="teacher_exceladd" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
-<link href="../App_Themes/Teacher/exceladd.css" rel="stylesheet" />
+<link href="../css/theme/teacher/exceladd.css" rel="stylesheet" />
 <link href="../js/fileupload.css" rel="stylesheet" />
 
 
@@ -75,6 +75,8 @@
                 <script charset="utf-8" src="../kindeditor/kindeditor-min.js"></script>
                 <script charset="utf-8" src="../kindeditor/lang/zh_CN.js"></script>
                 <script src="../teacher/editor-upload-helper.js" type="text/javascript"></script>
+                <link rel="stylesheet" href="../css/theme/teacher/editor-upload-modal.css" />
+                <script src="../teacher/editor-upload-modal.js" type="text/javascript"></script>
                 
 
             <div class="content-add-editor-stage exceladd-page">

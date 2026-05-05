@@ -5,7 +5,7 @@ CodeFile="index.aspx.cs" Inherits="index" %>
     <meta charset="utf-8" />
     <title>信息科技学习网站</title>
     <link
-      href="../App_Themes/Student/StyleSheet.css"
+      href="css/theme/student/StyleSheet.css"
       rel="stylesheet"
       type="text/css"
     />
@@ -88,7 +88,7 @@ CodeFile="index.aspx.cs" Inherits="index" %>
       <!-- Header / Banner Area -->
       <header class="index-header w-full bg-white border-b border-gray-200">
         <div
-          class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex justify-between items-center"
+          class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex justify-between items-center"
         >
           <div class="flex items-center">
             <svg
@@ -267,7 +267,7 @@ CodeFile="index.aspx.cs" Inherits="index" %>
         class="index-footer w-full backdrop-blur-md border-t border-gray-200 py-3 mt-auto"
       >
         <div
-          class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center text-xs text-gray-500 space-y-2.5 md:space-y-0"
+          class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center text-xs text-gray-500 space-y-2.5 md:space-y-0"
         >
           <div class="flex items-center space-x-4">
             <asp:Label ID="Labelversion" runat="server"></asp:Label>

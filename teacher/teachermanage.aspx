@@ -443,6 +443,10 @@
                                 <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"></path><circle cx="12" cy="12" r="10"></circle></svg></span>
                                 <span class="manage-link__text"><span class="manage-link__title">评分设置</span><span class="manage-link__desc">管理课堂表现评分项与分值</span></span>
                             </asp:HyperLink>
+                            <asp:HyperLink ID="HLchatmanage" runat="server" NavigateUrl="~/teacher/chatmanage.aspx" CssClass="manage-link">
+                                <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg></span>
+                                <span class="manage-link__text"><span class="manage-link__title">聊天服务管理</span><span class="manage-link__desc">启动/停止 WebSocket 聊天服务器并查看日志</span></span>
+                            </asp:HyperLink>
                         </div>
                     </div>
                 </section>

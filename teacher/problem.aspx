@@ -5,7 +5,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head id="Head1" runat="server">
         <meta charset="utf-8" />
-<link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/StyleSheet.css" />
+<link rel="stylesheet" type="text/css" href="../css/theme/teacher/StyleSheet.css" />
     <link href="../js/vendors/wangeditor/style.css" rel="stylesheet" />
     <link rel="stylesheet" href="../js/vendors/vditor/index.css" />
     <script src="../js/MenuCookie.js" type="text/javascript"></script>
@@ -13,7 +13,7 @@
     
 
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="../App_Themes/Teacher/problem.css" />
+    <link rel="stylesheet" type="text/css" href="../css/theme/teacher/problem.css" />
 </head>
 <body >
        <form id="form1" runat="server" > 

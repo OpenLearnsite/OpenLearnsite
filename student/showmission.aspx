@@ -1,14 +1,17 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" AutoEventWireup="true"  StylesheetTheme="Student"  CodeFile="showmission.aspx.cs" Inherits="Student_showmission" ResponseEncoding="utf-8" %>
 
-<asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
+<asp:Content ID="ContentHead" ContentPlaceHolderID="HeadContent" Runat="Server">
 <link rel="stylesheet" href="../js/vendors/vditor/index.css" />
 <link rel="stylesheet" href="../js/vendors/reveal/dist/reveal.css" />
 <link rel="stylesheet" href="../js/vendors/reveal/dist/theme/white.css" />
 <link rel="stylesheet" href="../js/vendors/highlight/github.min.css" />
+<link rel="stylesheet" href="../css/theme/teacher/content-show-markdown.css" />
+<link rel="stylesheet" type="text/css" href="../css/theme/student/showmission.css" />
+</asp:Content>
+
+<asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
 <script src="../markdown/lib/marked.min.js"></script>
 <script src="../webform/highlight.min.js"></script>
-<link rel="stylesheet" href="../App_Themes/Teacher/content-show-markdown.css" />
-    <link rel="stylesheet" type="text/css" href="/App_Themes/Student/showmission.css" />
 <div class="prog-wrap">
 <div id="showcontent" class="prog-grid">
 
@@ -63,7 +66,7 @@
         <div class="prog-card prog-sidebar-card">
             <div class="prog-card__head">
                 <div class="prog-sidebar-icon">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                    <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
                 </div>
                 <h3 class="prog-card__title">操作面板</h3>
             </div>
@@ -112,7 +115,7 @@
                     <hr class="prog-divider" />
                     <div class="prog-subpanel prog-submit-card">
                         <div class="prog-subpanel-title">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                             作品提交区
                         </div>
                         <div class="prog-upload-flow">
@@ -150,7 +153,7 @@
                     <hr class="prog-divider" />
                     <div class="prog-subpanel prog-submit-card">
                         <div class="prog-subpanel-title">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                            <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                             小组合作区
                         </div>
                         <div style="overflow-x:auto;">

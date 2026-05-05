@@ -11,20 +11,52 @@ var kindEditorObj;
                 var upjs = '../kindeditor/aspnet/upload_json.aspx?cid=' + cid + '&ty=' + ty;
                 var fmjs = '../kindeditor/aspnet/file_manager_json.aspx?cid=' + cid + '&ty=' + ty;
 
-                KindEditor.ready(function (K) {
-                    kindEditorObj = K.create('textarea[name="textareaItem"]', {
-                        resizeType: 1,
-                        newlineTag: "br",
-                        uploadJson: upjs,
-                        fileManagerJson: fmjs,
-                        allowFileManager: true,
-                        filterMode: false,
-                        afterCreate: function () {
-                            this.loadPlugin('autoheight');
-                                window.setTimeout(autoSelectInitialEditor, 0);
-                        }
-                    });
-                });
+                var editorModal = new EditorUploadModal({
+    cid: cid,
+    ty: ty,
+    kindEditor: null,
+    wangEditor: null,
+    vditor: null,
+    getCurrentEditor: function() { return currentEditor; }
+});
+
+function openExcelKindEditorModal(mode) {
+    if (currentEditor !== 'kindeditor') {
+        alert('请先切换到 KindEditor，再使用文件或 web 视频插入。');
+        return false;
+    }
+    editorModal.open(mode);
+    return false;
+}
+
+function initializeExcelKindEditorToolbarHooks(kEditor) {
+    if (!kEditor || kEditor.__excelKindEditorHooksBound) {
+        return;
+    }
+    kEditor.__excelKindEditorHooksBound = true;
+    kEditor.clickToolbar('image', function () { return openExcelKindEditorModal('image'); });
+    kEditor.clickToolbar('flash', function () { return openExcelKindEditorModal('flash'); });
+    kEditor.clickToolbar('insertfile', function () { return openExcelKindEditorModal('file'); });
+    kEditor.clickToolbar('flv', function () { return openExcelKindEditorModal('video'); });
+    kEditor.clickToolbar('freemind', function () { return openExcelKindEditorModal('freemind'); });
+}
+
+KindEditor.ready(function (K) {
+    kindEditorObj = K.create('textarea[name="textareaItem"]', {
+        resizeType: 1,
+        newlineTag: "br",
+        uploadJson: upjs,
+        fileManagerJson: fmjs,
+        allowFileManager: true,
+        filterMode: false,
+        afterCreate: function () {
+            this.loadPlugin('autoheight');
+            editorModal.config.kindEditor = this;
+            initializeExcelKindEditorToolbarHooks(this);
+            window.setTimeout(autoSelectInitialEditor, 0);
+        }
+    });
+});
                  function isProbablyHtml(content) {
                      return /<\/?[a-z][\s\S]*>/i.test(content || '');
                  }
@@ -104,8 +136,9 @@ var kindEditorObj;
                              }
                          }
                      });
-                     createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
-                 }
+                     editorModal.config.wangEditor = wangEditorObj;
+                    createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
+                }
 
                  function safeHtml2Md(html) {
                      try {
@@ -133,9 +166,10 @@ var kindEditorObj;
                              vditorObj.setValue(contentToSet || '');
                              rememberVditorState();
                              pendingVditorHtml = null;
-                         }
-                     });
-                 }
+                        }
+                    });
+                    editorModal.config.vditor = vditorObj;
+                }
 
                  function switchEditor(type) {
                      currentEditor = type;
