@@ -28,6 +28,7 @@
                         </ul>
                     </div>
                     <div class="chat01_content">
+                        <div id="chatStatusBar" class="chat-status chat-status--connecting">正在连接服务器...</div>
                         <div class="message_box mes" style="display:block;"></div>
                     </div>
                 </div>

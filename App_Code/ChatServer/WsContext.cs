@@ -60,6 +60,7 @@ namespace LearnSite.ChatServer
                            "Sec-WebSocket-Accept: " + acceptKey + "\r\n\r\n";
             var respBytes = Encoding.UTF8.GetBytes(response);
             _stream.Write(respBytes, 0, respBytes.Length);
+            _stream.Flush();
             Connected = true;
             return true;
         }
