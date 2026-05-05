@@ -58,7 +58,51 @@ var editor;
                             }
                         });
                     });
-[... lines 27-71 remain unchanged ...]
+                     function isProbablyHtml(content) {
+                         return /<\/?[a-z][\s\S]*>/i.test(content || '');
+                     }
+
+                     function isLikelyMarkdown(content) {
+                         if (!content) return false;
+                         return /```/.test(content)
+                             || /^#{1,6}\s/m.test(content)
+                             || /^\s*[-*+]\s/m.test(content)
+                             || /^\s*\d+\.\s/m.test(content)
+                             || /\[[^\]]+\]\([^)]+\)/.test(content);
+                     }
+
+                     function normalizeEditorContent(content) {
+                         return (content || '').replace(/\s+/g, ' ').trim();
+                     }
+
+                     function getPreferredVditorValue(content) {
+                         if (!content) return '';
+                         return isProbablyHtml(content) ? safeHtml2Md(content) : content;
+                     }
+
+                     function rememberVditorState() {
+                         if (!vditorObj) return;
+                         lastVditorMarkdown = vditorObj.getValue();
+                         lastVditorHtml = vditorObj.getHTML();
+                     }
+
+                     function shouldRestoreSavedMarkdown(currentHtml) {
+                         if (lastVditorMarkdown === null) return false;
+                         var currentNormalized = normalizeEditorContent(currentHtml);
+                         var savedNormalized = normalizeEditorContent(lastVditorHtml);
+                         return currentNormalized === '' || currentNormalized === savedNormalized;
+                     }
+
+                     function autoSelectInitialEditor() {
+                         var selector = document.getElementById('editorSelector');
+                         var field = document.getElementsByName('textareaItem')[0];
+                         if (!selector || !field) return;
+                         if (isLikelyMarkdown(field.value)) {
+                             selector.value = 'vditor';
+                             switchEditor('vditor');
+                         }
+                     }
+
                      function initWangEditor() {
                          if (wangEditorObj) return;
                          const { createEditor, createToolbar } = window.wangEditor;
@@ -97,7 +141,15 @@ var editor;
                          uploadModal.config.wangEditor = wangEditorObj;
                          createToolbar({ editor: wangEditorObj, selector: '#wangeditor-toolbar', config: {} });
                      }
-[... lines 108-118 remain unchanged ...]
+                     function safeHtml2Md(html) {
+                         try {
+                             if (vditorObj && vditorObj.vditor && vditorObj.vditor.lute) return vditorObj.vditor.lute.HTML2Md(html);
+                             var l = Lute.New();
+                             return l.HTML2Md(html);
+                         } catch (e) {
+                             return html;
+                         }
+                     }
                      function initVditor() {
                          if (vditorObj) return;
                          const field = document.getElementsByName('textareaItem')[0];
