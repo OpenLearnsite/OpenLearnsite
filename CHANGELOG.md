@@ -5,11 +5,16 @@
 ### 问题修复
 - **style 标签导致编辑器误切换为 Vditor**：courseedit.aspx 学案内容含 `<style>` 标签时，`isLikelyMarkdown()` 将 CSS 的 `* { }` 误判为 Markdown 列表语法，导致 KindEditor 自动切换为 Vditor；此外 `content-show-markdown.js` 的 `getMarkdownSource()` 同样将含 style 的 HTML 误判为 Markdown，用 `marked.parse()` 重新渲染后 HTML 标签被当作文本显示。修复：编辑已有学案时跳过编辑器自动检测；display 页检测到有意义 HTML 结构时跳过 Markdown 渲染，保留服务端渲染结果。(#IJKU3N)
 - **myinfo 页面退出按钮文字看不清**：退出按钮 `Text` 初始为空，且 JS 中 `setbar()` 的判断条件 `btnObj.value !== ""` 反了，导致"系统退出"文字永远不会被设置，用户看到的是无文字的红底按钮。修复：服务端直接设置 `Text="系统退出"`，JS 移除无效条件判断。(#IJL0FR)
+- **kitymindadd.js 文件损坏导致 switchEditor 未定义**：commit 990d59a 引入占位文本替换了 `isLikelyMarkdown`、`autoSelectInitialEditor`、`safeHtml2Md` 等 8 个函数，导致脚本解析失败，页面编辑器选择器切换时报 `ReferenceError`。修复：从原始提交恢复被替换的函数代码。
+- **kitymindadd 页面 KindEditor 宽度受限**：KindEditor 初始化时未指定 `width`，默认继承 textarea 的 830px 固定宽度。添加 `width: '100%'` 使编辑器自适应容器宽度。
+- **kitymind.aspx 脚本加载顺序导致 angular 未定义**：`kitymind.js` 使用 `angular.module()` 但其 `<script>` 标签早于 `angular.js` 加载，导致 `ReferenceError: angular is not defined`。修复：将 `kitymind.js` 移至 AngularJS 和 kityminder 组件之后加载。
 
 ### 涉及文件
 - 编辑器自动检测与同步：`js/courseedit.js`
 - 内容展示 Markdown 检测：`js/content-show-markdown.js`
 - 学生个人信息页：`student/myinfo.aspx`、`js/myinfo.js`
+- 思维导图编辑页：`js/kitymindadd.js`、`teacher/kitymindadd.aspx`
+- 思维导图学生页：`student/kitymind.aspx`、`js/kitymind.js`
 
 ## 2026-05-03
 
