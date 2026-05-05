@@ -239,7 +239,7 @@ namespace LearnSite.ChatServer
             public byte[] Payload;
         }
 
-        private RawFrame? ReadFrameRaw()
+        private RawFrame ReadFrameRaw()
         {
             try
             {
