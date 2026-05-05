@@ -23,6 +23,17 @@ namespace LearnSite.ChatServer
         private string _logDir;
 
         public int Port { get; private set; }
+        public bool IsRunning { get { return _running && _listener != null; } }
+        public int ClientCount { get { return _clients.Count; } }
+        public DateTime StartTime { get; private set; }
+        public TimeSpan Uptime { get { return IsRunning ? DateTime.UtcNow - StartTime : TimeSpan.Zero; } }
+        public int SensitiveWordCount { get { return _filter != null ? _filter.WordCount : 0; } }
+        public string LogDir { get { return _logDir; } }
+
+        public List<string> GetRecentEvents(int maxLines = 100)
+        {
+            return _logger.GetRecentEvents(maxLines);
+        }
 
         public ChatServer(int port = 8188, string logDir = null)
         {
@@ -32,7 +43,7 @@ namespace LearnSite.ChatServer
             _logger = new ChatLogger(_logDir);
 
             // 加载敏感词文件
-            var wordFile = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sensitive_words.txt");
+            var wordFile = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "websocket", "sensitive_words.txt");
             _filter.LoadFromFile(wordFile);
 
             _logger.LogEvent(string.Format("ChatServer 初始化完成，端口: {0}，已加载敏感词: {1}", Port, _filter.WordCount));
@@ -41,6 +52,7 @@ namespace LearnSite.ChatServer
         public void Start()
         {
             _running = true;
+            StartTime = DateTime.UtcNow;
             _listener = new TcpListener(IPAddress.Any, Port);
             _listener.Start();
             _logger.LogEvent("ChatServer 已启动，监听端口 " + Port);

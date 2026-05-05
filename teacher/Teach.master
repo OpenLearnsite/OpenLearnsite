@@ -554,7 +554,7 @@
                 'course':     ['course'],
                 'gauge':      ['gauge'],
                 'works':      ['works', 'workcheck', 'worklist'],
-                'manage':     ['teachermanage', 'student', 'studentstats', 'signinmanage', 'postclasscheck', 'check', 'seatmanage', 'studentnumedit', 'honorboardmanage', 'skdjshow'],
+                'manage':     ['teachermanage', 'student', 'studentstats', 'signinmanage', 'postclasscheck', 'check', 'seatmanage', 'studentnumedit', 'honorboardmanage', 'skdjshow', 'chatmanage'],
                 'exam':       ['examlist', 'exam'],
                 'soft':       ['soft', 'softlist'],
                 'typing':     ['typer', 'type', 'typechinese', 'printtyper'],
