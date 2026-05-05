@@ -7,10 +7,28 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
+
+        // 处理 __doPostBack 自定义事件
+        if (IsPostBack)
+        {
+            string eventTarget = Request.Form["__EVENTTARGET"];
+            string eventArg = Request.Form["__EVENTARGUMENT"];
+            if (eventTarget == "AddWord" && !string.IsNullOrEmpty(eventArg))
+            {
+                HandleAddWord(eventArg);
+            }
+            else if (eventTarget == "DelWord" && !string.IsNullOrEmpty(eventArg))
+            {
+                HandleDelWord(eventArg);
+            }
+        }
+
         if (!IsPostBack)
         {
             Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "聊天服务器管理";
+            SensitiveAlertStore.MarkAllRead();
             RefreshAll();
+            RefreshWordList();
         }
     }
 
@@ -54,6 +72,56 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
         BtnRestart.Enabled = running;
     }
 
+    private void RefreshWordList()
+    {
+        var server = ChatServerManager.Instance;
+        if (server == null)
+        {
+            LitWordTags.Text = "<span style=\"color:#94a3b8\">服务器未运行，无法管理敏感词。</span>";
+            LitWordCount.Text = "0";
+            return;
+        }
+
+        var words = server.GetSensitiveWords();
+        LitWordCount.Text = words.Count.ToString();
+
+        if (words.Count == 0)
+        {
+            LitWordTags.Text = "<span style=\"color:#94a3b8\">暂无敏感词。</span>";
+            return;
+        }
+
+        var html = new System.Text.StringBuilder();
+        foreach (var w in words)
+        {
+            html.AppendFormat(
+                "<span class=\"word-tag\">{0}<span class=\"word-tag__del\" onclick=\"delWord('{1}');return false;\" title=\"删除\">&times;</span></span>",
+                System.Web.HttpUtility.HtmlEncode(w),
+                System.Web.HttpUtility.HtmlEncode(w.Replace("'", "\\'")));
+        }
+        LitWordTags.Text = html.ToString();
+    }
+
+    private void HandleAddWord(string word)
+    {
+        var server = ChatServerManager.Instance;
+        if (server == null) return;
+
+        server.AddSensitiveWord(word);
+        LitWordMsg.Text = string.Format("<div class=\"chat-msg chat-msg--info\">已添加敏感词：{0}</div>", word);
+        RefreshWordList();
+    }
+
+    private void HandleDelWord(string word)
+    {
+        var server = ChatServerManager.Instance;
+        if (server == null) return;
+
+        server.RemoveSensitiveWord(word);
+        LitWordMsg.Text = string.Format("<div class=\"chat-msg chat-msg--info\">已删除敏感词：{0}</div>", word);
+        RefreshWordList();
+    }
+
     protected void BtnStart_Click(object sender, EventArgs e)
     {
         string logDir = Server.MapPath("~/log/chat");
@@ -63,6 +131,7 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
         else
             LitMsg.Text = "<div class=\"chat-msg chat-msg--info\">服务器已启动。</div>";
         RefreshAll();
+        RefreshWordList();
     }
 
     protected void BtnStop_Click(object sender, EventArgs e)
@@ -73,6 +142,7 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
         else
             LitMsg.Text = "<div class=\"chat-msg chat-msg--info\">服务器已停止。</div>";
         RefreshAll();
+        RefreshWordList();
     }
 
     protected void BtnRestart_Click(object sender, EventArgs e)
@@ -84,6 +154,29 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
         else
             LitMsg.Text = "<div class=\"chat-msg chat-msg--info\">服务器已重启。</div>";
         RefreshAll();
+        RefreshWordList();
+    }
+
+    protected void BtnSaveWords_Click(object sender, EventArgs e)
+    {
+        var server = ChatServerManager.Instance;
+        if (server == null) return;
+
+        string path = Server.MapPath("~/websocket/sensitive_words.txt");
+        server.SaveSensitiveWords(path);
+        LitWordMsg.Text = "<div class=\"chat-msg chat-msg--info\">敏感词已保存到文件。</div>";
+        RefreshWordList();
+    }
+
+    protected void BtnReloadWords_Click(object sender, EventArgs e)
+    {
+        var server = ChatServerManager.Instance;
+        if (server == null) return;
+
+        server.ReloadSensitiveWords();
+        LitWordMsg.Text = "<div class=\"chat-msg chat-msg--info\">已从文件重新加载敏感词。</div>";
+        RefreshStatus();
+        RefreshWordList();
     }
 
     private static string FormatUptime(TimeSpan ts)
