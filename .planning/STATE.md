@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: "Completed quick task 260504-wbh: 修复 courseedit.aspx 中 style 标签导致编辑器误切换为 Vditor (#IJKU3N)"
-last_updated: "2026-05-04T15:16:11Z"
-last_activity: "2026-05-04 - Completed quick task 260504-wbh: 修复 courseedit.aspx 中 style 标签导致编辑器误切换为 Vditor (#IJKU3N)"
+stopped_at: context exhaustion at 75% (2026-05-05)
+last_updated: "2026-05-05T05:38:09.033Z"
+last_activity: "2026-04-20 - Completed quick task 260420-nqd: 检查 teacher/systeminfo.aspx 页面中的网站平台版本来源并修正为正确来源"
 progress:
-  total_phases: 4
+  total_phases: 5
   completed_phases: 4
-  total_plans: 8
+  total_plans: 9
   completed_plans: 8
-  percent: 100
+  percent: 89
 ---
 
 # Project State
@@ -155,6 +155,6 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-Last session: 2026-05-04T15:16:11Z
-Stopped at: Completed quick task 260504-wbh: 修复 courseedit.aspx 中 style 标签导致编辑器误切换为 Vditor (#IJKU3N)
-Resume file: .planning/quick/260504-wbh-courseedit-aspx-style-kindeditor-vditor/260504-wbh-SUMMARY.md
+Last session: 2026-05-05T05:38:09.028Z
+Stopped at: context exhaustion at 75% (2026-05-05)
+Resume file: None
