@@ -226,8 +226,8 @@
                 <asp:Button ID="BtnProfile" runat="server" OnClick="BtnProfile_Click"
                     Text="我的资料" CausesValidation="False" OnClientClick="openModernGroupModal(); return false;"
                     CssClass="flex-1 w-full flex justify-center py-2.5 px-4 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all duration-300 shadow-sm cursor-pointer" />
-                <asp:Button ID="BtnExit" runat="server" onclick="BtnExit_Click" 
-                    Enabled="False" Text="" 
+                <asp:Button ID="BtnExit" runat="server" onclick="BtnExit_Click"
+                    Enabled="False" Text="系统退出"
                     CssClass="flex-1 w-full flex justify-center py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-red-500 hover:bg-red-600 focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all duration-300 shadow-md border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" />
             </div>
 
