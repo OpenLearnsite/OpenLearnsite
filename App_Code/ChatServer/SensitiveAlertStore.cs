@@ -43,7 +43,8 @@ namespace LearnSite.ChatServer
             // 保持队列不超过 MaxEntries
             while (_alerts.Count > MaxEntries)
             {
-                _alerts.TryDequeue(out _);
+                SensitiveAlertEntry discarded;
+                _alerts.TryDequeue(out discarded);
             }
         }
 
