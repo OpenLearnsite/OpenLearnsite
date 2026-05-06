@@ -10,7 +10,8 @@ public partial class kindeditor_aspnet_upload_json : System.Web.UI.Page
 {
     protected void Page_Load(object sender, EventArgs e)
     {
-        if (Request.QueryString["Ty"] != null && Request.QueryString["Cid"] != null)
+        if (Request.QueryString["Ty"] != null && Request.QueryString["Cid"] != null
+            || Request.QueryString["ty"] != null && Request.QueryString["cid"] != null)
         {
             if (LearnSite.Common.XmlHelp.RightSite())
             {
@@ -32,8 +33,8 @@ public partial class kindeditor_aspnet_upload_json : System.Web.UI.Page
 
     public void UploadRequest()
     {
-        string ty = Request.QueryString["Ty"].ToString();
-        string cid = Request.QueryString["Cid"].ToString();
+        string ty = (Request.QueryString["Ty"] ?? Request.QueryString["ty"]).ToString();
+        string cid = (Request.QueryString["Cid"] ?? Request.QueryString["cid"]).ToString();
         //文件保存目录路径
         string savePath = LearnSite.Store.CourseStore.GetSaveUrl(ty, cid);
 
