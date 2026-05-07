@@ -103,6 +103,9 @@ namespace LearnSite.Store
                 DataTable dtMission = new DataTable();
                 DataTable dtTopicDicuss = new DataTable();
                 DataTable dtExam = new DataTable();
+                DataTable dtSurvey = new DataTable();
+                DataTable dtSurveyQuestion = new DataTable();
+                DataTable dtSurveyItem = new DataTable();
                 DataTable dtTxtForm = new DataTable();
                 DataTable dtListMenu = new DataTable();
                 DataTable dtConsole = new DataTable();
@@ -118,6 +121,12 @@ namespace LearnSite.Store
                     dtTopicDicuss = ds.Tables["TopicDiscuss"];//获得讨论表
                 if (ds.Tables.Contains("Exams"))
                     dtExam = ds.Tables["Exams"];//获得测验表
+                if (ds.Tables.Contains("Survey"))
+                    dtSurvey = ds.Tables["Survey"];
+                if (ds.Tables.Contains("SurveyQuestion"))
+                    dtSurveyQuestion = ds.Tables["SurveyQuestion"];
+                if (ds.Tables.Contains("SurveyItem"))
+                    dtSurveyItem = ds.Tables["SurveyItem"];
                 if (ds.Tables.Contains("TxtForm"))
                     dtTxtForm = ds.Tables["TxtForm"];
                 if (ds.Tables.Contains("ListMenu"))
@@ -138,6 +147,8 @@ namespace LearnSite.Store
                         CreateTopicDiscuss(dtTopicDicuss, newCid, Hid);
                     if (dtExam != null)
                         CreateExam(dtExam, newCid, Hid);//循环解决三张表编号关联
+                    if (dtSurvey != null && dtSurvey.Rows.Count > 0)
+                        CreateSurveyImport(dtSurvey, dtSurveyQuestion, dtSurveyItem, newCid, Hid);
                     if (dtTxtForm != null)
                         CreateTxtForm(dtTxtForm, newCid);
                     if (dtConsole != null)
@@ -153,6 +164,9 @@ namespace LearnSite.Store
                 dtMission.Dispose();
                 dtTopicDicuss.Dispose();
                 dtExam.Dispose();
+                dtSurvey.Dispose();
+                dtSurveyQuestion.Dispose();
+                dtSurveyItem.Dispose();
                 dtTxtForm.Dispose();
                 dtListMenu.Dispose();
                 ds.Dispose();
@@ -236,6 +250,85 @@ namespace LearnSite.Store
                 int newvid = bll.Add(model);//增加学案调查
             }
         }
+        /// <summary>
+        /// 从旧版学案导入Survey调查测验
+        /// </summary>
+        private static void CreateSurveyImport(DataTable sdt, DataTable qdt, DataTable idt, int Cid, int Hid)
+        {
+            int sCount = sdt.Rows.Count;
+            LearnSite.BLL.Survey surveyBll = new LearnSite.BLL.Survey();
+            for (int i = 0; i < sCount; i++)
+            {
+                LearnSite.Model.Survey model = surveyBll.GetModel(sdt, i);
+                if (model.Vtype == 1) // 仅导入测验类型（Vtype=1）
+                {
+                    int oldVid = model.Vid;
+                    model.Vcid = Cid;
+                    model.Vhid = Hid;
+                    model.Vdate = DateTime.Now;
+                    int newVid = surveyBll.Add(model);
+
+                    if (qdt != null && newVid > 0)
+                    {
+                        DataView qdv = new DataView(qdt);
+                        if (qdv.Table.Columns.Contains("Qvid"))
+                        {
+                            qdv.RowFilter = "Qvid=" + oldVid.ToString();
+                            CreateSurveyQuestion(qdv.ToTable(), newVid, Cid, idt);
+                        }
+                    }
+
+                    // 更新题目总数和总分
+                    surveyBll.Updatevtotal(newVid);
+                    surveyBll.Updatevscore(newVid);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 添加SurveyQuestion调查题目
+        /// </summary>
+        private static void CreateSurveyQuestion(DataTable qdt, int newVid, int Cid, DataTable idt)
+        {
+            int qCount = qdt.Rows.Count;
+            LearnSite.BLL.SurveyQuestion questionBll = new LearnSite.BLL.SurveyQuestion();
+            for (int i = 0; i < qCount; i++)
+            {
+                LearnSite.Model.SurveyQuestion qmodel = questionBll.GetModel(qdt, i);
+                int oldQid = qmodel.Qid;
+                qmodel.Qvid = newVid;
+                qmodel.Qcid = Cid;
+                int newQid = questionBll.Add(qmodel);
+
+                if (idt != null && newQid > 0)
+                {
+                    DataView idv = new DataView(idt);
+                    if (idv.Table.Columns.Contains("Mqid"))
+                    {
+                        idv.RowFilter = "Mqid=" + oldQid.ToString();
+                        CreateSurveyItem(idv.ToTable(), newQid, newVid, Cid);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 添加SurveyItem调查选项
+        /// </summary>
+        private static void CreateSurveyItem(DataTable idt, int newQid, int newVid, int Cid)
+        {
+            int iCount = idt.Rows.Count;
+            LearnSite.BLL.SurveyItem itemBll = new LearnSite.BLL.SurveyItem();
+            for (int i = 0; i < iCount; i++)
+            {
+                LearnSite.Model.SurveyItem imodel = itemBll.GetModel(idt, i);
+                imodel.Mqid = newQid;
+                imodel.Mvid = newVid;
+                imodel.Mcid = Cid;
+                itemBll.Add(imodel);
+            }
+        }
+
         /// <summary>
         /// 添加表单
         /// </summary>

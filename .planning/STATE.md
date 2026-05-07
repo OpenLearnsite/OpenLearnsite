@@ -4,8 +4,8 @@ milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
 stopped_at: context exhaustion at 75% (2026-05-05)
-last_updated: "2026-05-05T05:38:09.033Z"
-last_activity: "2026-04-20 - Completed quick task 260420-nqd: 检查 teacher/systeminfo.aspx 页面中的网站平台版本来源并修正为正确来源"
+last_updated: "2026-05-07T13:37:28.774Z"
+last_activity: "2026-05-07 - Completed quick task 260507-ue3: 在ImportCourse.cs中添加Survey测验的ZIP包导入支持"
 progress:
   total_phases: 5
   completed_phases: 4
@@ -153,9 +153,11 @@ Progress: [██████████] 100%
 | 260504-vhb | 修复 student/program.aspx 模拟学生页面中丢失的线上活动开关按钮 (#IJKUQE) | 2026-05-04 | a10c7d6 | [260504-vhb-student-program-aspx-css](./quick/260504-vhb-student-program-aspx-css/) |
 | 260504-wbh | 修复 courseedit.aspx 中 style 标签导致编辑器误切换为 Vditor (#IJKU3N) | 2026-05-04 | 98af53d | [260504-wbh-courseedit-aspx-style-kindeditor-vditor](./quick/260504-wbh-courseedit-aspx-style-kindeditor-vditor/) |
 | 260505-lqg | 优化 teacher/workcheck.aspx 去除宽度限制并改用矩形评价标志 (#IJJZ64) | 2026-05-05 | 9591a7c | [260505-lqg-contributing-md-id-ijjz64-issue-teacher-](./quick/260505-lqg-contributing-md-id-ijjz64-issue-teacher-/) |
+| 260507-u18 | 在exam.aspx中添加"从旧版学案中导入试题"按钮，解析Course.xml转换为examData JSON格式 | 2026-05-07 | afa65d9 | [260507-u18-webform-exam-aspx-course-xml-survey-surv](./quick/260507-u18-webform-exam-aspx-course-xml-survey-surv/) |
+| 260507-ue3 | 在ImportCourse.cs中添加Survey/SurveyQuestion/SurveyItem的ZIP包导入支持 | 2026-05-07 | 897ef83 | [260507-ue3-exam-aspx-xml-teacher-course-aspx-zip-co](./quick/260507-ue3-exam-aspx-xml-teacher-course-aspx-zip-co/) |
 
 ## Session Continuity
 
-Last session: 2026-05-05T05:38:09.028Z
-Stopped at: context exhaustion at 75% (2026-05-05)
+Last session: 2026-05-07T13:37:28.774Z
+Stopped at: quick task 260507-u18 completed
 Resume file: None
