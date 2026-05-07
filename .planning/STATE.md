@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: context exhaustion at 75% (2026-05-05)
-last_updated: "2026-05-07T13:37:28.774Z"
-last_activity: "2026-05-07 - Completed quick task 260507-ue3: 在ImportCourse.cs中添加Survey测验的ZIP包导入支持"
+stopped_at: context exhaustion at 75% (2026-05-07)
+last_updated: "2026-05-07T14:30:00.000Z"
+last_activity: "2026-05-07 - Completed quick task 260507-ura: 修复ZIP导入时图片文件路径处理+进度提示"
 progress:
   total_phases: 5
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-05-05 - Completed quick task 260505-lqg: 优化 teacher/workcheck.aspx 去除宽度限制并改用矩形评价标志 (#IJJZ64)
+Last activity: 2026-05-07 - Completed quick task 260507-ura: 修复ZIP导入时图片文件路径处理+进度提示
 
 Progress: [██████████] 100%
 
@@ -155,9 +155,10 @@ Progress: [██████████] 100%
 | 260505-lqg | 优化 teacher/workcheck.aspx 去除宽度限制并改用矩形评价标志 (#IJJZ64) | 2026-05-05 | 9591a7c | [260505-lqg-contributing-md-id-ijjz64-issue-teacher-](./quick/260505-lqg-contributing-md-id-ijjz64-issue-teacher-/) |
 | 260507-u18 | 在exam.aspx中添加"从旧版学案中导入试题"按钮，解析Course.xml转换为examData JSON格式 | 2026-05-07 | afa65d9 | [260507-u18-webform-exam-aspx-course-xml-survey-surv](./quick/260507-u18-webform-exam-aspx-course-xml-survey-surv/) |
 | 260507-ue3 | 在ImportCourse.cs中添加Survey/SurveyQuestion/SurveyItem的ZIP包导入支持 | 2026-05-07 | 897ef83 | [260507-ue3-exam-aspx-xml-teacher-course-aspx-zip-co](./quick/260507-ue3-exam-aspx-xml-teacher-course-aspx-zip-co/) |
+| 260507-ura | 修复ZIP导入图片文件路径处理+Survey路径替换+导入进度提示 | 2026-05-07 | ed3d31d | [260507-ura-zip-store-course-xml-img-src-zip-store](./quick/260507-ura-zip-store-course-xml-img-src-zip-store/) |
 
 ## Session Continuity
 
-Last session: 2026-05-07T13:37:28.774Z
-Stopped at: quick task 260507-u18 completed
+Last session: 2026-05-07T14:15:21.932Z
+Stopped at: context exhaustion at 75% (2026-05-07)
 Resume file: None
