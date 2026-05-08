@@ -28,7 +28,7 @@
             <asp:Button ID="Btnback" runat="server"  Text="返回"  OnClick="Btnback_Click" SkinID="BtnNormal" />
             <br />
             <br />
-            总分折算设置(各项权重,总和应为100%)==&nbsp;
+            总分折算设置(各项权重,总和应为100%)&nbsp;
             作品：<asp:DropDownList ID="DDLwork" runat="server" Font-Size="9pt" Width="50px" AutoPostBack="True" OnSelectedIndexChanged="DDLwork_SelectedIndexChanged">
                 <asp:ListItem>0</asp:ListItem>
                 <asp:ListItem>10</asp:ListItem>
@@ -46,8 +46,15 @@
             <asp:CheckBox ID="ChkGroup" runat="server" Text="小组" Checked="true" AutoPostBack="True" OnCheckedChanged="Chk_CheckedChanged" />&nbsp;
             <asp:CheckBox ID="ChkDiscuss" runat="server" Text="讨论" Checked="true" AutoPostBack="True" OnCheckedChanged="Chk_CheckedChanged" />&nbsp;
             <asp:CheckBox ID="ChkForm" runat="server" Text="表单" Checked="true" AutoPostBack="True" OnCheckedChanged="Chk_CheckedChanged" />&nbsp;
-            <asp:CheckBox ID="ChkIdle" runat="server" Text="测评" Checked="true" AutoPostBack="True" OnCheckedChanged="Chk_CheckedChanged" />&nbsp;
             <asp:CheckBox ID="ChkSurvey" runat="server" Text="调查" Checked="true" AutoPostBack="True" OnCheckedChanged="Chk_CheckedChanged" />
+            检测：<asp:DropDownList ID="DDLidle" runat="server" Font-Size="9pt" Width="50px" AutoPostBack="True" OnSelectedIndexChanged="DDLidle_SelectedIndexChanged">
+                <asp:ListItem>0</asp:ListItem>
+                <asp:ListItem>10</asp:ListItem>
+                <asp:ListItem>20</asp:ListItem>
+                <asp:ListItem>30</asp:ListItem>
+                <asp:ListItem>40</asp:ListItem>
+                <asp:ListItem>50</asp:ListItem>
+            </asp:DropDownList>&nbsp;
             测验：<asp:DropDownList ID="DDLquiz" runat="server" Font-Size="9pt" Width="50px" AutoPostBack="True" OnSelectedIndexChanged="DDLquiz_SelectedIndexChanged">
                 <asp:ListItem>0</asp:ListItem>
                 <asp:ListItem>10</asp:ListItem>
@@ -72,7 +79,6 @@
                 <asp:ListItem>5</asp:ListItem>
                 <asp:ListItem Selected="True">10</asp:ListItem>
                 <asp:ListItem>20</asp:ListItem>
-                <asp:ListItem>30</asp:ListItem>
                 <asp:ListItem>40</asp:ListItem>
                 <asp:ListItem>50</asp:ListItem>
                 <asp:ListItem>60</asp:ListItem>
@@ -121,7 +127,7 @@
                     <asp:BoundField DataField="Schinese" HeaderText="拼音" />
                     <asp:BoundField DataField="Sfscore" HeaderText="英语" />
                     <asp:BoundField DataField="Stscore" HeaderText="中文" />
-                    <asp:BoundField DataField="Sidle" HeaderText="测评" />
+                    <asp:BoundField DataField="Sidle" HeaderText="检测" />
                     <asp:BoundField DataField="Sattitude" HeaderText="表现" />
                     <asp:BoundField DataField="SignInCount" HeaderText="签到次数" />
                     <asp:BoundField DataField="Sallscore" HeaderText="总分" />
