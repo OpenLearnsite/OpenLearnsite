@@ -212,7 +212,7 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                             ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
                             break;
                         case "16":
-                            ma.ImageUrl = "~/images/excel.png";
+                            ma.ImageUrl = "~/images/sheet.png";
                             ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
                             break;
                         case "17"://二维码
@@ -372,11 +372,6 @@ public partial class Student_Scm : System.Web.UI.MasterPage
 
         ComposedLessonSummaryHtml = BuildComposedLessonSummaryHtml(summaries);
         return summaries;
-    }
-
-    private static string GetLtypeEmoji(string ltype)
-    {
-        return string.Empty;
     }
 
     private string BuildMenuTitle(string lid, string title, IList<LearnSite.Common.AIActivityPlanComposedRuntimeBlockSummary> summaries)
