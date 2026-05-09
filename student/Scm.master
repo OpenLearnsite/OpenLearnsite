@@ -205,7 +205,7 @@
         .scm-nav-items li  { padding: 0; margin: 0; display: block; }
         .scm-nav-items img { display: none !important; }
         /* 活动图标（asp:Menu 通过 ImageUrl 渲染的图片） */
-        .scm-nav-items a > img {
+        .scm-nav-items a img {
             display: inline-block !important;
             width: 20px !important;
             height: 20px !important;
@@ -611,11 +611,17 @@
                 if (!link) {
                     return;
                 }
+                /* 收集 link 内所有 img / svg 元素，文本处理后将它们还原 */
+                var mediaNodes = link.querySelectorAll("img, svg");
+                var mediaHtml = "";
+                for (var mi = 0; mi < mediaNodes.length; mi++) {
+                    mediaHtml += mediaNodes[mi].outerHTML;
+                }
                 var labelResult = truncateNavLabel(link.textContent || "", 10);
                 if (!labelResult.text) {
                     return;
                 }
-                link.textContent = labelResult.text;
+                link.innerHTML = mediaHtml + labelResult.text;
                 if (labelResult.truncated) {
                     link.setAttribute("data-full-label", labelResult.fullText);
                     link.title = labelResult.fullText;
@@ -705,6 +711,11 @@
                 if (allLinks[j].getAttribute("href") === "#") {
                     var fullLabel = allLinks[j].getAttribute("data-full-label");
                     allLinks[j].title = fullLabel ? (fullLabel + "（请先完成前一环节）") : "请先完成前一环节";
+                    /* 移除服务端渲染的活动图标，替换为锁图标 */
+                    var existingMedia = allLinks[j].querySelectorAll("img, svg");
+                    for (var em = 0; em < existingMedia.length; em++) {
+                        existingMedia[em].parentNode.removeChild(existingMedia[em]);
+                    }
                     var lockSvg =
                         '<svg class="scm-nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
                         'style="opacity:0.55;">' +
