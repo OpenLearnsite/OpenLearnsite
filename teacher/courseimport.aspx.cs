@@ -38,7 +38,7 @@ public partial class Teacher_courseimport : System.Web.UI.Page
                 DateTime nowtime2 = DateTime.Now;
                 if (res > 0)
                 {
-                    msg = "导入学案包成功！";
+                    msg = "导入学案包成功！<br/>" + LearnSite.Store.ImportCourse.GetProgressLog();
                     string cids=LabelnewCids.Text;
                     if (string.IsNullOrEmpty(cids))
                         LabelnewCids.Text = res.ToString();
