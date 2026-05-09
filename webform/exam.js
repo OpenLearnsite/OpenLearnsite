@@ -131,7 +131,19 @@ function setupEventListeners() {
     if (importFileInput) {
         importFileInput.addEventListener('change', handleImportJson);
     }
-    
+
+    const importXmlBtn = document.getElementById('importXmlBtn');
+    if (importXmlBtn) {
+        importXmlBtn.addEventListener('click', () => {
+            document.getElementById('importXmlFileInput').click();
+        });
+    }
+
+    const importXmlFileInput = document.getElementById('importXmlFileInput');
+    if (importXmlFileInput) {
+        importXmlFileInput.addEventListener('change', handleImportXml);
+    }
+
     const clearExamBtn = document.getElementById('clearExamBtn');
     if (clearExamBtn) {
         clearExamBtn.addEventListener('click', clearAllQuestions);
@@ -1803,6 +1815,133 @@ function handleImportJson(e) {
     reader.readAsText(file);
     e.target.value = '';
 }
+
+// 从旧版学案XML导入试题
+function handleImportXml(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        try {
+            const xmlText = event.target.result;
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+
+            const parseError = xmlDoc.querySelector('parsererror');
+            if (parseError) {
+                alert('XML文件解析失败，请检查文件格式。');
+                return;
+            }
+
+            // 提取所有Survey（Vtype=1 为测验）
+            const surveys = xmlDoc.querySelectorAll('Survey');
+            const quizSurveys = [];
+            surveys.forEach(function(survey) {
+                const vtype = parseInt(getXmlElementText(survey, 'Vtype'));
+                if (vtype === 1) {
+                    quizSurveys.push(survey);
+                }
+            });
+
+            if (quizSurveys.length === 0) {
+                alert('未在XML文件中找到测验数据（Vtype=1的Survey）！');
+                return;
+            }
+
+            // 使用第一个测验Survey
+            const survey = quizSurveys[0];
+            const vid = getXmlElementText(survey, 'Vid');
+            const vtitle = getXmlElementText(survey, 'Vtitle');
+            const vcontent = getXmlElementText(survey, 'Vcontent');
+
+            // 获取所有题目
+            const allQuestions = xmlDoc.querySelectorAll('SurveyQuestion');
+            const surveyQuestions = [];
+            allQuestions.forEach(function(q) {
+                if (getXmlElementText(q, 'Qvid') === vid) {
+                    surveyQuestions.push(q);
+                }
+            });
+
+            // 获取所有选项并按题目分组
+            const allItems = xmlDoc.querySelectorAll('SurveyItem');
+            const itemsByQid = {};
+            allItems.forEach(function(item) {
+                const mqid = getXmlElementText(item, 'Mqid');
+                if (!itemsByQid[mqid]) {
+                    itemsByQid[mqid] = [];
+                }
+                itemsByQid[mqid].push({
+                    text: getXmlElementText(item, 'Mitem'),
+                    score: parseInt(getXmlElementText(item, 'Mscore')) || 1
+                });
+            });
+
+            // 构建examData题目数组
+            const questions = [];
+            surveyQuestions.forEach(function(q) {
+                const qid = getXmlElementText(q, 'Qid');
+                const qtitle = getXmlElementText(q, 'Qtitle');
+                const items = itemsByQid[qid] || [];
+
+                // 将空白标记替换为 ___：处理 （）、①（  ）等格式
+                var processedTitle = qtitle
+                    // 半角括号空白（带序号标记）: ①(&nbsp; ) → ___
+                    .replace(/[①②③④⑤⑥⑦⑧⑨⑩]\([^)]*\)/g, '___')
+                    // 全角括号空白: （）或（&nbsp; ）→ ___
+                    .replace(/（[^）]*）/g, '___')
+                    // 清理残留的 &amp;nbsp; &nbsp;
+                    .replace(/&amp;nbsp;/g, ' ')
+                    .replace(/&nbsp;/g, ' ');
+
+                const blanks = items.map(function(item) {
+                    return { answer: item.text };
+                });
+                const totalScore = items.reduce(function(sum, item) {
+                    return sum + item.score;
+                }, 0);
+
+                questions.push({
+                    id: 'q_' + Date.now() + '_' + qid,
+                    type: 'fill_blank',
+                    title: processedTitle,
+                    score: totalScore || 5,
+                    blanks: blanks
+                });
+            });
+
+            if (questions.length === 0) {
+                alert('未找到测验题目数据！');
+                return;
+            }
+
+            if (confirm('即将导入试卷：\n标题: ' + (vtitle || '未命名') + '\n题目数: ' + questions.length + '\n\n是否继续？')) {
+                examData.title = vtitle || '';
+                examData.description = vcontent || '';
+                examData.questions = questions;
+                examData.eid = myeid;
+                examData.cid = mycid;
+
+                saveExamData();
+                renderQuestions();
+
+                alert('从旧版学案导入成功！已导入 ' + questions.length + ' 道题目。');
+            }
+        } catch (error) {
+            alert('XML文件解析失败：' + error.message);
+        }
+    };
+
+    reader.readAsText(file);
+    e.target.value = '';
+}
+
+function getXmlElementText(parent, tagName) {
+    var el = parent.querySelector(tagName);
+    return el ? el.textContent.trim() : '';
+}
+
 // 显示预览
 function showPreview() {
     const previewArea = document.getElementById('previewArea');
