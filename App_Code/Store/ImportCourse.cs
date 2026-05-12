@@ -12,6 +12,16 @@ namespace LearnSite.Store
     /// </summary>
     public class ImportCourse
     {
+        private static List<string> _progressLog = new List<string>();
+
+        /// <summary>
+        /// 获取导入进度日志
+        /// </summary>
+        public static string GetProgressLog()
+        {
+            return string.Join("<br/>", _progressLog.ToArray());
+        }
+
         /// <summary>
         /// 保存上传学案包，获得保存文件名及物理路径
         /// </summary>
@@ -21,6 +31,7 @@ namespace LearnSite.Store
         {
             int msg = -1;
             string saveFile = "";
+            _progressLog.Clear();
             try
             {
                 string uploadfile = fudpackage.PostedFile.FileName;
@@ -35,26 +46,39 @@ namespace LearnSite.Store
                         string savePath = CreateTempPath();//保存物理路径
                         saveFile = Common.Flatform.Checkbdir(savePath) + "file_" + rnd + "." + ftl;//保存文件名物理路径
                         fudpackage.SaveAs(saveFile);//按随机文件名保存
-                        if (LearnSite.Store.SharpZip.UnpackFilesXml(saveFile, savePath)) //将上传的学案包中的xml文件解压到当前文件夹下                      
+                        _progressLog.Add("✓ 学案包已上传到服务器");
+
+                        if (LearnSite.Store.SharpZip.UnpackFilesXml(saveFile, savePath)) //将上传的学案包中的xml文件解压到当前文件夹下
                         {
+                            _progressLog.Add("✓ 已从压缩包中提取 Course.xml");
                             msg = -2;
                             int newCid = ImportXml(savePath, cobj, Hid); //从当前文件夹读取 xml文件，将学案导入到数据库中（自动修改学案内容的链接地址）
                             if (newCid != -1)    //再创建新Cid文件夹，再学案包再解压到新Cid文件夹中。
                             {
+                                _progressLog.Add("✓ 学案数据已导入数据库，新学案编号: " + newCid);
                                 string newCidPath = HttpContext.Current.Server.MapPath(LearnSite.Store.CourseStore.CreateStore(newCid));
-                                LearnSite.Store.SharpZip.UnpackFiles(saveFile, newCidPath);//将学案包重新解压到新学案目录下
-                                DelOtherFiles(newCidPath);//递归调用自己，直接删除目录及子目录下后缀为asp|aspx|exe的非法文件
-                                //LearnSite.Store.XmlCourse.CourseToXml(newCid);//再在新建Cid文件夹中重建xml 
+                                _progressLog.Add("✓ 已创建学案存储目录");
 
+                                // 智能提取媒体文件：解析Course.xml中的img src，匹配ZIP中的文件
+                                int imageCount = ExtractMediaFiles(saveFile, savePath, newCidPath, newCid);
+                                _progressLog.Add("✓ 已复制 " + imageCount + " 个媒体文件到存储目录");
+
+                                // 仍用UnpackFiles提取剩余非图片文件
+                                LearnSite.Store.SharpZip.UnpackFiles(saveFile, newCidPath);
+                                DelOtherFiles(newCidPath);//递归调用自己，直接删除目录及子目录下后缀为asp|aspx|exe的非法文件
+
+                                _progressLog.Add("✓ 导入完成！");
                                 msg = newCid;//导入成功则返回学案自动编号
                             }
                             else
                             {
+                                _progressLog.Add("✗ 学案数据导入失败：学案包无内容");
                                 msg = -3;
                             }
                         }
                         else
                         {
+                            _progressLog.Add("✗ 不是LearnSite平台导出的学案包");
                             msg = -4;
                         }
                         System.Threading.Thread.Sleep(200);
@@ -62,16 +86,19 @@ namespace LearnSite.Store
                     }
                     else
                     {
+                        _progressLog.Add("✗ 学案包不是rar或zip文件格式");
                         msg = -5;
                     }
                 }
                 else
                 {
+                    _progressLog.Add("✗ 无上传学案包");
                     msg = -6;
                 }
             }
             catch( Exception ex)
             {
+                _progressLog.Add("✗ 导入异常: " + ex.Message);
                 LearnSite.Common.Log.Addlog("学案导入失败信息：", ex.ToString());
             }
 
@@ -92,6 +119,90 @@ namespace LearnSite.Store
             Directory.CreateDirectory(tempRealPath);
             return tempRealPath;
         }
+        /// <summary>
+        /// 从Course.xml中解析img src引用，匹配ZIP中的文件并复制到新存储目录
+        /// </summary>
+        private static int ExtractMediaFiles(string zipFile, string xmlDir, string destPath, int newCid)
+        {
+            int copied = 0;
+            string xmlFile = Common.Flatform.Checkbdir(xmlDir) + "Course.xml";
+            if (!File.Exists(xmlFile))
+                return 0;
+
+            // 解析Course.xml中所有img src引用，提取文件名→目标路径映射
+            string xmlContent = File.ReadAllText(xmlFile, System.Text.Encoding.UTF8);
+            Dictionary<string, string> imageMap = new Dictionary<string, string>();
+            // 匹配 img src="/store/xxx/filename.jpg"（支持XML编码的&lt;img和原始<img）
+            MatchCollection imgMatches = Regex.Matches(xmlContent,
+                @"(?:<img|&lt;img)[^>]*src\s*=\s*(?:&quot;|[""'])/?((?:store/)?\d+/([^""'&]+?\.(?:jpg|jpeg|png|gif|bmp|webp|svg|ico)))(?:&quot;|[""'])",
+                RegexOptions.IgnoreCase);
+
+            foreach (Match m in imgMatches)
+            {
+                string oldPath = m.Groups[1].Value;  // store/9484/语音合成.jpg
+                string filename = m.Groups[2].Value;  // 语音合成.jpg
+                // 新路径：store/{newCid}/filename
+                string newRelativePath = "store/" + newCid + "/" + filename;
+                if (!imageMap.ContainsKey(filename))
+                {
+                    imageMap[filename] = newRelativePath;
+                }
+            }
+
+            if (imageMap.Count == 0)
+            {
+                _progressLog.Add("  (未找到图片引用)");
+                return 0;
+            }
+
+            _progressLog.Add("  正在处理 " + imageMap.Count + " 个图片文件...");
+
+            // 遍历ZIP条目，匹配并复制图片
+            using (ICSharpCode.SharpZipLib.Zip.ZipInputStream s =
+                new ICSharpCode.SharpZipLib.Zip.ZipInputStream(File.OpenRead(zipFile)))
+            {
+                ICSharpCode.SharpZipLib.Zip.ZipEntry theEntry;
+                while ((theEntry = s.GetNextEntry()) != null)
+                {
+                    string entryName = theEntry.Name;
+                    string entryFileName = Path.GetFileName(entryName);
+                    string ext = Path.GetExtension(entryFileName).ToLower();
+
+                    // 仅处理图片文件
+                    string[] imageExts = { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg", ".ico" };
+                    bool isImage = false;
+                    foreach (string imgExt in imageExts)
+                    {
+                        if (ext == imgExt) { isImage = true; break; }
+                    }
+                    if (!isImage) continue;
+
+                    if (imageMap.ContainsKey(entryFileName))
+                    {
+                        string relativePath = imageMap[entryFileName];
+                        string physicalPath = HttpContext.Current.Server.MapPath("~/" + relativePath);
+                        string physicalDir = Path.GetDirectoryName(physicalPath);
+                        if (!Directory.Exists(physicalDir))
+                            Directory.CreateDirectory(physicalDir);
+
+                        byte[] data = new byte[4096];
+                        using (FileStream sw = File.Create(physicalPath))
+                        {
+                            int size;
+                            while ((size = s.Read(data, 0, data.Length)) > 0)
+                            {
+                                sw.Write(data, 0, size);
+                            }
+                        }
+                        copied++;
+                        _progressLog.Add("    ✓ " + entryFileName + " → /" + relativePath);
+                    }
+                }
+            }
+
+            return copied;
+        }
+
         private static int ImportXml(string xmlPath, int cobj, int Hid)
         {
             int newCid = -1;
@@ -103,6 +214,9 @@ namespace LearnSite.Store
                 DataTable dtMission = new DataTable();
                 DataTable dtTopicDicuss = new DataTable();
                 DataTable dtExam = new DataTable();
+                DataTable dtSurvey = new DataTable();
+                DataTable dtSurveyQuestion = new DataTable();
+                DataTable dtSurveyItem = new DataTable();
                 DataTable dtTxtForm = new DataTable();
                 DataTable dtListMenu = new DataTable();
                 DataTable dtConsole = new DataTable();
@@ -118,6 +232,12 @@ namespace LearnSite.Store
                     dtTopicDicuss = ds.Tables["TopicDiscuss"];//获得讨论表
                 if (ds.Tables.Contains("Exams"))
                     dtExam = ds.Tables["Exams"];//获得测验表
+                if (ds.Tables.Contains("Survey"))
+                    dtSurvey = ds.Tables["Survey"];
+                if (ds.Tables.Contains("SurveyQuestion"))
+                    dtSurveyQuestion = ds.Tables["SurveyQuestion"];
+                if (ds.Tables.Contains("SurveyItem"))
+                    dtSurveyItem = ds.Tables["SurveyItem"];
                 if (ds.Tables.Contains("TxtForm"))
                     dtTxtForm = ds.Tables["TxtForm"];
                 if (ds.Tables.Contains("ListMenu"))
@@ -138,6 +258,8 @@ namespace LearnSite.Store
                         CreateTopicDiscuss(dtTopicDicuss, newCid, Hid);
                     if (dtExam != null)
                         CreateExam(dtExam, newCid, Hid);//循环解决三张表编号关联
+                    if (dtSurvey != null && dtSurvey.Rows.Count > 0)
+                        CreateSurveyImport(dtSurvey, dtSurveyQuestion, dtSurveyItem, newCid, Hid);
                     if (dtTxtForm != null)
                         CreateTxtForm(dtTxtForm, newCid);
                     if (dtConsole != null)
@@ -153,6 +275,9 @@ namespace LearnSite.Store
                 dtMission.Dispose();
                 dtTopicDicuss.Dispose();
                 dtExam.Dispose();
+                dtSurvey.Dispose();
+                dtSurveyQuestion.Dispose();
+                dtSurveyItem.Dispose();
                 dtTxtForm.Dispose();
                 dtListMenu.Dispose();
                 ds.Dispose();
@@ -236,6 +361,95 @@ namespace LearnSite.Store
                 int newvid = bll.Add(model);//增加学案调查
             }
         }
+        /// <summary>
+        /// 从旧版学案导入Survey调查测验
+        /// </summary>
+        private static void CreateSurveyImport(DataTable sdt, DataTable qdt, DataTable idt, int Cid, int Hid)
+        {
+            int sCount = sdt.Rows.Count;
+            LearnSite.BLL.Survey surveyBll = new LearnSite.BLL.Survey();
+            for (int i = 0; i < sCount; i++)
+            {
+                LearnSite.Model.Survey model = surveyBll.GetModel(sdt, i);
+                if (model.Vtype == 1) // 仅导入测验类型（Vtype=1）
+                {
+                    int oldCid = model.Vcid ?? 0;
+                    int oldVid = model.Vid;
+                    model.Vcid = Cid;
+                    model.Vhid = Hid;
+                    model.Vdate = DateTime.Now;
+                    int newVid = surveyBll.Add(model);
+
+                    if (qdt != null && newVid > 0)
+                    {
+                        DataView qdv = new DataView(qdt);
+                        if (qdv.Table.Columns.Contains("Qvid"))
+                        {
+                            qdv.RowFilter = "Qvid=" + oldVid.ToString();
+                            CreateSurveyQuestion(qdv.ToTable(), newVid, Cid, idt, oldCid);
+                        }
+                    }
+
+                    // 更新题目总数和总分
+                    surveyBll.Updatevtotal(newVid);
+                    surveyBll.Updatevscore(newVid);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 添加SurveyQuestion调查题目
+        /// </summary>
+        private static void CreateSurveyQuestion(DataTable qdt, int newVid, int Cid, DataTable idt, int oldCid)
+        {
+            int qCount = qdt.Rows.Count;
+            LearnSite.BLL.SurveyQuestion questionBll = new LearnSite.BLL.SurveyQuestion();
+            for (int i = 0; i < qCount; i++)
+            {
+                LearnSite.Model.SurveyQuestion qmodel = questionBll.GetModel(qdt, i);
+                int oldQid = qmodel.Qid;
+                qmodel.Qvid = newVid;
+                qmodel.Qcid = Cid;
+
+                // 替换Qtitle中的store路径
+                if (oldCid > 0 && !string.IsNullOrEmpty(qmodel.Qtitle))
+                {
+                    string oldstr = "store/" + oldCid.ToString();
+                    string newstr = "store/" + Cid.ToString();
+                    qmodel.Qtitle = CaseInsenstiveReplace(qmodel.Qtitle, oldstr, newstr);
+                }
+
+                int newQid = questionBll.Add(qmodel);
+
+                if (idt != null && newQid > 0)
+                {
+                    DataView idv = new DataView(idt);
+                    if (idv.Table.Columns.Contains("Mqid"))
+                    {
+                        idv.RowFilter = "Mqid=" + oldQid.ToString();
+                        CreateSurveyItem(idv.ToTable(), newQid, newVid, Cid);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 添加SurveyItem调查选项
+        /// </summary>
+        private static void CreateSurveyItem(DataTable idt, int newQid, int newVid, int Cid)
+        {
+            int iCount = idt.Rows.Count;
+            LearnSite.BLL.SurveyItem itemBll = new LearnSite.BLL.SurveyItem();
+            for (int i = 0; i < iCount; i++)
+            {
+                LearnSite.Model.SurveyItem imodel = itemBll.GetModel(idt, i);
+                imodel.Mqid = newQid;
+                imodel.Mvid = newVid;
+                imodel.Mcid = Cid;
+                itemBll.Add(imodel);
+            }
+        }
+
         /// <summary>
         /// 添加表单
         /// </summary>
