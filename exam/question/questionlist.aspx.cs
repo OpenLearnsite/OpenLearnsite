@@ -36,7 +36,11 @@ public partial class exam_question_questionlist : System.Web.UI.Page
         if (!IsPostBack)
         {
             LoadBankInfo();
-            BindQuestions(1);
+            
+            int pageIndex = 1;
+            if (!int.TryParse(Request.QueryString["page"], out pageIndex) || pageIndex < 1)
+                pageIndex = 1;
+            BindQuestions(pageIndex);
             
             if (IsSelectMode)
             {
