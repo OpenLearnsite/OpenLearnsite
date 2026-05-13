@@ -10,21 +10,24 @@ var editor;
             var ty="Course";
             var upjs= '../kindeditor/aspnet/upload_json.aspx?cid='+cid+'&ty='+ty;
             var fmjs='../kindeditor/aspnet/file_manager_json.aspx?cid='+cid+'&ty='+ty;
-var editorModal = new EditorUploadModal({
-    cid: cid,
-    ty: ty,
-    kindEditor: null,
-    wangEditor: null,
-    vditor: null,
-    getCurrentEditor: function() { return currentEditor; }
-});
+var editorModal = null;
+if (typeof EditorUploadModal !== 'undefined') {
+    editorModal = new EditorUploadModal({
+        cid: cid,
+        ty: ty,
+        kindEditor: null,
+        wangEditor: null,
+        vditor: null,
+        getCurrentEditor: function() { return currentEditor; }
+    });
+}
 
 function openHtmlKindEditorModal(mode) {
     if (currentEditor !== 'kindeditor') {
         alert('请先切换到 KindEditor，再使用文件或 web 视频插入。');
         return false;
     }
-    editorModal.open(mode);
+    if (editorModal) editorModal.open(mode);
     return false;
 }
 
@@ -79,7 +82,7 @@ KindEditor.ready(function (K) {
         },
         afterCreate: function () {
             this.loadPlugin('autoheight');
-            editorModal.config.kindEditor = this;
+            if (editorModal) editorModal.config.kindEditor = this;
             initializeHtmlKindEditorToolbarHooks(this);
             window.setTimeout(autoSelectInitialEditor, 0);
         },
