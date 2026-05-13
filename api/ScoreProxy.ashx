@@ -62,7 +62,15 @@ public class ScoreProxy : IHttpHandler
             context.Response.Write("{\"code\": 0, \"msg\": \"资源不存在\"}");
             return;
         }
-        
+
+        // "资料"类型的资源不需要学分，可以直接下载
+        if (softModel.Fclass == "资料")
+        {
+            // 直接访问，不需要扣除学分
+            context.Response.Write("{\"code\": 1, \"score\": 0, \"currentScore\": 0, \"hasDeducted\": false}");
+            return;
+        }
+
         // 获取所需学分
         int requiredScore = softModel.Fopen ?? 0;
         if (requiredScore >= 10000)
@@ -239,7 +247,15 @@ public class ScoreProxy : IHttpHandler
             context.Response.Write("{\"code\": 0, \"msg\": \"资源不存在\"}");
             return;
         }
-        
+
+        // "资料"类型的资源不需要学分，可以直接下载
+        if (softModel.Fclass == "资料")
+        {
+            // 直接访问，不需要扣除学分
+            context.Response.Write("{\"code\": 1, \"score\": 0, \"currentScore\": 0, \"hasDeducted\": false}");
+            return;
+        }
+
         // 获取所需学分
         int requiredScore = softModel.Fopen ?? 0;
         if (requiredScore >= 10000)
