@@ -96,7 +96,7 @@
 
         <!-- Sidebar (Right Column) -->
         <div class="lg:col-span-1 space-y-6 self-start top-24 sticky">
-            <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-5 shadow-sm overflow-hidden w-full overflow-x-auto min-w-0">
+            <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-5 shadow-sm w-full overflow-x-auto min-w-0">
                 <h4 class="text-indigo-800 font-bold mb-4 flex items-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
                     优秀作品推荐
