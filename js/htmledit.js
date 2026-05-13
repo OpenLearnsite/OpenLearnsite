@@ -10,6 +10,23 @@ var editor;
             var ty="Course";
             var upjs= '../kindeditor/aspnet/upload_json.aspx?cid='+cid+'&ty='+ty;
             var fmjs='../kindeditor/aspnet/file_manager_json.aspx?cid='+cid+'&ty='+ty;
+
+            // 初始化 ace 编辑器
+            var aceEditor = ace.edit("left", {
+                theme: "ace/theme/chrome",
+                mode: "ace/mode/html"
+            });
+            aceEditor.setShowPrintMargin(false);
+            aceEditor.setFontSize(15);
+            aceEditor.focus();
+            aceEditor.getSession().setUseWorker(false);
+            aceEditor.setOptions({
+                wrap: true,
+                enableBasicAutocompletion: true,
+                enableSnippets: true,
+                enableLiveAutocompletion: true
+            });
+            editor = aceEditor;
 var editorModal = null;
 if (typeof EditorUploadModal !== 'undefined') {
     editorModal = new EditorUploadModal({
@@ -316,10 +333,10 @@ KindEditor.ready(function (K) {
                     break;
             }
 
-            if (window.aceEditor) {
-                var cursorPosition = window.aceEditor.getCursorPosition();
-                window.aceEditor.session.insert(cursorPosition, cmdstr);
-                window.aceEditor.focus();
+            if (typeof editor !== 'undefined' && editor && editor.session) {
+                var cursorPosition = editor.getCursorPosition();
+                editor.session.insert(cursorPosition, cmdstr);
+                editor.focus();
             } else if (typeof editor !== 'undefined' && editor && editor.html) {
                 editor.insertHtml(cmdstr);
                 editor.focus();
