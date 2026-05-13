@@ -27,6 +27,69 @@ var editor;
                 enableLiveAutocompletion: true
             });
             editor = aceEditor;
+
+            // 预览相关变量和函数
+            var previewFrame = document.getElementById("preview-frame");
+            var htmlpage = document.getElementById("html_page");
+
+            function updatePreview(htmlCode) {
+                htmlCode = updateUrlsrc(htmlCode);
+                previewFrame.srcdoc = htmlCode;
+                previewFrame.onload = function() {
+                    try {
+                        const frameDoc = previewFrame.contentDocument || previewFrame.contentWindow.document;
+                        if (frameDoc.title) {
+                            document.title = frameDoc.title;
+                        }
+                    } catch (e) {
+                        // 忽略跨域错误
+                    }
+                };
+            }
+
+            function updateUrlsrc(html) {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const root = `../website/${window.__htmleditConfig.snum}/`;
+                const isExternal = url => url && /^(https?:|\/\/|data:)/i.test(url);
+                const hasRoot = url => url && (url.startsWith(root) || url.startsWith(`website/${window.__htmleditConfig.snum}/`));
+
+                const processElementAttr = (el, attr) => {
+                    const url = el.getAttribute(attr)?.trim();
+                    if (!url || isExternal(url) || hasRoot(url)) return;
+                    el.setAttribute(attr, root + (url.startsWith('/') ? url.substring(1) : url));
+                };
+
+                const scripts = doc.querySelectorAll('script:not([src])');
+                scripts.forEach(script => {
+                    const scriptContent = script.textContent;
+                    if (!scriptContent) return;
+                    let modifiedContent = scriptContent;
+                    const patterns = [
+                        /(const\s+\w+\s*=\s*\[\s*\{[\s\S]*?src:\s*["'])([^"']+)(["'][\s\S]*?\}\s*\])/gi,
+                        /(src:\s*["'])([^"']+)(["'])/gi,
+                        /("src":\s*")([^"]+)(")/gi
+                    ];
+                    patterns.forEach(pattern => {
+                        modifiedContent = modifiedContent.replace(pattern, (match, prefix, url, suffix) => {
+                            if (!url || isExternal(url) || hasRoot(url)) return match;
+                            return prefix + root + (url.startsWith('/') ? url.substring(1) : url) + suffix;
+                        });
+                    });
+                    if (modifiedContent !== scriptContent) script.textContent = modifiedContent;
+                });
+
+                [['img', 'src'], ['audio', 'src'], ['video', 'src'], ['source', 'src'], ['link[rel="stylesheet"][href]', 'href'], ['a[href]', 'href'], ['script[src]', 'src']].forEach(([sel, attr]) => {
+                    doc.querySelectorAll(sel).forEach(el => processElementAttr(el, attr));
+                });
+
+                return doc.documentElement.outerHTML;
+            }
+
+            // 编辑器内容变化时自动预览
+            aceEditor.getSession().on('change', function() {
+                updatePreview(aceEditor.getValue());
+            });
+
 var editorModal = null;
 if (typeof EditorUploadModal !== 'undefined') {
     editorModal = new EditorUploadModal({
