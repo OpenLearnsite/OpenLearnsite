@@ -43,6 +43,7 @@ function initializeHtmlKindEditorToolbarHooks(kEditor) {
     kEditor.clickToolbar('freemind', function () { return openHtmlKindEditorModal('freemind'); });
 }
 
+if (typeof KindEditor !== 'undefined') {
 KindEditor.ready(function (K) {
     editor = K.create('textarea[name="ctl00$Content$mcontent"]', {
         resizeType: 1,
@@ -94,6 +95,7 @@ KindEditor.ready(function (K) {
         }
     });
 });
+             }
              function isProbablyHtml(content) {
                  return /<\/?[a-z][\s\S]*>/i.test(content || '');
              }
