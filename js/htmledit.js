@@ -10,21 +10,104 @@ var editor;
             var ty="Course";
             var upjs= '../kindeditor/aspnet/upload_json.aspx?cid='+cid+'&ty='+ty;
             var fmjs='../kindeditor/aspnet/file_manager_json.aspx?cid='+cid+'&ty='+ty;
-var editorModal = new EditorUploadModal({
-    cid: cid,
-    ty: ty,
-    kindEditor: null,
-    wangEditor: null,
-    vditor: null,
-    getCurrentEditor: function() { return currentEditor; }
-});
+
+            // 初始化 ace 编辑器
+            var aceEditor = ace.edit("left", {
+                theme: "ace/theme/chrome",
+                mode: "ace/mode/html"
+            });
+            aceEditor.setShowPrintMargin(false);
+            aceEditor.setFontSize(15);
+            aceEditor.focus();
+            aceEditor.getSession().setUseWorker(false);
+            aceEditor.setOptions({
+                wrap: true,
+                enableBasicAutocompletion: true,
+                enableSnippets: true,
+                enableLiveAutocompletion: true
+            });
+            editor = aceEditor;
+
+            // 预览相关变量和函数
+            var previewFrame = document.getElementById("preview-frame");
+            var htmlpage = document.getElementById("html_page");
+
+            function updatePreview(htmlCode) {
+                htmlCode = updateUrlsrc(htmlCode);
+                previewFrame.srcdoc = htmlCode;
+                previewFrame.onload = function() {
+                    try {
+                        const frameDoc = previewFrame.contentDocument || previewFrame.contentWindow.document;
+                        if (frameDoc.title) {
+                            document.title = frameDoc.title;
+                        }
+                    } catch (e) {
+                        // 忽略跨域错误
+                    }
+                };
+            }
+
+            function updateUrlsrc(html) {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const root = `../website/${window.__htmleditConfig.snum}/`;
+                const isExternal = url => url && /^(https?:|\/\/|data:)/i.test(url);
+                const hasRoot = url => url && (url.startsWith(root) || url.startsWith(`website/${window.__htmleditConfig.snum}/`));
+
+                const processElementAttr = (el, attr) => {
+                    const url = el.getAttribute(attr)?.trim();
+                    if (!url || isExternal(url) || hasRoot(url)) return;
+                    el.setAttribute(attr, root + (url.startsWith('/') ? url.substring(1) : url));
+                };
+
+                const scripts = doc.querySelectorAll('script:not([src])');
+                scripts.forEach(script => {
+                    const scriptContent = script.textContent;
+                    if (!scriptContent) return;
+                    let modifiedContent = scriptContent;
+                    const patterns = [
+                        /(const\s+\w+\s*=\s*\[\s*\{[\s\S]*?src:\s*["'])([^"']+)(["'][\s\S]*?\}\s*\])/gi,
+                        /(src:\s*["'])([^"']+)(["'])/gi,
+                        /("src":\s*")([^"]+)(")/gi
+                    ];
+                    patterns.forEach(pattern => {
+                        modifiedContent = modifiedContent.replace(pattern, (match, prefix, url, suffix) => {
+                            if (!url || isExternal(url) || hasRoot(url)) return match;
+                            return prefix + root + (url.startsWith('/') ? url.substring(1) : url) + suffix;
+                        });
+                    });
+                    if (modifiedContent !== scriptContent) script.textContent = modifiedContent;
+                });
+
+                [['img', 'src'], ['audio', 'src'], ['video', 'src'], ['source', 'src'], ['link[rel="stylesheet"][href]', 'href'], ['a[href]', 'href'], ['script[src]', 'src']].forEach(([sel, attr]) => {
+                    doc.querySelectorAll(sel).forEach(el => processElementAttr(el, attr));
+                });
+
+                return doc.documentElement.outerHTML;
+            }
+
+            // 编辑器内容变化时自动预览
+            aceEditor.getSession().on('change', function() {
+                updatePreview(aceEditor.getValue());
+            });
+
+var editorModal = null;
+if (typeof EditorUploadModal !== 'undefined') {
+    editorModal = new EditorUploadModal({
+        cid: cid,
+        ty: ty,
+        kindEditor: null,
+        wangEditor: null,
+        vditor: null,
+        getCurrentEditor: function() { return currentEditor; }
+    });
+}
 
 function openHtmlKindEditorModal(mode) {
     if (currentEditor !== 'kindeditor') {
         alert('请先切换到 KindEditor，再使用文件或 web 视频插入。');
         return false;
     }
-    editorModal.open(mode);
+    if (editorModal) editorModal.open(mode);
     return false;
 }
 
@@ -40,6 +123,7 @@ function initializeHtmlKindEditorToolbarHooks(kEditor) {
     kEditor.clickToolbar('freemind', function () { return openHtmlKindEditorModal('freemind'); });
 }
 
+if (typeof KindEditor !== 'undefined') {
 KindEditor.ready(function (K) {
     editor = K.create('textarea[name="ctl00$Content$mcontent"]', {
         resizeType: 1,
@@ -79,7 +163,7 @@ KindEditor.ready(function (K) {
         },
         afterCreate: function () {
             this.loadPlugin('autoheight');
-            editorModal.config.kindEditor = this;
+            if (editorModal) editorModal.config.kindEditor = this;
             initializeHtmlKindEditorToolbarHooks(this);
             window.setTimeout(autoSelectInitialEditor, 0);
         },
@@ -91,6 +175,7 @@ KindEditor.ready(function (K) {
         }
     });
 });
+             }
              function isProbablyHtml(content) {
                  return /<\/?[a-z][\s\S]*>/i.test(content || '');
              }
@@ -257,3 +342,66 @@ KindEditor.ready(function (K) {
                  }
                  return true;
              }
+
+        $(".keyword").click(function () {
+            var keytxt = $.trim($(this).text());
+            var cmdstr = "";
+            switch (keytxt) {
+                case "style":
+                    cmdstr = "\r\n\t<style>\r\n\t\t\r\n\t</style>";
+                    break;
+                case "center":
+                    cmdstr = "\r\n\t<center>\r\n\n\t</center>";
+                    break;
+                case "h1":
+                    cmdstr = "\r\n\t\t<h1> </h1>";
+                    break;
+                case "a":
+                    cmdstr = '\r\n\t\t\t<a href=" #链接网址 ">链接文字</a>';
+                    break;
+                case "p":
+                    cmdstr = "\r\n\t\t<p>\r\n\n\t\t</p>";
+                    break;
+                case "div":
+                    cmdstr = "\r\n\t<div>\r\n\n\t</div>";
+                    break;
+                case "img":
+                    cmdstr = '\r\n\t\t<img src=" " width="300" ></img>';
+                    break;
+                case "video":
+                    cmdstr = '\r\n\t\t<video src=" " width="500"  controls></video>';
+                    break;
+                case "audio":
+                    cmdstr = '\r\n\t\t<audio src=" " controls></audio>';
+                    break;
+                case "form":
+                    cmdstr = '\r\n\t<form action="../../website/post.html" target="_blank">\r\n\n\t</form>';
+                    break;
+                case "br":
+                    cmdstr = '\r\n\t<br>';
+                    break;
+                case "input":
+                    cmdstr = '\r\n\t\t<input type="text" name="userinput"  class="px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300">';
+                    break;
+                case "username":
+                    cmdstr = '\r\n\t\t<input type="text" name="username"  class="px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300">';
+                    break;
+                case "content":
+                    cmdstr = '\r\n\t\t<input type="text" name="content"  class="px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300">';
+                    break;
+                case "submit":
+                    cmdstr = '\r\n\t\t<input type="submit" value="提交"  class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition duration-300 shadow-md border-0">';
+                    break;
+                default:
+                    break;
+            }
+
+            if (typeof editor !== 'undefined' && editor && editor.session) {
+                var cursorPosition = editor.getCursorPosition();
+                editor.session.insert(cursorPosition, cmdstr);
+                editor.focus();
+            } else if (typeof editor !== 'undefined' && editor && editor.html) {
+                editor.insertHtml(cmdstr);
+                editor.focus();
+            }
+        });
