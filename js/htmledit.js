@@ -257,3 +257,66 @@ KindEditor.ready(function (K) {
                  }
                  return true;
              }
+
+        $(".keyword").click(function () {
+            var keytxt = $.trim($(this).text());
+            var cmdstr = "";
+            switch (keytxt) {
+                case "style":
+                    cmdstr = "\r\n\t<style>\r\n\t\t\r\n\t</style>";
+                    break;
+                case "center":
+                    cmdstr = "\r\n\t<center>\r\n\n\t</center>";
+                    break;
+                case "h1":
+                    cmdstr = "\r\n\t\t<h1> </h1>";
+                    break;
+                case "a":
+                    cmdstr = '\r\n\t\t\t<a href=" #链接网址 ">链接文字</a>';
+                    break;
+                case "p":
+                    cmdstr = "\r\n\t\t<p>\r\n\n\t\t</p>";
+                    break;
+                case "div":
+                    cmdstr = "\r\n\t<div>\r\n\n\t</div>";
+                    break;
+                case "img":
+                    cmdstr = '\r\n\t\t<img src=" " width="300" ></img>';
+                    break;
+                case "video":
+                    cmdstr = '\r\n\t\t<video src=" " width="500"  controls></video>';
+                    break;
+                case "audio":
+                    cmdstr = '\r\n\t\t<audio src=" " controls></audio>';
+                    break;
+                case "form":
+                    cmdstr = '\r\n\t<form action="../../website/post.html" target="_blank">\r\n\n\t</form>';
+                    break;
+                case "br":
+                    cmdstr = '\r\n\t<br>';
+                    break;
+                case "input":
+                    cmdstr = '\r\n\t\t<input type="text" name="userinput"  class="px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300">';
+                    break;
+                case "username":
+                    cmdstr = '\r\n\t\t<input type="text" name="username"  class="px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300">';
+                    break;
+                case "content":
+                    cmdstr = '\r\n\t\t<input type="text" name="content"  class="px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300">';
+                    break;
+                case "submit":
+                    cmdstr = '\r\n\t\t<input type="submit" value="提交"  class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition duration-300 shadow-md border-0">';
+                    break;
+                default:
+                    break;
+            }
+
+            if (window.aceEditor) {
+                var cursorPosition = window.aceEditor.getCursorPosition();
+                window.aceEditor.session.insert(cursorPosition, cmdstr);
+                window.aceEditor.focus();
+            } else if (typeof editor !== 'undefined' && editor && editor.html) {
+                editor.insertHtml(cmdstr);
+                editor.focus();
+            }
+        });
