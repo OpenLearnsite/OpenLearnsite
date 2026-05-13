@@ -112,7 +112,38 @@
                                     alert('已经扣除过该资源的学分，无法重复扣除');
                                     return;
                                 }
-                                
+
+                                // 如果是"资料"类型（score为0），直接访问资源
+                                if (infoResult.score === 0) {
+                                    // 直接获取资源链接并跳转
+                                    var resourceXhr = new XMLHttpRequest();
+                                    resourceXhr.open('POST', '../api/ResourceProxy.ashx?action=geturl&fid=' + fid, true);
+                                    resourceXhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+                                    resourceXhr.onreadystatechange = function() {
+                                        if (resourceXhr.readyState === 4) {
+                                            if (resourceXhr.status === 200) {
+                                                try {
+                                                    var result = JSON.parse(resourceXhr.responseText);
+                                                    if (result.code === 1) {
+                                                        // 保存链接到 localStorage
+                                                        localStorage.setItem('gameUrl', result.url);
+                                                        // 刷新页面
+                                                        location.reload();
+                                                    } else {
+                                                        alert(result.msg || '无法访问该资源');
+                                                    }
+                                                } catch (e) {
+                                                    alert('访问失败，请重试');
+                                                }
+                                            } else {
+                                                alert('网络错误，请重试');
+                                            }
+                                        }
+                                    };
+                                    resourceXhr.send();
+                                    return;
+                                }
+
                                 // 显示扣除确认
                                 if (confirm('访问此资源需要扣除 ' + infoResult.score + ' 学分，你当前的学分为 ' + infoResult.currentScore + ' 分，是否继续？')) {
                                     // 扣除学分
