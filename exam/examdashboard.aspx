@@ -212,11 +212,9 @@
                                     </td>
                                     <td><%# FormatDuration(Eval("Duration")) %></td>
                                     <td>
-                                        <% if ((int)Eval("Status") == 0) { %>
-                                            <span class="status-badge status-active">答题中</span>
-                                        <% } else { %>
-                                            <span class="status-badge status-completed">已提交</span>
-                                        <% } %>
+                                        <span class='status-badge status-<%# (int)Eval("Status") == 0 ? "active" : "completed" %>'>
+                                            <%# (int)Eval("Status") == 0 ? "答题中" : "已提交" %>
+                                        </span>
                                     </td>
                                 </tr>
                             </ItemTemplate>

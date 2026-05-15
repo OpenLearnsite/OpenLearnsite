@@ -29,14 +29,15 @@ public partial class pingjia_pingjia : System.Web.UI.Page
     /// </summary>
     private void UpdateWeightSumLabel()
     {
-        int persscore = int.Parse(DDLwork.SelectedValue);
+        int perscore = int.Parse(DDLwork.SelectedValue);
         int persquiz = int.Parse(DDLquiz.SelectedValue);
         int perstscore = int.Parse(DDLtyper.SelectedValue);
         int perattitude = int.Parse(DDLattitude.SelectedValue);
         int persurvey = 0; // 调查问卷已合并到作品中，固定为0
         int perssignin = int.Parse(DDLsignin.SelectedValue);
+        int persidle = int.Parse(DDLidle.SelectedValue);
 
-        int totalWeight = persscore + persquiz + perstscore + perattitude + persurvey + perssignin;
+        int totalWeight = perscore + persquiz + perstscore + perattitude + persurvey + perssignin + persidle;
 
         if (totalWeight == 100)
         {
@@ -61,100 +62,59 @@ public partial class pingjia_pingjia : System.Web.UI.Page
 
     protected void BtnScore_Click(object sender, EventArgs e)
     {
-        int persscore = int.Parse(DDLwork.SelectedValue);
-        int persquiz = int.Parse(DDLquiz.SelectedValue);
-        int perstscore = int.Parse(DDLtyper.SelectedValue);
-        int perattitude = int.Parse(DDLattitude.SelectedValue);
-        int persurvey = 0; // 调查问卷已合并到作品中，固定为0
-        int perssignin = int.Parse(DDLsignin.SelectedValue);
-
-        int totalWeight = persscore + persquiz + perstscore + perattitude + persurvey + perssignin;
-
-        // 检查权重总和是否为100%
-        if (totalWeight != 100)
-        {
-            Labelmsg.Text = "<span style='color: red;'>错误：权重总和必须为100%，当前总和为" + totalWeight + "%！请调整各项权重设置。</span>";
-            return;
-        }
-
-        int hid = tcook.Hid;
-        DateTime nowtime1 = DateTime.Now;
-        LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
-        stu.ClearAllScores(hid);
-        stu.InitSidle();
-        stu.UpdateBestSquiz();//取回测验最高成绩
-        stu.ThisTeamScoresNew(hid);//批量更新所教所有班级当前学期作品总积分和表现总积分、调查测验分
-
-        stu.ThisTeamGroupScores(hid);//批量更新所教班级当前学期小组合作分
-
-        stu.UpdateStscore();// 更新学生表的打字成绩
-        stu.UpdateSfscore();//更新学生表的指法成绩
-        stu.UpdateSchinese();//更新学生表的中文拼音成绩
-
-        // 获取复选框选择状态
-        bool useWork = ChkWork.Checked;
-        bool useGroup = ChkGroup.Checked;
-        bool useDiscuss = ChkDiscuss.Checked;
-        bool useForm = ChkForm.Checked;
-        bool useIdle = ChkIdle.Checked;
-        bool useSurvey = ChkSurvey.Checked;
-
-        stu.UpdateAllScoreWithFilter(persscore, persquiz, perstscore, perattitude, persurvey, perssignin, hid,
-                                   useWork, useGroup, useDiscuss, useForm, useIdle, useSurvey);
-        DateTime nowtime2 = DateTime.Now;
-        Labelmsg.Text = "统计用时：" + LearnSite.Common.Computer.DatagoneMilliseconds(nowtime1, nowtime2) + "毫秒 (权重总和:" + totalWeight + "%)";
-        System.Threading.Thread.Sleep(200);
-        showstudents();
+        CalculateScores(isFinalEvaluation: false);
     }
 
     protected void Btnape_Click(object sender, EventArgs e)
     {
-        int persscore = int.Parse(DDLwork.SelectedValue);
+        CalculateScores(isFinalEvaluation: true);
+    }
+
+    private void CalculateScores(bool isFinalEvaluation)
+    {
+        int perscore = int.Parse(DDLwork.SelectedValue);
         int persquiz = int.Parse(DDLquiz.SelectedValue);
         int perstscore = int.Parse(DDLtyper.SelectedValue);
         int perattitude = int.Parse(DDLattitude.SelectedValue);
-        int persurvey = 0; // 调查问卷已合并到作品中，固定为0
         int perssignin = int.Parse(DDLsignin.SelectedValue);
+        int persidle = int.Parse(DDLidle.SelectedValue);
 
-        int totalWeight = persscore + persquiz + perstscore + perattitude + persurvey + perssignin;
+        int totalWeight = perscore + persquiz + perstscore + perattitude + perssignin + persidle;
 
-        // 检查权重总和是否为100%
         if (totalWeight != 100)
         {
             Labelmsg.Text = "<span style='color: red;'>错误：权重总和必须为100%，当前总和为" + totalWeight + "%！请调整各项权重设置。</span>";
             return;
         }
 
-        int hid = tcook.Hid;
         DateTime nowtime1 = DateTime.Now;
-        LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
-        stu.ClearAllScores(hid);
-        stu.InitSidle();
-        stu.UpdateBestSquiz();//取回测验最高成绩
-        stu.ThisTeamScoresNew(hid);//批量更新所教所有班级当前学期作品总积分和表现总积分、调查测验分
-        stu.ThisTeamGroupScores(hid);//批量更新所教班级当前学期小组合作分
-        stu.UpdateStscore();// 更新学生表的打字成绩
-        stu.UpdateSfscore();//更新学生表的指法成绩
-        stu.UpdateSchinese();//更新学生表的中文拼音成绩
+        try
+        {
+            LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
+            stu.CalculateAllScores(
+                tcook.Hid,
+                perscore, persquiz, perstscore, perattitude, perssignin, persidle,
+                ChkWork.Checked, ChkGroup.Checked, ChkDiscuss.Checked, ChkForm.Checked, ChkSurvey.Checked);
 
-        // 获取复选框选择状态
-        bool useWork = ChkWork.Checked;
-        bool useGroup = ChkGroup.Checked;
-        bool useDiscuss = ChkDiscuss.Checked;
-        bool useForm = ChkForm.Checked;
-        bool useIdle = ChkIdle.Checked;
-        bool useSurvey = ChkSurvey.Checked;
-
-        stu.UpdateAllScoreWithFilter(persscore, persquiz, perstscore, perattitude, persurvey, perssignin, hid,
-                                   useWork, useGroup, useDiscuss, useForm, useIdle, useSurvey);
-
-        stu.TermABCD();
-        DateTime nowtime2 = DateTime.Now;
-        System.Threading.Thread.Sleep(1000);
-        LearnSite.BLL.TermTotal mbll = new LearnSite.BLL.TermTotal();
-        mbll.TermScore();//生成学期统计表
-
-        Labelmsg.Text = "自动评价用时：" + LearnSite.Common.Computer.DatagoneMilliseconds(nowtime1, nowtime2) + "毫秒，本学期成绩自动存档成功！";
+            DateTime nowtime2 = DateTime.Now;
+            string message = isFinalEvaluation 
+                ? "自动评价用时：" + LearnSite.Common.Computer.DatagoneMilliseconds(nowtime1, nowtime2) + "毫秒，本学期成绩自动存档成功！"
+                : "统计用时：" + LearnSite.Common.Computer.DatagoneMilliseconds(nowtime1, nowtime2) + "毫秒 (权重总和:" + totalWeight + "%)";
+            
+            Labelmsg.Text = message;
+            System.Threading.Thread.Sleep(isFinalEvaluation ? 1000 : 200);
+            
+            if (isFinalEvaluation)
+            {
+                LearnSite.BLL.TermTotal mbll = new LearnSite.BLL.TermTotal();
+                mbll.TermScore();
+            }
+        }
+        catch (Exception ex)
+        {
+            Labelmsg.Text = "<span style='color: red;'>评分计算失败：" + ex.Message + "</span>";
+        }
+        
         showstudents();
     }
 
@@ -286,6 +246,11 @@ public partial class pingjia_pingjia : System.Web.UI.Page
     }
 
     protected void DDLquiz_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        UpdateWeightSumLabel();
+    }
+
+    protected void DDLidle_SelectedIndexChanged(object sender, EventArgs e)
     {
         UpdateWeightSumLabel();
     }
