@@ -2,6 +2,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link href="../js/fileupload.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/mythware.css" rel="stylesheet" />
     
 
     <div class="myth-page">
