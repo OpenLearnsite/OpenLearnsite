@@ -493,22 +493,27 @@ namespace LearnSite.DAL
             strSql.Append("Ptotal=Ptotal+@Papple,");
             strSql.Append("Pspeed=@Pspeed,");
             strSql.Append("Pdate=@Pdate");
+            strSql.Append(" OUTPUT Inserted.Ptotal ");
             strSql.Append(" where Psid=@Psid and Pterm=@Pterm and Pgrade=@Pgrade");
 
-            int result = DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
-            if (result > 0)
+            object totalObj = DbHelperSQL.GetSingle(strSql.ToString(), parameters);
+            if (totalObj != null)
             {
-                IsOk = 1;
+                IsOk = Convert.ToInt32(totalObj);
+                string updateSql = "update Students set Schinese=" + IsOk + " where Sid=" + Psid;
+                DbHelperSQL.ExecuteSql(updateSql);
             }
             else
             {
                 StringBuilder addSql = new StringBuilder();
                 addSql.Append("insert into Pchinese(");
-                addSql.Append("Psid,Psnum,Pyear,Pgrade,Pclass,Pterm,Pdate)");
+                addSql.Append("Psid,Psnum,Pyear,Pgrade,Pclass,Pterm,Pdate,Ptotal)");
                 addSql.Append(" values (");
-                addSql.Append("@Psid,@Psnum,@Pyear,@Pgrade,@Pclass,@Pterm,@Pdate)");
-                DbHelperSQL.GetSingle(addSql.ToString(), parameters);//如果不存在本学期记录则添加
-                IsOk = 2;
+                addSql.Append("@Psid,@Psnum,@Pyear,@Pgrade,@Pclass,@Pterm,@Pdate,@Papple)");
+                DbHelperSQL.GetSingle(addSql.ToString(), parameters);
+                IsOk = Papple;
+                string updateSql = "update Students set Schinese=" + IsOk + " where Sid=" + Psid;
+                DbHelperSQL.ExecuteSql(updateSql);
             }
             return IsOk;
         }

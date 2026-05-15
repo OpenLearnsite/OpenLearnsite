@@ -26,23 +26,19 @@ public partial class Teacher_termscores : System.Web.UI.Page
         int hid = tcook.Hid;
         DateTime nowtime1 = DateTime.Now;
         LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
-        stu.ClearAllScores(hid);
-        stu.InitSidle();
-        stu.ThisTeamScoresNew(hid);//批量更新所教所有班级当前学期作品总积分和表现总积分、测验分
-
-        stu.ThisTeamGroupScores(hid);//批量更新所教班级当前学期小组合作分
-                
-        stu.UpdateStscore();// 更新学生表的打字成绩
-        stu.UpdateSfscore();//更新学生表的指法成绩
-        stu.UpdateSchinese();//更新学生表的中文拼音成绩
 
         int persscore = int.Parse(DDLwork.SelectedValue);
-        int persexam = int.Parse(DDLexam.SelectedValue);
+        int persquiz = int.Parse(DDLexam.SelectedValue);
         int perstscore = int.Parse(DDLtyper.SelectedValue);
         int perattitude = int.Parse(DDLattitude.SelectedValue);
-        int persurvey = int.Parse(DDLsurvey.SelectedValue);
-        int perssignin = int.Parse(DDLsignin.SelectedValue);
-        stu.UpdateAllScore(persscore, persexam, perstscore, perattitude, persurvey, perssignin, hid);//登录账号教师所教班级按设定百分比计算总分
+        int persignin = int.Parse(DDLsignin.SelectedValue);
+
+        stu.CalculateAllScores(hid, persscore, persquiz, perstscore, perattitude, persignin, 0, 0, 
+                               true, true, true, true, true,
+                               true, true, true, true,
+                               true, true, true, true,
+                               true, true);
+
         DateTime nowtime2 = DateTime.Now;
         Labelmsg.Text = "统计用时：" + LearnSite.Common.Computer.DatagoneMilliseconds(nowtime1, nowtime2) + "毫秒";
         System.Threading.Thread.Sleep(200);

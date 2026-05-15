@@ -874,6 +874,30 @@ namespace LearnSite.DAL
                                      true, true, true, true, true);
         }
 
+        public void CalculateAllScores(int hid, int perscore, int persquiz, int perstscore, int perattitude, int perssignin, int persidle, int persgame,
+                                       bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey,
+                                       bool useWeb, bool usePeer, bool useAutonomic, bool useLearn,
+                                       bool useQuiz, bool useIdle, bool useAttitude, bool useSignin,
+                                       bool useTyping, bool useGame)
+        {
+            ClearAllScores(hid);
+            InitSidle();
+            UpdateBestSquiz();
+            ThisTeamScoresNew(hid);
+            ThisTeamGroupScores(hid);
+            UpdateStscore();
+            UpdateSfscore();
+            UpdateSchinese();
+            UpdateStenscore();
+            UpdateSwscore();
+            UpdateAllScoreWithFilter(perscore, persquiz, perstscore, perattitude, persgame, perssignin, persidle, hid,
+                                     useWork, useGroup, useDiscuss, useForm, useSurvey,
+                                     useWeb, usePeer, useAutonomic, useLearn,
+                                     useQuiz, useIdle, useAttitude, useSignin,
+                                     useTyping, useGame);
+            TermABCD();
+        }
+
         public void UpdateAllScoreWithFilter(int perscore, int persquiz, int perstscore, int perattitude, int persgame, int perssignin, int persidle, int Rhid,
                                            bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey,
                                            bool useWeb, bool usePeer, bool useAutonomic, bool useLearn, bool useQuiz,
@@ -948,28 +972,6 @@ namespace LearnSite.DAL
         }
 
         /// <summary>
-        /// 计算所有学生分数
-        /// </summary>
-        public void CalculateAllScores(int hid, int perscore, int persquiz, int perstscore, int perattitude, int perssignin, int persidle, int persgame,
-                                       bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey,
-                                       bool useWeb, bool usePeer, bool useAutonomic, bool useLearn, bool useQuiz,
-                                       bool useIdle, bool useAttitude, bool useSignin, bool useTyping, bool useGame2)
-        {
-            ClearAllScores(hid);
-            InitSidle();
-            UpdateBestSquiz();
-            ThisTeamScoresNew(hid);
-            ThisTeamGroupScores(hid);
-            UpdateStscore();
-            UpdateSfscore();
-            UpdateSchinese();
-            UpdateAllScoreWithFilter(perscore, persquiz, perstscore, perattitude, persgame, perssignin, persidle, hid,
-                                   useWork, useGroup, useDiscuss, useForm, useSurvey,
-                                   useWeb, usePeer, useAutonomic, useLearn, useQuiz,
-                                   useIdle, useAttitude, useSignin, useTyping, useGame2);
-            TermABCD();
-        }
-
         public void UpdateStscore()
         {
             string mysql = @"UPDATE Students SET Stscore=ISNULL(pt.Pscore, 0) FROM Students 
@@ -992,6 +994,24 @@ namespace LearnSite.DAL
                 LEFT JOIN (SELECT Psid, MAX(Ptotal) as Ptotal FROM Pchinese GROUP BY Psid) pc 
                 ON Students.Sid=pc.Psid";
             return DbHelperSQL.ExecuteSql(mysql);
+        }
+
+        public void UpdateStenscore()
+        {
+            string mysql = @"UPDATE Students SET Stenscore = ISNULL(ep.MaxScore, 0)
+                             FROM Students
+                             LEFT JOIN (
+                                 SELECT p.Psid, MAX(p.Pscore) as MaxScore
+                                 FROM Ptyper p
+                                 INNER JOIN Typer t ON p.Ptid = t.Tid
+                                 WHERE t.Ttype = 2
+                                 GROUP BY p.Psid
+                             ) ep ON Students.Sid = ep.Psid";
+            DbHelperSQL.ExecuteSql(mysql);
+        }
+
+        public void UpdateSwscore()
+        {
         }
 
         public void UpdateStuclass(int Sclass, string Snum)
