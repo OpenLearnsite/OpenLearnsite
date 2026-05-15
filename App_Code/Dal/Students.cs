@@ -858,6 +858,8 @@ namespace LearnSite.DAL
 
         public void UpdateAllScore(int persscore, int persexam, int perstscore, int perattitude, int persurvey, int perssignin, int Rhid)
         {
+            UpdateAllScoreWithFilter(persscore, persexam, perstscore, perattitude, persurvey, perssignin, 0, Rhid,
+                                     true, true, true, true, true);
         }
 
         public void UpdateAllScoreWithFilter(int perscore, int persquiz, int perstscore, int perattitude, int persurvey, int perssignin, int persidle, int Rhid,
