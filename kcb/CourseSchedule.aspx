@@ -190,7 +190,7 @@
                 <th>星期日</th>
             </tr>
             <!-- 插入Repeater控件 -->
-            <asp:Repeater ID="rptTimeSlots" runat="server"> 
+            <asp:Repeater ID="rptTimeSlots" runat="server" OnItemDataBound="rptTimeSlots_ItemDataBound"> 
                 <ItemTemplate> 
                     <tr> 
                         <td><%# Eval("SlotName") %></td>
