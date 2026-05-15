@@ -931,6 +931,11 @@ namespace LearnSite.BLL
             dal.UpdateStscore();
         }
 
+        public void UpdateSwscore()
+        {
+            dal.UpdateSwscore();
+        }
+
         /// <summary>
         /// 根据学号，更新班级
         /// </summary>
@@ -1058,11 +1063,8 @@ namespace LearnSite.BLL
         public void QuitThitGroup(string Snum)
         {
             dal.QuitThitGroup(Snum);
-        }   
-           /// <summary>
-        /// 将该学号非组长同学退组
-        /// </summary>
-        /// <param name="Sid"></param>
+        }
+
         public void QuitThitGroup(int Sid)
         {
             dal.QuitThitGroup(Sid);
