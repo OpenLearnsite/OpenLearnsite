@@ -454,6 +454,16 @@ namespace LearnSite.DAL
             string currentTerm = LearnSite.Common.XmlHelp.GetTerm();
             StringBuilder strSql = new StringBuilder();
             strSql.Append("select Sid,Snum,(STR(Sgrade)+'.'+STR(Sclass)) as Sgradeclass,Sname,Sscore,Squiz,Sattitude,Swscore,Stscore,Sallscore,Sape,Spscore,Sgscore,Sfscore,Svscore,Stxtform,Schinese,Stenscore,Sidle,");
+            strSql.Append("ISNULL((SELECT COUNT(DISTINCT Qdate) FROM Signin WHERE Signin.Qnum=Students.Snum AND Signin.Qgrade=Students.Sgrade AND Signin.Qclass=Students.Sclass AND Signin.Qterm=" + currentTerm + "),0) as Ssignin,");
+            
+            string slearnscore = DbHelperSQL.ColumnExists("Students", "Slearnscore") ? "ISNULL(Slearnscore,0)" : "0";
+            string speerevalscore = DbHelperSQL.ColumnExists("Students", "Speerevalscore") ? "ISNULL(Speerevalscore,0)" : "0";
+            string swebstudy = DbHelperSQL.ColumnExists("Students", "Swebstudy") ? "ISNULL(Swebstudy,0)" : "0";
+            string sautonomic = DbHelperSQL.ColumnExists("Students", "Sautonomic") ? "ISNULL(Sautonomic,0)" : "0";
+            string sgame = DbHelperSQL.ColumnExists("Students", "Sgame") ? "ISNULL(Sgame,0)" : "0";
+            string sdetect = DbHelperSQL.ColumnExists("Students", "Sdetect") ? "ISNULL(Sdetect,0)" : "0";
+            
+            strSql.Append(slearnscore + " as Slearnscore," + speerevalscore + " as Speerevalscore," + swebstudy + " as Swebstudy," + sautonomic + " as Sautonomic," + sgame + " as Sgame," + sdetect + " as Sdetect,");
             strSql.Append("(SELECT COUNT(DISTINCT Qdate) FROM Signin WHERE Signin.Qnum=Students.Snum AND Signin.Qgrade=Students.Sgrade AND Signin.Qclass=Students.Sclass AND Signin.Qterm=" + currentTerm + ") as SignInCount ");
             strSql.Append(" FROM Students ");
             strSql.Append(" where Sgrade=@Sgrade and Sclass=@Sclass ");
@@ -860,8 +870,10 @@ namespace LearnSite.DAL
         {
         }
 
-        public void UpdateAllScoreWithFilter(int perscore, int persquiz, int perstscore, int perattitude, int persurvey, int perssignin, int persidle, int Rhid,
-                                           bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey)
+        public void UpdateAllScoreWithFilter(int perscore, int persquiz, int perstscore, int perattitude, int persgame, int perssignin, int persidle, int Rhid,
+                                           bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey,
+                                           bool useWeb, bool usePeer, bool useAutonomic, bool useLearn, bool useQuiz,
+                                           bool useIdle, bool useAttitude, bool useSignin, bool useTyping, bool useGame2)
         {
             string getClassesSql = "SELECT DISTINCT Sgrade, Sclass FROM Students, Room WHERE Sgrade=Rgrade AND Sclass=Rclass AND Rhid=" + Rhid;
             DataSet classDs = DbHelperSQL.Query(getClassesSql);
@@ -889,18 +901,23 @@ namespace LearnSite.DAL
                     if (useDiscuss) workScoreFormula.Append("+ISNULL(Spscore,0)");
                     if (useForm) workScoreFormula.Append("+ISNULL(Stxtform,0)");
                     if (useSurvey) workScoreFormula.Append("+ISNULL(Svscore,0)");
+                    if (useWeb) workScoreFormula.Append("+ISNULL(Swebscore,0)");
+                    if (usePeer) workScoreFormula.Append("+ISNULL(Speerscore,0)");
+                    if (useAutonomic) workScoreFormula.Append("+ISNULL(ISNULL(Sautonomic,0),0)");
+                    if (useLearn) workScoreFormula.Append("+ISNULL(ISNULL(Slearnscore,0),0)");
 
                     string workScoreExpr = workScoreFormula.Length > 0 ? workScoreFormula.ToString().Substring(1) : "0";
 
                     StringBuilder strSql = new StringBuilder();
                     strSql.Append("UPDATE Students SET Sallscore = ");
                     strSql.Append("CASE WHEN (" + workScoreExpr + ")>100 THEN 100 ELSE (" + workScoreExpr + ") END*@perscore/100.0 + ");
-                    strSql.Append("ISNULL(CASE WHEN Sidle>100 THEN 100 ELSE Sidle END,0)*@persidle/100.0 + ");
-                    strSql.Append("ISNULL(CASE WHEN Squiz>100 THEN 100 ELSE Squiz END,0)*@persquiz/100.0 + ");
-                    strSql.Append("ISNULL(CASE WHEN Sattitude>100 THEN 100 ELSE Sattitude END,0)*@perattitude/100.0 + ");
-                    strSql.Append("ISNULL(CASE WHEN (Stscore+Sfscore+Schinese)>100 THEN 100 ELSE (Stscore+Sfscore+Schinese) END,0)*@perstscore/100.0 + ");
+                    strSql.Append("ISNULL(CASE WHEN ISNULL(Sidle,0)>100 THEN 100 ELSE ISNULL(Sidle,0) END,0)*@persidle/100.0 + ");
+                    strSql.Append("ISNULL(CASE WHEN ISNULL(Squiz,0)>100 THEN 100 ELSE ISNULL(Squiz,0) END,0)*@persquiz/100.0 + ");
+                    strSql.Append("ISNULL(CASE WHEN ISNULL(Sattitude,0)>100 THEN 100 ELSE ISNULL(Sattitude,0) END,0)*@perattitude/100.0 + ");
+                    strSql.Append("ISNULL(CASE WHEN (ISNULL(Stscore,0)+ISNULL(Sfscore,0)+ISNULL(Schinese,0))>100 THEN 100 ELSE (ISNULL(Stscore,0)+ISNULL(Sfscore,0)+ISNULL(Schinese,0)) END,0)*@perstscore/100.0 + ");
                     strSql.Append("ISNULL((SELECT CAST(COUNT(DISTINCT Qdate) AS FLOAT)*100.0/" + maxSignin + " * @perssignin/100.0 ");
-                    strSql.Append("FROM Signin WHERE Qnum=Students.Snum AND Qgrade=Students.Sgrade AND Qclass=Students.Sclass AND Qterm=" + currentTerm + "), 0) ");
+                    strSql.Append("FROM Signin WHERE Qnum=Students.Snum AND Qgrade=Students.Sgrade AND Qclass=Students.Sclass AND Qterm=" + currentTerm + "), 0) + ");
+                    strSql.Append("ISNULL(CASE WHEN ISNULL(Sgame,0)>100 THEN 100 ELSE ISNULL(Sgame,0) END,0)*@persgame/100.0 ");
                     strSql.Append("WHERE Sgrade=" + grade + " AND Sclass=" + classNum);
 
                     SqlParameter[] parameters = {
@@ -908,7 +925,7 @@ namespace LearnSite.DAL
                         new SqlParameter("@persquiz", SqlDbType.Int,4),
                         new SqlParameter("@perstscore", SqlDbType.Int,4),
                         new SqlParameter("@perattitude", SqlDbType.Int,4),
-                        new SqlParameter("@persurvey", SqlDbType.Int,4),
+                        new SqlParameter("@persgame", SqlDbType.Int,4),
                         new SqlParameter("@perssignin", SqlDbType.Int,4),
                         new SqlParameter("@persidle", SqlDbType.Int,4)
                     };
@@ -917,7 +934,7 @@ namespace LearnSite.DAL
                     parameters[1].Value = persquiz;
                     parameters[2].Value = perstscore;
                     parameters[3].Value = perattitude;
-                    parameters[4].Value = persurvey;
+                    parameters[4].Value = persgame;
                     parameters[5].Value = perssignin;
                     parameters[6].Value = persidle;
 
@@ -929,8 +946,10 @@ namespace LearnSite.DAL
         /// <summary>
         /// 计算所有学生分数
         /// </summary>
-        public void CalculateAllScores(int hid, int perscore, int persquiz, int perstscore, int perattitude, int perssignin, int persidle,
-                                       bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey)
+        public void CalculateAllScores(int hid, int perscore, int persquiz, int perstscore, int perattitude, int perssignin, int persidle, int persgame,
+                                       bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey,
+                                       bool useWeb, bool usePeer, bool useAutonomic, bool useLearn, bool useQuiz,
+                                       bool useIdle, bool useAttitude, bool useSignin, bool useTyping, bool useGame2)
         {
             ClearAllScores(hid);
             InitSidle();
@@ -940,8 +959,10 @@ namespace LearnSite.DAL
             UpdateStscore();
             UpdateSfscore();
             UpdateSchinese();
-            UpdateAllScoreWithFilter(perscore, persquiz, perstscore, perattitude, 0, perssignin, persidle, hid,
-                                   useWork, useGroup, useDiscuss, useForm, useSurvey);
+            UpdateAllScoreWithFilter(perscore, persquiz, perstscore, perattitude, persgame, perssignin, persidle, hid,
+                                   useWork, useGroup, useDiscuss, useForm, useSurvey,
+                                   useWeb, usePeer, useAutonomic, useLearn, useQuiz,
+                                   useIdle, useAttitude, useSignin, useTyping, useGame2);
             TermABCD();
         }
 
