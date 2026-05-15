@@ -2,6 +2,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link href="../js/fileupload.css" rel="stylesheet" />
+    <link href="../css/theme/teacher/computers.css" rel="stylesheet" />
     
 
     <div class="comp-page">
