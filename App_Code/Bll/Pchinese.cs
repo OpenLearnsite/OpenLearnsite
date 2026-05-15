@@ -57,27 +57,8 @@ namespace LearnSite.BLL
             int Pclass = cook.Sclass;
             int Pyear = cook.Syear;
             int Pterm = cook.ThisTerm;
-            DateTime Pdate = DateTime.Now;
-            Model.Pchinese pchinese = new Model.Pchinese();
-            pchinese.Psid = Psid;
-            pchinese.Psnum = Psnum;
-            pchinese.Pgrade = Pgrade;
-            pchinese.Pclass = Pclass;
-            pchinese.Pyear = Pyear;
-            pchinese.Pterm = Pterm;
-            pchinese.Pdate = Pdate;
-            pchinese.Ptotal = Papple;
-            pchinese.Pspeed = Pspeed;
-            pchinese.Papple = Papple;
-            pchinese.Pdegree = 2;
-            int res = dal.UpdateTotal(pchinese);
-            if (res > 0)
-                return res;
-            else
-            {
-                dal.Add(pchinese);
-                return Papple;
-            }
+
+            return dal.UpdateTotalAppleNew(Psid, Psnum, Pyear, Pgrade, Pclass, Pterm, Papple, Pspeed);
         }
 		/// <summary>
 		/// 是否存在该记录
