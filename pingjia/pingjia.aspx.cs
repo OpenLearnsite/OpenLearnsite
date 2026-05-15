@@ -9,20 +9,57 @@ public partial class pingjia_pingjia : System.Web.UI.Page
     LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
 
     protected void Page_Load(object sender, EventArgs e)
-    {
-        LearnSite.Common.CookieHelp.JudgeTeacherCookies();
-        if (!IsPostBack)
         {
-            Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "学生评价";
-            Lbterm.Text = LearnSite.Common.XmlHelp.GetTerm();
-            Grade();
-            DDLgrade.SelectedIndex = 0;
-            Getclass();
-            DDLclass.SelectedIndex = 0;
-            showstudents();
-            UpdateWeightSumLabel();
+            LearnSite.Common.CookieHelp.JudgeTeacherCookies();
+            if (!IsPostBack)
+            {
+                Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "学生评价";
+                Lbterm.Text = LearnSite.Common.XmlHelp.GetTerm();
+                Grade();
+                DDLgrade.SelectedIndex = 0;
+                Getclass();
+                DDLclass.SelectedIndex = 0;
+                RefreshStudentScores();
+                showstudents();
+                UpdateWeightSumLabel();
+            }
         }
-    }
+
+        private void RefreshStudentScores()
+        {
+            try
+            {
+                LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
+                stu.CalculateAllScores(
+                    tcook.Hid,
+                    int.Parse(DDLwork.SelectedValue),
+                    int.Parse(DDLquiz.SelectedValue),
+                    int.Parse(DDLtyper.SelectedValue),
+                    int.Parse(DDLattitude.SelectedValue),
+                    int.Parse(DDLsignin.SelectedValue),
+                    int.Parse(DDLidle.SelectedValue),
+                    int.Parse(DDLgame.SelectedValue),
+                    ChkWork.Checked,
+                    ChkGroup.Checked,
+                    ChkDiscuss.Checked,
+                    ChkForm.Checked,
+                    ChkSurvey.Checked,
+                    ChkWeb.Checked,
+                    ChkPeer.Checked,
+                    ChkAutonomic.Checked,
+                    ChkLearn.Checked,
+                    ChkQuiz.Checked,
+                    ChkIdle.Checked,
+                    ChkAttitude.Checked,
+                    ChkSignin.Checked,
+                    ChkTyping.Checked,
+                    ChkGame2.Checked);
+            }
+            catch (Exception ex)
+            {
+                Labelmsg.Text = "数据更新异常：" + ex.Message;
+            }
+        }
 
     /// <summary>
     /// 更新权重总和显示标签
@@ -33,11 +70,23 @@ public partial class pingjia_pingjia : System.Web.UI.Page
         int persquiz = int.Parse(DDLquiz.SelectedValue);
         int perstscore = int.Parse(DDLtyper.SelectedValue);
         int perattitude = int.Parse(DDLattitude.SelectedValue);
-        int persurvey = 0; // 调查问卷已合并到作品中，固定为0
         int perssignin = int.Parse(DDLsignin.SelectedValue);
         int persidle = int.Parse(DDLidle.SelectedValue);
+        int persgame = int.Parse(DDLgame.SelectedValue);
 
-        int totalWeight = perscore + persquiz + perstscore + perattitude + persurvey + perssignin + persidle;
+        int workGroupCount = 0;
+        if (ChkWork.Checked) workGroupCount++;
+        if (ChkGroup.Checked) workGroupCount++;
+        if (ChkDiscuss.Checked) workGroupCount++;
+        if (ChkForm.Checked) workGroupCount++;
+        if (ChkSurvey.Checked) workGroupCount++;
+        if (ChkWeb.Checked) workGroupCount++;
+        if (ChkPeer.Checked) workGroupCount++;
+        if (ChkAutonomic.Checked) workGroupCount++;
+        if (ChkSolve.Checked) workGroupCount++;
+        if (ChkLearn.Checked) workGroupCount++;
+
+        int totalWeight = perscore + persquiz + perstscore + perattitude + perssignin + persidle + persgame;
 
         if (totalWeight == 100)
         {
@@ -78,8 +127,9 @@ public partial class pingjia_pingjia : System.Web.UI.Page
         int perattitude = int.Parse(DDLattitude.SelectedValue);
         int perssignin = int.Parse(DDLsignin.SelectedValue);
         int persidle = int.Parse(DDLidle.SelectedValue);
+        int persgame = int.Parse(DDLgame.SelectedValue);
 
-        int totalWeight = perscore + persquiz + perstscore + perattitude + perssignin + persidle;
+        int totalWeight = perscore + persquiz + perstscore + perattitude + perssignin + persidle + persgame;
 
         if (totalWeight != 100)
         {
@@ -93,17 +143,20 @@ public partial class pingjia_pingjia : System.Web.UI.Page
             LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
             stu.CalculateAllScores(
                 tcook.Hid,
-                perscore, persquiz, perstscore, perattitude, perssignin, persidle,
-                ChkWork.Checked, ChkGroup.Checked, ChkDiscuss.Checked, ChkForm.Checked, ChkSurvey.Checked);
+                perscore, persquiz, perstscore, perattitude, perssignin, persidle, persgame,
+                ChkWork.Checked, ChkGroup.Checked, ChkDiscuss.Checked, ChkForm.Checked, ChkSurvey.Checked,
+                ChkWeb.Checked, ChkPeer.Checked, ChkAutonomic.Checked, ChkLearn.Checked,
+                ChkQuiz.Checked, ChkIdle.Checked, ChkAttitude.Checked, ChkSignin.Checked,
+                ChkTyping.Checked, ChkGame2.Checked);
 
             DateTime nowtime2 = DateTime.Now;
-            string message = isFinalEvaluation 
+            string message = isFinalEvaluation
                 ? "自动评价用时：" + LearnSite.Common.Computer.DatagoneMilliseconds(nowtime1, nowtime2) + "毫秒，本学期成绩自动存档成功！"
                 : "统计用时：" + LearnSite.Common.Computer.DatagoneMilliseconds(nowtime1, nowtime2) + "毫秒 (权重总和:" + totalWeight + "%)";
-            
+
             Labelmsg.Text = message;
             System.Threading.Thread.Sleep(isFinalEvaluation ? 1000 : 200);
-            
+
             if (isFinalEvaluation)
             {
                 LearnSite.BLL.TermTotal mbll = new LearnSite.BLL.TermTotal();
@@ -114,7 +167,7 @@ public partial class pingjia_pingjia : System.Web.UI.Page
         {
             Labelmsg.Text = "<span style='color: red;'>评分计算失败：" + ex.Message + "</span>";
         }
-        
+
         showstudents();
     }
 
@@ -133,9 +186,62 @@ public partial class pingjia_pingjia : System.Web.UI.Page
         int Sgrade = Int32.Parse(DDLgrade.SelectedValue.ToString());
         int Sclass = Int32.Parse(DDLclass.SelectedValue.ToString());
         LearnSite.BLL.Students stus = new LearnSite.BLL.Students();
-        GVStudents.DataSource = stus.GetListTerm(Sgrade, Sclass);
+        DataSet ds = stus.GetListTerm(Sgrade, Sclass);
+        
+        if (ds != null && ds.Tables.Count > 0)
+        {
+            DataTable dt = ds.Tables[0];
+            AddCumulativeScoreColumn(dt);
+            GVStudents.DataSource = dt;
+        }
+        else
+        {
+            GVStudents.DataSource = ds;
+        }
+        
         GVStudents.DataBind();
         Btnape.ToolTip = "开始自动评价汇总，并保存当前学期成绩表";
+    }
+
+    private void AddCumulativeScoreColumn(DataTable dt)
+        {
+            if (!dt.Columns.Contains("Ssumscore"))
+            {
+                dt.Columns.Add("Ssumscore", typeof(int));
+            }
+
+            foreach (DataRow row in dt.Rows)
+            {
+                int total = 0;
+                
+                total += GetIntValue(row["Sscore"]);
+                total += GetIntValue(row["Spscore"]);
+                total += GetIntValue(row["Sgscore"]);
+                total += GetIntValue(row["Svscore"]);
+                total += GetIntValue(row["Stxtform"]);
+                total += GetIntValue(row["Squiz"]);
+                total += GetIntValue(row["Slearnscore"]);
+                total += GetIntValue(row["Speerevalscore"]);
+                total += GetIntValue(row["Swscore"]);
+                total += GetIntValue(row["Sautonomic"]);
+                total += GetIntValue(row["Sidle"]);
+                total += GetIntValue(row["Sgame"]);
+                total += GetIntValue(row["Sdetect"]);
+                total += GetIntValue(row["Sattitude"]);
+                total += GetIntValue(row["Ssignin"]);
+                
+                row["Ssumscore"] = total;
+            }
+        }
+
+    private int GetIntValue(object obj)
+    {
+        int result = 0;
+        if (obj != null && obj != DBNull.Value)
+        {
+            int.TryParse(obj.ToString(), out result);
+        }
+        return result;
     }
 
     /// <summary>
@@ -150,7 +256,9 @@ public partial class pingjia_pingjia : System.Web.UI.Page
 
             // 获取数据
             LearnSite.BLL.Students stus = new LearnSite.BLL.Students();
-            DataTable dt = stus.GetListTerm(Sgrade, Sclass).Tables[0];
+            DataSet ds = stus.GetListTerm(Sgrade, Sclass);
+            DataTable dt = ds.Tables[0];
+            AddCumulativeScoreColumn(dt);
 
             // 设置响应头
             Response.Clear();
@@ -270,9 +378,13 @@ public partial class pingjia_pingjia : System.Web.UI.Page
         UpdateWeightSumLabel();
     }
 
+    protected void DDLgame_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        UpdateWeightSumLabel();
+    }
+
     protected void Chk_CheckedChanged(object sender, EventArgs e)
     {
-        // 复选框状态改变时，无需更新权重总和，因为权重参数没有变化
-        // 这里可以添加其他逻辑，比如提示用户当前选择了哪些字段
+        UpdateWeightSumLabel();
     }
 }

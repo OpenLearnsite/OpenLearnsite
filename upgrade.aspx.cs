@@ -93,6 +93,8 @@ public partial class UpGrade : System.Web.UI.Page
                     LearnSite.DBUtility.UpdateGrade.UpdateTable1800();
                     LearnSite.DBUtility.UpdateGrade.UpdateTable1900();
                     LearnSite.DBUtility.UpdateGrade.UpdateTable1910();
+                    LearnSite.DBUtility.UpdateGrade.UpdateTable1916();
+                    LearnSite.DBUtility.UpdateGrade.InitTimeSlots();
                 }
                 List<LearnSite.DBUtility.MigrationResult> pendingResults = LearnSite.DBUtility.DbMigration.RunAllPending();
 
@@ -160,6 +162,20 @@ public partial class UpGrade : System.Web.UI.Page
         bool hasSurveyEnableAi = LearnSite.DBUtility.DbHelperSQL.ColumnExists("Survey", "Venableai");
         bool hasKseconds = LearnSite.DBUtility.DbHelperSQL.ColumnExists("MenuWorks", "Kseconds");
         bool hasIndex = false;
+        bool hasStudentScoreColumns = LearnSite.DBUtility.DbHelperSQL.ColumnExists("Students", "Slearnscore") && 
+                                      LearnSite.DBUtility.DbHelperSQL.ColumnExists("Students", "Speerevalscore") &&
+                                      LearnSite.DBUtility.DbHelperSQL.ColumnExists("Students", "Swebstudy") &&
+                                      LearnSite.DBUtility.DbHelperSQL.ColumnExists("Students", "Sautonomic") &&
+                                      LearnSite.DBUtility.DbHelperSQL.ColumnExists("Students", "Sgame") &&
+                                      LearnSite.DBUtility.DbHelperSQL.ColumnExists("Students", "Sdetect") &&
+                                      LearnSite.DBUtility.DbHelperSQL.ColumnExists("Students", "Ssignin");
+        bool hasTimeSlots = LearnSite.DBUtility.DbHelperSQL.TabExists("TimeSlots");
+        bool hasTimeSlotData = false;
+        if (hasTimeSlots)
+        {
+            object countObj = LearnSite.DBUtility.DbHelperSQL.GetSingle("SELECT COUNT(1) FROM TimeSlots");
+            hasTimeSlotData = countObj != null && Convert.ToInt32(countObj) > 0;
+        }
         try
         {
             object indexCount = LearnSite.DBUtility.DbHelperSQL.GetSingle("select count(1) from sys.indexes where name='IX_MenuWorks_Klid_Ksid' and object_id = object_id('MenuWorks')");
@@ -215,6 +231,16 @@ public partial class UpGrade : System.Web.UI.Page
         {
             summary.Add("`MenuWorks.Kseconds` 秒级停留字段尚未存在，升级时会补齐并尝试从 `Ktime` 回填历史值。");
             risks.Add("回填 `Kseconds` 会扫描 `MenuWorks` 历史数据。若数据量较大，升级页面可能停留较久。");
+        }
+
+        if (!hasStudentScoreColumns)
+        {
+            summary.Add("`Students` 表缺少新的分数字段（Slearnscore、Speerevalscore、Swebstudy、Sautonomic、Sgame、Sdetect、Ssignin），升级时会自动补齐这些字段。");
+        }
+
+        if (!hasTimeSlots || !hasTimeSlotData)
+        {
+            summary.Add("课表节次表 `TimeSlots` 不存在或为空，升级时将自动创建并初始化每天8节课的默认作息时间。");
         }
 
         if (!hasIndex)
@@ -714,6 +740,7 @@ public partial class UpGrade : System.Web.UI.Page
 
             DatabaseAvailable = null;
             int n = LearnSite.DBUtility.DatabaseSetupHelper.CreateTableWithRetry(settings, 5, 800);
+            LearnSite.DBUtility.UpdateGrade.InitTimeSlots();
             List<LearnSite.DBUtility.MigrationResult> pendingResults = LearnSite.DBUtility.DbMigration.RunAllPending();
             LearnSite.DBUtility.DatabaseSetupHelper.EnsureDefaultAdminSeed(settings);
             StringBuilder resultSummary = new StringBuilder();
