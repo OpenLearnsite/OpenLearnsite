@@ -3494,5 +3494,39 @@ namespace LearnSite.DBUtility
                 }
             }
         }
+
+        public static void InitTimeSlots()
+        {
+            if (!DbHelperSQL.TabExists("TimeSlots"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[TimeSlots] (");
+                sb.Append("[SlotID] INT IDENTITY(1,1) PRIMARY KEY,");
+                sb.Append("[SlotName] NVARCHAR(50) NOT NULL,");
+                sb.Append("[StartTime] NVARCHAR(10) NOT NULL,");
+                sb.Append("[EndTime] NVARCHAR(10) NOT NULL,");
+                sb.Append("[DisplayOrder] INT NOT NULL DEFAULT 0");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+
+            object countObj = DbHelperSQL.GetSingle("SELECT COUNT(1) FROM TimeSlots");
+            int count = countObj != null ? Convert.ToInt32(countObj) : 0;
+
+            if (count == 0)
+            {
+                string[] slotNames = { "第1节", "第2节", "第3节", "第4节", "第5节", "第6节", "第7节", "第8节" };
+                string[] startTimes = { "08:00", "08:50", "09:50", "10:40", "14:00", "14:50", "15:40", "16:30" };
+                string[] endTimes = { "08:45", "09:35", "10:35", "11:25", "14:45", "15:35", "16:25", "17:15" };
+
+                for (int i = 0; i < slotNames.Length; i++)
+                {
+                    string sql = string.Format(
+                        "INSERT INTO TimeSlots (SlotName, StartTime, EndTime, DisplayOrder) VALUES ('{0}', '{1}:00', '{2}:00', {3})",
+                        slotNames[i], startTimes[i], endTimes[i], i + 1);
+                    DbHelperSQL.ExecuteSql(sql);
+                }
+            }
+        }
     }
 }

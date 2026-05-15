@@ -94,6 +94,7 @@ public partial class UpGrade : System.Web.UI.Page
                     LearnSite.DBUtility.UpdateGrade.UpdateTable1900();
                     LearnSite.DBUtility.UpdateGrade.UpdateTable1910();
                     LearnSite.DBUtility.UpdateGrade.UpdateTable1916();
+                    LearnSite.DBUtility.UpdateGrade.InitTimeSlots();
                 }
                 List<LearnSite.DBUtility.MigrationResult> pendingResults = LearnSite.DBUtility.DbMigration.RunAllPending();
 
@@ -168,6 +169,13 @@ public partial class UpGrade : System.Web.UI.Page
                                       LearnSite.DBUtility.DbHelperSQL.ColumnExists("Students", "Sgame") &&
                                       LearnSite.DBUtility.DbHelperSQL.ColumnExists("Students", "Sdetect") &&
                                       LearnSite.DBUtility.DbHelperSQL.ColumnExists("Students", "Ssignin");
+        bool hasTimeSlots = LearnSite.DBUtility.DbHelperSQL.TabExists("TimeSlots");
+        bool hasTimeSlotData = false;
+        if (hasTimeSlots)
+        {
+            object countObj = LearnSite.DBUtility.DbHelperSQL.GetSingle("SELECT COUNT(1) FROM TimeSlots");
+            hasTimeSlotData = countObj != null && Convert.ToInt32(countObj) > 0;
+        }
         try
         {
             object indexCount = LearnSite.DBUtility.DbHelperSQL.GetSingle("select count(1) from sys.indexes where name='IX_MenuWorks_Klid_Ksid' and object_id = object_id('MenuWorks')");
@@ -228,6 +236,11 @@ public partial class UpGrade : System.Web.UI.Page
         if (!hasStudentScoreColumns)
         {
             summary.Add("`Students` 表缺少新的分数字段（Slearnscore、Speerevalscore、Swebstudy、Sautonomic、Sgame、Sdetect、Ssignin），升级时会自动补齐这些字段。");
+        }
+
+        if (!hasTimeSlots || !hasTimeSlotData)
+        {
+            summary.Add("课表节次表 `TimeSlots` 不存在或为空，升级时将自动创建并初始化每天8节课的默认作息时间。");
         }
 
         if (!hasIndex)
@@ -727,6 +740,7 @@ public partial class UpGrade : System.Web.UI.Page
 
             DatabaseAvailable = null;
             int n = LearnSite.DBUtility.DatabaseSetupHelper.CreateTableWithRetry(settings, 5, 800);
+            LearnSite.DBUtility.UpdateGrade.InitTimeSlots();
             List<LearnSite.DBUtility.MigrationResult> pendingResults = LearnSite.DBUtility.DbMigration.RunAllPending();
             LearnSite.DBUtility.DatabaseSetupHelper.EnsureDefaultAdminSeed(settings);
             StringBuilder resultSummary = new StringBuilder();
