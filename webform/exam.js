@@ -8,8 +8,6 @@ const myeid = document.getElementById('HiddenEid').value;
 const myjson = decodeURIComponent(atob(document.getElementById('HiddenExamjson').value));
 console.log("编号测试：",mycid,myeid);
 //console.log("数据测试：",myjson);
-const localStorageFlag = "examData_"+mycid+"_"+myeid;
-//const localStorageFlag = "examData"
 
 let examData = {
     eid:myeid,
@@ -20,6 +18,10 @@ let examData = {
     enableAiAssessment: false,
     questions: []
 };
+
+function getLocalStorageFlag() {
+    return "examData_" + examData.cid + "_" + examData.eid;
+}
 
 //console.log("初始数据结构",examData);
 
@@ -63,16 +65,16 @@ function syncExamAiSetting() {
 // 初始化函数
 function init() {
     setupEventListeners();
-    
+
     if(myeid=="0"){
-        loadExamData();
-        console.log("加载缓存数据");
-    }  
-    else{  
-        readExamData();//读取数据库，renderQuestions将在数据加载完成后调用
+        console.log("新建测验，不加载缓存");
     }
-    examData.eid = myeid;//设定当前试卷ID，很重要
-    examData.cid = mycid; 
+    else{
+        readExamData();
+        console.log("读取数据库");
+    }
+    examData.eid = myeid;
+    examData.cid = mycid;
     renderQuestions();
 }
 
@@ -91,7 +93,7 @@ function readExamData() {
 
 // 从localStorage加载试卷数据
 function loadExamData() {
-    const savedData = localStorage.getItem(localStorageFlag);
+    const savedData = localStorage.getItem(getLocalStorageFlag());
     if (savedData) {
         examData = JSON.parse(savedData);
         if (typeof examData.enableAiAssessment !== 'boolean') {
@@ -103,7 +105,7 @@ function loadExamData() {
 // 保存试卷数据到localStorage
 function saveExamData() {
     examData.timestamp = Math.floor(Date.now() / 1000);
-    localStorage.setItem(localStorageFlag, JSON.stringify(examData));
+    localStorage.setItem(getLocalStorageFlag(), JSON.stringify(examData));
     updateScore();
 }
 
@@ -160,6 +162,16 @@ function setupEventListeners() {
             //hidePreview();
         }
     });
+}
+
+function returnurl() {
+    var returnUrl = document.getElementById('HiddenCid').value;
+    if (returnUrl) {
+        window.location.href = '../teacher/courseshow.aspx?cid=' + returnUrl;
+    } else {
+        window.location.href = '../teacher/course.aspx';
+    }
+    return false;
 }
 
 // 更新试卷标题
