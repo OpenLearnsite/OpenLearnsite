@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Web.UI.WebControls;
 using LearnSite.Model;
 using LearnSite.BLL;
@@ -7,6 +8,8 @@ using LearnSite.BLL;
 public partial class exam_paper_paperadd : System.Web.UI.Page
 {
     protected TeaCook tcook = new TeaCook();
+    private int CurrentPaperId = 0;
+
     private List<PaperQuestionItem> SelectedQuestions
     {
         get
@@ -40,12 +43,53 @@ public partial class exam_paper_paperadd : System.Web.UI.Page
 
         if (!IsPostBack)
         {
-            // 检查是否从题库选择返回
-            if (Request.QueryString["qids"] != null)
+            // 检查是否编辑模式
+            if (Request.QueryString["id"] != null)
+            {
+                int.TryParse(Request.QueryString["id"], out CurrentPaperId);
+                if (CurrentPaperId > 0)
+                {
+                    LoadPaperData(CurrentPaperId);
+                }
+            }
+            else
+            {
+                // 新建模式，清空上次的题目数据
+                Session["SelectedQuestions"] = null;
+            }
+
+            // 检查是否从题库选择返回（必须在编辑模式检查之后，避免覆盖编辑数据）
+            if (Request.QueryString["qids"] != null && CurrentPaperId == 0)
             {
                 AddSelectedQuestions(Request.QueryString["qids"]);
             }
+
             BindQuestionList();
+        }
+    }
+
+    private void LoadPaperData(int paperId)
+    {
+        var paperBll = new LearnSite.BLL.ExamPaper();
+        var paper = paperBll.GetPaperById(paperId);
+
+        if (paper != null)
+        {
+            txtPaperName.Text = paper.PaperName;
+            ddlPaperType.SelectedValue = paper.PaperType.ToString();
+            txtTotalScore.Text = paper.TotalScore.ToString();
+            txtPassScore.Text = paper.PassScore.ToString();
+            txtDuration.Text = paper.Duration.ToString();
+            txtDescription.Text = paper.Description;
+
+            // 加载题目
+            var questions = paperBll.GetPaperQuestions(paperId);
+            SelectedQuestions = questions.Select(q => new PaperQuestionItem
+            {
+                QuestionId = q.QuestionId,
+                Score = q.Score,
+                SortOrder = q.SortOrder
+            }).ToList();
         }
     }
 
@@ -149,73 +193,92 @@ public partial class exam_paper_paperadd : System.Web.UI.Page
     }
 
     protected void btnSave_Click(object sender, EventArgs e)
-    {
-        if (string.IsNullOrEmpty(txtPaperName.Text.Trim()))
         {
-            ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('请输入试卷名称！');", true);
-            return;
-        }
-
-        if (SelectedQuestions.Count == 0)
-        {
-            ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('请至少添加一道题目！');", true);
-            return;
-        }
-
-        // 构建试卷结构
-        var sections = new List<PaperSection>
-        {
-            new PaperSection
+            if (string.IsNullOrEmpty(txtPaperName.Text.Trim()))
             {
-                SectionName = "default",
-                SectionDesc = "",
-                Questions = new List<SectionQuestion>()
+                ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('请输入试卷名称！');", true);
+                return;
             }
-        };
 
-        decimal totalScore = 0;
-        int sortOrder = 1;
-        foreach (var item in SelectedQuestions)
-        {
-            sections[0].Questions.Add(new SectionQuestion
+            if (SelectedQuestions.Count == 0)
             {
-                QuestionId = item.QuestionId,
-                Score = item.Score,
-                SortOrder = sortOrder++
-            });
-            totalScore += item.Score;
-        }
+                ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('请至少添加一道题目！');", true);
+                return;
+            }
 
-        var paper = new LearnSite.Model.ExamPaper
-        {
-            PaperName = txtPaperName.Text.Trim(),
-            PaperType = int.Parse(ddlPaperType.SelectedValue),
-            TotalScore = decimal.Parse(txtTotalScore.Text),
-            PassScore = decimal.Parse(txtPassScore.Text),
-            Duration = int.Parse(txtDuration.Text),
-            Description = txtDescription.Text.Trim(),
-            QuestionCount = SelectedQuestions.Count,
-            Sections = Newtonsoft.Json.JsonConvert.SerializeObject(sections),
-            Status = 0,
-            CreateBy = tcook.Hid.ToString(),
-            CreateTime = DateTime.Now
-        };
+            var sections = new List<PaperSection>
+            {
+                new PaperSection
+                {
+                    SectionName = "default",
+                    SectionDesc = "",
+                    Questions = new List<SectionQuestion>()
+                }
+            };
 
-        var paperBll = new LearnSite.BLL.ExamPaper();
-        int paperId = paperBll.AddPaper(paper);
+            decimal totalScore = 0;
+            int sortOrder = 1;
+            foreach (var item in SelectedQuestions)
+            {
+                sections[0].Questions.Add(new SectionQuestion
+                {
+                    QuestionId = item.QuestionId,
+                    Score = item.Score,
+                    SortOrder = sortOrder++
+                });
+                totalScore += item.Score;
+            }
 
-        if (paperId > 0)
-        {
-            // 保存题目关联
-            paperBll.SavePaperQuestions(paperId, sections);
-            Session["SelectedQuestions"] = null;
-            ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('试卷创建成功！');location.href='paperlist.aspx';", true);
+            var paper = new LearnSite.Model.ExamPaper
+            {
+                PaperName = txtPaperName.Text.Trim(),
+                PaperType = int.Parse(ddlPaperType.SelectedValue),
+                TotalScore = decimal.Parse(txtTotalScore.Text),
+                PassScore = decimal.Parse(txtPassScore.Text),
+                Duration = int.Parse(txtDuration.Text),
+                Description = txtDescription.Text.Trim(),
+                QuestionCount = SelectedQuestions.Count,
+                Sections = Newtonsoft.Json.JsonConvert.SerializeObject(sections),
+                UpdateBy = tcook.Hid.ToString()
+            };
+
+            var paperBll = new LearnSite.BLL.ExamPaper();
+            bool success;
+
+            if (CurrentPaperId > 0)
+            {
+                paper.PaperId = CurrentPaperId;
+                success = paperBll.UpdatePaper(paper);
+                if (success)
+                {
+                    paperBll.SavePaperQuestions(CurrentPaperId, sections);
+                    Session["SelectedQuestions"] = null;
+                    ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('试卷更新成功！');location.href='paperlist.aspx';", true);
+                }
+                else
+                {
+                    ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('更新失败，请重试！');", true);
+                }
+            }
+            else
+            {
+                paper.Status = 0;
+                paper.CreateBy = tcook.Hid.ToString();
+                paper.CreateTime = DateTime.Now;
+                int paperId = paperBll.AddPaper(paper);
+
+                if (paperId > 0)
+                {
+                    paperBll.SavePaperQuestions(paperId, sections);
+                    Session["SelectedQuestions"] = null;
+                    ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('试卷创建成功！');location.href='paperlist.aspx';", true);
+                }
+                else
+                {
+                    ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('创建失败，请重试！');", true);
+                }
+            }
         }
-        else
-        {
-            ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('创建失败，请重试！');", true);
-        }
-    }
 
     protected void btnCancel_Click(object sender, EventArgs e)
     {

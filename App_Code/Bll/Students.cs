@@ -661,11 +661,15 @@ namespace LearnSite.BLL
         /// <param name="useDiscuss">是否包含讨论</param>
         /// <param name="useForm">是否包含表单</param>
         /// <param name="useSurvey">是否包含调查</param>
-        public void CalculateAllScores(int hid, int perscore, int persquiz, int perstscore, int perattitude, int perssignin, int persidle,
-                                       bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey)
+        public void CalculateAllScores(int hid, int perscore, int persquiz, int perstscore, int perattitude, int perssignin, int persidle, int persgame,
+                                       bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey,
+                                       bool useWeb, bool usePeer, bool useAutonomic, bool useLearn, bool useQuiz,
+                                       bool useIdle, bool useAttitude, bool useSignin, bool useTyping, bool useGame2)
         {
-            dal.CalculateAllScores(hid, perscore, persquiz, perstscore, perattitude, perssignin, persidle,
-                                   useWork, useGroup, useDiscuss, useForm, useSurvey);
+            dal.CalculateAllScores(hid, perscore, persquiz, perstscore, perattitude, perssignin, persidle, persgame,
+                                   useWork, useGroup, useDiscuss, useForm, useSurvey,
+                                   useWeb, usePeer, useAutonomic, useLearn, useQuiz,
+                                   useIdle, useAttitude, useSignin, useTyping, useGame2);
         }
 
         /// <summary>
@@ -908,11 +912,15 @@ namespace LearnSite.BLL
         /// <summary>
         /// 根据筛选条件更新学生总分
         /// </summary>
-        public void UpdateAllScoreWithFilter(int perscore, int persquiz, int perstscore, int perattitude, int persurvey, int perssignin, int persidle, int Rhid,
-                                           bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey)
+        public void UpdateAllScoreWithFilter(int perscore, int persquiz, int perstscore, int perattitude, int persgame, int perssignin, int persidle, int Rhid,
+                                           bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey,
+                                           bool useWeb, bool usePeer, bool useAutonomic, bool useLearn, bool useQuiz,
+                                           bool useIdle, bool useAttitude, bool useSignin, bool useTyping, bool useGame2)
         {
-            dal.UpdateAllScoreWithFilter(perscore, persquiz, perstscore, perattitude, persurvey, perssignin, persidle, Rhid,
-                                        useWork, useGroup, useDiscuss, useForm, useSurvey);
+            dal.UpdateAllScoreWithFilter(perscore, persquiz, perstscore, perattitude, persgame, perssignin, persidle, Rhid,
+                                        useWork, useGroup, useDiscuss, useForm, useSurvey,
+                                        useWeb, usePeer, useAutonomic, useLearn, useQuiz,
+                                        useIdle, useAttitude, useSignin, useTyping, useGame2);
         }
 
         /// <summary>
