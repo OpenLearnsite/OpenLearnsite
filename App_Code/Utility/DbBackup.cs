@@ -587,6 +587,41 @@ namespace LearnSite.DBUtility
             }
         }
 
+        private static void EnsureBackupLogsTable(SqlConnection conn)
+        {
+            try
+            {
+                string checkSql = "SELECT CASE WHEN EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[BackupLogs]') AND type in (N'U')) THEN 1 ELSE 0 END";
+                using (SqlCommand cmd = new SqlCommand(checkSql, conn))
+                {
+                    int exists = (int)cmd.ExecuteScalar();
+                    if (exists == 0)
+                    {
+                        string createSql = @"
+                            CREATE TABLE [dbo].[BackupLogs](
+                                [Id] [int] IDENTITY(1,1) NOT NULL,
+                                [BackupFileName] [nvarchar](255) NOT NULL,
+                                [BackupPath] [nvarchar](500) NOT NULL,
+                                [FileSizeKB] [int] NOT NULL,
+                                [BackupTime] [datetime] NOT NULL DEFAULT GETDATE(),
+                                [BackupType] [nvarchar](50) NOT NULL,
+                                [Status] [nvarchar](50) NOT NULL,
+                                [Message] [nvarchar](1000) NULL,
+                                [Checksum] [nvarchar](64) NULL,
+                                CONSTRAINT [PK_BackupLogs] PRIMARY KEY CLUSTERED ([Id] ASC)
+                            )";
+                        using (SqlCommand createCmd = new SqlCommand(createSql, conn))
+                        {
+                            createCmd.ExecuteNonQuery();
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
         private static void LogBackupResult(string fileName, string filePath, long fileSize, string backupType, string status, string message, string checksum = null)
         {
             string connstr = SqlHelper.connectionString;
@@ -595,6 +630,7 @@ namespace LearnSite.DBUtility
                 try
                 {
                     conn.Open();
+                    EnsureBackupLogsTable(conn);
                     string sql = @"
                         INSERT INTO BackupLogs (BackupFileName, BackupPath, FileSizeKB, BackupType, Status, Message, Checksum)
                         VALUES (@FileName, @FilePath, @FileSizeKB, @BackupType, @Status, @Message, @Checksum)";
@@ -670,6 +706,7 @@ namespace LearnSite.DBUtility
                 try
                 {
                     conn.Open();
+                    EnsureBackupLogsTable(conn);
                     string sql = string.Format("SELECT TOP {0} * FROM BackupLogs ORDER BY BackupTime DESC", topN);
                     using (SqlDataAdapter da = new SqlDataAdapter(sql, conn))
                     {
@@ -710,9 +747,21 @@ namespace LearnSite.DBUtility
                 try
                 {
                     con.Open();
-                    string sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(backupFilePath) + "' with init, compression";
-                    SqlCommand cmd = new SqlCommand(sql, con);
-                    cmd.ExecuteNonQuery();
+                    // 先尝试带压缩备份，SQL Server Express 不支持 compression 会抛异常
+                    string sql;
+                    try
+                    {
+                        sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(backupFilePath) + "' with init, compression";
+                        SqlCommand cmdCompress = new SqlCommand(sql, con);
+                        cmdCompress.ExecuteNonQuery();
+                    }
+                    catch (SqlException)
+                    {
+                        // compression 不被支持时回退到无压缩备份
+                        sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(backupFilePath) + "' with init";
+                        SqlCommand cmd = new SqlCommand(sql, con);
+                        cmd.ExecuteNonQuery();
+                    }
 
                     long fileSize = new FileInfo(backupFilePath).Length;
                     string checksum = CalculateFileHash(backupFilePath);
