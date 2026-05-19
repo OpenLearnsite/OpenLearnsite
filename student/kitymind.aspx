@@ -48,7 +48,8 @@
         };
     </script>
     </form>
-<div class="fixed top-3 right-6 z-[9999] flex items-center gap-3">
+<kityminder-editor on-init="initEditor(editor, minder)" data-theme="fresh-green"></kityminder-editor>
+<div style="position: fixed; top: 0.75rem; right: 1.5rem; z-index: 99999; display: flex; align-items: center; gap: 0.75rem;">
     <a href="#" onclick="return downfile(this);" class="px-5 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-bold rounded-lg shadow-md hover:from-emerald-600 hover:to-teal-600 hover:shadow-lg transition-all duration-300 flex items-center gap-2 border border-emerald-400">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
         保存作品
@@ -58,7 +59,6 @@
         返回
     </a>
 </div>
-<kityminder-editor on-init="initEditor(editor, minder)" data-theme="fresh-green"></kityminder-editor>
 
 <!-- bower:js -->
 <script src="../../plugins/km/bower_components/jquery/dist/jquery.js"></script>
