@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: context exhaustion at 75% (2026-05-07)
-last_updated: "2026-05-07T14:30:00.000Z"
-last_activity: "2026-05-09 - Completed quick task 260509-t0e: 学生页面导航中的小图标样式需要和教师上课页面中呈现的样式一致"
+stopped_at: Completed quick task 260519-wst
+last_updated: "2026-05-19T15:12:00Z"
+last_activity: "2026-05-19 - Completed quick task 260519-wst: 删除 teacher/start.aspx 对应的未接入重复脚本 js/start.js"
 progress:
   total_phases: 5
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-05-09 - Completed quick task 260509-t0e: 学生页面导航中的小图标样式需要和教师上课页面中呈现的样式一致
+Last activity: 2026-05-19 - Completed quick task 260519-wst: 删除 teacher/start.aspx 对应的未接入重复脚本 js/start.js
 
 Progress: [██████████] 100%
 
@@ -93,6 +93,12 @@ Progress: [██████████] 100%
 - [quick 260420-nqd]: `teacher/systeminfo.aspx` 的“网站平台版本”字段虽然前半段使用了 `CurrentBuildInfo().Version`，但后半段又拼接了 `WordProcess.SysVerUpdate()` 的硬编码日期；这会把 `release.log` 版本真值与旧更新日期混在一起。最小修复应仅显示 `LearnSite` 与 `buildInfo.Version`，不再混入无关版本来源。
 - [quick 260430-wrq]: `teacher/missionadd.aspx` 的 KindEditor “插入文件 / web视频” 若继续依赖挂到 `body` 的 `.ke-dialog`，仍会被 Teacher 全局按钮和输入框样式污染；最小稳定修复是切到页面内 modal，同时继续复用原 `upload_json.aspx` 上传契约，并用源码级回归断言阻止回退。
 - [quick 260501-eh9]: `teacher/missionedit.aspx` 的 KindEditor 图片与 web 视频入口同样会受 Teacher 全局样式污染；最小稳定修复是复用 `missionadd` 已验证的页面内 modal 模式，只替换图片与视频交互层，同时保持 `syncContent()`、Markdown 导入、WangEditor 和 Vditor 现有保存链路不变。
+- [quick 260519-txq]: `b38oVUSQ4` 在本仓库中只作为 design-source 使用；最小正确落地是把 preset decode 结果翻译成显式 shared CSS tokens，并先接入 `teacher/Teach.master` 与 `student/Scm.master`，而不是引入 shadcn runtime、`components.json` 或 registry 源码。
+- [quick 260519-ukl]: 在 `260519-txq` 已建立的 shared baseline 之上，剩余系统母版页也必须显式接入同一份 baseline CSS；最小正确落地是把 `manager/Manage.master`、`student/Stud.master`、`profile/Pf.master` 与 `lessons/prescm.master` 纳入同一套 shell-scoped token 体系，而不是继续维持分散硬编码壳层常量。
+- [quick 260519-uyo]: `openLessonModal(...)` 的根因是调用方分散、定义却只内联在 `teacher/teachermanage.aspx`；最小正确修复是把 helper 收口到共享 JS 并由 `teacher/Teach.master` 统一预加载，同时保留 TinyBox 缺失时的导航兜底与既有弹窗参数契约。
+- [quick 260519-vab]: 教师端共享脚本的同类风险需要按“caller/provider/load-path”三元关系审计；当前除已修复的 `openLessonModal` 外，没有证据表明还存在新的“共享 caller 依赖单页 inline provider”断裂，因此本轮以 audit-only 收口，不扩大为代码重构。
+- [quick 260519-vm3]: `notifyLessonModalSuccess` 同时被 lesson modal 与 attitude modal 两套 helper 导出，会在 `teacher/start.aspx` 同页加载时发生 load-order 覆盖；最小正确修复是按 modal family 拆成独立 success callback 名称，并让各 iframe 子页改为优先调用所属 family 的新回调，同时保留子页侧最小 fallback 以覆盖父页缓存过渡。
+- [quick 260519-wst]: `teacher/start.aspx` 与 `js/start.js` 的所谓“重复逻辑”并不是两份活跃实现并存，而是后者根本没有被任何 teacher 页面加载；最小正确收口不是重新接入这份半成品脚本，而是删除未接入死代码，并继续把 `teacher/start.aspx` 页内 helper 视为当前唯一运行时来源。
 
 ### Pending Todos
 
@@ -157,9 +163,15 @@ Progress: [██████████] 100%
 | 260507-ue3 | 在ImportCourse.cs中添加Survey/SurveyQuestion/SurveyItem的ZIP包导入支持 | 2026-05-07 | 897ef83 | [260507-ue3-exam-aspx-xml-teacher-course-aspx-zip-co](./quick/260507-ue3-exam-aspx-xml-teacher-course-aspx-zip-co/) |
 | 260507-ura | 修复ZIP导入图片文件路径处理+Survey路径替换+导入进度提示 | 2026-05-07 | ed3d31d | [260507-ura-zip-store-course-xml-img-src-zip-store](./quick/260507-ura-zip-store-course-xml-img-src-zip-store/) |
 | 260509-t0e | 学生页面导航中的小图标样式需要和教师上课页面中呈现的样式一致 | 2026-05-09 | dfe819d | [260509-t0e-student-nav-icon-consistency](./quick/260509-t0e-student-nav-icon-consistency/) |
+| 260519-txq | 将 shadcn preset `b38oVUSQ4` 落成 Web Forms 可执行的系统级 UI baseline，并接入 teacher/student 两个主壳层 | 2026-05-19 | 92358b13, d9d23989, 6de98513 | [260519-txq-shadcn-preset-b38ovusq4-ui](./quick/260519-txq-shadcn-preset-b38ovusq4-ui/) |
+| 260519-ukl | 将 shadcn preset `b38oVUSQ4` baseline 扩展到剩余系统 master shells，覆盖 manager、student dashboard、profile 与 preview 壳层 | 2026-05-19 | 7ece7811, 15105a6e | [260519-ukl-shadcn-preset-b38ovusq4-baseline-master-](./quick/260519-ukl-shadcn-preset-b38ovusq4-baseline-master-/) |
+| 260519-uyo | 修复教师页 `openLessonModal(...)` 缺失，将 helper 提取到共享 JS 并由 Teach.master 统一加载 | 2026-05-19 | f2f48de2, ba2fe617 | [260519-uyo-uncaught-referenceerror-openlessonmodal-](./quick/260519-uyo-uncaught-referenceerror-openlessonmodal-/) |
+| 260519-vab | 审计教师端共享脚本对页内私有全局函数的隐式依赖，并确认除 `openLessonModal` 外无新增同模式故障 | 2026-05-19 | 278a567f | [260519-vab-audit-teacher-shared-script-hidden-globa](./quick/260519-vab-audit-teacher-shared-script-hidden-globa/) |
+| 260519-vm3 | 拆分教师端 lesson/attitude modal 成功回调命名，移除 `notifyLessonModalSuccess` 的共享重名覆盖 | 2026-05-19 | d5775ff3, 36281c6f | [260519-vm3-unify-teacher-modal-success-callback-nam](./quick/260519-vm3-unify-teacher-modal-success-callback-nam/) |
+| 260519-wst | 删除 `teacher/start.aspx` 对应的未接入重复脚本 `js/start.js`，保留当前页内 helper 作为唯一运行时来源 | 2026-05-19 | a32ca028 | [260519-wst-remove-dead-start-js](./quick/260519-wst-remove-dead-start-js/) |
 
 ## Session Continuity
 
-Last session: 2026-05-07T14:15:21.932Z
-Stopped at: context exhaustion at 75% (2026-05-07)
-Resume file: None
+Last session: 2026-05-19T15:12:00Z
+Stopped at: Completed quick task 260519-wst
+Resume file: .planning/quick/260519-wst-remove-dead-start-js/260519-wst-SUMMARY.md

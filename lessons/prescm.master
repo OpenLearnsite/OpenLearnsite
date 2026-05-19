@@ -9,10 +9,12 @@
     <link href="~/css/theme/student/StyleSheet.css" runat="server" rel="stylesheet" type="text/css" />
     
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
+    <link href="~/css/theme/shared/shadcn-b38ovusq4-baseline.css" runat="server" rel="stylesheet" type="text/css" />
     <asp:ContentPlaceHolder ID="HeadContent" runat="server"></asp:ContentPlaceHolder>
 </head>
-<body>
+<body class="preview-shell" style="background: var(--shell-surface); color: var(--ui-foreground);">
     <form id="form1" runat="server">
+    <div class="preview-shell__frame" style="min-height:100vh; background: var(--shell-surface); color: var(--ui-foreground);">
     <center>
       <div  class="studmasterhead">
             <div  class="banner" >
@@ -23,7 +25,7 @@
             </script> 
                 </div>
                 <center>
-            <div class="menu w-full bg-gradient-to-r from-blue-700 to-blue-900 shadow-lg flex items-center justify-center h-14 min-w-[1200px]">
+            <div class="menu preview-shell__menu w-full shadow-lg flex items-center justify-center h-14 min-w-[1200px]">
             <asp:Menu ID="Menuact" runat="server" DynamicHorizontalOffset="2"  
                     ForeColor="White" Orientation="Horizontal" Height="24px"  Font-Size="9pt" 
                     SkipLinkText="">
@@ -39,7 +41,7 @@
             </center>
       <div class="stu">
             <center>
-            <div class="placeauto" >
+            <div class="placeauto preview-shell__surface" >
             <div  class="path"> 
             &nbsp;
             </div>
@@ -51,6 +53,7 @@
         </div>
         </div>
        </center>
+       </div>
     </form>
 </body>
 </html>
