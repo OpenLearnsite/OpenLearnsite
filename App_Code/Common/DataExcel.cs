@@ -542,7 +542,7 @@ namespace LearnSite.Common
             string exceltype = excelfile.Substring(excelfile.LastIndexOf(".") + 1);
             string newexcel = "Ip" + DateTime.Now.Millisecond.ToString();
             string excelpath = HttpContext.Current.Server.MapPath("~/upexcel/").ToString();
-            if (exceltype == "xls")
+            if (exceltype == "xls" || exceltype == "xlsx")
             {
                 if (!Directory.Exists(excelpath))
                 {
