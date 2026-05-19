@@ -17,6 +17,8 @@
     --ui-destructive: #dc2626;
     --ui-destructive-foreground: #ffffff;
     --ui-destructive-hover: #b91c1c;
+    --ui-destructive-soft: rgba(220, 38, 38, 0.72);
+    --ui-destructive-soft-hover: rgba(185, 28, 28, 0.78);
     --ui-border: #dbe5f1;
     --ui-ring: rgba(59, 130, 246, 0.22);
     --ui-radius-sm: 0.5rem;

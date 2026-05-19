@@ -9,12 +9,15 @@
     <link href="~/css/theme/student/StyleSheet.css" runat="server" rel="stylesheet" type="text/css" />    
     
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
+    <link href="~/css/theme/shared/shadcn-b38ovusq4-baseline.css" runat="server" rel="stylesheet" type="text/css" />
     <asp:ContentPlaceHolder ID="HeadContent" runat="server"></asp:ContentPlaceHolder>
 </head>
-<body style="margin:0;padding:0;">
+<body class="profile-shell" style="margin:0;padding:0;background: var(--shell-surface); color: var(--ui-foreground);">
     <form id="form1" runat="server">
+      <div class="profile-shell__frame" style="min-height:100vh; background: var(--shell-surface); color: var(--ui-foreground);">
       <asp:ContentPlaceHolder ID="Cstu" runat="server">
       </asp:ContentPlaceHolder>
+      </div>
     </form>
 	
 </body>
