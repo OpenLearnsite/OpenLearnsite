@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: Completed quick task 260519-w99
-last_updated: "2026-05-19T15:28:00Z"
-last_activity: "2026-05-19 - Completed quick task 260519-w99: 排查 /student/chat.aspx 在 Windows 下提示未连接聊天服务器的可能原因"
+stopped_at: Completed quick task 260519-woa
+last_updated: "2026-05-19T15:47:00Z"
+last_activity: "2026-05-19 - Completed quick task 260519-woa: 修复 /student/chat.aspx 在 Windows HTTPS/IIS 下的聊天兼容问题"
 progress:
   total_phases: 5
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-05-19 - Completed quick task 260519-w99: 排查 /student/chat.aspx 在 Windows 下提示未连接聊天服务器的可能原因
+Last activity: 2026-05-19 - Completed quick task 260519-woa: 修复 /student/chat.aspx 在 Windows HTTPS/IIS 下的聊天兼容问题
 
 Progress: [██████████] 100%
 
@@ -100,6 +100,7 @@ Progress: [██████████] 100%
 - [quick 260519-vm3]: `notifyLessonModalSuccess` 同时被 lesson modal 与 attitude modal 两套 helper 导出，会在 `teacher/start.aspx` 同页加载时发生 load-order 覆盖；最小正确修复是按 modal family 拆成独立 success callback 名称，并让各 iframe 子页改为优先调用所属 family 的新回调，同时保留子页侧最小 fallback 以覆盖父页缓存过渡。
 - [quick 260519-wst]: `teacher/start.aspx` 与 `js/start.js` 的所谓“重复逻辑”并不是两份活跃实现并存，而是后者根本没有被任何 teacher 页面加载；最小正确收口不是重新接入这份半成品脚本，而是删除未接入死代码，并继续把 `teacher/start.aspx` 页内 helper 视为当前唯一运行时来源。
 - [quick 260519-w99]: `student/chat.aspx` 当前会按页面协议自动切换 `ws://` 或 `wss://`，但内嵌 `ChatServer` 只实现了明文 `TcpListener` WebSocket；因此 Windows/IIS/HTTPS 场景下最可疑的根因是 `wss://<host>:8188` 与服务端缺失 TLS 支持不匹配，其次才是启动失败、8188 端口暴露和 IIS AppPool 生命周期问题。
+- [quick 260519-woa]: `student/chat.aspx` 的最小正确修复不是在本轮硬补 WSS/TLS，而是保留 HTTP/Linux 的原生 `ws://8188`，同时为 HTTPS 页面显式切到同源 polling fallback；这样 Windows IIS 下不再停在“未连接聊天服务器”，且不破坏现有 Linux 实时聊天链路。
 
 ### Pending Todos
 
@@ -171,9 +172,10 @@ Progress: [██████████] 100%
 | 260519-vm3 | 拆分教师端 lesson/attitude modal 成功回调命名，移除 `notifyLessonModalSuccess` 的共享重名覆盖 | 2026-05-19 | d5775ff3, 36281c6f | [260519-vm3-unify-teacher-modal-success-callback-nam](./quick/260519-vm3-unify-teacher-modal-success-callback-nam/) |
 | 260519-wst | 删除 `teacher/start.aspx` 对应的未接入重复脚本 `js/start.js`，保留当前页内 helper 作为唯一运行时来源 | 2026-05-19 | a32ca028 | [260519-wst-remove-dead-start-js](./quick/260519-wst-remove-dead-start-js/) |
 | 260519-w99 | 排查 `/student/chat.aspx` 在 Windows 下提示未连接聊天服务器、Linux 下正常的可能原因 | 2026-05-19 | pending | [260519-w99-student-chat-aspx-windows-linux](./quick/260519-w99-student-chat-aspx-windows-linux/) |
+| 260519-woa | 修复 `/student/chat.aspx` 在 Windows HTTPS/IIS 下的聊天兼容问题，保留 Linux WebSocket 并增加 polling fallback | 2026-05-19 | pending | [260519-woa-student-chat-aspx-windows-https-iis-linu](./quick/260519-woa-student-chat-aspx-windows-https-iis-linu/) |
 
 ## Session Continuity
 
-Last session: 2026-05-19T15:28:00Z
-Stopped at: Completed quick task 260519-w99
-Resume file: .planning/quick/260519-w99-student-chat-aspx-windows-linux/260519-w99-SUMMARY.md
+Last session: 2026-05-19T15:47:00Z
+Stopped at: Completed quick task 260519-woa
+Resume file: .planning/quick/260519-woa-student-chat-aspx-windows-https-iis-linu/260519-woa-SUMMARY.md
