@@ -37,7 +37,7 @@ public partial class Manager_backup : System.Web.UI.Page
     
     private void ShowBackupLogs()
     {
-        DataView logs = LearnSite.DBUtility.DbBackup.GetBackupLogs(20);
+        DataView logs = LearnSite.DBUtility.DbBackup.GetBackupLogs(200);
         if (logs != null)
         {
             GvBackupLogs.DataSource = logs;
@@ -79,6 +79,12 @@ public partial class Manager_backup : System.Web.UI.Page
                 statusLabel.CssClass = "status-failed";
             }
         }
+    }
+
+    protected void GvBackupLogs_PageIndexChanging(object sender, GridViewPageEventArgs e)
+    {
+        GvBackupLogs.PageIndex = e.NewPageIndex;
+        ShowBackupLogs();
     }
 
     protected void DlDbBackup_ItemCommand(object source, DataListCommandEventArgs e)
