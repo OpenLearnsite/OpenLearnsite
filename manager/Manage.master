@@ -65,7 +65,7 @@
                         <li><a href="../kcb/CourseSchedule.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128197;</i><span>课程表</span></a></li>
                         <li><a href="../manager/backup.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128190;</i><span>数据备份</span></a></li>
                         <li><a href="../manager/clearold.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128465;</i><span>数据清理</span></a></li>
-                        <li><a href="../seat/house.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128187;</i><span>机房布置</span></a></li>
+                        <li><a href="../Seat/house.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128187;</i><span>机房布置</span></a></li>
                         <li><a href="../manager/copygood.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#11088;</i><span>收藏推荐</span></a></li>
                         <li><a href="../manager/dbupgrade.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128451;</i><span>数据库升级</span></a></li>
                         <li><a href="../manager/index.aspx" class="mgr-nav-item" style="color:#dc2626;"><i class="mgr-nav-icon">&#128682;</i><span>系统退出</span></a></li>

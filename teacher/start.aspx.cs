@@ -551,7 +551,7 @@ public partial class Teacher_start : System.Web.UI.Page
 
 
             if (Houseid != "")
-                HyperLinkSeat.NavigateUrl = "~/seat/seatshow.aspx?hid=" + Houseid + "&sgrade=" + Rgrade + "&sclass=" + Rclass;
+                HyperLinkSeat.NavigateUrl = "~/Seat/seatshow.aspx?hid=" + Houseid + "&sgrade=" + Rgrade + "&sclass=" + Rclass;
         }
     }
     private void ShowNoSigin()

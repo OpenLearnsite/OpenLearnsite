@@ -63,7 +63,7 @@
         <br />
         <hr style="border: 1px dashed #CCCCCC" />
         <br />
-        <div class="ls-upload" data-accept=".xls,.xlsx" data-label="点击或拖拽上传 Excel 文件" data-hint="支持 xls / xlsx 格式">
+        <div class="ls-upload" data-accept=".xls" data-label="点击或拖拽上传 Excel 文件" data-hint="支持 xls 格式">
             <asp:FileUpload ID="FileUploadip" runat="server" />
         </div>
 &nbsp;<asp:Button ID="ButtonIpExcel" runat="server" Font-Size="9pt" Text="从Excel导入IP列表" 
