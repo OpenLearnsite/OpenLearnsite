@@ -63,14 +63,16 @@ stay materially identical while CSS ownership becomes explicit.
 
 | Area | Contract |
 |------|----------|
-| Teacher pages | Keep using `ContentPlaceHolderID="head"`; every page imports only its own feature CSS such as `courseedit.css`, `admin-form.css`, `workcheck.css` |
+| Teacher pages | `Teach.master` is **not** an exception: add explicit `HeadContent` placeholder in `<head>`, then migrate child pages from legacy implicit `ContentPlaceHolderID="head"` to `ContentPlaceHolderID="HeadContent"`; every page imports only its own feature CSS such as `courseedit.css`, `admin-form.css`, `workcheck.css` |
 | Student pages | Keep using `ContentPlaceHolderID="HeadContent"`; pages such as `showmission.aspx` and `myinfo.aspx` continue to declare their own CSS explicitly |
 | Manager pages | Keep using `ContentPlaceHolderID="HeadContent"`; feature pages add CSS only when they have page-specific layout or widgets |
 | Runtime scripts | JS may toggle classes and state text, but must not inject unrelated stylesheet links at runtime |
 
 Source notes: pre-populated from `12-CONTEXT.md`, `ROADMAP.md`,
-`Teach.master`, `Teach.master.cs`, `Scm.master`, `Stud.master`,
-`Manage.master`, and current page link patterns.
+`Teach.master`, `Scm.master`, `Stud.master`, `Manage.master`, and current
+page link patterns. The teacher-shell row intentionally follows locked
+`12-CONTEXT.md` decision 3-A and supersedes the current pre-migration implicit
+`head` usage.
 
 ---
 
@@ -97,6 +99,14 @@ Source notes: pre-populated from `12-CONTEXT.md`, `ROADMAP.md`,
 | `teacher/missionadd.aspx` / `teacher/missionedit.aspx` | Page-local modal and editor upload styling remain scoped and unaffected by shell CSS |
 | `teacher/aiconfig.aspx` | Modal action buttons keep local scoped action classes and are not restyled by shared button selectors |
 
+### Focal point / first-eye priority
+
+| Page | First eye | Second eye | Third eye |
+|------|-----------|------------|-----------|
+| `teacher/courseedit.aspx` | Main editing workspace and lesson content area | Right-side AI assistant panel | Save / publish controls and transient feedback entry points |
+| `student/showmission.aspx` | Main mission content card | Right-side action / upload panel | Top lesson navigation and toggle controls |
+| `teacher/aiconfig.aspx` | Provider configuration form or modal body | Validation / status feedback | Save / test-connection actions |
+
 Source notes: pre-populated from `STATE.md` quick-task decisions and current
 master/page structure.
 
@@ -116,11 +126,26 @@ Declared values (must be multiples of 4):
 | 2xl | 48px | Large section separation |
 | 3xl | 64px | Full-page top rhythm on roomy shells |
 
-Exceptions: sticky shell heights may use 52px, 56px, and 64px; minimum
-interactive height is 40px for standard controls.
+Exceptions: none
 
 Source notes: values align with current master/page shells and Phase 12 does
 not authorize ad-hoc spacing outside the declared scale.
+
+---
+
+## Component and shell size constraints
+
+The following values are implementation constraints, not spacing tokens:
+
+| Constraint | Value | Usage |
+|------------|-------|-------|
+| Compact control minimum height | 40px | Standard buttons, selects, and text inputs that must remain easy to click |
+| Student sticky topbar height | 56px | `student/Scm.master` top shell height |
+| Teacher / manager compact shell band | 52px | Legacy compact header or toolband states when already established in page chrome |
+| Roomy shell header height | 64px | Full header states in teacher or manager shells |
+
+Source notes: moved from the previous spacing exception list so these values are
+treated as component or shell dimensions instead of reusable spacing tokens.
 
 ---
 
@@ -164,15 +189,15 @@ to preserve current visual hierarchy while removing CSS cross-pollution.
 
 | Element | Copy |
 |---------|------|
-| Primary CTA | No new shell-level CTA; keep existing page business labels unchanged, such as `保存`, `发布`, `确定`, and `返回` |
-| Empty state heading | 暂无内容 |
-| Empty state body | 当前页面没有可展示的数据，请返回上一页或刷新后重试。 |
-| Error state | 页面样式加载失败，请刷新页面；如果仍然异常，请联系管理员。 |
-| Destructive confirmation | 退出登录 / 系统退出: 确定要退出登录吗？ |
+| Primary CTA | 按页面使用“动作 + 对象”文案：`teacher/courseedit.aspx` 用 `保存课程设置`、`发布课堂活动`；`teacher/aiconfig.aspx` 用 `保存 Provider 配置`、`测试 Provider 连接`；退出或关闭类确认用 `确认退出登录`、`确认关闭设置弹窗`，禁止只写 `保存`、`发布`、`确定`、`返回` |
+| Empty state heading | 按场景使用明确标题：课程编辑空区用 `当前课程暂无任务`；学生任务区用 `当前学案暂无可执行活动`；样式迁移兜底用 `该页面暂未加载到样式资源` |
+| Empty state body | 统一使用“当前状态 + 下一步”模板：`当前课程还没有可展示的任务，请先创建或发布课堂活动。`、`当前学案暂未加载到可执行内容，请返回上一页重新进入。`、`该页面暂未加载到样式资源，请返回上一页或刷新后重试。` |
+| Error state | 按场景使用“问题 + 处理动作”模板：`页面样式加载失败，请刷新页面；如果仍然异常，请联系管理员。`、`课程设置保存失败，请检查必填项后重新保存课程设置。`、`课堂活动发布失败，请确认内容已保存后重新发布课堂活动。` |
+| Destructive confirmation | 退出登录：`确认退出登录？退出后将返回登录页。`；关闭未保存设置：`确认关闭设置弹窗？未保存的配置将不会保留。` |
 
 Source notes: this phase adds no new product flow, so copy contract is a
-preservation rule plus one explicit fallback error message for CSS migration
-verification.
+preservation rule plus explicit migration-safe page copy templates for CTA,
+empty, and error states.
 
 ---
 
