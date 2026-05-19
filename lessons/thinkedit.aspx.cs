@@ -42,7 +42,7 @@ public partial class Lessons_thinkedit : System.Web.UI.Page
             System.Threading.Thread.Sleep(500);
             if (Request.QueryString["modal"] == "1")
             {
-                Page.ClientScript.RegisterStartupScript(this.GetType(), "closemodal", "window.parent.notifyLessonModalSuccess(true);", true);
+                Page.ClientScript.RegisterStartupScript(this.GetType(), "closemodal", "(function(){var parentWindow=window.parent;if(typeof parentWindow.notifyTeacherLessonModalSuccess==='function'){parentWindow.notifyTeacherLessonModalSuccess(true);}else if(typeof parentWindow['notifyLessonModalSuccess']==='function'){parentWindow['notifyLessonModalSuccess'](true);}})();", true);
             }
             else
             {
@@ -72,7 +72,7 @@ public partial class Lessons_thinkedit : System.Web.UI.Page
             string Cid = Request.QueryString["cid"].ToString();
             if (Request.QueryString["modal"] == "1")
             {
-                Page.ClientScript.RegisterStartupScript(this.GetType(), "closemodal", "window.parent.closeLessonModal();", true);
+                Page.ClientScript.RegisterStartupScript(this.GetType(), "closemodal", "(function(){var parentWindow=window.parent;if(typeof parentWindow.closeTeacherLessonModal==='function'){parentWindow.closeTeacherLessonModal();}else if(typeof parentWindow['closeLessonModal']==='function'){parentWindow['closeLessonModal']();}})();", true);
             }
             else
             {
