@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: Completed quick task 260519-vm3
-last_updated: "2026-05-19T14:53:20Z"
-last_activity: "2026-05-19 - Completed quick task 260519-vm3: 拆分教师端 modal 成功回调命名并移除 notifyLessonModalSuccess 重名覆盖"
+stopped_at: Completed quick task 260519-wst
+last_updated: "2026-05-19T15:12:00Z"
+last_activity: "2026-05-19 - Completed quick task 260519-wst: 删除 teacher/start.aspx 对应的未接入重复脚本 js/start.js"
 progress:
   total_phases: 5
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-05-19 - Completed quick task 260519-vm3: 拆分教师端 modal 成功回调命名并移除 notifyLessonModalSuccess 重名覆盖
+Last activity: 2026-05-19 - Completed quick task 260519-wst: 删除 teacher/start.aspx 对应的未接入重复脚本 js/start.js
 
 Progress: [██████████] 100%
 
@@ -98,6 +98,7 @@ Progress: [██████████] 100%
 - [quick 260519-uyo]: `openLessonModal(...)` 的根因是调用方分散、定义却只内联在 `teacher/teachermanage.aspx`；最小正确修复是把 helper 收口到共享 JS 并由 `teacher/Teach.master` 统一预加载，同时保留 TinyBox 缺失时的导航兜底与既有弹窗参数契约。
 - [quick 260519-vab]: 教师端共享脚本的同类风险需要按“caller/provider/load-path”三元关系审计；当前除已修复的 `openLessonModal` 外，没有证据表明还存在新的“共享 caller 依赖单页 inline provider”断裂，因此本轮以 audit-only 收口，不扩大为代码重构。
 - [quick 260519-vm3]: `notifyLessonModalSuccess` 同时被 lesson modal 与 attitude modal 两套 helper 导出，会在 `teacher/start.aspx` 同页加载时发生 load-order 覆盖；最小正确修复是按 modal family 拆成独立 success callback 名称，并让各 iframe 子页改为优先调用所属 family 的新回调，同时保留子页侧最小 fallback 以覆盖父页缓存过渡。
+- [quick 260519-wst]: `teacher/start.aspx` 与 `js/start.js` 的所谓“重复逻辑”并不是两份活跃实现并存，而是后者根本没有被任何 teacher 页面加载；最小正确收口不是重新接入这份半成品脚本，而是删除未接入死代码，并继续把 `teacher/start.aspx` 页内 helper 视为当前唯一运行时来源。
 
 ### Pending Todos
 
@@ -167,9 +168,10 @@ Progress: [██████████] 100%
 | 260519-uyo | 修复教师页 `openLessonModal(...)` 缺失，将 helper 提取到共享 JS 并由 Teach.master 统一加载 | 2026-05-19 | f2f48de2, ba2fe617 | [260519-uyo-uncaught-referenceerror-openlessonmodal-](./quick/260519-uyo-uncaught-referenceerror-openlessonmodal-/) |
 | 260519-vab | 审计教师端共享脚本对页内私有全局函数的隐式依赖，并确认除 `openLessonModal` 外无新增同模式故障 | 2026-05-19 | 278a567f | [260519-vab-audit-teacher-shared-script-hidden-globa](./quick/260519-vab-audit-teacher-shared-script-hidden-globa/) |
 | 260519-vm3 | 拆分教师端 lesson/attitude modal 成功回调命名，移除 `notifyLessonModalSuccess` 的共享重名覆盖 | 2026-05-19 | d5775ff3, 36281c6f | [260519-vm3-unify-teacher-modal-success-callback-nam](./quick/260519-vm3-unify-teacher-modal-success-callback-nam/) |
+| 260519-wst | 删除 `teacher/start.aspx` 对应的未接入重复脚本 `js/start.js`，保留当前页内 helper 作为唯一运行时来源 | 2026-05-19 | a32ca028 | [260519-wst-remove-dead-start-js](./quick/260519-wst-remove-dead-start-js/) |
 
 ## Session Continuity
 
-Last session: 2026-05-19T14:53:20Z
-Stopped at: Completed quick task 260519-vm3
-Resume file: .planning/quick/260519-vm3-unify-teacher-modal-success-callback-nam/260519-vm3-SUMMARY.md
+Last session: 2026-05-19T15:12:00Z
+Stopped at: Completed quick task 260519-wst
+Resume file: .planning/quick/260519-wst-remove-dead-start-js/260519-wst-SUMMARY.md
