@@ -166,7 +166,10 @@ function SaveMspd() {
             url: saveurl,
             dataType: "html",
             success: function (data) {
-                $('#totalapples').html(data.toString());
+                var total = parseInt(data);
+                if (total > 0) {
+                    $('#totalapples').html("🍎 累计：" + total + " 个");
+                }
                 $('#apples').html("");
             }
         });

@@ -100,6 +100,8 @@
         
         <div id="apples" class="applecss bg-white border border-slate-200 rounded-xl p-3 w-full min-h-[80px] shadow-sm flex flex-wrap gap-2 justify-center items-center mt-3"></div>
         
+        <div id="totalapples" class="text-sm font-bold text-green-600 h-5 mt-2"></div>
+        
         <div id="msg" class="text-sm font-bold text-red-500 h-5 mt-3"></div>
         
         <!-- 注意事项提示框 -->
