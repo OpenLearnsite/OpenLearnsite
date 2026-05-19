@@ -166,7 +166,10 @@ function SaveMspd() {
             url: saveurl,
             dataType: "html",
             success: function (data) {
-                $('#totalapples').html(data.toString());
+                var total = parseInt(data);
+                if (total > 0) {
+                    $('#totalapples').html("🍎 累计：" + total + " 个");
+                }
                 $('#apples').html("");
             }
         });
@@ -182,3 +185,20 @@ function passsecond() {
         lastsecond = 0;
     window.setTimeout("passsecond()", 1000); //秒定时
 }
+
+//页面关闭或跳转前强制保存未保存的数据
+$(window).on('beforeunload', function () {
+    if (chinaright > 0 && lastsecond > 3) {
+        var rightnow = chinaright;
+        var wordspeed = parseInt(rightnow) * 60 / lastsecond;
+        apples = parseInt(apples) + parseInt(rightnow);
+        var saveurl = "SaveChinese.ashx?Apples=" + parseInt(rightnow) + "&Speed=" + parseInt(wordspeed);
+        $.ajax({
+            type: "Get",
+            url: saveurl,
+            dataType: "html",
+            async: false //同步请求，确保在页面关闭前发送完成
+        });
+        chinaright = 0;
+    }
+});
