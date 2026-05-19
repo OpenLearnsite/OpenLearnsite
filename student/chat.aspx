@@ -28,7 +28,10 @@
                         </ul>
                     </div>
                     <div class="chat01_content">
-                        <div id="chatStatusBar" class="chat-status chat-status--connecting"><%=ChatInitialStatusText %></div>
+                        <div id="chatStatusBar" class="chat-status chat-status--connecting" data-mode="<%=ChatTransportMode %>">
+                            <span id="chatStatusMode" class="chat-status__mode"><%= ChatTransportMode == "polling" ? "兼容模式 · HTTPS 轮询" : "实时模式 · WebSocket" %></span>
+                            <span id="chatStatusText" class="chat-status__text"><%=ChatInitialStatusText %></span>
+                        </div>
                         <div class="message_box mes" style="display:block;"></div>
                     </div>
                 </div>

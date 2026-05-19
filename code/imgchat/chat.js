@@ -117,7 +117,7 @@ $(document).ready(function () {
     if(serverip!=""){
         hostip=serverip;
     }
-	updateStatus('connecting', chatinitialstatus || '正在连接服务器...');
+	updateStatus('connecting', chatinitialstatus || '正在连接服务器...', chatState.transport);
 
 	//心跳检测
 	var heartCheck = {
@@ -316,7 +316,7 @@ $(document).ready(function () {
 			console.log('[WS] onopen 触发');
 			clearWebSocketFallbackTimer();
 			chatState.wsOpened = true;
-			updateStatus('connected', '已连接 — 小组讨论中');
+			updateStatus('connected', '当前连接稳定，可实时接收组内消息。', 'websocket');
 			isconneted = true;
 
 			try {
@@ -382,7 +382,7 @@ $(document).ready(function () {
 			var rs = window.ws.readyState;
 			if (rs === WebSocket.OPEN && !isconneted) {
 				console.log('[WS] 轮询检测到 readyState=OPEN，补触发连接逻辑');
-				updateStatus('connected', '已连接 — 小组讨论中');
+				updateStatus('connected', '当前连接稳定，可实时接收组内消息。', 'websocket');
 				isconneted = true;
 				chatState.wsOpened = true;
 				clearWebSocketFallbackTimer();
@@ -411,7 +411,7 @@ $(document).ready(function () {
 		chatState.fallbackActive = true;
 		isconneted = false;
 		clearWebSocketFallbackTimer();
-		updateStatus('fallback', reason || chatState.transportHint || '已启用兼容模式 — 自动刷新中');
+		updateStatus('fallback', reason || chatState.transportHint || '已启用兼容模式 — 自动刷新中', 'polling');
 
 		if (window.ws && window.ws.readyState === WebSocket.OPEN) {
 			try {
@@ -439,7 +439,7 @@ $(document).ready(function () {
 				chatState.lastIndex = Math.max(chatState.lastIndex, parseInt(res.lastIndex, 10) || 0);
 			}
 		}).fail(function () {
-			updateStatus('disconnected', '兼容模式拉取失败 — 请检查网络后刷新');
+			updateStatus('disconnected', '兼容模式拉取失败，当前仍处于 HTTPS 轮询链路，请检查网络后刷新。', 'polling');
 		});
 	}
 
@@ -587,7 +587,20 @@ $(document).ready(function () {
 function updateStatus(state, text) {
     var bar = document.getElementById('chatStatusBar');
     if (!bar) return;
-    bar.textContent = text;
+    var mode = arguments.length > 2 && arguments[2] ? arguments[2] : chattransport;
+    var modeLabel = mode === 'polling' ? '兼容模式 · HTTPS 轮询' : (chattransportlabel || '实时模式 · WebSocket');
+    var modeEl = document.getElementById('chatStatusMode');
+    var textEl = document.getElementById('chatStatusText');
+    if (modeEl) {
+        modeEl.textContent = modeLabel;
+    }
+    if (textEl) {
+        textEl.textContent = text;
+    }
+    else {
+        bar.textContent = text;
+    }
+    bar.setAttribute('data-mode', mode);
     bar.className = 'chat-status chat-status--' + state;
 }
 
