@@ -1,10 +1,11 @@
 ---
 phase: 12
 slug: remove-global-theme
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: 2026-05-19
+reviewed_at: 2026-05-19
 ---
 
 # Phase 12 — UI Design Contract
@@ -19,13 +20,15 @@ created: 2026-05-19
 | Property | Value |
 |----------|-------|
 | Tool | none |
-| Preset | not applicable |
+| Preset | `b38oVUSQ4` (design-source only) |
 | Component library | none — legacy ASP.NET Web Forms + explicit CSS |
 | Icon library | Font Awesome + inline SVG + existing image assets |
 | Font | System sans stack (`Segoe UI`, `Roboto`, `Helvetica Neue`, `Arial`, `Noto Sans SC`, sans-serif); keep existing `Arial` fallback for `SkinID` controls |
 
 Source notes: locked by `12-CONTEXT.md` decision 1-A and confirmed by codebase
-scan: this phase keeps `StylesheetTheme` only for `.skin`, not for CSS loading.
+scan: this phase keeps `StylesheetTheme` only for `.skin`, not for CSS
+loading. The approved design-source is shadcn preset `b38oVUSQ4`, but only as
+a source for manual token translation into explicit Web Forms CSS.
 
 ---
 
@@ -205,21 +208,23 @@ empty, and error states.
 
 | Registry | Blocks Used | Safety Gate |
 |----------|-------------|-------------|
-| shadcn official | none | not applicable |
+| shadcn official | preset metadata only | `b38oVUSQ4` is design-source only; no `components.json`, no `shadcn init`, no `shadcn apply`, no registry source import |
 | third-party registries | none | not applicable |
 
-Source notes: React/shadcn gate is not applicable to this ASP.NET Web Forms
-phase; no registry content is permitted in this contract.
+Source notes: this remains an ASP.NET Web Forms contract. No React runtime,
+no registry component source, and no generated shadcn files are permitted in
+this phase. Preset metadata is translated into explicit CSS tokens for teacher
+and student shells only.
 
 ---
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-05-19
