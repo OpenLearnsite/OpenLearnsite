@@ -31,6 +31,11 @@
         .backup-type { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
         .backup-type.manual { background: #dbeafe; color: #1d4ed8; }
         .backup-type.auto { background: #dcfce7; color: #166534; }
+        .mgr-table .mgr-pager td { padding: 12px 16px; border-bottom: none; background: #f8fafc; }
+        .mgr-pager a, .mgr-pager span { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 8px; margin: 0 2px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none; transition: all .15s; }
+        .mgr-pager a { color: #4338ca; background: #fff; border: 1px solid #e2e8f0; cursor: pointer; }
+        .mgr-pager a:hover { background: #eef2ff; border-color: #a5b4fc; }
+        .mgr-pager span { color: #fff; background: linear-gradient(135deg,#4338ca,#3730a3); border: 1px solid transparent; }
     </style>
     <div class="mgr-page">
         <div class="mgr-shell">
@@ -57,7 +62,12 @@
                     <h2 class="mgr-card__title">备份日志</h2>
                 </div>
                 <div class="mgr-card__body">
-                    <asp:GridView ID="GvBackupLogs" runat="server" CssClass="mgr-table" AutoGenerateColumns="false" OnRowDataBound="GvBackupLogs_RowDataBound">
+                    <asp:GridView ID="GvBackupLogs" runat="server" CssClass="mgr-table" AutoGenerateColumns="false" 
+                        OnRowDataBound="GvBackupLogs_RowDataBound"
+                        AllowPaging="true" PageSize="10"
+                        OnPageIndexChanging="GvBackupLogs_PageIndexChanging">
+                        <PagerSettings Mode="NumericFirstLast" FirstPageText="首页" LastPageText="末页" PageButtonCount="5" />
+                        <PagerStyle CssClass="mgr-pager" HorizontalAlign="Center" />
                         <Columns>
                             <asp:BoundField DataField="BackupFileName" HeaderText="备份文件名" />
                             <asp:BoundField DataField="FileSizeKB" HeaderText="大小(KB)" />
