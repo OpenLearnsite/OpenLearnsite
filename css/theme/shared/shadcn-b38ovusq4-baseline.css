@@ -1,0 +1,50 @@
+/*
+ * Source preset: b38oVUSQ4
+ * Bridge purpose: translate shadcn preset metadata into explicit Web Forms
+ * shell tokens for this brownfield repository.
+ * Usage rule: page and shell CSS should consume these tokens instead of adding
+ * new hard-coded colors, radii, and shadows.
+ */
+
+:root {
+    --ui-background: #f8fafc;
+    --ui-surface: #ffffff;
+    --ui-surface-muted: #eef4fb;
+    --ui-foreground: #1e293b;
+    --ui-muted-foreground: #64748b;
+    --ui-primary: #1d4ed8;
+    --ui-primary-foreground: #f8fbff;
+    --ui-border: #dbe5f1;
+    --ui-ring: rgba(59, 130, 246, 0.22);
+    --ui-radius-sm: 0.5rem;
+    --ui-radius-md: 0.75rem;
+    --ui-radius-lg: 1.25rem;
+    --ui-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+    --ui-shadow-md: 0 10px 24px -20px rgba(15, 23, 42, 0.22);
+}
+
+.teacher-shell,
+.student-shell {
+    --shell-header-gradient: linear-gradient(135deg, #0f172a 0%, #1e3a5f 40%, #1d4ed8 100%);
+    --shell-header-border: rgba(59, 130, 246, 0.2);
+    --shell-header-shadow: 0 4px 24px -2px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(59, 130, 246, 0.08);
+    --shell-header-foreground: #f1f5f9;
+    --shell-card-radius: var(--ui-radius-lg);
+    --shell-card-shadow: var(--ui-shadow-md);
+    --shell-nav-active-bg: #dbeafe;
+    --shell-nav-active-fg: #1d4ed8;
+    --shell-nav-hover-bg: #eff6ff;
+    --shell-nav-hover-fg: #1d4ed8;
+    --shell-nav-border: #bfdbfe;
+    --shell-focus-ring: 0 0 0 4px var(--ui-ring);
+}
+
+.teacher-shell {
+    --shell-surface: var(--ui-background);
+    --shell-sidebar-surface: #f8fafc;
+}
+
+.student-shell {
+    --shell-surface: var(--ui-background);
+    --shell-topbar-logo-bg: rgba(255, 255, 255, 0.12);
+}
