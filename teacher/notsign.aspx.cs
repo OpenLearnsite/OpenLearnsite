@@ -132,7 +132,7 @@ public partial class Teacher_notsign : System.Web.UI.Page
             }
             if (saved)
             {
-                Page.ClientScript.RegisterStartupScript(this.GetType(), "closemodal", "window.parent.notifyLessonModalSuccess(true);", true);
+                Page.ClientScript.RegisterStartupScript(this.GetType(), "closemodal", "(function(){var parentWindow=window.parent;if(typeof parentWindow.notifyTeacherLessonModalSuccess==='function'){parentWindow.notifyTeacherLessonModalSuccess(true);}else if(typeof parentWindow['notifyLessonModalSuccess']==='function'){parentWindow['notifyLessonModalSuccess'](true);}})();", true);
             }
         }
     }
