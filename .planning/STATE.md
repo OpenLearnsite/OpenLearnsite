@@ -172,9 +172,9 @@ Progress: [██████████] 100%
 | 260519-vab | 审计教师端共享脚本对页内私有全局函数的隐式依赖，并确认除 `openLessonModal` 外无新增同模式故障 | 2026-05-19 | 278a567f | [260519-vab-audit-teacher-shared-script-hidden-globa](./quick/260519-vab-audit-teacher-shared-script-hidden-globa/) |
 | 260519-vm3 | 拆分教师端 lesson/attitude modal 成功回调命名，移除 `notifyLessonModalSuccess` 的共享重名覆盖 | 2026-05-19 | d5775ff3, 36281c6f | [260519-vm3-unify-teacher-modal-success-callback-nam](./quick/260519-vm3-unify-teacher-modal-success-callback-nam/) |
 | 260519-wst | 删除 `teacher/start.aspx` 对应的未接入重复脚本 `js/start.js`，保留当前页内 helper 作为唯一运行时来源 | 2026-05-19 | a32ca028 | [260519-wst-remove-dead-start-js](./quick/260519-wst-remove-dead-start-js/) |
-| 260519-w99 | 排查 `/student/chat.aspx` 在 Windows 下提示未连接聊天服务器、Linux 下正常的可能原因 | 2026-05-19 | pending | [260519-w99-student-chat-aspx-windows-linux](./quick/260519-w99-student-chat-aspx-windows-linux/) |
-| 260519-woa | 修复 `/student/chat.aspx` 在 Windows HTTPS/IIS 下的聊天兼容问题，保留 Linux WebSocket 并增加 polling fallback | 2026-05-19 | pending | [260519-woa-student-chat-aspx-windows-https-iis-linu](./quick/260519-woa-student-chat-aspx-windows-https-iis-linu/) |
-| 260519-x2y | 增强 `/student/chat.aspx` 聊天状态栏的模式可见性，明确区分实时 WebSocket 与 HTTPS 兼容轮询 | 2026-05-19 | pending | [260519-x2y-student-chat-aspx-websocket-https](./quick/260519-x2y-student-chat-aspx-websocket-https/) |
+| 260519-w99 | 排查 `/student/chat.aspx` 在 Windows 下提示未连接聊天服务器、Linux 下正常的可能原因 | 2026-05-19 | 1cbcdff2 | [260519-w99-student-chat-aspx-windows-linux](./quick/260519-w99-student-chat-aspx-windows-linux/) |
+| 260519-woa | 修复 `/student/chat.aspx` 在 Windows HTTPS/IIS 下的聊天兼容问题，保留 Linux WebSocket 并增加 polling fallback | 2026-05-19 | 3faf260f | [260519-woa-student-chat-aspx-windows-https-iis-linu](./quick/260519-woa-student-chat-aspx-windows-https-iis-linu/) |
+| 260519-x2y | 增强 `/student/chat.aspx` 聊天状态栏的模式可见性，明确区分实时 WebSocket 与 HTTPS 兼容轮询 | 2026-05-19 | 234ecfad | [260519-x2y-student-chat-aspx-websocket-https](./quick/260519-x2y-student-chat-aspx-websocket-https/) |
 
 ## Session Continuity
 
