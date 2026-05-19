@@ -772,21 +772,27 @@ namespace LearnSite.DBUtility
                                 new SqlCommand(sql, con).ExecuteNonQuery();
                             }
 
-                            // 备份成功，尝试复制到 Web 目录供页面列表显示和下载
-                            string finalPath = backupFilePath;
-                            string copiedPath = TryCopyBackupToWebDirectory(backupFilePath);
-                            if (!string.IsNullOrEmpty(copiedPath))
+                            // 备份SQL已成功执行，尝试后续文件操作
+                            long fileSize = 0;
+                            string checksum = null;
+
+                            // 尝试复制到 Web 目录供页面列表显示和下载
+                            // 注意：如果备份路径在 Docker 容器内（如 /var/opt/mssql/data/），
+                            // Web 应用进程无法直接访问，File.Exists 会返回 false
+                            if (File.Exists(backupFilePath))
                             {
-                                finalPath = copiedPath;
+                                string copiedPath = TryCopyBackupToWebDirectory(backupFilePath);
+                                string hashSource = !string.IsNullOrEmpty(copiedPath) ? copiedPath : backupFilePath;
+                                fileSize = new FileInfo(hashSource).Length;
+                                checksum = CalculateFileHash(hashSource);
                             }
 
-                            // 计算文件信息（优先用 Web 目录的副本）
-                            string hashSource = File.Exists(finalPath) ? finalPath : backupFilePath;
-                            long fileSize = new FileInfo(hashSource).Length;
-                            string checksum = CalculateFileHash(hashSource);
-
                             LogBackupResult(fname + ".bak", backupFilePath, fileSize, backupType, "success", "备份成功", checksum);
-                            return string.Format("数据库备份成功！文件大小：{0:F2} MB", (fileSize / 1024.0 / 1024.0));
+                            if (fileSize > 0)
+                            {
+                                return string.Format("数据库备份成功！文件大小：{0:F2} MB", (fileSize / 1024.0 / 1024.0));
+                            }
+                            return "数据库备份成功！备份文件位置：" + backupFilePath;
                         }
                         catch (Exception error)
                         {
