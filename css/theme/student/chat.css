@@ -88,6 +88,7 @@
     .chat-status--connecting { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
     .chat-status--connected  { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
     .chat-status--disconnected { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .chat-status--fallback { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
 
     /* ── Message bubbles (overriding chat.css) ── */
     .message {
