@@ -587,6 +587,41 @@ namespace LearnSite.DBUtility
             }
         }
 
+        private static void EnsureBackupLogsTable(SqlConnection conn)
+        {
+            try
+            {
+                string checkSql = "SELECT CASE WHEN EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[BackupLogs]') AND type in (N'U')) THEN 1 ELSE 0 END";
+                using (SqlCommand cmd = new SqlCommand(checkSql, conn))
+                {
+                    int exists = (int)cmd.ExecuteScalar();
+                    if (exists == 0)
+                    {
+                        string createSql = @"
+                            CREATE TABLE [dbo].[BackupLogs](
+                                [Id] [int] IDENTITY(1,1) NOT NULL,
+                                [BackupFileName] [nvarchar](255) NOT NULL,
+                                [BackupPath] [nvarchar](500) NOT NULL,
+                                [FileSizeKB] [int] NOT NULL,
+                                [BackupTime] [datetime] NOT NULL DEFAULT GETDATE(),
+                                [BackupType] [nvarchar](50) NOT NULL,
+                                [Status] [nvarchar](50) NOT NULL,
+                                [Message] [nvarchar](1000) NULL,
+                                [Checksum] [nvarchar](64) NULL,
+                                CONSTRAINT [PK_BackupLogs] PRIMARY KEY CLUSTERED ([Id] ASC)
+                            )";
+                        using (SqlCommand createCmd = new SqlCommand(createSql, conn))
+                        {
+                            createCmd.ExecuteNonQuery();
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
         private static void LogBackupResult(string fileName, string filePath, long fileSize, string backupType, string status, string message, string checksum = null)
         {
             string connstr = SqlHelper.connectionString;
@@ -595,6 +630,7 @@ namespace LearnSite.DBUtility
                 try
                 {
                     conn.Open();
+                    EnsureBackupLogsTable(conn);
                     string sql = @"
                         INSERT INTO BackupLogs (BackupFileName, BackupPath, FileSizeKB, BackupType, Status, Message, Checksum)
                         VALUES (@FileName, @FilePath, @FileSizeKB, @BackupType, @Status, @Message, @Checksum)";
@@ -670,6 +706,7 @@ namespace LearnSite.DBUtility
                 try
                 {
                     conn.Open();
+                    EnsureBackupLogsTable(conn);
                     string sql = string.Format("SELECT TOP {0} * FROM BackupLogs ORDER BY BackupTime DESC", topN);
                     using (SqlDataAdapter da = new SqlDataAdapter(sql, conn))
                     {
@@ -691,38 +728,103 @@ namespace LearnSite.DBUtility
         public static string ModernBackup(string backupType = "manual")
         {
             string connstr = SqlHelper.connectionString;
-            string saverealpath = GetWebBackupDirectory();
+            string webBackupDir = GetWebBackupDirectory();
             
-            if (!Directory.Exists(saverealpath))
+            if (!Directory.Exists(webBackupDir))
             {
-                Directory.CreateDirectory(saverealpath);
+                Directory.CreateDirectory(webBackupDir);
             }
 
             CleanupOldBackups();
 
             string dbName = GetMyDbName();
             DateTime dt = DateTime.Now;
-            string fname = string.Format("{0:yyyyMMddHHmmss}", dt);
-            string backupFilePath = Path.Combine(saverealpath, fname + ".bak");
+            string fname = string.Format("{0:yyyyMMddHHmmss}", dt) + ".bak";
+
+            // Docker 混合部署场景说明：
+            // Web 应用运行在宿主机，SQL Server 运行在 Docker 容器中。
+            // docker-compose.yml 将宿主机的 ./backupdb 挂载到容器的 /app/backupdb。
+            // - SQL Server 视角的路径（用于 BACKUP DATABASE 命令）：/app/backupdb/xxx.bak
+            // - Web 应用视角的路径（用于文件读取和下载）：./backupdb/xxx.bak
+            // DbBackupPhysicalPath 配置的是 SQL Server 视角的路径。
+
+            string configuredDir = GetConfiguredBackupDirectory();
+            // SQL 命令中使用的路径（SQL Server 能访问的路径）
+            string sqlBackupPath;
+            // Web 应用读取文件的路径（宿主机能访问的路径）
+            string localFilePath = Path.Combine(webBackupDir, fname);
+
+            if (!string.IsNullOrEmpty(configuredDir))
+            {
+                // 有配置路径时：SQL 命令用配置路径（容器内），文件操作用 Web 目录（宿主机）
+                sqlBackupPath = CombineBackupPath(configuredDir, fname);
+            }
+            else
+            {
+                // 无配置路径：两者相同（非 Docker 部署或同机部署）
+                sqlBackupPath = localFilePath;
+            }
 
             using (SqlConnection con = new SqlConnection(connstr))
             {
                 try
                 {
                     con.Open();
-                    string sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(backupFilePath) + "' with init, compression";
-                    SqlCommand cmd = new SqlCommand(sql, con);
-                    cmd.ExecuteNonQuery();
 
-                    long fileSize = new FileInfo(backupFilePath).Length;
-                    string checksum = CalculateFileHash(backupFilePath);
+                    // 先尝试带压缩备份，SQL Server Express 不支持 compression 会抛异常
+                    try
+                    {
+                        string sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(sqlBackupPath) + "' with init, compression";
+                        new SqlCommand(sql, con).ExecuteNonQuery();
+                    }
+                    catch (SqlException)
+                    {
+                        // compression 不被支持时回退到无压缩备份
+                        string sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(sqlBackupPath) + "' with init";
+                        new SqlCommand(sql, con).ExecuteNonQuery();
+                    }
 
-                    LogBackupResult(fname + ".bak", backupFilePath, fileSize, backupType, "success", "备份成功", checksum);
-                    return string.Format("数据库备份成功！文件大小：{0:F2} MB", (fileSize / 1024.0 / 1024.0));
+                    // 备份 SQL 已成功执行，尝试从宿主机读取文件信息
+                    long fileSize = 0;
+                    string checksum = null;
+
+                    if (File.Exists(localFilePath))
+                    {
+                        fileSize = new FileInfo(localFilePath).Length;
+                        checksum = CalculateFileHash(localFilePath);
+                    }
+
+                    LogBackupResult(fname, sqlBackupPath, fileSize, backupType, "success", "备份成功", checksum);
+                    if (fileSize > 0)
+                    {
+                        return string.Format("数据库备份成功！文件大小：{0:F2} MB", (fileSize / 1024.0 / 1024.0));
+                    }
+                    return "数据库备份成功！";
                 }
                 catch (Exception ex)
                 {
-                    LogBackupResult(fname + ".bak", backupFilePath, 0, backupType, "failed", ex.Message);
+                    // 配置路径备份失败时，回退尝试 SQL Server 默认备份目录
+                    if (!string.IsNullOrEmpty(configuredDir))
+                    {
+                        try
+                        {
+                            string fallbackDir = GetSqlBackupDirectory(con);
+                            if (!string.IsNullOrEmpty(fallbackDir))
+                            {
+                                string fallbackPath = CombineBackupPath(fallbackDir, fname);
+                                string sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(fallbackPath) + "' with init";
+                                new SqlCommand(sql, con).ExecuteNonQuery();
+
+                                LogBackupResult(fname, fallbackPath, 0, backupType, "success", "备份成功（使用SQL Server默认目录）");
+                                return "数据库备份成功！备份文件位置：" + fallbackPath;
+                            }
+                        }
+                        catch
+                        {
+                        }
+                    }
+
+                    LogBackupResult(fname, sqlBackupPath, 0, backupType, "failed", ex.Message);
                     return "数据库备份失败！" + ex.Message;
                 }
             }
