@@ -9,7 +9,31 @@ var oldln = 0;
 var lmm = 6; //限制一次性输入汉字的长度
 var limitmsg = "你不可以一次输入超过" + lmm + "个汉字的长句子！";
 $('#InputText')[0].focus();
-$('#InputText').keyup(function (event) {
+//初始化：显示第一个字的拼音提示
+if (wln > 0 && typeof trans === 'function') {
+    var firstword = wenzhi.substr(0, 1);
+    $('#Textpy').val(trans(firstword));
+}
+//IME输入法兼容：跟踪组合状态和按键码
+var isComposing = false;
+var lastKeyCode = 0;
+$('#InputText').on('compositionstart', function () {
+    isComposing = true;
+});
+$('#InputText').on('compositionend', function () {
+    isComposing = false;
+    processInput(0); //输入法确认后处理，keyCode传0（非空格键语义）
+});
+$('#InputText').on('keydown', function (event) {
+    lastKeyCode = event.which || event.keyCode;
+});
+//使用input事件替代keyup，确保IME输入法提交汉字后可靠触发
+$('#InputText').on('input', function () {
+    if (!isComposing) {
+        processInput(lastKeyCode);
+    }
+});
+function processInput(keyCode) {
     var strtxt = $('#InputText').val();
     strtxt = strtxt.replace(/[a-zA-Z\s]/g, '');
     //console.log(strtxt);
@@ -22,13 +46,13 @@ $('#InputText').keyup(function (event) {
         if (ln > 0) {
             if (ln < wln) {
                 var nextword = wenzhi.substr(ln, 1);
-                var pingyistr = trans(nextword);
+                var pingyistr = typeof trans === 'function' ? trans(nextword) : '';
                 //var wbstr = trans_wb(nextword);
                 $('#Textpy').val(pingyistr);
                 //$('#Textwb').val(wbstr);
             }
             typestart = 1;
-            checktype(strtxt,event.which);
+            checktype(strtxt, keyCode);
             $('#Labelmsg').html("");
             //console.log(ln,wln);
             if (ln == wln ) {
@@ -39,7 +63,7 @@ $('#InputText').keyup(function (event) {
 
         }
     }
-});
+}
 
 function checktype(s,key) {
     var ln = s.length;

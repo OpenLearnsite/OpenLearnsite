@@ -80,14 +80,34 @@
     /* Connection status bar */
     .chat-status {
         flex-shrink: 0;
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        flex-wrap: wrap;
         padding: 6px 14px; margin-bottom: 8px;
         border-radius: 8px; font-size: 12px; font-weight: 600;
-        text-align: center; letter-spacing: .02em;
+        text-align: left; letter-spacing: .02em;
         transition: all .3s ease;
+    }
+    .chat-status__mode {
+        display: inline-flex; align-items: center;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .03em;
+        background: rgba(15, 23, 42, .08);
+        color: inherit;
+        white-space: nowrap;
+    }
+    .chat-status__text {
+        flex: 1;
+        min-width: 180px;
     }
     .chat-status--connecting { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
     .chat-status--connected  { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
     .chat-status--disconnected { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .chat-status--fallback { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+    .chat-status[data-mode="websocket"] .chat-status__mode { background: rgba(6, 95, 70, .12); }
+    .chat-status[data-mode="polling"] .chat-status__mode { background: rgba(29, 78, 216, .12); }
 
     /* ── Message bubbles (overriding chat.css) ── */
     .message {

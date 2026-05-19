@@ -137,7 +137,7 @@
     </div>
 </div>
     <script src="../js/jquery-1.8.2.min.js" type="text/javascript"></script>
-    <script src="../js/Typer.js" type="text/javascript"></script>
     <script src="../js/pydic.js" type="text/javascript"></script>
     <script src="../js/wbdic.js" type="text/javascript"></script>
+    <script src="../js/Typer.js" type="text/javascript"></script>
 </asp:Content>

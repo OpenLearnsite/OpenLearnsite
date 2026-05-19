@@ -36,6 +36,7 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
     {
         RefreshStatus();
         RefreshButtons();
+        RefreshProtocolHint();
     }
 
     private void RefreshStatus()
@@ -70,6 +71,23 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
         BtnStart.Enabled = !running;
         BtnStop.Enabled = running;
         BtnRestart.Enabled = running;
+    }
+
+    private void RefreshProtocolHint()
+    {
+        if (IsPostBack && !string.IsNullOrEmpty(LitMsg.Text))
+        {
+            return;
+        }
+
+        if (ChatServerManager.IsRunning)
+        {
+            LitMsg.Text = "<div class=\"chat-msg chat-msg--info\">当前聊天服务监听的是站点进程内的明文 8188 端口。HTTP 页面会优先走原生 WebSocket；HTTPS 学生页若无法建立 `wss://`，会自动切换到兼容模式继续轮询消息。</div>";
+        }
+        else if (!IsPostBack)
+        {
+            LitMsg.Text = "<div class=\"chat-msg chat-msg--info\">当前聊天服务未运行。若学生页通过 HTTPS 访问，会进入兼容模式，但只有在服务启动后才能继续收到新的实时聊天内容。</div>";
+        }
     }
 
     private void RefreshWordList()
