@@ -740,38 +740,67 @@ namespace LearnSite.DBUtility
             string dbName = GetMyDbName();
             DateTime dt = DateTime.Now;
             string fname = string.Format("{0:yyyyMMddHHmmss}", dt);
-            string backupFilePath = Path.Combine(saverealpath, fname + ".bak");
 
             using (SqlConnection con = new SqlConnection(connstr))
             {
+                Exception lastError = null;
                 try
                 {
                     con.Open();
-                    // 先尝试带压缩备份，SQL Server Express 不支持 compression 会抛异常
-                    string sql;
-                    try
+                    ArrayList backupDirs = GetPreferredBackupDirectories(con);
+                    foreach (string backupDir in backupDirs)
                     {
-                        sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(backupFilePath) + "' with init, compression";
-                        SqlCommand cmdCompress = new SqlCommand(sql, con);
-                        cmdCompress.ExecuteNonQuery();
-                    }
-                    catch (SqlException)
-                    {
-                        // compression 不被支持时回退到无压缩备份
-                        sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(backupFilePath) + "' with init";
-                        SqlCommand cmd = new SqlCommand(sql, con);
-                        cmd.ExecuteNonQuery();
+                        try
+                        {
+                            if (CanEnsureDirectory(backupDir) && !Directory.Exists(backupDir))
+                            {
+                                Directory.CreateDirectory(backupDir);
+                            }
+                            string backupFilePath = CombineBackupPath(backupDir, fname + ".bak");
+
+                            // 先尝试带压缩备份，SQL Server Express 不支持 compression 会抛异常
+                            string sql;
+                            try
+                            {
+                                sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(backupFilePath) + "' with init, compression";
+                                new SqlCommand(sql, con).ExecuteNonQuery();
+                            }
+                            catch (SqlException)
+                            {
+                                // compression 不被支持时回退到无压缩备份
+                                sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(backupFilePath) + "' with init";
+                                new SqlCommand(sql, con).ExecuteNonQuery();
+                            }
+
+                            // 备份成功，尝试复制到 Web 目录供页面列表显示和下载
+                            string finalPath = backupFilePath;
+                            string copiedPath = TryCopyBackupToWebDirectory(backupFilePath);
+                            if (!string.IsNullOrEmpty(copiedPath))
+                            {
+                                finalPath = copiedPath;
+                            }
+
+                            // 计算文件信息（优先用 Web 目录的副本）
+                            string hashSource = File.Exists(finalPath) ? finalPath : backupFilePath;
+                            long fileSize = new FileInfo(hashSource).Length;
+                            string checksum = CalculateFileHash(hashSource);
+
+                            LogBackupResult(fname + ".bak", backupFilePath, fileSize, backupType, "success", "备份成功", checksum);
+                            return string.Format("数据库备份成功！文件大小：{0:F2} MB", (fileSize / 1024.0 / 1024.0));
+                        }
+                        catch (Exception error)
+                        {
+                            lastError = error;
+                        }
                     }
 
-                    long fileSize = new FileInfo(backupFilePath).Length;
-                    string checksum = CalculateFileHash(backupFilePath);
-
-                    LogBackupResult(fname + ".bak", backupFilePath, fileSize, backupType, "success", "备份成功", checksum);
-                    return string.Format("数据库备份成功！文件大小：{0:F2} MB", (fileSize / 1024.0 / 1024.0));
+                    string failMsg = lastError != null ? lastError.Message : "未找到可用的备份目录。";
+                    LogBackupResult(fname + ".bak", "", 0, backupType, "failed", failMsg);
+                    return "数据库备份失败！" + failMsg;
                 }
                 catch (Exception ex)
                 {
-                    LogBackupResult(fname + ".bak", backupFilePath, 0, backupType, "failed", ex.Message);
+                    LogBackupResult(fname + ".bak", "", 0, backupType, "failed", ex.Message);
                     return "数据库备份失败！" + ex.Message;
                 }
             }
