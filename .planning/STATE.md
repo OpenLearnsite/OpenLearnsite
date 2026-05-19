@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: Completed quick task 260519-txq
-last_updated: "2026-05-19T13:43:50Z"
-last_activity: "2026-05-19 - Completed quick task 260519-txq: 将 shadcn preset b38oVUSQ4 固化为 Web Forms 系统级 UI baseline"
+stopped_at: Completed quick task 260519-ukl
+last_updated: "2026-05-19T14:08:51Z"
+last_activity: "2026-05-19 - Completed quick task 260519-ukl: 将 shadcn preset b38oVUSQ4 baseline 扩展到剩余系统 master shells"
 progress:
   total_phases: 5
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-05-19 - Completed quick task 260519-txq: 将 shadcn preset b38oVUSQ4 固化为 Web Forms 系统级 UI baseline
+Last activity: 2026-05-19 - Completed quick task 260519-ukl: 将 shadcn preset b38oVUSQ4 baseline 扩展到剩余系统 master shells
 
 Progress: [██████████] 100%
 
@@ -94,6 +94,7 @@ Progress: [██████████] 100%
 - [quick 260430-wrq]: `teacher/missionadd.aspx` 的 KindEditor “插入文件 / web视频” 若继续依赖挂到 `body` 的 `.ke-dialog`，仍会被 Teacher 全局按钮和输入框样式污染；最小稳定修复是切到页面内 modal，同时继续复用原 `upload_json.aspx` 上传契约，并用源码级回归断言阻止回退。
 - [quick 260501-eh9]: `teacher/missionedit.aspx` 的 KindEditor 图片与 web 视频入口同样会受 Teacher 全局样式污染；最小稳定修复是复用 `missionadd` 已验证的页面内 modal 模式，只替换图片与视频交互层，同时保持 `syncContent()`、Markdown 导入、WangEditor 和 Vditor 现有保存链路不变。
 - [quick 260519-txq]: `b38oVUSQ4` 在本仓库中只作为 design-source 使用；最小正确落地是把 preset decode 结果翻译成显式 shared CSS tokens，并先接入 `teacher/Teach.master` 与 `student/Scm.master`，而不是引入 shadcn runtime、`components.json` 或 registry 源码。
+- [quick 260519-ukl]: 在 `260519-txq` 已建立的 shared baseline 之上，剩余系统母版页也必须显式接入同一份 baseline CSS；最小正确落地是把 `manager/Manage.master`、`student/Stud.master`、`profile/Pf.master` 与 `lessons/prescm.master` 纳入同一套 shell-scoped token 体系，而不是继续维持分散硬编码壳层常量。
 
 ### Pending Todos
 
@@ -159,9 +160,10 @@ Progress: [██████████] 100%
 | 260507-ura | 修复ZIP导入图片文件路径处理+Survey路径替换+导入进度提示 | 2026-05-07 | ed3d31d | [260507-ura-zip-store-course-xml-img-src-zip-store](./quick/260507-ura-zip-store-course-xml-img-src-zip-store/) |
 | 260509-t0e | 学生页面导航中的小图标样式需要和教师上课页面中呈现的样式一致 | 2026-05-09 | dfe819d | [260509-t0e-student-nav-icon-consistency](./quick/260509-t0e-student-nav-icon-consistency/) |
 | 260519-txq | 将 shadcn preset `b38oVUSQ4` 落成 Web Forms 可执行的系统级 UI baseline，并接入 teacher/student 两个主壳层 | 2026-05-19 | 92358b13, d9d23989, 6de98513 | [260519-txq-shadcn-preset-b38ovusq4-ui](./quick/260519-txq-shadcn-preset-b38ovusq4-ui/) |
+| 260519-ukl | 将 shadcn preset `b38oVUSQ4` baseline 扩展到剩余系统 master shells，覆盖 manager、student dashboard、profile 与 preview 壳层 | 2026-05-19 | 7ece7811, 15105a6e | [260519-ukl-shadcn-preset-b38ovusq4-baseline-master-](./quick/260519-ukl-shadcn-preset-b38ovusq4-baseline-master-/) |
 
 ## Session Continuity
 
-Last session: 2026-05-19T13:43:50Z
-Stopped at: Completed quick task 260519-txq
-Resume file: .planning/quick/260519-txq-shadcn-preset-b38ovusq4-ui/260519-txq-SUMMARY.md
+Last session: 2026-05-19T14:08:51Z
+Stopped at: Completed quick task 260519-ukl
+Resume file: .planning/quick/260519-ukl-shadcn-preset-b38ovusq4-baseline-master-/260519-ukl-SUMMARY.md
