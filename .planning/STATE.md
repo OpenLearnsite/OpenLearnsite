@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
-stopped_at: Completed quick task 260519-ukl
-last_updated: "2026-05-19T14:08:51Z"
-last_activity: "2026-05-19 - Completed quick task 260519-ukl: 将 shadcn preset b38oVUSQ4 baseline 扩展到剩余系统 master shells"
+stopped_at: Completed quick task 260519-uyo
+last_updated: "2026-05-19T14:27:18Z"
+last_activity: "2026-05-19 - Completed quick task 260519-uyo: 将 openLessonModal 提取为 Teach.master 共享 helper 并移除 teachermanage 私有实现"
 progress:
   total_phases: 5
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-05-19 - Completed quick task 260519-ukl: 将 shadcn preset b38oVUSQ4 baseline 扩展到剩余系统 master shells
+Last activity: 2026-05-19 - Completed quick task 260519-uyo: 将 openLessonModal 提取为 Teach.master 共享 helper 并移除 teachermanage 私有实现
 
 Progress: [██████████] 100%
 
@@ -95,6 +95,7 @@ Progress: [██████████] 100%
 - [quick 260501-eh9]: `teacher/missionedit.aspx` 的 KindEditor 图片与 web 视频入口同样会受 Teacher 全局样式污染；最小稳定修复是复用 `missionadd` 已验证的页面内 modal 模式，只替换图片与视频交互层，同时保持 `syncContent()`、Markdown 导入、WangEditor 和 Vditor 现有保存链路不变。
 - [quick 260519-txq]: `b38oVUSQ4` 在本仓库中只作为 design-source 使用；最小正确落地是把 preset decode 结果翻译成显式 shared CSS tokens，并先接入 `teacher/Teach.master` 与 `student/Scm.master`，而不是引入 shadcn runtime、`components.json` 或 registry 源码。
 - [quick 260519-ukl]: 在 `260519-txq` 已建立的 shared baseline 之上，剩余系统母版页也必须显式接入同一份 baseline CSS；最小正确落地是把 `manager/Manage.master`、`student/Stud.master`、`profile/Pf.master` 与 `lessons/prescm.master` 纳入同一套 shell-scoped token 体系，而不是继续维持分散硬编码壳层常量。
+- [quick 260519-uyo]: `openLessonModal(...)` 的根因是调用方分散、定义却只内联在 `teacher/teachermanage.aspx`；最小正确修复是把 helper 收口到共享 JS 并由 `teacher/Teach.master` 统一预加载，同时保留 TinyBox 缺失时的导航兜底与既有弹窗参数契约。
 
 ### Pending Todos
 
@@ -161,9 +162,10 @@ Progress: [██████████] 100%
 | 260509-t0e | 学生页面导航中的小图标样式需要和教师上课页面中呈现的样式一致 | 2026-05-09 | dfe819d | [260509-t0e-student-nav-icon-consistency](./quick/260509-t0e-student-nav-icon-consistency/) |
 | 260519-txq | 将 shadcn preset `b38oVUSQ4` 落成 Web Forms 可执行的系统级 UI baseline，并接入 teacher/student 两个主壳层 | 2026-05-19 | 92358b13, d9d23989, 6de98513 | [260519-txq-shadcn-preset-b38ovusq4-ui](./quick/260519-txq-shadcn-preset-b38ovusq4-ui/) |
 | 260519-ukl | 将 shadcn preset `b38oVUSQ4` baseline 扩展到剩余系统 master shells，覆盖 manager、student dashboard、profile 与 preview 壳层 | 2026-05-19 | 7ece7811, 15105a6e | [260519-ukl-shadcn-preset-b38ovusq4-baseline-master-](./quick/260519-ukl-shadcn-preset-b38ovusq4-baseline-master-/) |
+| 260519-uyo | 修复教师页 `openLessonModal(...)` 缺失，将 helper 提取到共享 JS 并由 Teach.master 统一加载 | 2026-05-19 | f2f48de2, ba2fe617 | [260519-uyo-uncaught-referenceerror-openlessonmodal-](./quick/260519-uyo-uncaught-referenceerror-openlessonmodal-/) |
 
 ## Session Continuity
 
-Last session: 2026-05-19T14:08:51Z
-Stopped at: Completed quick task 260519-ukl
-Resume file: .planning/quick/260519-ukl-shadcn-preset-b38ovusq4-baseline-master-/260519-ukl-SUMMARY.md
+Last session: 2026-05-19T14:27:18Z
+Stopped at: Completed quick task 260519-uyo
+Resume file: .planning/quick/260519-uyo-uncaught-referenceerror-openlessonmodal-/260519-uyo-SUMMARY.md
