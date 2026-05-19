@@ -6,6 +6,7 @@ var head      = window.__chatConfig.head;
         var historys  = window.__chatConfig.history;
         var serverip  = window.__chatConfig.serverIp;
         var chattransport = window.__chatConfig.transportMode;
+        var chattransportlabel = chattransport === 'polling' ? '兼容模式 · HTTPS 轮询' : '实时模式 · WebSocket';
         var chatpollurl = window.__chatConfig.pollUrl;
         var chatpollintervalms = window.__chatConfig.pollIntervalMs;
         var chatwebsocketurl = window.__chatConfig.websocketUrl;
