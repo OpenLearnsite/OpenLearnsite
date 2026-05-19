@@ -728,85 +728,103 @@ namespace LearnSite.DBUtility
         public static string ModernBackup(string backupType = "manual")
         {
             string connstr = SqlHelper.connectionString;
-            string saverealpath = GetWebBackupDirectory();
+            string webBackupDir = GetWebBackupDirectory();
             
-            if (!Directory.Exists(saverealpath))
+            if (!Directory.Exists(webBackupDir))
             {
-                Directory.CreateDirectory(saverealpath);
+                Directory.CreateDirectory(webBackupDir);
             }
 
             CleanupOldBackups();
 
             string dbName = GetMyDbName();
             DateTime dt = DateTime.Now;
-            string fname = string.Format("{0:yyyyMMddHHmmss}", dt);
+            string fname = string.Format("{0:yyyyMMddHHmmss}", dt) + ".bak";
+
+            // Docker 混合部署场景说明：
+            // Web 应用运行在宿主机，SQL Server 运行在 Docker 容器中。
+            // docker-compose.yml 将宿主机的 ./backupdb 挂载到容器的 /app/backupdb。
+            // - SQL Server 视角的路径（用于 BACKUP DATABASE 命令）：/app/backupdb/xxx.bak
+            // - Web 应用视角的路径（用于文件读取和下载）：./backupdb/xxx.bak
+            // DbBackupPhysicalPath 配置的是 SQL Server 视角的路径。
+
+            string configuredDir = GetConfiguredBackupDirectory();
+            // SQL 命令中使用的路径（SQL Server 能访问的路径）
+            string sqlBackupPath;
+            // Web 应用读取文件的路径（宿主机能访问的路径）
+            string localFilePath = Path.Combine(webBackupDir, fname);
+
+            if (!string.IsNullOrEmpty(configuredDir))
+            {
+                // 有配置路径时：SQL 命令用配置路径（容器内），文件操作用 Web 目录（宿主机）
+                sqlBackupPath = CombineBackupPath(configuredDir, fname);
+            }
+            else
+            {
+                // 无配置路径：两者相同（非 Docker 部署或同机部署）
+                sqlBackupPath = localFilePath;
+            }
 
             using (SqlConnection con = new SqlConnection(connstr))
             {
-                Exception lastError = null;
                 try
                 {
                     con.Open();
-                    ArrayList backupDirs = GetPreferredBackupDirectories(con);
-                    foreach (string backupDir in backupDirs)
+
+                    // 先尝试带压缩备份，SQL Server Express 不支持 compression 会抛异常
+                    try
                     {
-                        try
-                        {
-                            if (CanEnsureDirectory(backupDir) && !Directory.Exists(backupDir))
-                            {
-                                Directory.CreateDirectory(backupDir);
-                            }
-                            string backupFilePath = CombineBackupPath(backupDir, fname + ".bak");
-
-                            // 先尝试带压缩备份，SQL Server Express 不支持 compression 会抛异常
-                            string sql;
-                            try
-                            {
-                                sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(backupFilePath) + "' with init, compression";
-                                new SqlCommand(sql, con).ExecuteNonQuery();
-                            }
-                            catch (SqlException)
-                            {
-                                // compression 不被支持时回退到无压缩备份
-                                sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(backupFilePath) + "' with init";
-                                new SqlCommand(sql, con).ExecuteNonQuery();
-                            }
-
-                            // 备份SQL已成功执行，尝试后续文件操作
-                            long fileSize = 0;
-                            string checksum = null;
-
-                            // 尝试复制到 Web 目录供页面列表显示和下载
-                            // 注意：如果备份路径在 Docker 容器内（如 /var/opt/mssql/data/），
-                            // Web 应用进程无法直接访问，File.Exists 会返回 false
-                            if (File.Exists(backupFilePath))
-                            {
-                                string copiedPath = TryCopyBackupToWebDirectory(backupFilePath);
-                                string hashSource = !string.IsNullOrEmpty(copiedPath) ? copiedPath : backupFilePath;
-                                fileSize = new FileInfo(hashSource).Length;
-                                checksum = CalculateFileHash(hashSource);
-                            }
-
-                            LogBackupResult(fname + ".bak", backupFilePath, fileSize, backupType, "success", "备份成功", checksum);
-                            if (fileSize > 0)
-                            {
-                                return string.Format("数据库备份成功！文件大小：{0:F2} MB", (fileSize / 1024.0 / 1024.0));
-                            }
-                            return "数据库备份成功！备份文件位置：" + backupFilePath;
-                        }
-                        catch (Exception error)
-                        {
-                            lastError = error;
-                        }
+                        string sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(sqlBackupPath) + "' with init, compression";
+                        new SqlCommand(sql, con).ExecuteNonQuery();
+                    }
+                    catch (SqlException)
+                    {
+                        // compression 不被支持时回退到无压缩备份
+                        string sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(sqlBackupPath) + "' with init";
+                        new SqlCommand(sql, con).ExecuteNonQuery();
                     }
 
-                    string failMsg = lastError != null ? lastError.Message : "未找到可用的备份目录。";
-                    LogBackupResult(fname + ".bak", "", 0, backupType, "failed", failMsg);
-                    return "数据库备份失败！" + failMsg;
+                    // 备份 SQL 已成功执行，尝试从宿主机读取文件信息
+                    long fileSize = 0;
+                    string checksum = null;
+
+                    if (File.Exists(localFilePath))
+                    {
+                        fileSize = new FileInfo(localFilePath).Length;
+                        checksum = CalculateFileHash(localFilePath);
+                    }
+
+                    LogBackupResult(fname, sqlBackupPath, fileSize, backupType, "success", "备份成功", checksum);
+                    if (fileSize > 0)
+                    {
+                        return string.Format("数据库备份成功！文件大小：{0:F2} MB", (fileSize / 1024.0 / 1024.0));
+                    }
+                    return "数据库备份成功！";
                 }
                 catch (Exception ex)
                 {
-                    LogBackupResult(fname + ".bak", "", 0, backupType, "failed", ex.Message);
+                    // 配置路径备份失败时，回退尝试 SQL Server 默认备份目录
+                    if (!string.IsNullOrEmpty(configuredDir))
+                    {
+                        try
+                        {
+                            string fallbackDir = GetSqlBackupDirectory(con);
+                            if (!string.IsNullOrEmpty(fallbackDir))
+                            {
+                                string fallbackPath = CombineBackupPath(fallbackDir, fname);
+                                string sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(fallbackPath) + "' with init";
+                                new SqlCommand(sql, con).ExecuteNonQuery();
+
+                                LogBackupResult(fname, fallbackPath, 0, backupType, "success", "备份成功（使用SQL Server默认目录）");
+                                return "数据库备份成功！备份文件位置：" + fallbackPath;
+                            }
+                        }
+                        catch
+                        {
+                        }
+                    }
+
+                    LogBackupResult(fname, sqlBackupPath, 0, backupType, "failed", ex.Message);
                     return "数据库备份失败！" + ex.Message;
                 }
             }
