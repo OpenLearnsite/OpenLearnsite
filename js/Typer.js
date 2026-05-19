@@ -9,6 +9,11 @@ var oldln = 0;
 var lmm = 6; //限制一次性输入汉字的长度
 var limitmsg = "你不可以一次输入超过" + lmm + "个汉字的长句子！";
 $('#InputText')[0].focus();
+//初始化：显示第一个字的拼音提示
+if (wln > 0 && typeof trans === 'function') {
+    var firstword = wenzhi.substr(0, 1);
+    $('#Textpy').val(trans(firstword));
+}
 $('#InputText').keyup(function (event) {
     var strtxt = $('#InputText').val();
     strtxt = strtxt.replace(/[a-zA-Z\s]/g, '');
@@ -22,7 +27,7 @@ $('#InputText').keyup(function (event) {
         if (ln > 0) {
             if (ln < wln) {
                 var nextword = wenzhi.substr(ln, 1);
-                var pingyistr = trans(nextword);
+                var pingyistr = typeof trans === 'function' ? trans(nextword) : '';
                 //var wbstr = trans_wb(nextword);
                 $('#Textpy').val(pingyistr);
                 //$('#Textwb').val(wbstr);
