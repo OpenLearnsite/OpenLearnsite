@@ -539,10 +539,10 @@ namespace LearnSite.Common
         {
 
             string excelfile = FileUpExcel.PostedFile.FileName;
-            string exceltype = excelfile.Substring(excelfile.LastIndexOf(".") + 1);
+            string exceltype = excelfile.Substring(excelfile.LastIndexOf(".") + 1).ToLower();
             string newexcel = "Ip" + DateTime.Now.Millisecond.ToString();
             string excelpath = HttpContext.Current.Server.MapPath("~/upexcel/").ToString();
-            if (exceltype == "xls" || exceltype == "xlsx")
+            if (exceltype == "xls")
             {
                 if (!Directory.Exists(excelpath))
                 {
@@ -566,7 +566,7 @@ namespace LearnSite.Common
         {
 
             string excelfile = FileUpExcel.PostedFile.FileName;
-            string exceltype = excelfile.Substring(excelfile.LastIndexOf(".") + 1);
+            string exceltype = excelfile.Substring(excelfile.LastIndexOf(".") + 1).ToLower();
             string newexcel = "hostname"+DateTime.Now.Millisecond.ToString();
             string excelpath = HttpContext.Current.Server.MapPath("~/upexcel/").ToString();
             if (exceltype == "xls")
@@ -640,7 +640,7 @@ namespace LearnSite.Common
             }
             else
             {
-                msg = "上传的文件找不到！";
+                msg = "Excel文件解析失败，请检查文件格式是否正确！";
             }
             return msg;
         }

@@ -632,12 +632,12 @@ namespace LearnSite.Common
                 {
                     IWorkbook workbook = null;
                     // 如果是2007+的Excel版本
-                    if (filePath.IndexOf(".xlsx") > 0)
+                    if (filePath.IndexOf(".xlsx", StringComparison.OrdinalIgnoreCase) > 0)
                     {
                         workbook = new XSSFWorkbook(fs);
                     }
                     // 如果是2003-的Excel版本
-                    else if (filePath.IndexOf(".xls") > 0)
+                    else if (filePath.IndexOf(".xls", StringComparison.OrdinalIgnoreCase) > 0)
                     {
                         workbook = new HSSFWorkbook(fs);
                     }
@@ -730,8 +730,10 @@ namespace LearnSite.Common
                 }
                 return dataSet;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                // 返回null会导致调用方显示"上传的文件找不到！"，增加诊断信息
+                System.Diagnostics.Debug.WriteLine("ExcelToDataSet Error: " + ex.Message + " Path: " + filePath);
                 return null;
             }
         }
