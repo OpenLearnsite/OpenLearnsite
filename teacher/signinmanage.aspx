@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="signinmanage.aspx.cs" Inherits="Teacher_signinmanage" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" AutoEventWireup="true" CodeFile="signinmanage.aspx.cs" Inherits="Teacher_signinmanage" EnableEventValidation="false" %>
 <%@ Register Assembly="Anthem" Namespace="Anthem" TagPrefix="anthem" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <style>
