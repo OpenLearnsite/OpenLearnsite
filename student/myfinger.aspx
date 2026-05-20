@@ -116,8 +116,8 @@ function closePlay() {
         <div id="msg" class="text-sm font-bold text-red-500 mb-4 h-5"></div>
         
         <div class="w-full flex flex-col gap-3">
-            <asp:HyperLink ID="HLfinger" runat="server" NavigateUrl="~/student/allfinger.aspx" Target="_self" 
-                CssClass="w-full flex justify-center py-2.5 text-sm bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-600 hover:to-indigo-700 transition duration-300 shadow-md">
+            <asp:HyperLink ID="HLfinger" runat="server" NavigateUrl="~/student/allfinger.aspx" Target="_self"
+                CssClass="inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 bg-yellow-500 text-white hover:bg-yellow-600 shadow-sm w-full py-2.5">
                 👑 英文打字英雄榜
             </asp:HyperLink>
         </div>
@@ -140,7 +140,7 @@ function closePlay() {
 </div>
 <br />
     <script src="../js/jquery-1.8.2.min.js" type="text/javascript"></script>
-    <script src="../js/Finger.js" type="text/javascript"></script>
+    <script src="../js/Finger.js?v=20260520" type="text/javascript"></script>
 
     <div id="tempdiv" style=" display:none"></div>
 

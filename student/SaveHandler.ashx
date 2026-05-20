@@ -31,24 +31,18 @@ public class SaveHandler : IHttpHandler
                 decimal.TryParse(lastminuteStr, out lastminute);
                 int.TryParse(allminuteStr, out allminute);
                 
-                if (allminute < 3)
+                if (allminute < 1 && lettercount < 50)
                 {
                     context.Response.Write("-1");
                     return;
                 }
-                
-                if (lettercount < 210)
-                {
-                    context.Response.Write("-2");
-                    return;
-                }
-                
+
                 if (lettercount > 0)
                 {
                     decimal accuracy = (decimal)letterright / lettercount * 100;
                     if (accuracy < 80)
                     {
-                        context.Response.Write("-3");
+                        context.Response.Write("-2");
                         return;
                     }
                 }
