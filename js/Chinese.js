@@ -14,12 +14,22 @@ var wordscount = 0;
 var lastsecond = 1;
 var nidsave = 0;
 var keycount = 0; //获取词语拼音时的击键次数，根据击键次数跟词语长度的对比，判断是否使用了自定义短语
+var pendingAdvance = false; // 输入正确但keycount不足时，允许回车补救
 
 $(document).ready(function () {
     var nid = $('#ctl00_Cphs_Lbnid').text();
     GetWords(nid); //读取拼音词语
     $('#InputWord').focus();
-    $('#InputWord').keyup(function () {
+    $('#InputWord').keyup(function (e) {
+        if (e.keyCode == 13) {
+            var iword = $.trim($('#InputWord').val());
+            if (pendingAdvance || (iword.length > 0 && iword == currentwords)) {
+                advanceWord();
+                pendingAdvance = false;
+            }
+            return;
+        }
+        pendingAdvance = false;
         presskey();
         typingwords(); //打字检测
     });
@@ -90,6 +100,23 @@ function GetWords(nid) {
     });
 }
 
+// 跳到下一个词语
+function advanceWord() {
+    chinaright = parseInt(chinaright) + parseInt(currentwords.length);
+    pos++;
+    $('#InputWord').val('');
+    if (pos >= wordscount) {
+        pos = 0;
+    }
+    currentwords = wordslist[pos];
+    showwords();
+    $('#msg').html('');
+    var relive = pos;
+    var ckname = 'reliveType' + nidsave + 'Cn';
+    $.cookie(ckname, relive, { expires: 1 });
+    keycount = 0;
+}
+
 //输入词语响应
 function typingwords() {
     var iword = $.trim($('#InputWord').val());
@@ -106,26 +133,14 @@ function typingwords() {
         }
         if (right == crln) {
             if (keycount > right) {
-                chinaright = parseInt(chinaright) + parseInt(crln); //统计正确的输入字数
-                pos++; //如果输入词语等于当前词语，则游标位置称到下个词语
-                $('#InputWord').val("");
-                if (pos >= wordscount) {
-                    pos = 0;
-                };
-
-                currentwords = wordslist[pos]; //读取下个词语
-                showwords(); //显示词语和拼音 
-                $('#msg').html("");
-                var relive = pos;
-                var ckname = 'reliveType' + nidsave + 'Cn';
-                $.cookie(ckname, relive, { expires: 1 }); //$.cookie('the_cookie', 'the_value');           
+                advanceWord();
             }
             else {
                 $('#InputWord').val("");
                 $('#msg').html("请重新输入词语！");
+                pendingAdvance = true;
             }
-
-            keycount = 0; //重新统计击键次数
+            keycount = 0;
         }
         showapple(); //显示苹果
     }

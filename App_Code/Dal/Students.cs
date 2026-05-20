@@ -1315,7 +1315,62 @@ namespace LearnSite.DAL
 
         public DataTable GetStudentStats(int Sgrade, int Sclass, int term, int cid)
         {
-            return null;
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("SELECT ");
+            strSql.Append("s.Snum, s.Sname, ISNULL(s.Sseat, '') AS Sseat, ");
+            strSql.Append("ISNULL(si.ShouldCount, 0) AS ShouldCount, ");
+            strSql.Append("ISNULL(si.SignCount, 0) AS SignCount, ");
+            strSql.Append("ISNULL(w.WorkCount, 0) AS WorkCount, ");
+            strSql.Append("ISNULL(w.WorkScore, 0) AS WorkScore, ");
+            strSql.Append("ISNULL(s.Sscore, 0) AS Sscore, ");
+            strSql.Append("ISNULL(s.Squiz, 0) AS Squiz, ");
+            strSql.Append("ISNULL(si.AddCount, 0) AS AddCount, ");
+            strSql.Append("ISNULL(si.SubCount, 0) AS SubCount, ");
+            strSql.Append("ISNULL(si.TotalAddScore, 0) AS TotalAddScore, ");
+            strSql.Append("ISNULL(si.TotalSubScore, 0) AS TotalSubScore, ");
+            strSql.Append("ISNULL(s.Sattitude, 0) AS Sattitude, ");
+            strSql.Append("ISNULL(si.AddReasons, '') AS AddReasons, ");
+            strSql.Append("ISNULL(si.SubReasons, '') AS SubReasons, ");
+            strSql.Append("ISNULL(s.Stenscore, 0) AS Stenscore ");
+            strSql.Append("FROM Students s ");
+            strSql.Append("LEFT JOIN ( ");
+            strSql.Append("  SELECT Qnum, Qgrade, Qclass, ");
+            strSql.Append("    COUNT(*) AS ShouldCount, ");
+            strSql.Append("    SUM(CASE WHEN Qattitude IS NOT NULL AND Qattitude >= 0 THEN 1 ELSE 0 END) AS SignCount, ");
+            strSql.Append("    SUM(CASE WHEN Qattitude > 0 THEN 1 ELSE 0 END) AS AddCount, ");
+            strSql.Append("    SUM(CASE WHEN Qattitude < 0 THEN 1 ELSE 0 END) AS SubCount, ");
+            strSql.Append("    SUM(CASE WHEN Qattitude > 0 THEN Qattitude ELSE 0 END) AS TotalAddScore, ");
+            strSql.Append("    SUM(CASE WHEN Qattitude < 0 THEN ABS(Qattitude) ELSE 0 END) AS TotalSubScore, ");
+            strSql.Append("    STUFF((SELECT '；' + ISNULL(si2.Qnote, '') FROM Signin si2 ");
+            strSql.Append("      WHERE si2.Qnum = si1.Qnum AND si2.Qgrade = si1.Qgrade AND si2.Qclass = si1.Qclass ");
+            strSql.Append("      AND si2.Qterm = " + term + " AND si2.Qattitude > 0 AND si2.Qnote IS NOT NULL AND si2.Qnote != '' ");
+            strSql.Append("      FOR XML PATH('')), 1, 1, '') AS AddReasons, ");
+            strSql.Append("    STUFF((SELECT '；' + ISNULL(si3.Qnote, '') FROM Signin si3 ");
+            strSql.Append("      WHERE si3.Qnum = si1.Qnum AND si3.Qgrade = si1.Qgrade AND si3.Qclass = si1.Qclass ");
+            strSql.Append("      AND si3.Qterm = " + term + " AND si3.Qattitude < 0 AND si3.Qnote IS NOT NULL AND si3.Qnote != '' ");
+            strSql.Append("      FOR XML PATH('')), 1, 1, '') AS SubReasons ");
+            strSql.Append("  FROM Signin si1 ");
+            strSql.Append("  WHERE Qgrade = " + Sgrade + " AND Qclass = " + Sclass + " AND Qterm = " + term + " ");
+            strSql.Append("  GROUP BY Qnum, Qgrade, Qclass ");
+            strSql.Append(") si ON s.Snum = si.Qnum AND s.Sgrade = si.Qgrade AND s.Sclass = si.Qclass ");
+            strSql.Append("LEFT JOIN ( ");
+            strSql.Append("  SELECT Wnum, Wgrade, ");
+            strSql.Append("    COUNT(*) AS WorkCount, ");
+            strSql.Append("    SUM(ISNULL(Wscore, 0)) AS WorkScore ");
+            strSql.Append("  FROM Works ");
+            strSql.Append("  WHERE Wgrade = " + Sgrade + " ");
+            if (cid > 0) {
+                strSql.Append("    AND Wcid = " + cid + " ");
+            }
+            strSql.Append("  GROUP BY Wnum, Wgrade ");
+            strSql.Append(") w ON s.Snum = w.Wnum AND s.Sgrade = w.Wgrade ");
+            strSql.Append("WHERE s.Sgrade = " + Sgrade + " AND s.Sclass = " + Sclass + " ");
+            strSql.Append("ORDER BY s.Snum");
+
+            DataSet ds = DbHelperSQL.Query(strSql.ToString());
+            if (ds != null && ds.Tables.Count > 0)
+                return ds.Tables[0];
+            return new DataTable();
         }
 
         public DataTable GetListByGradeClass(int Sgrade, int Sclass)

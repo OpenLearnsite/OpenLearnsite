@@ -1,5 +1,26 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-05-20
+
+### 问题修复
+- **Sfscore 同步被低速成绩覆盖**：`Pfinger.cs` 中 `saveSpd` 两个重载（3 参和 4 参）的 UPDATE 和 INSERT 四个路径在更新 `Students.Sfscore` 时都直接用当前单次速度覆盖，导致先打出高速再打出低速时 Sfscore 被拉低，评价页英文列不显示最高成绩。改为 `ISNULL((SELECT MAX(Pspd) FROM Pfinger WHERE Psnum=...),0)`，确保始终同步最高速度。
+- **studentstats.aspx 空引用异常**：`Students.cs` 的 `GetStudentStats()` 方法未实现，返回 null 导致教师端学生统计页抛出 `NullReferenceException`。实现完整 SQL 查询，联表 Students、Signin、Works 并聚合签到统计、作品统计、加减分等维度数据。
+- **pingjia.aspx Stypingskill 列不存在**：GridView 绑定了 `Stypingskill` 列但 DataTable 未包含该列，导致 `HttpException: Property Stypingskill not found`。新增 `AddTypingSkillColumn()` 方法，从 Stscore + Sfscore + Schinese 计算打字技能合计分。
+- **中文打字 Enter 键无法切换词语**：`Chinese.js` 中 IME 组合输入期间 `keyup` 事件被浏览器吸收，导致用户输入正确的词语后按 Enter 无法跳到下一个词且提示"请重新输入词语"。新增 `pendingAdvance` 标志位和 `advanceWord()` 函数，匹配成功但 keycount 不足时允许 Enter 补救切换。
+- **打字擂台榜按钮样式不渲染**：`allfinger.aspx` 和 `alltyper.aspx` 中按钮使用了 `bg-gradient-to-r from-emerald-* to-teal-*` 等渐变工具类，但项目自定义 Tailwind 构建不含这些类，按钮背景透明不可见。改为 shadcn 风格 `bg-yellow-500 text-white hover:bg-yellow-600 rounded-md shadow-sm`。
+
+### 升级增强
+- **指法打字保存条件放宽为 1 分钟或 50 字**：将最低保存门槛从"满 3 分钟且打满 210 字"改为"满 1 分钟或打满 50 字"（OR 逻辑，满足其一即可保存）。涉及 `Finger.js` 配置常量与前端校验、`SaveHandler.ashx` 服务端双重校验、`myfinger.aspx` 页面提示文字。同时新增正确率检查（低于 80% 不保存）替代原字数硬门槛。
+- **英雄榜与评价页 shadcn 风格美化**：将 `mychinese.aspx` 和 `myfinger.aspx` 的拼音/英文英雄榜按钮从旧渐变样式统一为 shadcn 设计规范（`bg-yellow-500 rounded-md font-medium transition-colors`）；修复 `pingjia.aspx` 全部 8 个 DropDownList 的 `Width="45px"` 过窄问题，应用项目统一的 select 样式（`bg-slate-50 border rounded-lg focus:ring-blue-500`），使权重数值正常显示。
+
+### 涉及文件
+- 英文打字：`js/Finger.js`、`student/SaveHandler.ashx`、`student/myfinger.aspx`
+- 中文打字：`js/Chinese.js`、`student/mychinese.aspx`
+- 打字排行页：`student/allfinger.aspx`、`student/alltyper.aspx`
+- 学生成绩同步：`App_Code/Dal/Pfinger.cs`
+- 学生统计数据：`App_Code/Dal/Students.cs`
+- 教师评价页：`pingjia/pingjia.aspx`、`pingjia/pingjia.aspx.cs`
+
 ## 2026-05-05
 
 ### 问题修复
