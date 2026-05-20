@@ -158,6 +158,13 @@ function SaveMspd() {
     }
 }
 
+// 页面加载时显示第一个字的拼音提示
+if (wln > 0) {
+    var firstword = wenzhi.substr(0, 1);
+    var firstpy = trans(firstword);
+    $('#Textpy').val(firstpy);
+}
+
 function getrecommend(spd) {
     var recommend = "";
 
