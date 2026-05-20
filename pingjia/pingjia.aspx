@@ -3,10 +3,10 @@
     <div  class="placehold">
         <div  >
            年级<asp:DropDownList ID="DDLgrade" runat="server"
-                Font-Size="9pt" Width="50px"
+                CssClass="bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 cursor-pointer outline-none transition"
                 onselectedindexchanged="DDLgrade_SelectedIndexChanged" AutoPostBack="True"> </asp:DropDownList>
-            班级<asp:DropDownList ID="DDLclass" runat="server" Font-Size="9pt"
-                Width="50px" AutoPostBack="True"
+            班级<asp:DropDownList ID="DDLclass" runat="server" 
+                CssClass="bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 cursor-pointer outline-none transition" AutoPostBack="True"
                 onselectedindexchanged="DDLclass_SelectedIndexChanged">
             </asp:DropDownList>&nbsp;第<asp:Label ID="Lbterm" runat="server"></asp:Label>
             学期&nbsp;
@@ -32,7 +32,7 @@
             <table border="0" cellpadding="2" cellspacing="0" style="font-size:9pt;">
             <tr>
             <td align="left" style="width:120px;"><b>【作品权重组】</b></td>
-            <td>权重：<asp:DropDownList ID="DDLwork" runat="server" Font-Size="9pt" Width="45px" AutoPostBack="True" OnSelectedIndexChanged="DDLwork_SelectedIndexChanged">
+            <td>权重：<asp:DropDownList ID="DDLwork" runat="server" CssClass="bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 cursor-pointer outline-none transition" AutoPostBack="True" OnSelectedIndexChanged="DDLwork_SelectedIndexChanged">
                 <asp:ListItem>0</asp:ListItem>
                 <asp:ListItem>10</asp:ListItem>
                 <asp:ListItem>20</asp:ListItem>
@@ -62,22 +62,22 @@
             <tr>
             <td><b>【独立权重项】</b></td>
             <td colspan="2">
-            <asp:DropDownList ID="DDLquiz" runat="server" Font-Size="9pt" Width="45px" AutoPostBack="True" OnSelectedIndexChanged="DDLquiz_SelectedIndexChanged">
+            <asp:DropDownList ID="DDLquiz" runat="server" CssClass="bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 cursor-pointer outline-none transition" AutoPostBack="True" OnSelectedIndexChanged="DDLquiz_SelectedIndexChanged">
                 <asp:ListItem>0</asp:ListItem><asp:ListItem>5</asp:ListItem><asp:ListItem>10</asp:ListItem><asp:ListItem>15</asp:ListItem><asp:ListItem>20</asp:ListItem><asp:ListItem Selected="True">30</asp:ListItem><asp:ListItem>35</asp:ListItem><asp:ListItem>40</asp:ListItem><asp:ListItem>45</asp:ListItem><asp:ListItem>50</asp:ListItem><asp:ListItem>55</asp:ListItem><asp:ListItem>60</asp:ListItem><asp:ListItem>65</asp:ListItem><asp:ListItem>70</asp:ListItem><asp:ListItem>75</asp:ListItem><asp:ListItem>80</asp:ListItem><asp:ListItem>85</asp:ListItem><asp:ListItem>90</asp:ListItem><asp:ListItem>95</asp:ListItem><asp:ListItem>100</asp:ListItem>
             </asp:DropDownList>% 测验 <asp:CheckBox ID="ChkQuiz" runat="server" Checked="true" AutoPostBack="True" OnCheckedChanged="Chk_CheckedChanged" />&nbsp;&nbsp;
-            <asp:DropDownList ID="DDLidle" runat="server" Font-Size="9pt" Width="45px" AutoPostBack="True" OnSelectedIndexChanged="DDLidle_SelectedIndexChanged">
+            <asp:DropDownList ID="DDLidle" runat="server" CssClass="bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 cursor-pointer outline-none transition" AutoPostBack="True" OnSelectedIndexChanged="DDLidle_SelectedIndexChanged">
                 <asp:ListItem Selected="True">0</asp:ListItem><asp:ListItem>5</asp:ListItem><asp:ListItem>10</asp:ListItem><asp:ListItem>15</asp:ListItem><asp:ListItem>20</asp:ListItem><asp:ListItem>25</asp:ListItem><asp:ListItem>30</asp:ListItem><asp:ListItem>35</asp:ListItem><asp:ListItem>40</asp:ListItem><asp:ListItem>45</asp:ListItem><asp:ListItem>50</asp:ListItem><asp:ListItem>55</asp:ListItem><asp:ListItem>60</asp:ListItem><asp:ListItem>65</asp:ListItem><asp:ListItem>70</asp:ListItem><asp:ListItem>75</asp:ListItem><asp:ListItem>80</asp:ListItem><asp:ListItem>85</asp:ListItem><asp:ListItem>90</asp:ListItem><asp:ListItem>95</asp:ListItem><asp:ListItem>100</asp:ListItem>
             </asp:DropDownList>% 检测 <asp:CheckBox ID="ChkIdle" runat="server" Checked="false" AutoPostBack="True" OnCheckedChanged="Chk_CheckedChanged" />&nbsp;&nbsp;
-            <asp:DropDownList ID="DDLattitude" runat="server" Font-Size="9pt" Width="45px" AutoPostBack="True" OnSelectedIndexChanged="DDLattitude_SelectedIndexChanged">
+            <asp:DropDownList ID="DDLattitude" runat="server" CssClass="bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 cursor-pointer outline-none transition" AutoPostBack="True" OnSelectedIndexChanged="DDLattitude_SelectedIndexChanged">
                 <asp:ListItem>0</asp:ListItem><asp:ListItem>5</asp:ListItem><asp:ListItem Selected="True">10</asp:ListItem><asp:ListItem>15</asp:ListItem><asp:ListItem>20</asp:ListItem><asp:ListItem>25</asp:ListItem><asp:ListItem>30</asp:ListItem><asp:ListItem>35</asp:ListItem><asp:ListItem>40</asp:ListItem><asp:ListItem>45</asp:ListItem><asp:ListItem>50</asp:ListItem><asp:ListItem>55</asp:ListItem><asp:ListItem>60</asp:ListItem><asp:ListItem>65</asp:ListItem><asp:ListItem>70</asp:ListItem><asp:ListItem>75</asp:ListItem><asp:ListItem>80</asp:ListItem><asp:ListItem>85</asp:ListItem><asp:ListItem>90</asp:ListItem><asp:ListItem>95</asp:ListItem><asp:ListItem>100</asp:ListItem>
             </asp:DropDownList>% 表现 <asp:CheckBox ID="ChkAttitude" runat="server" Checked="true" AutoPostBack="True" OnCheckedChanged="Chk_CheckedChanged" />&nbsp;&nbsp;
-            <asp:DropDownList ID="DDLsignin" runat="server" Font-Size="9pt" Width="45px" AutoPostBack="True" OnSelectedIndexChanged="DDLsignin_SelectedIndexChanged">
+            <asp:DropDownList ID="DDLsignin" runat="server" CssClass="bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 cursor-pointer outline-none transition" AutoPostBack="True" OnSelectedIndexChanged="DDLsignin_SelectedIndexChanged">
                 <asp:ListItem>0</asp:ListItem><asp:ListItem>5</asp:ListItem><asp:ListItem Selected="True">10</asp:ListItem><asp:ListItem>15</asp:ListItem><asp:ListItem>20</asp:ListItem><asp:ListItem>25</asp:ListItem><asp:ListItem>30</asp:ListItem><asp:ListItem>35</asp:ListItem><asp:ListItem>40</asp:ListItem><asp:ListItem>45</asp:ListItem><asp:ListItem>50</asp:ListItem><asp:ListItem>55</asp:ListItem><asp:ListItem>60</asp:ListItem><asp:ListItem>65</asp:ListItem><asp:ListItem>70</asp:ListItem><asp:ListItem>75</asp:ListItem><asp:ListItem>80</asp:ListItem><asp:ListItem>85</asp:ListItem><asp:ListItem>90</asp:ListItem><asp:ListItem>95</asp:ListItem><asp:ListItem>100</asp:ListItem>
             </asp:DropDownList>% 签到 <asp:CheckBox ID="ChkSignin" runat="server" Checked="true" AutoPostBack="True" OnCheckedChanged="Chk_CheckedChanged" />&nbsp;&nbsp;
-            <asp:DropDownList ID="DDLtyper" runat="server" Font-Size="9pt" Width="45px" AutoPostBack="True" OnSelectedIndexChanged="DDLtyper_SelectedIndexChanged">
+            <asp:DropDownList ID="DDLtyper" runat="server" CssClass="bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 cursor-pointer outline-none transition" AutoPostBack="True" OnSelectedIndexChanged="DDLtyper_SelectedIndexChanged">
                 <asp:ListItem Selected="True">0</asp:ListItem><asp:ListItem>5</asp:ListItem><asp:ListItem>10</asp:ListItem><asp:ListItem>15</asp:ListItem><asp:ListItem>20</asp:ListItem><asp:ListItem>25</asp:ListItem><asp:ListItem>30</asp:ListItem><asp:ListItem>35</asp:ListItem><asp:ListItem>40</asp:ListItem><asp:ListItem>45</asp:ListItem><asp:ListItem>50</asp:ListItem><asp:ListItem>55</asp:ListItem><asp:ListItem>60</asp:ListItem><asp:ListItem>65</asp:ListItem><asp:ListItem>70</asp:ListItem><asp:ListItem>75</asp:ListItem><asp:ListItem>80</asp:ListItem><asp:ListItem>85</asp:ListItem><asp:ListItem>90</asp:ListItem><asp:ListItem>95</asp:ListItem><asp:ListItem>100</asp:ListItem>
             </asp:DropDownList>% 打字 <asp:CheckBox ID="ChkTyping" runat="server" Checked="false" AutoPostBack="True" OnCheckedChanged="Chk_CheckedChanged" />&nbsp;&nbsp;
-            <asp:DropDownList ID="DDLgame" runat="server" Font-Size="9pt" Width="45px" AutoPostBack="True" OnSelectedIndexChanged="DDLgame_SelectedIndexChanged">
+            <asp:DropDownList ID="DDLgame" runat="server" CssClass="bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2 cursor-pointer outline-none transition" AutoPostBack="True" OnSelectedIndexChanged="DDLgame_SelectedIndexChanged">
                 <asp:ListItem Selected="True">0</asp:ListItem><asp:ListItem>5</asp:ListItem><asp:ListItem>10</asp:ListItem><asp:ListItem>15</asp:ListItem><asp:ListItem>20</asp:ListItem><asp:ListItem>25</asp:ListItem><asp:ListItem>30</asp:ListItem><asp:ListItem>35</asp:ListItem><asp:ListItem>40</asp:ListItem><asp:ListItem>45</asp:ListItem><asp:ListItem>50</asp:ListItem><asp:ListItem>55</asp:ListItem><asp:ListItem>60</asp:ListItem><asp:ListItem>65</asp:ListItem><asp:ListItem>70</asp:ListItem><asp:ListItem>75</asp:ListItem><asp:ListItem>80</asp:ListItem><asp:ListItem>85</asp:ListItem><asp:ListItem>90</asp:ListItem><asp:ListItem>95</asp:ListItem><asp:ListItem>100</asp:ListItem>
             </asp:DropDownList>% 游戏 <asp:CheckBox ID="ChkGame2" runat="server" Checked="false" AutoPostBack="True" OnCheckedChanged="Chk_CheckedChanged" />
             </td>

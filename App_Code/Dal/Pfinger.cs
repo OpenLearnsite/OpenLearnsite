@@ -377,7 +377,7 @@ namespace LearnSite.DAL
                 if (pstr != "")
                 {
                     isok = UpdatePspd(Int32.Parse(pstr), Pspd, nowdate,pgrade,pterm);//如果存在则更新速度
-                    string mysql = "update Students set Sfscore=" + Pspd + " where Snum='" + psnum + "'";//学生表成绩同步
+                    string mysql = "update Students set Sfscore=ISNULL((SELECT MAX(Pspd) FROM Pfinger WHERE Psnum='" + psnum + "'),0) where Snum='" + psnum + "'";//学生表成绩同步为最高速度
                     DbHelperSQL.ExecuteSql(mysql);
                 }
                 else
@@ -394,7 +394,7 @@ namespace LearnSite.DAL
                     if (Add(pmodel) > 0)
                     {
                         isok = true;
-                        string mysql = "update Students set Sfscore="+Pspd+" where Snum='"+psnum+"'";
+                        string mysql = "update Students set Sfscore=ISNULL((SELECT MAX(Pspd) FROM Pfinger WHERE Psnum='" + psnum + "'),0) where Snum='" + psnum + "'";
                         DbHelperSQL.ExecuteSql(mysql);
                         string sqlstr = "update Pfinger set Psid=Sid from Pfinger,Students where Psnum='"+psnum+"' and  Psnum=Snum ";
                         DbHelperSQL.ExecuteSql(sqlstr);
@@ -443,7 +443,7 @@ namespace LearnSite.DAL
                 if (pstr != "")
                 {
                     isok = UpdatePspd(Int32.Parse(pstr), Pspd, nowdate, pgrade, pterm);//如果存在则更新速度
-                    string mysql = "update Students set Sfscore=" + Pspd + " where Snum='" + psnum + "'";//学生表成绩同步
+                    string mysql = "update Students set Sfscore=ISNULL((SELECT MAX(Pspd) FROM Pfinger WHERE Psnum='" + psnum + "'),0) where Snum='" + psnum + "'";//学生表成绩同步为最高速度
                     DbHelperSQL.ExecuteSql(mysql);
                 }
                 else
@@ -460,7 +460,7 @@ namespace LearnSite.DAL
                     if (Add(pmodel) > 0)
                     {
                         isok = true;
-                        string mysql = "update Students set Sfscore="+Pspd+" where Snum='"+psnum+"'";
+                        string mysql = "update Students set Sfscore=ISNULL((SELECT MAX(Pspd) FROM Pfinger WHERE Psnum='" + psnum + "'),0) where Snum='" + psnum + "'";
                         DbHelperSQL.ExecuteSql(mysql);
                         string sqlstr = "update Pfinger set Psid=Sid from Pfinger,Students where Psnum='"+psnum+"' and  Psnum=Snum ";
                         DbHelperSQL.ExecuteSql(sqlstr);
