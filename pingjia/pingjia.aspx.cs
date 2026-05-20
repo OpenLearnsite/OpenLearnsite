@@ -192,6 +192,7 @@ public partial class pingjia_pingjia : System.Web.UI.Page
         {
             DataTable dt = ds.Tables[0];
             AddCumulativeScoreColumn(dt);
+            AddTypingSkillColumn(dt);
             GVStudents.DataSource = dt;
         }
         else
@@ -231,6 +232,23 @@ public partial class pingjia_pingjia : System.Web.UI.Page
                 total += GetIntValue(row["Ssignin"]);
                 
                 row["Ssumscore"] = total;
+            }
+        }
+
+    private void AddTypingSkillColumn(DataTable dt)
+        {
+            if (!dt.Columns.Contains("Stypingskill"))
+            {
+                dt.Columns.Add("Stypingskill", typeof(int));
+            }
+
+            foreach (DataRow row in dt.Rows)
+            {
+                int total = 0;
+                total += GetIntValue(row["Stscore"]);
+                total += GetIntValue(row["Sfscore"]);
+                total += GetIntValue(row["Schinese"]);
+                row["Stypingskill"] = total;
             }
         }
 
