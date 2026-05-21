@@ -109,13 +109,18 @@ function lefttime() {
 //自动保存成绩
 function SaveMspd() {
     typestart = 0;
+    var Ptid = $('#LTid').html();
+    // 防御性检查：确保 Ptid 有效
+    if (!Ptid || Ptid == "undefined" || Ptid.trim() === "") {
+        $('#Labelmsg').html("页面加载未完成，请稍后重试。");
+        return;
+    }
     if (check < -10) {
         alert("刷屏无效！");
         window.location.reload();
     }
     else {
         var Ts = myspeed;
-        var Ptid = $('#ctl00_Cphs_LTid').html();
         var docurl = window.location.href;
         var ipurl = docurl.substr(0, docurl.lastIndexOf("/"));
         var saveurl = ipurl + "/Savetype.ashx?Ptid=" + Ptid + "&Ts=" + Ts;        
