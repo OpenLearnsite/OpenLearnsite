@@ -34,6 +34,7 @@ public partial class webform_Analysis : System.Web.UI.Page
     protected List<string> Grades { get; set; }
     protected List<string> Classes { get; set; }
     protected List<LearnSite.Model.Exams> Exams { get; set; }
+    protected int CurrentExamScore { get; set; }
 
     protected void Page_Load(object sender, EventArgs e)
     {
@@ -126,6 +127,10 @@ public partial class webform_Analysis : System.Web.UI.Page
         LearnSite.BLL.Answers abll = new LearnSite.BLL.Answers();
         System.Data.DataTable dt = abll.GetListClassScore(Eid, grade, classNum);
 
+        LearnSite.BLL.Exams ebll = new LearnSite.BLL.Exams();
+        var examModel = ebll.GetModel(Eid);
+        CurrentExamScore = examModel != null && examModel.Escore.HasValue ? examModel.Escore.Value : 100;
+
         DataTable dtNo = abll.GetListClassSname(Eid, grade, classNum);
         RepeaterNo.DataSource = dtNo;
         RepeaterNo.DataBind();
@@ -204,7 +209,8 @@ public partial class webform_Analysis : System.Web.UI.Page
                                         CorrectCount = 0,
                                         TotalAttempts = 0,
                                         WrongAnswers = new List<string>(),
-                                        OptionDistribution = new Dictionary<string, int>()
+                                        OptionDistribution = new Dictionary<string, int>(),
+                                        OptionTexts = new Dictionary<string, string>()
                                     };
                                 }
 
@@ -224,6 +230,12 @@ public partial class webform_Analysis : System.Web.UI.Page
 
                                 // 收集选项分布数据
                                 CollectOptionDistribution(stats, answer, questionType);
+
+                                // 提取选项文本（只需提取一次）
+                                if (stats.OptionTexts.Count == 0)
+                                {
+                                    CollectOptionTexts(stats, answer);
+                                }
                             }
                         }
                     }
@@ -250,7 +262,7 @@ public partial class webform_Analysis : System.Web.UI.Page
                 row["Arev"] = dt.Rows[i].Table.Columns.Contains("Arev") && dt.Rows[i]["Arev"] != DBNull.Value ? Convert.ToBoolean(dt.Rows[i]["Arev"]) : false;
                 dtStudentList.Rows.Add(row);
 
-                string level = GetScoreLevel(score);
+                string level = GetScoreLevel(score, CurrentExamScore);
                 double accuracy = totalQuestions > 0 ? Math.Round((double)correctQuestions / totalQuestions * 100, 1) : 0;
 
                 studentJsonList.Add(new
@@ -265,9 +277,10 @@ public partial class webform_Analysis : System.Web.UI.Page
                     answers = answerDetails
                 });
 
-                if (score >= 90) ExcellentCount++;
-                else if (score >= 80) GoodCount++;
-                else if (score >= 60) PassCount++;
+                double scoreRatio = CurrentExamScore > 0 ? (double)score / CurrentExamScore * 100 : 0;
+                if (scoreRatio >= 90) ExcellentCount++;
+                else if (scoreRatio >= 80) GoodCount++;
+                else if (scoreRatio >= 60) PassCount++;
                 else FailCount++;
             }
 
@@ -347,7 +360,8 @@ public partial class webform_Analysis : System.Web.UI.Page
             questionStatsList.Add(new
             {
                 questionId = stats.QuestionId,
-                optionDistribution = optionData
+                optionDistribution = optionData,
+                optionTexts = stats.OptionTexts ?? new Dictionary<string, string>()
             });
         }
         
@@ -392,6 +406,20 @@ public partial class webform_Analysis : System.Web.UI.Page
                     }
                 }
             }
+        }
+    }
+
+    private void CollectOptionTexts(QuestionStats stats, JObject answer)
+    {
+        JToken options = answer["options"];
+        if (options == null || options.Type != JTokenType.Array) return;
+
+        JArray optionsArray = (JArray)options;
+        for (int i = 0; i < optionsArray.Count; i++)
+        {
+            string optionKey = ((char)(65 + i)).ToString();
+            string optionText = optionsArray[i] != null ? optionsArray[i].ToString() : "";
+            stats.OptionTexts[optionKey] = optionText;
         }
     }
 
@@ -462,6 +490,12 @@ public partial class webform_Analysis : System.Web.UI.Page
     {
         try
         {
+            JToken userAnswerText = answer["userAnswerText"];
+            if (userAnswerText != null && !string.IsNullOrEmpty(userAnswerText.ToString()))
+            {
+                return userAnswerText.ToString();
+            }
+
             JToken userAnswer = answer["userAnswer"];
             if (userAnswer == null) return "";
 
@@ -494,6 +528,12 @@ public partial class webform_Analysis : System.Web.UI.Page
     {
         try
         {
+            JToken correctAnswerText = answer["correctAnswerText"];
+            if (correctAnswerText != null && !string.IsNullOrEmpty(correctAnswerText.ToString()))
+            {
+                return correctAnswerText.ToString();
+            }
+
             JToken correctAns = answer["correctAnswer"] ?? answer["answer"];
             if (correctAns == null) return "";
 
@@ -613,23 +653,25 @@ public partial class webform_Analysis : System.Web.UI.Page
         return result;
     }
 
-    protected string GetScoreClass(object scoreObj)
+    protected string GetScoreClass(object scoreObj, int totalScore)
     {
         int score = 0;
         int.TryParse(scoreObj.ToString(), out score);
-        if (score >= 90) return "excellent";
-        if (score >= 80) return "good";
-        if (score >= 60) return "pass";
+        double ratio = totalScore > 0 ? (double)score / totalScore * 100 : 0;
+        if (ratio >= 90) return "excellent";
+        if (ratio >= 80) return "good";
+        if (ratio >= 60) return "pass";
         return "fail";
     }
 
-    protected string GetScoreLevel(object scoreObj)
+    protected string GetScoreLevel(object scoreObj, int totalScore)
     {
         int score = 0;
         int.TryParse(scoreObj.ToString(), out score);
-        if (score >= 90) return "优秀";
-        if (score >= 80) return "良好";
-        if (score >= 60) return "及格";
+        double ratio = totalScore > 0 ? (double)score / totalScore * 100 : 0;
+        if (ratio >= 90) return "优秀";
+        if (ratio >= 80) return "良好";
+        if (ratio >= 60) return "及格";
         return "不及格";
     }
 
@@ -676,6 +718,15 @@ public partial class webform_Analysis : System.Web.UI.Page
         }
     }
 
+    protected string GetSnumLastTwo(object snum)
+    {
+        if (snum == null || snum == DBNull.Value) return "--";
+        string s = snum.ToString();
+        if (s.Length >= 2)
+            return s.Substring(s.Length - 2);
+        return s;
+    }
+
     private class QuestionStats
     {
         public string QuestionId { get; set; }
@@ -686,6 +737,7 @@ public partial class webform_Analysis : System.Web.UI.Page
         public int TotalAttempts { get; set; }
         public List<string> WrongAnswers { get; set; }
         public Dictionary<string, int> OptionDistribution { get; set; }
+        public Dictionary<string, string> OptionTexts { get; set; }
     }
     protected string ShowDeleteLink(object aid, object eid, object asid)
     {

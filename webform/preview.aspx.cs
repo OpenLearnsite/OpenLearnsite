@@ -17,6 +17,10 @@ public partial class webform_preview : System.Web.UI.Page
     public string StudentAnswers = "";
     public bool IsRev = false;
     public int AnswerAid = 0;
+    public string StudentName = "";
+    public string StudentNum = "";
+    public int StudentGrade = 0;
+    public int StudentClass = 0;
     protected void Page_Load(object sender, EventArgs e)
     {
         if (LearnSite.Common.CookieHelp.IsStudentLogin())
@@ -63,6 +67,10 @@ public partial class webform_preview : System.Web.UI.Page
             if (LearnSite.Common.WordProcess.IsNum(Lidstr))
             {
                 Lid = Int32.Parse(Lidstr);
+                StudentName = HttpUtility.UrlDecode(cook.Sname);
+                StudentNum = cook.Snum;
+                StudentGrade = cook.Sgrade;
+                StudentClass = cook.Sclass;
                 LearnSite.BLL.ListMenu lbll = new LearnSite.BLL.ListMenu();
                 LearnSite.Model.ListMenu lmodel = new LearnSite.Model.ListMenu();
                 lmodel = lbll.GetModel(Lid);

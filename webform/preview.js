@@ -43,6 +43,9 @@ let matchingState = {
 let submissionResult = null;
 const startTimestamp = Date.now();
 let studentInfo = {};
+if (typeof StudentInfoRaw !== 'undefined' && StudentInfoRaw !== null) {
+    studentInfo = StudentInfoRaw;
+}
 // 初始化
 document.addEventListener('DOMContentLoaded', function() {
     loadExamData();
@@ -710,6 +713,22 @@ function formatRichTextForPreview(htmlContent) {
     // 简单的HTML标签处理，确保安全显示
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = htmlContent;
+    
+    // 过滤掉不需要的HTML标签（保留必要的标签）
+    const allowedTags = ['img', 'br', 'b', 'strong', 'i', 'em', 'code', 'pre'];
+    const allElements = tempDiv.querySelectorAll('*');
+    
+    allElements.forEach(element => {
+        const tagName = element.tagName.toLowerCase();
+        if (!allowedTags.includes(tagName)) {
+            // 将元素的内容移动到父元素中，然后移除该元素
+            const parent = element.parentNode;
+            while (element.firstChild) {
+                parent.insertBefore(element.firstChild, element);
+            }
+            parent.removeChild(element);
+        }
+    });
     
     // 保留图片，但确保它们有适当的样式类
     const images = tempDiv.querySelectorAll('img');
@@ -1481,7 +1500,8 @@ function submitExam() {
         floatingButtons.style.display = 'none';
     }
     const score = result.earnedScore;
-    const spend = Math.ceil((endTimestamp - startTimestamp) / (1000 * 60));
+    //const spend = Math.ceil((endTimestamp - startTimestamp) / (1000 * 60));
+    const spend = Math.floor((endTimestamp - startTimestamp) / 1000);
     const qcount = examData.questions ? examData.questions.length : 0;
     const adataStr = JSON.stringify(submissionData);
 
@@ -1704,6 +1724,9 @@ function collectSubmissionData() {
             questionTitle: question.title,
             userAnswer: userAnswer,
             correctAnswer: correctAnswer,
+            userAnswerText: formatAnswer(userAnswer, question.type, question),
+            correctAnswerText: formatAnswer(correctAnswer, question.type, question),
+            options: question.options || null,
             isCorrect: isCorrect,
             score: question.score,
             earnedScore: earnedScore
@@ -2107,8 +2130,8 @@ function showResultModal(result) {
                 </div>
                 <div class="question-result-title">${formatRichTextForPreview(questionTitle)}</div>
                 <div class="question-result-answer">
-                    <div><strong>你的答案:</strong> ${formatAnswer(answer.userAnswer, answer.questionType, question)}</div>
-                    <div><strong>正确答案:</strong> ${formatAnswer(answer.correctAnswer, answer.questionType, question)}</div>
+                    <div><strong>你的答案:</strong> ${answer.userAnswerText || formatAnswer(answer.userAnswer, answer.questionType, question)}</div>
+                    <div><strong>正确答案:</strong> ${answer.correctAnswerText || formatAnswer(answer.correctAnswer, answer.questionType, question)}</div>
                 </div>
             </div>
         `;
@@ -2242,3 +2265,13 @@ function initCodeHighlighting() {
         }
     });
 }
+
+document.addEventListener('click', function(e) {
+    var img = e.target.closest('.option-preview-image, .option-image, .matching-item img');
+    if (!img) return;
+    var overlay = document.getElementById('imageOverlay');
+    var overlayImg = document.getElementById('imageOverlayImg');
+    overlayImg.src = img.src;
+    overlay.style.display = 'flex';
+    e.stopPropagation();
+});
