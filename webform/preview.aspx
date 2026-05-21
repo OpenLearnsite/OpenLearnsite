@@ -16,6 +16,14 @@
     <script type="text/javascript">
         var StudentAnswersRaw = <%= string.IsNullOrEmpty(StudentAnswers) ? "null" : StudentAnswers %>;
     </script>
+    <script type="text/javascript">
+        var StudentInfoRaw = {
+            name: "<%=StudentName %>",
+            id: "<%=StudentNum %>",
+            grade: "<%=StudentGrade %>",
+            class: "<%=StudentClass %>"
+        };
+    </script>
 
     <div class="preview-container">
         <div class="floating-buttons" title="测验工具栏">
@@ -69,6 +77,10 @@
     <div id="examAiSummary" style="display:none;max-width:980px;margin:16px auto 0;padding:14px 16px;border-radius:16px;border:1px solid #bfdbfe;background:linear-gradient(135deg,#eff6ff 0%,#f8fbff 100%);color:#1e3a8a;box-shadow:0 10px 24px rgba(37,99,235,.08);">
         <div id="examAiSummaryLabel" style="font-size:12px;font-weight:700;color:#475569;">AI 简短反馈</div>
         <div id="examAiSummaryText" style="margin-top:8px;font-size:14px;line-height:1.7;color:#1d4ed8;"></div>
+    </div>
+
+    <div id="imageOverlay" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);cursor:pointer;align-items:center;justify-content:center;" onclick="this.style.display='none'">
+        <img id="imageOverlayImg" src="" style="max-width:90vw;max-height:90vh;object-fit:contain;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,.5);">
     </div>
 
     <!-- 预览页面脚本 -->

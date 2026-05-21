@@ -8,6 +8,8 @@ const myeid = document.getElementById('HiddenEid').value;
 const myjson = decodeURIComponent(atob(document.getElementById('HiddenExamjson').value));
 console.log("编号测试：",mycid,myeid);
 //console.log("数据测试：",myjson);
+//const localStorageFlag = "examData_"+mycid+"_"+myeid;
+//const localStorageFlag = "examData"
 
 let examData = {
     eid:myeid,
@@ -65,9 +67,17 @@ function syncExamAiSetting() {
 // 初始化函数
 function init() {
     setupEventListeners();
-
+    
     if(myeid=="0"){
-        console.log("新建测验，不加载缓存");
+        /* loadExamData();
+        console.log("加载缓存数据");
+    }  
+    else{  
+        readExamData();//读取数据库，renderQuestions将在数据加载完成后调用
+    }
+    examData.eid = myeid;//设定当前试卷ID，很重要
+    examData.cid = mycid;  */
+    console.log("新建测验，不加载缓存");
     }
     else{
         readExamData();
@@ -93,7 +103,8 @@ function readExamData() {
 
 // 从localStorage加载试卷数据
 function loadExamData() {
-    const savedData = localStorage.getItem(getLocalStorageFlag());
+    //const savedData = localStorage.getItem(localStorageFlag);
+     const savedData = localStorage.getItem(getLocalStorageFlag());
     if (savedData) {
         examData = JSON.parse(savedData);
         if (typeof examData.enableAiAssessment !== 'boolean') {
@@ -105,6 +116,7 @@ function loadExamData() {
 // 保存试卷数据到localStorage
 function saveExamData() {
     examData.timestamp = Math.floor(Date.now() / 1000);
+    //localStorage.setItem(localStorageFlag, JSON.stringify(examData));
     localStorage.setItem(getLocalStorageFlag(), JSON.stringify(examData));
     updateScore();
 }
@@ -133,19 +145,7 @@ function setupEventListeners() {
     if (importFileInput) {
         importFileInput.addEventListener('change', handleImportJson);
     }
-
-    const importXmlBtn = document.getElementById('importXmlBtn');
-    if (importXmlBtn) {
-        importXmlBtn.addEventListener('click', () => {
-            document.getElementById('importXmlFileInput').click();
-        });
-    }
-
-    const importXmlFileInput = document.getElementById('importXmlFileInput');
-    if (importXmlFileInput) {
-        importXmlFileInput.addEventListener('change', handleImportXml);
-    }
-
+    
     const clearExamBtn = document.getElementById('clearExamBtn');
     if (clearExamBtn) {
         clearExamBtn.addEventListener('click', clearAllQuestions);
@@ -289,42 +289,42 @@ function generateQuickAddSection() {
         <div class="quick-add-section">
             <div class="quick-add-title">添加新题目</div>
             <div class="quick-add-buttons">
-                <button class="quick-add-btn" onclick="createNewQuestion('single_choice')" data-type="single_choice">
+                <button type="button" class="quick-add-btn" onclick="createNewQuestion('single_choice')" data-type="single_choice">
                     <div class="quick-btn-icon">单</div>
                     <span>单选题</span>
                     ${typeCounts.single_choice > 0 ? `<div class="question-count">${typeCounts.single_choice}</div>` : ''}
                 </button>
-                <button class="quick-add-btn" onclick="createNewQuestion('multiple_choice')" data-type="multiple_choice">
+                <button type="button" class="quick-add-btn" onclick="createNewQuestion('multiple_choice')" data-type="multiple_choice">
                     <div class="quick-btn-icon">多</div>
                     <span>多选题</span>
                     ${typeCounts.multiple_choice > 0 ? `<div class="question-count">${typeCounts.multiple_choice}</div>` : ''}
                 </button>
-                <button class="quick-add-btn" onclick="createNewQuestion('fill_blank')" data-type="fill_blank">
+                <button type="button" class="quick-add-btn" onclick="createNewQuestion('fill_blank')" data-type="fill_blank">
                     <div class="quick-btn-icon">填</div>
                     <span>填空题</span>
                     ${typeCounts.fill_blank > 0 ? `<div class="question-count">${typeCounts.fill_blank}</div>` : ''}
                 </button>
-                <button class="quick-add-btn" onclick="createNewQuestion('true_false')" data-type="true_false">
+                <button type="button" class="quick-add-btn" onclick="createNewQuestion('true_false')" data-type="true_false">
                     <div class="quick-btn-icon">判</div>
                     <span>判断题</span>
                     ${typeCounts.true_false > 0 ? `<div class="question-count">${typeCounts.true_false}</div>` : ''}
                 </button>
-                <button class="quick-add-btn" onclick="createNewQuestion('matching')" data-type="matching">
+                <button type="button" class="quick-add-btn" onclick="createNewQuestion('matching')" data-type="matching">
                     <div class="quick-btn-icon">连</div>
                     <span>连线题</span>
                     ${typeCounts.matching > 0 ? `<div class="question-count">${typeCounts.matching}</div>` : ''}
                 </button>
-                <button class="quick-add-btn" onclick="createNewQuestion('sort_question')" data-type="sort_question">
+                <button type="button" class="quick-add-btn" onclick="createNewQuestion('sort_question')" data-type="sort_question">
                     <div class="quick-btn-icon">排</div>
                     <span>排序题</span>
                     ${typeCounts.sort_question > 0 ? `<div class="question-count">${typeCounts.sort_question}</div>` : ''}
                 </button>
-                <button class="quick-add-btn" onclick="createNewQuestion('table_question')" data-type="table_question">
+                <button type="button" class="quick-add-btn" onclick="createNewQuestion('table_question')" data-type="table_question">
                     <div class="quick-btn-icon">表</div>
                     <span>表格题</span>
                     ${typeCounts.table_question > 0 ? `<div class="question-count">${typeCounts.table_question}</div>` : ''}
                 </button>
-                <button class="quick-add-btn" onclick="createNewQuestion('short_answer')" data-type="short_answer">
+                <button type="button" class="quick-add-btn" onclick="createNewQuestion('short_answer')" data-type="short_answer">
                     <div class="quick-btn-icon">简</div>
                     <span>简答题</span>
                     ${typeCounts.short_answer > 0 ? `<div class="question-count">${typeCounts.short_answer}</div>` : ''}
@@ -386,20 +386,20 @@ function renderQuestions() {
                 
                 <!-- 移动按钮 - 水平排列 -->
                 <div class="move-controls-compact">
-                    <button class="action-btn move-btn" onclick="moveQuestionUp('${question.id}')" ${index === 0 ? 'disabled' : ''} title="上移">
+                    <button type="button" class="action-btn move-btn" onclick="moveQuestionUp('${question.id}')" ${index === 0 ? 'disabled' : ''} title="上移">
                         ⇧
                     </button>
-                    <button class="action-btn move-btn" onclick="moveQuestionDown('${question.id}')" ${index === examData.questions.length - 1 ? 'disabled' : ''} title="下移">
+                    <button type="button" class="action-btn move-btn" onclick="moveQuestionDown('${question.id}')" ${index === examData.questions.length - 1 ? 'disabled' : ''} title="下移">
                         ⇩
                     </button>
                 </div>
                 
                 <!-- 操作按钮 - 水平排列 -->
                 <div class="question-actions-compact">
-                    <button class="action-btn duplicate-btn" onclick="duplicateQuestion('${question.id}')" title="复制题目">
+                    <button type="button" class="action-btn duplicate-btn" onclick="duplicateQuestion('${question.id}')" title="复制题目">
                         ❏
                     </button>
-                    <button class="action-btn delete-btn" onclick="deleteQuestion('${question.id}')" title="删除题目">
+                    <button type="button" class="action-btn delete-btn" onclick="deleteQuestion('${question.id}')" title="删除题目">
                         ✖
                     </button>
                 </div>
@@ -443,30 +443,28 @@ function renderQuestions() {
                                 ` : ''}
                             </div>
                             <div class="option-controls-right">
-                                <button class="matching-image-btn" onclick="document.getElementById('option-image-input-${question.id}-${optIndex}').click()" title="上传图片">
+                                <button type="button" class="matching-image-btn" onclick="document.getElementById('option-image-input-${question.id}-${optIndex}').click()" title="上传图片">
                                     📷
                                 </button>
                                 <input type="file" id="option-image-input-${question.id}-${optIndex}" 
                                        style="display: none;" accept="image/*" 
                                        onchange="handleOptionImageUpload('${question.id}', ${optIndex}, this)">
                                 ${optionData.image ? `
-                                    <button class="matching-image-btn" onclick="removeOptionImage('${question.id}', ${optIndex})" title="删除图片">
+                                    <button type="button" class="matching-image-btn" onclick="removeOptionImage('${question.id}', ${optIndex})" title="删除图片">
                                         🗑️
                                     </button>
                                 ` : ''}
                             </div>
-                            <button class="option-delete-btn" onclick="deleteOption('${question.id}', ${optIndex})" 
+                            <button type="button" class="option-delete-btn" onclick="deleteOption('${question.id}', ${optIndex})" 
                                     ${question.options.length <= 2 ? 'disabled' : ''}>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
-                                </svg>
+                                X
                             </button>
                         </div>
                     `;
                 });
                 rightContentHTML += `
                     </div>
-                    <button class="add-option-btn-new" onclick="addOption('${question.id}')">
+                    <button type="button" class="add-option-btn-new" onclick="addOption('${question.id}')">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
                         </svg>
@@ -498,30 +496,28 @@ function renderQuestions() {
                                 ` : ''}
                             </div>
                             <div class="option-controls-right">
-                                <button class="matching-image-btn" onclick="document.getElementById('option-image-input-${question.id}-${optIndex}').click()" title="上传图片">
+                                <button type="button" class="matching-image-btn" onclick="document.getElementById('option-image-input-${question.id}-${optIndex}').click()" title="上传图片">
                                     📷
                                 </button>
                                 <input type="file" id="option-image-input-${question.id}-${optIndex}" 
                                        style="display: none;" accept="image/*" 
                                        onchange="handleOptionImageUpload('${question.id}', ${optIndex}, this)">
                                 ${optionData.image ? `
-                                    <button class="matching-image-btn" onclick="removeOptionImage('${question.id}', ${optIndex})" title="删除图片">
+                                    <button type="button" class="matching-image-btn" onclick="removeOptionImage('${question.id}', ${optIndex})" title="删除图片">
                                         🗑️
                                     </button>
                                 ` : ''}
                             </div>
-                            <button class="option-delete-btn" onclick="deleteOption('${question.id}', ${optIndex})" 
+                            <button type="button" class="option-delete-btn" onclick="deleteOption('${question.id}', ${optIndex})" 
                                     ${question.options.length <= 2 ? 'disabled' : ''}>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
-                                </svg>
+                                X
                             </button>
                         </div>
                     `;
                 });
                 rightContentHTML += `
                     </div>
-                    <button class="add-option-btn-new" onclick="addOption('${question.id}')">
+                    <button type="button" class="add-option-btn-new" onclick="addOption('${question.id}')">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
                         </svg>
@@ -540,7 +536,7 @@ function renderQuestions() {
                         <div class="blank-answer-card">
                             <div class="blank-header">
                                 <span class="blank-number">${index + 1}</span>
-                                <button class="blank-delete-btn" onclick="deleteFillBlank('${question.id}', ${index})"
+                                <button type="button" class="blank-delete-btn" onclick="deleteFillBlank('${question.id}', ${index})"
                                         ${(question.blanks || []).length <= 1 ? 'disabled' : ''}>
                                     ✖
                                 </button>
@@ -553,7 +549,7 @@ function renderQuestions() {
                 });
                 rightContentHTML += `
                         </div>
-                        <button class="refresh-blanks-btn" onclick="refreshFillBlanks('${question.id}')">
+                        <button type="button" class="refresh-blanks-btn" onclick="refreshFillBlanks('${question.id}')">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
                             </svg>
@@ -601,24 +597,24 @@ function renderQuestions() {
                                 <img src="${getImageUrl(itemData.image)}" alt="预览" class="matching-item-image-preview">
                             ` : ''}
                             <div class="matching-item-controls">
-                                <button class="matching-image-btn" onclick="document.getElementById('image-input-left-${question.id}-${index}').click()" title="上传图片">
+                                <button type="button" class="matching-image-btn" onclick="document.getElementById('image-input-left-${question.id}-${index}').click()" title="上传图片">
                                     📷
                                 </button>
                                 <input type="file" id="image-input-left-${question.id}-${index}" 
                                        style="display: none;" accept="image/*" 
                                        onchange="handleImageUpload('${question.id}', 'left', ${index}, this)">
                                 ${itemData.image ? `
-                                    <button class="matching-image-btn" onclick="removeMatchingItemImage('${question.id}', 'left', ${index})" title="删除图片">
+                                    <button type="button" class="matching-image-btn" onclick="removeMatchingItemImage('${question.id}', 'left', ${index})" title="删除图片">
                                         🗑️
                                     </button>
                                 ` : ''}
-                                <button class="delete-matching-item-btn" onclick="deleteMatchingItem('${question.id}', 'left', ${index})" ${question.leftItems.length <= 2 ? 'disabled' : ''} title="删除项目">✖</button>
+                                <button type="button" class="delete-matching-item-btn" onclick="deleteMatchingItem('${question.id}', 'left', ${index})" ${question.leftItems.length <= 2 ? 'disabled' : ''} title="删除项目">✖</button>
                             </div>
                         </div>
                     `;
                 });
                 rightContentHTML += `
-                                <button class="add-option-btn" onclick="addMatchingItem('${question.id}', 'left')">
+                                <button type="button" class="add-option-btn" onclick="addMatchingItem('${question.id}', 'left')">
                                     <span>+ 添加左侧项目</span>
                                 </button>
                             </div>
@@ -637,24 +633,24 @@ function renderQuestions() {
                                 <img src="${getImageUrl(itemData.image)}" alt="预览" class="matching-item-image-preview">
                             ` : ''}
                             <div class="matching-item-controls">
-                                <button class="matching-image-btn" onclick="document.getElementById('image-input-right-${question.id}-${index}').click()" title="上传图片">
+                                <button type="button" class="matching-image-btn" onclick="document.getElementById('image-input-right-${question.id}-${index}').click()" title="上传图片">
                                     📷
                                 </button>
                                 <input type="file" id="image-input-right-${question.id}-${index}" 
                                        style="display: none;" accept="image/*" 
                                        onchange="handleImageUpload('${question.id}', 'right', ${index}, this)">
                                 ${itemData.image ? `
-                                    <button class="matching-image-btn" onclick="removeMatchingItemImage('${question.id}', 'right', ${index})" title="删除图片">
+                                    <button type="button" class="matching-image-btn" onclick="removeMatchingItemImage('${question.id}', 'right', ${index})" title="删除图片">
                                         🗑️
                                     </button>
                                 ` : ''}
-                                <button class="delete-matching-item-btn" onclick="deleteMatchingItem('${question.id}', 'right', ${index})" ${question.rightItems.length <= 2 ? 'disabled' : ''} title="删除项目">✖</button>
+                                <button type="button" class="delete-matching-item-btn" onclick="deleteMatchingItem('${question.id}', 'right', ${index})" ${question.rightItems.length <= 2 ? 'disabled' : ''} title="删除项目">✖</button>
                             </div>
                         </div>
                     `;
                 });
                 rightContentHTML += `
-                                <button class="add-option-btn" onclick="addMatchingItem('${question.id}', 'right')">
+                                <button type="button" class="add-option-btn" onclick="addMatchingItem('${question.id}', 'right')">
                                     <span>+ 添加右侧项目</span>
                                 </button>
                             </div>
@@ -676,14 +672,14 @@ function renderQuestions() {
                             <input type="text" class="sort-item-input" value="${item}" 
                                    onchange="updateSortItem('${question.id}', ${index}, this.value)"
                                    placeholder="排序项目内容">
-                            <button class="delete-sort-item-btn" onclick="deleteSortItem('${question.id}', ${index})" 
+                            <button type="button" class="delete-sort-item-btn" onclick="deleteSortItem('${question.id}', ${index})" 
                                     ${question.items.length <= 2 ? 'disabled' : ''} title="删除项目">✖</button>
                         </div>
                     `;
                 });
                 rightContentHTML += `
                         </div>
-                        <button class="add-option-btn" onclick="addSortItem('${question.id}')">
+                        <button type="button" class="add-option-btn" onclick="addSortItem('${question.id}')">
                             <span>+ 添加排序项目</span>
                         </button>
                         <div class="form-group" style="margin-top: 15px;">
@@ -713,7 +709,7 @@ function renderQuestions() {
                                        onchange="updateTableHeader('${question.id}', ${index}, this.value)"
                                        placeholder="列标题">
                                 ${index > 0 ? `
-                                    <button class="delete-table-col-btn" onclick="deleteTableColumn('${question.id}', ${index})" title="删除列">
+                                    <button type="button" class="delete-table-col-btn" onclick="deleteTableColumn('${question.id}', ${index})" title="删除列">
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                                             <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
                                         </svg>
@@ -725,7 +721,7 @@ function renderQuestions() {
                 });
                 rightContentHTML += `
                                         <th class="table-actions">
-                                            <button class="add-table-col-btn" onclick="addTableColumn('${question.id}')">+列</button>
+                                            <button type="button" class="add-table-col-btn" onclick="addTableColumn('${question.id}')">+列</button>
                                         </th>
                                     </tr>
                                 </thead>
@@ -774,7 +770,7 @@ function renderQuestions() {
                     });
                     rightContentHTML += `
                         <td class="table-actions">
-                            <button class="delete-table-row-btn" onclick="deleteTableRow('${question.id}', ${rowIndex})"
+                            <button type="button" class="delete-table-row-btn" onclick="deleteTableRow('${question.id}', ${rowIndex})"
                                     ${question.tableData.rows.length <= 1 ? 'disabled' : ''}>✖</button>
                         </td>
                     </tr>`;
@@ -782,7 +778,7 @@ function renderQuestions() {
                 rightContentHTML += `
                                 </tbody>
                             </table>
-                            <button class="add-option-btn" onclick="addTableRow('${question.id}')">
+                            <button type="button" class="add-option-btn" onclick="addTableRow('${question.id}')">
                                 <span>+ 添加行</span>
                             </button>
                         </div>
@@ -1394,65 +1390,6 @@ function updateOptionText(questionId, optionIndex, newText) {
     }
 }
 
-// 处理单选题选项图片上传
-function handleOptionImageUpload(questionId, optionIndex, fileInput) {
-    const file = fileInput.files[0];
-    if (!file) return;
-    
-    // 检查文件类型
-    if (!file.type.startsWith('image/')) {
-        alert('请选择图片文件！');
-        return;
-    }
-    
-    // 检查文件大小（限制为2MB）
-    if (file.size > 2 * 1024 * 1024) {
-        alert('图片大小不能超过2MB！');
-        return;
-    }
-    
-    // 使用服务器上传，不再使用base64
-    uploadImage(file,
-        function(response) {
-            // 上传成功 - response是图片文件名
-            const question = examData.questions.find(q => q.id === questionId);
-            if (question && question.options) {
-                const currentOption = question.options[optionIndex];
-                const optionData = parseOptionData(currentOption);
-                
-                // 更新选项数据（保留文本，添加图片文件名）
-                const newOptionData = serializeOptionData(optionData.text, response);
-                question.options[optionIndex] = newOptionData;
-                
-                saveExamData();
-                renderQuestions();
-            }
-        },
-        function(error) {
-            alert('图片上传失败：' + error);
-        }
-    );
-    
-    // 重置文件输入
-    fileInput.value = '';
-}
-
-// 删除单选题选项的图片
-function removeOptionImage(questionId, optionIndex) {
-    const question = examData.questions.find(q => q.id === questionId);
-    if (question && question.options) {
-        const currentOption = question.options[optionIndex];
-        const optionData = parseOptionData(currentOption);
-        
-        // 移除图片，保留文本
-        const newOptionData = serializeOptionData(optionData.text, null);
-        question.options[optionIndex] = newOptionData;
-        
-        saveExamData();
-        renderQuestions();
-    }
-}
-
 // 设置题目正确答案
 function setQuestionCorrectAnswer(questionId, answer) {
     const question = examData.questions.find(q => q.id === questionId);
@@ -1827,133 +1764,6 @@ function handleImportJson(e) {
     reader.readAsText(file);
     e.target.value = '';
 }
-
-// 从旧版学案XML导入试题
-function handleImportXml(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = function(event) {
-        try {
-            const xmlText = event.target.result;
-            const parser = new DOMParser();
-            const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
-
-            const parseError = xmlDoc.querySelector('parsererror');
-            if (parseError) {
-                alert('XML文件解析失败，请检查文件格式。');
-                return;
-            }
-
-            // 提取所有Survey（Vtype=1 为测验）
-            const surveys = xmlDoc.querySelectorAll('Survey');
-            const quizSurveys = [];
-            surveys.forEach(function(survey) {
-                const vtype = parseInt(getXmlElementText(survey, 'Vtype'));
-                if (vtype === 1) {
-                    quizSurveys.push(survey);
-                }
-            });
-
-            if (quizSurveys.length === 0) {
-                alert('未在XML文件中找到测验数据（Vtype=1的Survey）！');
-                return;
-            }
-
-            // 使用第一个测验Survey
-            const survey = quizSurveys[0];
-            const vid = getXmlElementText(survey, 'Vid');
-            const vtitle = getXmlElementText(survey, 'Vtitle');
-            const vcontent = getXmlElementText(survey, 'Vcontent');
-
-            // 获取所有题目
-            const allQuestions = xmlDoc.querySelectorAll('SurveyQuestion');
-            const surveyQuestions = [];
-            allQuestions.forEach(function(q) {
-                if (getXmlElementText(q, 'Qvid') === vid) {
-                    surveyQuestions.push(q);
-                }
-            });
-
-            // 获取所有选项并按题目分组
-            const allItems = xmlDoc.querySelectorAll('SurveyItem');
-            const itemsByQid = {};
-            allItems.forEach(function(item) {
-                const mqid = getXmlElementText(item, 'Mqid');
-                if (!itemsByQid[mqid]) {
-                    itemsByQid[mqid] = [];
-                }
-                itemsByQid[mqid].push({
-                    text: getXmlElementText(item, 'Mitem'),
-                    score: parseInt(getXmlElementText(item, 'Mscore')) || 1
-                });
-            });
-
-            // 构建examData题目数组
-            const questions = [];
-            surveyQuestions.forEach(function(q) {
-                const qid = getXmlElementText(q, 'Qid');
-                const qtitle = getXmlElementText(q, 'Qtitle');
-                const items = itemsByQid[qid] || [];
-
-                // 将空白标记替换为 ___：处理 （）、①（  ）等格式
-                var processedTitle = qtitle
-                    // 半角括号空白（带序号标记）: ①(&nbsp; ) → ___
-                    .replace(/[①②③④⑤⑥⑦⑧⑨⑩]\([^)]*\)/g, '___')
-                    // 全角括号空白: （）或（&nbsp; ）→ ___
-                    .replace(/（[^）]*）/g, '___')
-                    // 清理残留的 &amp;nbsp; &nbsp;
-                    .replace(/&amp;nbsp;/g, ' ')
-                    .replace(/&nbsp;/g, ' ');
-
-                const blanks = items.map(function(item) {
-                    return { answer: item.text };
-                });
-                const totalScore = items.reduce(function(sum, item) {
-                    return sum + item.score;
-                }, 0);
-
-                questions.push({
-                    id: 'q_' + Date.now() + '_' + qid,
-                    type: 'fill_blank',
-                    title: processedTitle,
-                    score: totalScore || 5,
-                    blanks: blanks
-                });
-            });
-
-            if (questions.length === 0) {
-                alert('未找到测验题目数据！');
-                return;
-            }
-
-            if (confirm('即将导入试卷：\n标题: ' + (vtitle || '未命名') + '\n题目数: ' + questions.length + '\n\n是否继续？')) {
-                examData.title = vtitle || '';
-                examData.description = vcontent || '';
-                examData.questions = questions;
-                examData.eid = myeid;
-                examData.cid = mycid;
-
-                saveExamData();
-                renderQuestions();
-
-                alert('从旧版学案导入成功！已导入 ' + questions.length + ' 道题目。');
-            }
-        } catch (error) {
-            alert('XML文件解析失败：' + error.message);
-        }
-    };
-
-    reader.readAsText(file);
-    e.target.value = '';
-}
-
-function getXmlElementText(parent, tagName) {
-    var el = parent.querySelector(tagName);
-    return el ? el.textContent.trim() : '';
-}
-
 // 显示预览
 function showPreview() {
     const previewArea = document.getElementById('previewArea');
@@ -2116,7 +1926,7 @@ function showPreview() {
                         <div class="matching-instructions">
                             <div class="matching-instructions-content">
                                 <p>📝 <strong>连线说明：</strong>点击左侧项目，再点击对应的右侧项目进行连线</p>
-                                <button class="matching-reset-btn" onclick="resetMatching('${question.id}')" title="重置连线">
+                                <button type="button" class="matching-reset-btn" onclick="resetMatching('${question.id}')" title="重置连线">
                                     🔄
                                 </button>
                             </div>
@@ -2201,7 +2011,7 @@ function showPreview() {
     // 添加提交按钮
     previewHTML += `
         <div class="preview-actions">
-            <button class="preview-btn preview-btn-primary" onclick="submitExam()">提交试卷</button>
+            <button type="button" class="preview-btn preview-btn-primary" onclick="submitExam()">提交试卷</button>
         </div>
     `;
     
@@ -2807,6 +2617,9 @@ function collectSubmissionData() {
             questionTitle: question.title,
             userAnswer: userAnswer,
             correctAnswer: correctAnswer,
+            userAnswerText: formatAnswer(userAnswer, question.type, question),
+            correctAnswerText: formatAnswer(correctAnswer, question.type, question),
+            options: question.options || null,
             isCorrect: isCorrect,
             score: question.score,
             earnedScore: earnedScore
@@ -3155,8 +2968,8 @@ function showSubmissionResult(result) {
                 </div>
                 <div class="question-result-title">${formatRichTextForPreview(questionTitle)}</div>
                 <div class="question-result-answer">
-                    <strong>你的答案:</strong> ${formatAnswer(answer.userAnswer, answer.questionType, question)}<br>
-                    <strong>正确答案:</strong> ${formatAnswer(answer.correctAnswer, answer.questionType, question)}
+                    <strong>你的答案:</strong> ${answer.userAnswerText || formatAnswer(answer.userAnswer, answer.questionType, question)}<br>
+                    <strong>正确答案:</strong> ${answer.correctAnswerText || formatAnswer(answer.correctAnswer, answer.questionType, question)}
                 </div>
             </div>
         `;
@@ -3264,54 +3077,6 @@ function hidePreview() {
     matchingState.selectedRight = null;
 }
 
-// 处理图片上传
-function handleImageUpload(questionId, side, index, fileInput) {
-    const file = fileInput.files[0];
-    if (!file) return;
-    
-    // 检查文件类型
-    if (!file.type.startsWith('image/')) {
-        alert('请选择图片文件！');
-        return;
-    }
-    
-    // 检查文件大小（限制为2MB）
-    if (file.size > 2 * 1024 * 1024) {
-        alert('图片大小不能超过2MB！');
-        return;
-    }
-    
-    // 使用服务器上传，不再使用base64
-    uploadImage(file,
-        function(response) {
-            // 上传成功 - response是图片文件名
-            const question = examData.questions.find(q => q.id === questionId);
-            if (question) {
-                const currentItem = side === 'left' ? question.leftItems[index] : question.rightItems[index];
-                const itemData = parseMatchingItemData(currentItem);
-                
-                // 更新项目数据（保留文本，添加图片文件名）
-                const newItemData = serializeMatchingItemData(itemData.text, response);
-                
-                if (side === 'left') {
-                    question.leftItems[index] = newItemData;
-                } else {
-                    question.rightItems[index] = newItemData;
-                }
-                
-                saveExamData();
-                renderQuestions();
-            }
-        },
-        function(error) {
-            alert('图片上传失败：' + error);
-        }
-    );
-    
-    // 重置文件输入
-    fileInput.value = '';
-}
-
 // 更新连线题项目文本内容
 function updateMatchingItemText(questionId, side, index, newText) {
     const question = examData.questions.find(q => q.id === questionId);
@@ -3330,26 +3095,6 @@ function updateMatchingItemText(questionId, side, index, newText) {
         saveExamData();
         
         // 重新渲染以更新答案设置界面
-        renderQuestions();
-    }
-}
-
-// 删除连线题项目的图片
-function removeMatchingItemImage(questionId, side, index) {
-    const question = examData.questions.find(q => q.id === questionId);
-    if (question) {
-        const currentItem = side === 'left' ? question.leftItems[index] : question.rightItems[index];
-        const itemData = parseMatchingItemData(currentItem);
-        
-        // 移除图片，保留文本
-        const newItemData = itemData.text || '';
-        
-        if (side === 'left') {
-            question.leftItems[index] = newItemData;
-        } else {
-            question.rightItems[index] = newItemData;
-        }
-        saveExamData();
         renderQuestions();
     }
 }
@@ -3702,16 +3447,16 @@ function renderPagination() {
         return;
     }
     
-    var html = '<button onclick="loadBankQuestions(' + (bankState.pageIndex - 1) + ')" ' + (bankState.pageIndex <= 1 ? 'disabled' : '') + '>上一页</button>';
+    var html = '<button type="button" onclick="loadBankQuestions(' + (bankState.pageIndex - 1) + ')" ' + (bankState.pageIndex <= 1 ? 'disabled' : '') + '>上一页</button>';
     
     var startPage = Math.max(1, bankState.pageIndex - 2);
     var endPage = Math.min(bankState.totalPages, bankState.pageIndex + 2);
     
     for (var i = startPage; i <= endPage; i++) {
-        html += '<button onclick="loadBankQuestions(' + i + ')" class="' + (i === bankState.pageIndex ? 'active' : '') + '">' + i + '</button>';
+        html += '<button type="button" onclick="loadBankQuestions(' + i + ')" class="' + (i === bankState.pageIndex ? 'active' : '') + '">' + i + '</button>';
     }
     
-    html += '<button onclick="loadBankQuestions(' + (bankState.pageIndex + 1) + ')" ' + (bankState.pageIndex >= bankState.totalPages ? 'disabled' : '') + '>下一页</button>';
+    html += '<button type="button" onclick="loadBankQuestions(' + (bankState.pageIndex + 1) + ')" ' + (bankState.pageIndex >= bankState.totalPages ? 'disabled' : '') + '>下一页</button>';
     html += '<span>共 ' + bankState.total + ' 题</span>';
     
     container.innerHTML = html;
@@ -4126,6 +3871,13 @@ function updateMatchingItemImage(questionId, side, itemIndex, imagePath) {
  */
 function removeOptionImage(questionId, optionIndex) {
     if (confirm('确定要删除这张图片吗？')) {
+        const question = examData.questions.find(q => q.id === questionId);
+        if (question && question.options) {
+            const optionData = parseOptionData(question.options[optionIndex]);
+            if (optionData.image) {
+                deleteServerImage(optionData.image);
+            }
+        }
         updateOptionImage(questionId, optionIndex, null);
     }
 }
@@ -4138,8 +3890,23 @@ function removeOptionImage(questionId, optionIndex) {
  */
 function removeMatchingItemImage(questionId, side, itemIndex) {
     if (confirm('确定要删除这张图片吗？')) {
+        const question = examData.questions.find(q => q.id === questionId);
+        if (question) {
+            const currentItem = side === 'left' ? question.leftItems[itemIndex] : question.rightItems[itemIndex];
+            const itemData = parseMatchingItemData(currentItem);
+            if (itemData.image) {
+                deleteServerImage(itemData.image);
+            }
+        }
         updateMatchingItemImage(questionId, side, itemIndex, null);
     }
+}
+
+function deleteServerImage(fileName) {
+    if (!fileName) return;
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'upimg.ashx?action=delete&file=' + encodeURIComponent(fileName), true);
+    xhr.send();
 }
 
 /**
