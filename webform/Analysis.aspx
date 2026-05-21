@@ -43,6 +43,7 @@
         .accuracy-bar .bar-fill.low { background: #ef4444; }
         .error-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
         .error-tag { background: #fee2e2; color: #991b1b; padding: 0.25rem 0.75rem; border-radius: 0.5rem; font-size: 0.75rem; }
+        .error-tag.not-signed { background: #f1f5f9; color: #94a3b8; }
         .no-student { color: #94a3b8; font-style: italic; }
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
         .modal.show { display: flex; align-items: center; justify-content: center; }
@@ -151,7 +152,7 @@
                             <p>平均分</p>
                         </div>
                         <div class="stat-card">
-                            <h3><%=avgSpent %>分钟</h3>
+                            <h3><%=avgSpent %>秒</h3>
                             <p>平均用时</p>
                         </div>
                         <div class="stat-card excellent">
@@ -175,20 +176,32 @@
                 </div>
 
                 <div class="section">
+                    <h3 class="section-title">未测验学生名单 (<%=NoPersons %>人)</h3>
+                    <div class="error-list">
+                        <asp:Repeater ID="RepeaterNo" runat="server">
+                            <ItemTemplate>
+                                <span class="error-tag <%# Convert.ToBoolean(Eval("IsSigned")) ? "" : "not-signed" %>"><%# GetSnumLastTwo(Eval("Snum")) %> <%# Eval("Sname") %></span>
+                            </ItemTemplate>
+                        </asp:Repeater>
+                        <asp:Label ID="LabelNoAbsent" runat="server" Text="全部学生已完成测验" CssClass="no-student" Visible="false"></asp:Label>
+                    </div>
+                </div>
+
+                <div class="section">
                     <h3 class="section-title">学生成绩详情 <span style="font-weight: normal; font-size: 0.875rem; color: #64748b;">（点击姓名查看详细答题情况）</span></h3>
                     <asp:Repeater ID="RepeaterList" runat="server">
                         <HeaderTemplate>
                             <table class="score-table">
                                 <thead>
                                     <tr>
-                                        <th style="width: 50px;">数据库号</th>
-                                        <th style="width: 50px;">序号</th>
+                                        <th style="width: 80px;" class="sortable" data-sort="num">学号</th>
+                                        <th style="width: 50px;" class="sortable" data-sort="index">序号</th>
                                         <th style="width: 100px;">姓名</th>
-                                        <th style="width: 80px;">成绩</th>
+                                        <th style="width: 80px;" class="sortable" data-sort="score">成绩</th>
                                         <th style="width: 80px;">等级</th>
                                         <th style="width: 80px;">用时</th>
                                         <th style="width: 80px;">错题数</th>
-                                        <th>是否订正</th>
+                                        <th class="sortable" data-sort="rev">是否订正</th>
                                         <th style="width: 80px;">操作</th>
                                     </tr>
                                 </thead>
@@ -197,14 +210,14 @@
                         <ItemTemplate>
                             <tr class="clickable" onclick="showStudentDetail(<%# Container.ItemIndex %>)">
                                 
-                                <td><%# Eval("Aid") %></td>
-                                <td><%# Container.ItemIndex + 1 %></td>
+                                <td class="student-num"><%# Eval("Asnum") %></td>
+                                <td class="student-index"><%# Container.ItemIndex + 1 %></td>
                                 <td><%# HttpUtility.UrlDecode(Eval("Asname").ToString()) %></td>
-                                <td><strong><%# Eval("Ascore") %></strong>分</td>
-                                <td><span class="score-badge <%# GetScoreClass(Eval("Ascore")) %>"><%# GetScoreLevel(Eval("Ascore")) %></span></td>
-                                <td><%# Eval("Aspent") %>分钟</td>
+                                <td class="student-score"><strong><%# Eval("Ascore") %></strong>分</td>
+                                <td><span class="score-badge <%# GetScoreClass(Eval("Ascore"), CurrentExamScore) %>"><%# GetScoreLevel(Eval("Ascore"), CurrentExamScore) %></span></td>
+                                <td><%# Eval("Aspent") %>秒</td>
                                 <td><%# Eval("WrongCount") %>题</td>
-                                <td>
+                                <td class="student-rev">
                                     <%# Convert.ToBoolean(Eval("Arev")) ? "<span style='color: #22c55e; font-weight: bold;'>√</span>" : "<span style='color: #ef4444; font-weight: bold;'>×</span>" %>
                                 </td>
                                 <td>
@@ -276,10 +289,14 @@
                             <tr id="chart-row-<%# Container.ItemIndex %>" style="display: <%# Eval("QuestionTypeText").ToString() == "单选题" ? "table-row" : "none" %>">
                                 <td colspan="8">
                                     <div id="chart-<%# Container.ItemIndex %>" class="chart-container" style="display: none; padding: 1rem; border-top: 1px solid #e2e8f0;">
-                                        <div style="display: flex; gap: 2rem;">
+                                        <div style="display: flex; gap: 2rem; align-items: flex-start;">
                                             <div style="flex: 1;">
                                                 <h4>选项分布（条形图）</h4>
                                                 <canvas id="bar-chart-<%# Container.ItemIndex %>"></canvas>
+                                            </div>
+                                            <div style="min-width: 200px; padding: 1rem; background: #f8fafc; border-radius: 8px;">
+                                                <h4 style="font-size: 14px; margin-bottom: 0.75rem; color: #334155;">选项图例</h4>
+                                                <div id="legend-<%# Container.ItemIndex %>" class="chart-legend" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
                                             </div>
                                             <div style="flex: 1;">
                                                 <h4>选项占比（饼图）</h4>
@@ -333,16 +350,6 @@
                 </div>
                 <% } %>
 
-                <div class="section">
-                    <h3 class="section-title">未测验学生名单 (<%=NoPersons %>人)</h3>
-                    <div class="error-list">
-                        <asp:Repeater ID="RepeaterNo" runat="server">
-                            <ItemTemplate>
-                                <span class="error-tag"><%# Eval("Sname") %></span>
-                            </ItemTemplate>
-                        </asp:Repeater>
-                        <asp:Label ID="LabelNoAbsent" runat="server" Text="全部学生已完成测验" CssClass="no-student" Visible="false"></asp:Label>
-                    </div>
                 </div>
             </div>
         </div>
@@ -374,7 +381,7 @@
 
             var html = '<div class="detail-item"><label>学号</label><span class="value">' + student.num + '</span></div>';
             html += '<div class="detail-item"><label>成绩</label><span class="value"><strong>' + student.score + '</strong> 分 (' + student.level + ')</span></div>';
-            html += '<div class="detail-item"><label>用时</label><span class="value">' + student.spent + ' 分钟</span></div>';
+            html += '<div class="detail-item"><label>用时</label><span class="value">' + student.spent + ' 秒</span></div>';
             html += '<div class="detail-item"><label>正确率</label><span class="value">' + student.accuracy + '%</span></div>';
             html += '<div class="detail-item"><label>错题数</label><span class="value" style="color: #ef4444;">' + student.wrongCount + ' 题</span></div>';
             html += '<hr style="margin: 1rem 0; border: none; border-top: 1px solid #e2e8f0;"/>';
@@ -469,20 +476,28 @@
             const pieChartId = 'pie-chart-' + index;
 
             // 从真实数据中获取选项分布
-            const labels = ['A', 'B', 'C', 'D'];
+            const baseLabels = ['A', 'B', 'C', 'D'];
             const data = [0, 0, 0, 0];
+            var optionTexts = {};
             
             // 查找当前题目的选项分布数据
             if (studentData.questionStats && studentData.questionStats[index]) {
-                const optionDistribution = studentData.questionStats[index].optionDistribution;
+                const questionStat = studentData.questionStats[index];
+                const optionDistribution = questionStat.optionDistribution;
                 if (optionDistribution) {
-                    labels.forEach((label, i) => {
+                    baseLabels.forEach((label, i) => {
                         if (optionDistribution[label] !== undefined) {
                             data[i] = optionDistribution[label];
                         }
                     });
                 }
+                if (questionStat.optionTexts) {
+                    optionTexts = questionStat.optionTexts;
+                }
             }
+
+            // 只显示选项字母（A/B/C/D）
+            const labels = baseLabels;
 
             // 为canvas元素设置固定大小
             const barCanvas = document.getElementById(barChartId);
@@ -527,6 +542,18 @@
                 options: {
                     responsive: false,
                     maintainAspectRatio: true,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const fullText = optionTexts[label] ? label + '. ' + optionTexts[label] : label;
+                                    return `${fullText}: ${value}人`;
+                                }
+                            }
+                        }
+                    },
                     scales: {
                         y: {
                             beginAtZero: true,
@@ -566,12 +593,7 @@
                     maintainAspectRatio: true,
                     plugins: {
                         legend: {
-                            position: 'bottom',
-                            labels: {
-                                font: {
-                                    size: 10
-                                }
-                            }
+                            display: false
                         },
                         tooltip: {
                             callbacks: {
@@ -580,14 +602,111 @@
                                     const value = context.raw || 0;
                                     const total = context.dataset.data.reduce((a, b) => a + b, 0);
                                     const percentage = Math.round((value / total) * 100);
-                                    return `${label}: ${value} (${percentage}%)`;
+                                    const fullText = optionTexts[label] ? label + '. ' + optionTexts[label] : label;
+                                    return `${fullText}: ${value}人 (${percentage}%)`;
                                 }
                             }
                         }
                     }
                 }
             });
+
+            // 渲染图例
+            const legendContainer = document.getElementById('legend-' + index);
+            if (legendContainer) {
+                legendContainer.innerHTML = '';
+                const colors = ['#ff6384', '#36a2eb', '#ffce56', '#4bc0c0'];
+                baseLabels.forEach(function(label, i) {
+                    if (optionTexts[label]) {
+                        const legendItem = document.createElement('div');
+                        legendItem.style.display = 'flex';
+                        legendItem.style.alignItems = 'center';
+                        legendItem.style.gap = '0.5rem';
+                        legendItem.style.fontSize = '12px';
+                        
+                        const colorBox = document.createElement('span');
+                        colorBox.style.width = '12px';
+                        colorBox.style.height = '12px';
+                        colorBox.style.borderRadius = '3px';
+                        colorBox.style.backgroundColor = colors[i % colors.length];
+                        
+                        const labelText = document.createElement('span');
+                        labelText.style.color = '#475569';
+                        labelText.textContent = label + '. ' + optionTexts[label];
+                        labelText.style.maxWidth = '300px';
+                        labelText.style.overflow = 'hidden';
+                        labelText.style.textOverflow = 'ellipsis';
+                        labelText.style.whiteSpace = 'nowrap';
+                        labelText.title = label + '. ' + optionTexts[label];
+                        
+                        legendItem.appendChild(colorBox);
+                        legendItem.appendChild(labelText);
+                        legendContainer.appendChild(legendItem);
+                    }
+                });
+            }
         }
+
+        // 排序功能
+        (function() {
+            var sortDirections = {};
+
+            document.querySelectorAll('.sortable').forEach(function(header) {
+                header.style.cursor = 'pointer';
+                header.addEventListener('click', function() {
+                    var sortKey = this.getAttribute('data-sort');
+                    var table = this.closest('table');
+                    var tbody = table.querySelector('tbody');
+                    var rows = Array.from(tbody.querySelectorAll('tr'));
+
+                    // Toggle sort direction
+                    if (!sortDirections[sortKey]) {
+                        sortDirections[sortKey] = 'asc';
+                    } else {
+                        sortDirections[sortKey] = sortDirections[sortKey] === 'asc' ? 'desc' : 'asc';
+                    }
+                    var direction = sortDirections[sortKey];
+
+                    // Update header indicators
+                    document.querySelectorAll('.sortable').forEach(function(h) {
+                        h.textContent = h.textContent.replace(' ▲', '').replace(' ▼', '');
+                    });
+                    this.textContent += direction === 'asc' ? ' ▲' : ' ▼';
+
+                    // Sort rows
+                    rows.sort(function(a, b) {
+                        var aVal, bVal;
+
+                        if (sortKey === 'num') {
+                            aVal = a.querySelector('.student-num') ? a.querySelector('.student-num').textContent.trim() : '';
+                            bVal = b.querySelector('.student-num') ? b.querySelector('.student-num').textContent.trim() : '';
+                            aVal = parseInt(aVal) || 0;
+                            bVal = parseInt(bVal) || 0;
+                        } else if (sortKey === 'index') {
+                            aVal = a.querySelector('.student-index') ? parseInt(a.querySelector('.student-index').textContent.trim()) : 0;
+                            bVal = b.querySelector('.student-index') ? parseInt(b.querySelector('.student-index').textContent.trim()) : 0;
+                        } else if (sortKey === 'score') {
+                            aVal = a.querySelector('.student-score') ? parseFloat(a.querySelector('.student-score').textContent.trim()) : 0;
+                            bVal = b.querySelector('.student-score') ? parseFloat(b.querySelector('.student-score').textContent.trim()) : 0;
+                        } else if (sortKey === 'rev') {
+                            aVal = a.querySelector('.student-rev') ? a.querySelector('.student-rev').textContent.trim() : '';
+                            bVal = b.querySelector('.student-rev') ? b.querySelector('.student-rev').textContent.trim() : '';
+                        }
+
+                        if (direction === 'asc') {
+                            return aVal > bVal ? 1 : aVal < bVal ? -1 : 0;
+                        } else {
+                            return aVal < bVal ? 1 : aVal > bVal ? -1 : 0;
+                        }
+                    });
+
+                    // Re-append sorted rows
+                    rows.forEach(function(row) {
+                        tbody.appendChild(row);
+                    });
+                });
+            });
+        })();
     </script>
 </body>
 </html>
