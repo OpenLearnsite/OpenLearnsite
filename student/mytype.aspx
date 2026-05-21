@@ -25,7 +25,7 @@
             </div>
             
             <div class="mb-4 text-xl font-bold text-slate-800 text-center">
-                <asp:Label ID="LTid" runat="server" CssClass="text-blue-600 mr-2"></asp:Label>
+                <asp:Label ID="LTid" runat="server" ClientIDMode="Static" CssClass="text-blue-600 mr-2"></asp:Label>
                 <asp:Label ID="Ttitle" runat="server" ></asp:Label> 
             </div>
             
