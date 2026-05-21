@@ -982,8 +982,8 @@ namespace LearnSite.DAL
 
         public int UpdateSfscore()
         {
-            string mysql = @"UPDATE Students SET Sfscore=ISNULL(pf.Pscore, 0) FROM Students 
-                LEFT JOIN (SELECT Psid, MAX(Pscore) as Pscore FROM Pfinger GROUP BY Psid) pf 
+            string mysql = @"UPDATE Students SET Sfscore=ISNULL(pf.MaxPspd, 0) FROM Students
+                LEFT JOIN (SELECT Psid, MAX(Pspd) as MaxPspd FROM Pfinger GROUP BY Psid) pf
                 ON Students.Sid=pf.Psid";
             return DbHelperSQL.ExecuteSql(mysql);
         }
