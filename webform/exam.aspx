@@ -57,10 +57,6 @@
                             <span class="btn-icon">📁</span>
                             <span class="btn-text">导入文件</span>
                         </button>
-                        <button type="button" class="floating-btn floating-btn-import-xml" id="importXmlBtn" title="从旧版学案中导入试题">
-                            <span class="btn-icon">📄</span>
-                            <span class="btn-text">从旧版学案中导入试题</span>
-                        </button>
                         <a href="convertor.html" target="_blank" class="floating-btn floating-btn-convertor" title="题目格式转换工具" id="convertorBtn">
                             <span class="btn-icon">✨</span>
                             <span class="btn-text">格式转换</span>
@@ -69,13 +65,12 @@
                             <span class="btn-icon">🗑️</span>
                             <span class="btn-text">清空题目</span>
                         </button>
-                        <a href="#" class="floating-btn floating-btn-single-editor" onclick ="returnurl();" title="返回学案">
+                        <a href="<%=Fpage %>" class="floating-btn floating-btn-single-editor" title="返回学案">
                             <span class="btn-icon">↩</span>
                             <span class="btn-text">返回学案</span>
                         </a>
                     </div>
                     <input type="file" id="importFileInput" accept=".json" style="display: none;">
-                    <input type="file" id="importXmlFileInput" accept=".xml" style="display: none;">
                 </div>
             </aside>
         </div>

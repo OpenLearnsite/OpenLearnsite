@@ -1,4 +1,4 @@
-﻿<%@ WebHandler Language="C#" Class="UploadHandler" %>
+<%@ WebHandler Language="C#" Class="UploadHandler" %>
 
 using System;
 using System.Web;
@@ -36,6 +36,9 @@ public class UploadHandler : IHttpHandler
                     break;
                 case "answer":
                     ProcessExamAnswer(context);
+                    break;
+                case "delete":
+                    ProcessImageDelete(context);
                     break;
                 default:
                     context.Response.Write("ERROR:不支持的操作类型");
@@ -316,6 +319,36 @@ public class UploadHandler : IHttpHandler
         // 返回图片相对路径 - 只返回文件名
         string relativePath = newFileName;
         context.Response.Write(relativePath);
+    }
+    
+    private void ProcessImageDelete(HttpContext context)
+    {
+        string fileName = context.Request.QueryString["file"];
+        if (string.IsNullOrEmpty(fileName))
+        {
+            context.Response.Write("ERROR:未指定文件名");
+            return;
+        }
+
+        string uploadDir = context.Server.MapPath("~/webform/uploads/");
+        string filePath = Path.Combine(uploadDir, fileName);
+
+        if (File.Exists(filePath))
+        {
+            try
+            {
+                File.Delete(filePath);
+                context.Response.Write("OK");
+            }
+            catch (Exception ex)
+            {
+                context.Response.Write("ERROR:删除失败：" + ex.Message);
+            }
+        }
+        else
+        {
+            context.Response.Write("OK");
+        }
     }
     
     private bool ProcessAndSaveImage(Stream inputStream, string outputPath)
