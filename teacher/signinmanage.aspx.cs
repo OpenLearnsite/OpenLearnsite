@@ -13,35 +13,34 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
     protected List<ScoreOption> SubOptions = new List<ScoreOption>();
 
     protected void Page_Load(object sender, EventArgs e)
-    {
-        LearnSite.Common.CookieHelp.JudgeTeacherCookies();
-        if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
         {
-            string Hid = tcook.Hid.ToString();
-            if (!IsPostBack)
+            LearnSite.Common.CookieHelp.JudgeTeacherCookies();
+            if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
             {
-                Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "签到评价";
-                GradeClass();
-                showhouse();
-                ShowSigin();
-                ShowNoSigin();
-                HowManyWork();
-                LoadScoreOptions();
-                BindScoreOptions();
-                lblLastScore.Text = LearnSite.Common.XmlHelp.GetUnSignScore().ToString();
-            }
-            else
-            {
-                GradeClass();
-                showhouse();
-                ShowSigin();
-                ShowNoSigin();
-                HowManyWork();
-                LoadScoreOptions();
-                BindScoreOptions();
+                string Hid = tcook.Hid.ToString();
+                if (!IsPostBack)
+                {
+                    Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "签到评价";
+                    GradeClass();
+                    showhouse();
+                    ShowSigin();
+                    ShowNoSigin();
+                    HowManyWork();
+                    LoadScoreOptions();
+                    BindScoreOptions();
+                    lblLastScore.Text = LearnSite.Common.XmlHelp.GetUnSignScore().ToString();
+                }
+                else
+                {
+                    showhouse();
+                    ShowSigin();
+                    ShowNoSigin();
+                    HowManyWork();
+                    LoadScoreOptions();
+                    BindScoreOptions();
+                }
             }
         }
-    }
 
     private void LoadScoreOptions()
     {
@@ -106,24 +105,44 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
     }
 
     private void GradeClass()
-    {
-        LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
-        DataTable dtGrade = rm.GetGrade(tcook.Hid);
-        DDLgrade.DataSource = dtGrade;
-        DDLgrade.DataTextField = "Rgrade";
-        DDLgrade.DataValueField = "Rgrade";
-        DDLgrade.DataBind();
-
-        if (DDLgrade.Items.Count > 0)
         {
-            int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
-            DataTable dtClass = rm.GetLimitClass(Rgrade);
-            DDLclass.DataSource = dtClass;
-            DDLclass.DataTextField = "Rclass";
-            DDLclass.DataValueField = "Rclass";
-            DDLclass.DataBind();
+            LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
+            DataTable dtGrade = rm.GetGrade(tcook.Hid);
+            DDLgrade.DataSource = dtGrade;
+            DDLgrade.DataTextField = "Rgrade";
+            DDLgrade.DataValueField = "Rgrade";
+            DDLgrade.DataBind();
+
+            if (DDLgrade.Items.Count > 0)
+            {
+                int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+                DataTable dtClass = rm.GetLimitClass(Rgrade);
+                DDLclass.DataSource = dtClass;
+                DDLclass.DataTextField = "Rclass";
+                DDLclass.DataValueField = "Rclass";
+                DDLclass.DataBind();
+
+                DataTable currentClass = rm.GetCurrentTeachingClass(tcook.Hid);
+                if (currentClass != null && currentClass.Rows.Count > 0)
+                {
+                    int currentGrade = Convert.ToInt32(currentClass.Rows[0]["Rgrade"]);
+                    int currentClassNum = Convert.ToInt32(currentClass.Rows[0]["Rclass"]);
+                    if (DDLgrade.Items.FindByValue(currentGrade.ToString()) != null)
+                    {
+                        DDLgrade.SelectedValue = currentGrade.ToString();
+                        DataTable dtClassUpdated = rm.GetLimitClass(currentGrade);
+                        DDLclass.DataSource = dtClassUpdated;
+                        DDLclass.DataTextField = "Rclass";
+                        DDLclass.DataValueField = "Rclass";
+                        DDLclass.DataBind();
+                        if (DDLclass.Items.FindByValue(currentClassNum.ToString()) != null)
+                        {
+                            DDLclass.SelectedValue = currentClassNum.ToString();
+                        }
+                    }
+                }
+            }
         }
-    }
 
     private void showhouse()
     {
@@ -174,6 +193,8 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
     protected void DDLhouse_SelectedIndexChanged(object sender, EventArgs e)
     {
         ShowSigin();
+        ShowNoSigin();
+        HowManyWork();
     }
 
     protected void RBsort_SelectedIndexChanged(object sender, EventArgs e)
@@ -225,8 +246,10 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
             int Qyear = dt.Year;
             int Qmonth = dt.Month;
             int Qday = dt.Day;
+            LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
+            int Syear = sbll.GetYear(Rgrade, Rclass);
             LearnSite.BLL.Signin sg = new LearnSite.BLL.Signin();
-            DLnotline.DataSource = sg.StartNoSignClass(Rgrade, Rclass, Qyear, Qyear, Qmonth, Qday);
+            DLnotline.DataSource = sg.StartNoSignClass(Rgrade, Rclass, Syear, Qyear, Qmonth, Qday);
             DLnotline.DataBind();
             Labelsigno.Text = DLnotline.Items.Count.ToString();
         }
