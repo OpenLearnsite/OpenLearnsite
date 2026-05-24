@@ -4,8 +4,8 @@ milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
 stopped_at: context exhaustion at 76% (2026-05-20)
-last_updated: "2026-05-24T00:41:42.846Z"
-last_activity: "2026-05-24 - Completed quick task 260524-c2r: 在教师后台teacher/chatmanage.aspx看不到学生发过的消息记录。希望在这里增加一个可以让老师管理全班学生聊天记录的功能"
+last_updated: "2026-05-24T01:07:41Z"
+last_activity: "2026-05-24 - Completed quick task 260524-cia: teacher/helper.aspx 静态链接区补齐流程图/在线思维导图半成品导入说明，并为 plugins/km/test.html 增加 `.km` 本地保存按钮"
 progress:
   total_phases: 5
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-05-24 - Completed quick task 260524-c2r: 在教师后台teacher/chatmanage.aspx看不到学生发过的消息记录。希望在这里增加一个可以让老师管理全班学生聊天记录的功能
+Last activity: 2026-05-24 - Completed quick task 260524-cia: teacher/helper.aspx 静态链接区补齐流程图/在线思维导图半成品导入说明，并为 plugins/km/test.html 增加 `.km` 本地保存按钮
 
 Progress: [██████████] 100%
 
@@ -102,6 +102,7 @@ Progress: [██████████] 100%
 - [quick 260519-w99]: `student/chat.aspx` 当前会按页面协议自动切换 `ws://` 或 `wss://`，但内嵌 `ChatServer` 只实现了明文 `TcpListener` WebSocket；因此 Windows/IIS/HTTPS 场景下最可疑的根因是 `wss://<host>:8188` 与服务端缺失 TLS 支持不匹配，其次才是启动失败、8188 端口暴露和 IIS AppPool 生命周期问题。
 - [quick 260519-woa]: `student/chat.aspx` 的最小正确修复不是在本轮硬补 WSS/TLS，而是保留 HTTP/Linux 的原生 `ws://8188`，同时为 HTTPS 页面显式切到同源 polling fallback；这样 Windows IIS 下不再停在“未连接聊天服务器”，且不破坏现有 Linux 实时聊天链路。
 - [quick 260519-x2y]: 在 `260519-woa` 已完成传输兼容修复后，最小正确收口是把聊天运行模式直接暴露在 `student/chat.aspx` 状态栏中，明确区分“实时 WebSocket”“HTTPS 兼容轮询”和“兼容模式失败”，而不是继续扩改 websocket/polling 业务链路。
+- [quick 260524-cia]: 静态在线思维导图继续复用 `exportData('json')` 与现有 `.km` 上传契约，新增本地 Blob 下载并在帮助页明确“保存半成品后再导入课堂”的教师工作流。
 
 ### Pending Todos
 
@@ -176,6 +177,7 @@ Progress: [██████████] 100%
 | 260519-woa | 修复 `/student/chat.aspx` 在 Windows HTTPS/IIS 下的聊天兼容问题，保留 Linux WebSocket 并增加 polling fallback | 2026-05-19 | 3faf260f | [260519-woa-student-chat-aspx-windows-https-iis-linu](./quick/260519-woa-student-chat-aspx-windows-https-iis-linu/) |
 | 260519-x2y | 增强 `/student/chat.aspx` 聊天状态栏的模式可见性，明确区分实时 WebSocket 与 HTTPS 兼容轮询 | 2026-05-19 | 234ecfad | [260519-x2y-student-chat-aspx-websocket-https](./quick/260519-x2y-student-chat-aspx-websocket-https/) |
 | 260524-c2r | 在教师后台teacher/chatmanage.aspx看不到学生发过的消息记录。希望在这里增加一个可以让老师管理全班学生聊天记录的功能 | 2026-05-24 | 493ba7ff, 533f1d5e, 0d68c9f4, e4c9b640, 60700e68 | [260524-c2r-teacher-chatmanage-aspx](./quick/260524-c2r-teacher-chatmanage-aspx/) |
+| 260524-cia | 在 `teacher/helper.aspx` 静态链接区补齐流程图/在线思维导图“保存到本地后导入课堂”说明，并为 `plugins/km/test.html` 增加可上传回课堂的 `.km` 本地保存按钮 | 2026-05-24 | d3053514, aa08b90a | [260524-cia-teacher-helper-aspx](./quick/260524-cia-teacher-helper-aspx/) |
 
 ## Session Continuity
 
