@@ -83,10 +83,14 @@
                                 <span class="helper-tool-link__title">积木编程</span>
                             </div>
                         </a>
-                        <a href="../mxgraph/index.html" target="_blank" class="helper-tool-link">
+                        <a href="../mxgraph/index.html" target="_blank" class="helper-tool-link helper-tool-link--guided">
                             <div class="helper-tool-link__content">
                                 <img src="../images/mxgraph.png" alt="" class="helper-tool-link__icon" />
                                 <span class="helper-tool-link__title">流程图</span>
+                            </div>
+                            <div class="helper-tool-link__guide">
+                                <span class="helper-tool-link__badge">半成品流程</span>
+                                <span class="helper-tool-link__note">先在线编辑并保存到本地，再导入对应流程图课堂内容继续使用。</span>
                             </div>
                         </a>
                         <a href="../blockly/index.html" target="_blank" class="helper-tool-link">
@@ -119,10 +123,14 @@
                                 <span class="helper-tool-link__title">在线协作表格</span>
                             </div>
                         </a>
-                        <a href="../plugins/km/test.html" target="_blank" class="helper-tool-link">
+                        <a href="../plugins/km/test.html" target="_blank" class="helper-tool-link helper-tool-link--guided">
                             <div class="helper-tool-link__content">
                                 <img src="../images/kitymind.png" alt="" class="helper-tool-link__icon" />
                                 <span class="helper-tool-link__title">在线思维导图</span>
+                            </div>
+                            <div class="helper-tool-link__guide">
+                                <span class="helper-tool-link__badge">.km 半成品</span>
+                                <span class="helper-tool-link__note">先在线编辑并保存到本地 `.km`，再到思维导图课堂内容页导入实例文件。</span>
                             </div>
                         </a>
                     </div>
