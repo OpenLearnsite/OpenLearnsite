@@ -642,7 +642,32 @@ function wireUnifiedSubmitSync() {
 bindMarkdownImport();
 wireUnifiedSubmitSync();
 
+window.__missioneditTestHooks = window.__missioneditTestHooks || {};
+window.__missioneditTestHooks.computeEditorSyncState = computeEditorSyncState;
+window.__missioneditTestHooks.applyEditorSyncState = applyEditorSyncState;
+window.__missioneditTestHooks.collectEditorSyncState = collectEditorSyncState;
+window.__missioneditTestHooks.syncEditorsBeforeSubmit = syncEditorsBeforeSubmit;
+window.__missioneditTestHooks.computeMarkdownImportState = computeMarkdownImportState;
+window.__missioneditTestHooks.applyMarkdownImportState = applyMarkdownImportState;
+window.__missioneditTestHooks.setCurrentEditor = function (editorType) {
+  currentEditor = editorType || 'kindeditor';
+};
+window.__missioneditTestHooks.setVditorReady = function (ready) {
+  vditorReady = !!ready;
+};
+window.__missioneditTestHooks.setEditorInstances = function (instances) {
+  instances = instances || {};
+  if (typeof instances.kindEditor !== 'undefined') {
+    kindEditorObj = instances.kindEditor;
+  }
+  if (typeof instances.wangEditor !== 'undefined') {
+    wangEditorObj = instances.wangEditor;
+  }
+  if (typeof instances.vditor !== 'undefined') {
+    vditorObj = instances.vditor;
+  }
+};
+
 window.switchEditor = switchEditor;
 window.syncContent = syncContent;
-
 
