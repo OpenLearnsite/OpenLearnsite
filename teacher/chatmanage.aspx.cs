@@ -8,8 +8,6 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
 
-        txtHistoryDate.Attributes["max"] = DateTime.Today.ToString("yyyy-MM-dd");
-
         // 处理 __doPostBack 自定义事件
         if (IsPostBack)
         {
@@ -28,7 +26,6 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
         if (!IsPostBack)
         {
             Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "聊天服务器管理";
-            txtHistoryDate.Value = DateTime.Today.ToString("yyyy-MM-dd");
             SensitiveAlertStore.MarkAllRead();
             RefreshAll();
             RefreshWordList();

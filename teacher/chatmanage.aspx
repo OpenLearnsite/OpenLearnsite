@@ -204,7 +204,7 @@
                 <div class="chat-history-toolbar">
                     <div class="chat-field">
                         <label for="txtHistoryDate">日期</label>
-                        <input type="date" id="txtHistoryDate" runat="server" />
+                        <input type="date" id="txtHistoryDate" value="<%= DateTime.Today.ToString("yyyy-MM-dd") %>" max="<%= DateTime.Today.ToString("yyyy-MM-dd") %>" />
                     </div>
                     <div class="chat-field">
                         <label for="txtHistoryKeyword">学生关键字</label>
