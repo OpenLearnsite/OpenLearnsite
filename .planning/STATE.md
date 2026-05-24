@@ -4,8 +4,8 @@ milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
 stopped_at: context exhaustion at 76% (2026-05-20)
-last_updated: "2026-05-24T01:27:35Z"
-last_activity: "2026-05-24 - Completed quick task 260524-d1p: 修复 teacher/chatmanage.aspx 在 Mono/WebForms 下因 date input 服务器控件映射失败导致的页面解析错误"
+last_updated: "2026-05-24T01:40:42Z"
+last_activity: "2026-05-24 - Completed quick task 260524-d5b: 补齐学案编辑上传资源库复用能力，并修复视频插入后在课堂内容区不可见的问题"
 progress:
   total_phases: 5
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-05-24 - Completed quick task 260524-d1p: 修复 teacher/chatmanage.aspx 在 Mono/WebForms 下因 date input 服务器控件映射失败导致的页面解析错误
+Last activity: 2026-05-24 - Completed quick task 260524-d5b: 补齐学案编辑上传资源库复用能力，并修复视频插入后在课堂内容区不可见的问题
 
 Progress: [██████████] 100%
 
@@ -180,6 +180,7 @@ Progress: [██████████] 100%
 | 260524-cia | 在 `teacher/helper.aspx` 静态链接区补齐流程图/在线思维导图“保存到本地后导入课堂”说明，并为 `plugins/km/test.html` 增加可上传回课堂的 `.km` 本地保存按钮 | 2026-05-24 | d3053514, aa08b90a, 80f1b525 | [260524-cia-teacher-helper-aspx](./quick/260524-cia-teacher-helper-aspx/) |
 | 260524-ctq | 修复 `plugins/km/test.html` 中 `.km` 下载链接因 Promise 返回值导致的默认跳顶风险 | 2026-05-24 | b610fd26, 61ea5201 | [260524-ctq-plugins-km-test-html-onclick-return-down](./quick/260524-ctq-plugins-km-test-html-onclick-return-down/) |
 | 260524-d1p | 修复 `teacher/chatmanage.aspx` 在 Mono/WebForms 下因 `runat="server"` 的 `<input type="date">` 无法映射控件类型而触发的页面解析错误 | 2026-05-24 | f3fab29a | [260524-d1p-teacher-chatmanage-aspx-mono-webforms-ru](./quick/260524-d1p-teacher-chatmanage-aspx-mono-webforms-ru/) |
+| 260524-d5b | 补齐学案编辑中的上传文件空间复用能力，支持从已上传资源中重新插入图片/视频/附件，并修复视频插入后在课堂内容区不可见的问题 | 2026-05-24 | 3671b22c | [260524-d5b-lesson-editor-upload-library-video-insert](./quick/260524-d5b-lesson-editor-upload-library-video-insert/) |
 
 ## Session Continuity
 
