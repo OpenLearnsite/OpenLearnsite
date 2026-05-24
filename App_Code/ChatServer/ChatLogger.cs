@@ -11,6 +11,9 @@ namespace LearnSite.ChatServer
     /// </summary>
     public class ChatLogger
     {
+        public const string ChatLogPrefix = "chat-";
+        public const string ChatLogExtension = ".log";
+
         private string _logDir;
         private string _currentDate;
         private readonly object _lock = new object();
@@ -34,7 +37,7 @@ namespace LearnSite.ChatServer
                 lock (_lock) { _currentDate = today; }
             }
 
-            var logFile = Path.Combine(_logDir, "chat-" + today + ".log");
+            var logFile = Path.Combine(_logDir, ChatLogPrefix + today + ChatLogExtension);
             var timestamp = DateTime.Now.ToString("HH:mm:ss");
             var sb = new StringBuilder();
             sb.AppendFormat("[{0}] [小组:{1}] {2}({3}): {4}", timestamp, group, sname, snum, filtered);
@@ -83,7 +86,7 @@ namespace LearnSite.ChatServer
         public List<string> GetRecentMessages(int maxLines = 100)
         {
             var today = DateTime.Now.ToString("yyyy-MM-dd");
-            var logFile = Path.Combine(_logDir, "chat-" + today + ".log");
+            var logFile = Path.Combine(_logDir, ChatLogPrefix + today + ChatLogExtension);
             return ReadLastLines(logFile, maxLines);
         }
 
