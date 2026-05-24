@@ -54,7 +54,7 @@
 <body ng-app="kityminderDemo" >
 <kityminder-editor on-init="initEditor(editor, minder)" data-theme="fresh-green"></kityminder-editor>
 <div class="tool">
-	<a href="#" onclick="return downloadKmFile();" class="export export--local">保存到本地</a>
+	<a href="#" onclick="return handleKmDownloadClick(event);" class="export export--local">保存到本地</a>
 </div>
 </body>
 
@@ -133,6 +133,15 @@ function triggerBlobDownload(blob, fileName) {
     window.setTimeout(function () {
         window.URL.revokeObjectURL(url);
     }, 0);
+}
+
+function handleKmDownloadClick(event) {
+    if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+    }
+
+    downloadKmFile();
+    return false;
 }
 
 function downloadKmFile() {
