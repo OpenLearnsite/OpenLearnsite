@@ -21,7 +21,8 @@
             mode: 'file',
             selectionBookmark: null,
             isUploading: false,
-            toastTimer: null
+            toastTimer: null,
+            activeFileManagerDialog: null
         };
 
         this.elements = {};
@@ -72,6 +73,7 @@
                             </div>
                             <div class="editor-upload-modal__upload-row">
                                 <label for="EditorUploadFileUpload" class="editor-upload-modal__upload-btn">选择文件并上传</label>
+                                <button type="button" id="EditorUploadFileBrowse" class="editor-upload-modal__secondary-btn">从上传空间选择</button>
                                 <input type="file" id="EditorUploadFileUpload" class="editor-upload-modal__file-input" />
                                 <span id="EditorUploadFileStatus" class="editor-upload-modal__status" aria-live="polite">可直接输入已有文件链接，或选择本地文件上传。</span>
                             </div>
@@ -111,6 +113,7 @@
                             </div>
                             <div class="editor-upload-modal__upload-row">
                                 <label for="EditorUploadImageUpload" class="editor-upload-modal__upload-btn">选择图片并上传</label>
+                                <button type="button" id="EditorUploadImageBrowse" class="editor-upload-modal__secondary-btn">从上传空间选择</button>
                                 <input type="file" id="EditorUploadImageUpload" class="editor-upload-modal__file-input" accept="image/*" />
                                 <span id="EditorUploadImageStatus" class="editor-upload-modal__status" aria-live="polite">可直接输入已有图片链接，或选择本地图片上传。</span>
                             </div>
@@ -138,6 +141,7 @@
                             </div>
                             <div class="editor-upload-modal__upload-row">
                                 <label for="EditorUploadFlashUpload" class="editor-upload-modal__upload-btn">选择 Flash 并上传</label>
+                                <button type="button" id="EditorUploadFlashBrowse" class="editor-upload-modal__secondary-btn">从上传空间选择</button>
                                 <input type="file" id="EditorUploadFlashUpload" class="editor-upload-modal__file-input" accept=".swf" />
                                 <span id="EditorUploadFlashStatus" class="editor-upload-modal__status" aria-live="polite">可直接输入已有 swf 链接，或上传本地 Flash 文件。</span>
                             </div>
@@ -163,9 +167,15 @@
                                     <input type="text" id="EditorUploadVideoTitle" class="editor-upload-modal__input" placeholder="可选，插入时显示为说明文字" />
                                 </label>
                             </div>
+                            <div class="editor-upload-modal__upload-row">
+                                <label for="EditorUploadVideoUpload" class="editor-upload-modal__upload-btn">选择视频并上传</label>
+                                <button type="button" id="EditorUploadVideoBrowse" class="editor-upload-modal__secondary-btn">从上传空间选择</button>
+                                <input type="file" id="EditorUploadVideoUpload" class="editor-upload-modal__file-input" accept=".mp4,.flv,.f4v,video/mp4,video/x-flv" />
+                                <span id="EditorUploadVideoStatus" class="editor-upload-modal__status" aria-live="polite">可直接填写已有视频链接，也可上传或从当前课程资源中选择。</span>
+                            </div>
                             <label class="editor-upload-modal__checkbox" style="margin-top: 10px;">
-                                <input type="checkbox" id="EditorUploadVideoHide" checked="checked" />
-                                <span>默认折叠视频区域，仅显示展开入口</span>
+                                <input type="checkbox" id="EditorUploadVideoHide" />
+                                <span>插入后先折叠视频，仅显示展开入口</span>
                             </label>
                             <div class="editor-upload-modal__preview-card">
                                 <span class="editor-upload-modal__preview-label">嵌入预览</span>
@@ -191,6 +201,7 @@
                             </div>
                             <div class="editor-upload-modal__upload-row">
                                 <label for="EditorUploadFreemindUpload" class="editor-upload-modal__upload-btn">选择思维导图并上传</label>
+                                <button type="button" id="EditorUploadFreemindBrowse" class="editor-upload-modal__secondary-btn">从上传空间选择</button>
                                 <input type="file" id="EditorUploadFreemindUpload" class="editor-upload-modal__file-input" accept=".mm,.xml" />
                                 <span id="EditorUploadFreemindStatus" class="editor-upload-modal__status" aria-live="polite">可直接输入已有思维导图链接，或上传本地导图文件。</span>
                             </div>
@@ -231,11 +242,11 @@
             'EditorUploadModalTitle', 'EditorUploadModalDesc', 'EditorUploadModalFootNote',
             'EditorUploadFileTab', 'EditorUploadImageTab', 'EditorUploadFlashTab', 'EditorUploadVideoTab', 'EditorUploadFreemindTab',
             'EditorUploadFilePanel', 'EditorUploadImagePanel', 'EditorUploadFlashPanel', 'EditorUploadVideoPanel', 'EditorUploadFreemindPanel',
-            'EditorUploadFileUrl', 'EditorUploadFileTitle', 'EditorUploadFileUpload', 'EditorUploadFileStatus', 'EditorUploadFilePreview',
-            'EditorUploadImageUrl', 'EditorUploadImageTitle', 'EditorUploadImageWidth', 'EditorUploadImageHeight', 'EditorUploadImageAlign', 'EditorUploadImageUpload', 'EditorUploadImageStatus', 'EditorUploadImagePreview',
-            'EditorUploadFlashUrl', 'EditorUploadFlashWidth', 'EditorUploadFlashHeight', 'EditorUploadFlashUpload', 'EditorUploadFlashStatus', 'EditorUploadFlashPreview',
-            'EditorUploadVideoUrl', 'EditorUploadVideoWidth', 'EditorUploadVideoTitle', 'EditorUploadVideoHide', 'EditorUploadVideoPreview',
-            'EditorUploadFreemindUrl', 'EditorUploadFreemindHeight', 'EditorUploadFreemindUpload', 'EditorUploadFreemindStatus', 'EditorUploadFreemindPreview',
+            'EditorUploadFileUrl', 'EditorUploadFileTitle', 'EditorUploadFileUpload', 'EditorUploadFileBrowse', 'EditorUploadFileStatus', 'EditorUploadFilePreview',
+            'EditorUploadImageUrl', 'EditorUploadImageTitle', 'EditorUploadImageWidth', 'EditorUploadImageHeight', 'EditorUploadImageAlign', 'EditorUploadImageUpload', 'EditorUploadImageBrowse', 'EditorUploadImageStatus', 'EditorUploadImagePreview',
+            'EditorUploadFlashUrl', 'EditorUploadFlashWidth', 'EditorUploadFlashHeight', 'EditorUploadFlashUpload', 'EditorUploadFlashBrowse', 'EditorUploadFlashStatus', 'EditorUploadFlashPreview',
+            'EditorUploadVideoUrl', 'EditorUploadVideoWidth', 'EditorUploadVideoTitle', 'EditorUploadVideoHide', 'EditorUploadVideoUpload', 'EditorUploadVideoBrowse', 'EditorUploadVideoStatus', 'EditorUploadVideoPreview',
+            'EditorUploadFreemindUrl', 'EditorUploadFreemindHeight', 'EditorUploadFreemindUpload', 'EditorUploadFreemindBrowse', 'EditorUploadFreemindStatus', 'EditorUploadFreemindPreview',
             'EditorToast', 'EditorToastIcon', 'EditorToastMessage'
         ];
 
@@ -291,7 +302,14 @@
         this.bindUploadEvent('EditorUploadFileUpload', 'file');
         this.bindUploadEvent('EditorUploadImageUpload', 'image');
         this.bindUploadEvent('EditorUploadFlashUpload', 'flash');
+        this.bindUploadEvent('EditorUploadVideoUpload', 'video');
         this.bindUploadEvent('EditorUploadFreemindUpload', 'freemind');
+
+        this.bindBrowseEvent('EditorUploadFileBrowse', 'file');
+        this.bindBrowseEvent('EditorUploadImageBrowse', 'image');
+        this.bindBrowseEvent('EditorUploadFlashBrowse', 'flash');
+        this.bindBrowseEvent('EditorUploadVideoBrowse', 'video');
+        this.bindBrowseEvent('EditorUploadFreemindBrowse', 'freemind');
     };
 
     EditorUploadModal.prototype.bindPreviewEvent = function (id, methodName) {
@@ -307,6 +325,16 @@
         var el = this.elements[id];
         if (el) {
             el.onchange = function () { self.uploadFile(this, dir); };
+        }
+    };
+
+    EditorUploadModal.prototype.bindBrowseEvent = function (id, mode) {
+        var self = this;
+        var el = this.elements[id];
+        if (el) {
+            el.onclick = function () {
+                self.openFileManager(mode);
+            };
         }
     };
 
@@ -370,6 +398,7 @@
         this.elements.EditorUploadModal.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
         this.state.isUploading = false;
+        this.closeFileManagerDialog();
         this.restoreSelection();
     };
 
@@ -401,7 +430,9 @@
             this.elements.EditorUploadVideoUrl.value = '';
             this.elements.EditorUploadVideoWidth.value = '800';
             this.elements.EditorUploadVideoTitle.value = '';
-            this.elements.EditorUploadVideoHide.checked = true;
+            this.elements.EditorUploadVideoHide.checked = false;
+            this.elements.EditorUploadVideoUpload.value = '';
+            this.setStatus('video', '', '');
             this.updateVideoPreview();
         } else if (mode === 'freemind') {
             this.elements.EditorUploadFreemindUrl.value = '';
@@ -423,9 +454,82 @@
             file: '可直接输入已有文件链接，或选择本地文件上传。',
             image: '可直接输入已有图片链接，或选择本地图片上传。',
             flash: '可直接输入已有 swf 链接，或上传本地 Flash 文件。',
+            video: '可直接填写已有视频链接，也可上传或从当前课程资源中选择。',
             freemind: '可直接输入已有思维导图链接，或上传本地导图文件。'
         };
         el.textContent = message || defaultMessages[mode] || '';
+    };
+
+    EditorUploadModal.prototype.getFileManagerDir = function (mode) {
+        switch (mode) {
+            case 'image':
+                return 'image';
+            case 'flash':
+                return 'flash';
+            case 'video':
+                return 'flv';
+            case 'freemind':
+                return 'freemind';
+            case 'file':
+            default:
+                return 'file';
+        }
+    };
+
+    EditorUploadModal.prototype.closeFileManagerDialog = function () {
+        if (this.state.activeFileManagerDialog && typeof this.state.activeFileManagerDialog.remove === 'function') {
+            this.state.activeFileManagerDialog.remove();
+        }
+        this.state.activeFileManagerDialog = null;
+    };
+
+    EditorUploadModal.prototype.openFileManager = function (mode) {
+        var self = this;
+        var editor = this.config.kindEditor;
+        var dirName = this.getFileManagerDir(mode);
+
+        if (!editor || typeof editor.loadPlugin !== 'function') {
+            this.showToast('请先切换到 KindEditor，再从上传空间选择资源。', 'info');
+            return;
+        }
+
+        editor.focus();
+        editor.loadPlugin('filemanager', function () {
+            var dialog = editor.plugin.filemanagerDialog({
+                viewType: mode === 'image' ? 'VIEW' : 'LIST',
+                dirName: dirName,
+                clickFn: function (url, title) {
+                    self.state.activeFileManagerDialog = null;
+                    self.onBrowseSuccess(mode, url, title || self.getFileName(url));
+                    editor.hideDialog();
+                    self.elements.EditorUploadModal.classList.add('is-open');
+                    self.elements.EditorUploadModal.setAttribute('aria-hidden', 'false');
+                    document.body.style.overflow = 'hidden';
+                }
+            });
+
+            self.state.activeFileManagerDialog = dialog || null;
+            self.elements.EditorUploadModal.classList.remove('is-open');
+            self.elements.EditorUploadModal.setAttribute('aria-hidden', 'true');
+        });
+    };
+
+    EditorUploadModal.prototype.onBrowseSuccess = function (mode, url, fileName) {
+        var urlField = this.elements['EditorUpload' + mode.charAt(0).toUpperCase() + mode.slice(1) + 'Url'];
+        var titleField = this.elements['EditorUpload' + mode.charAt(0).toUpperCase() + mode.slice(1) + 'Title'];
+
+        this.setStatus(mode, '已从上传空间选择资源。', 'success');
+        this.showToast('已选择已上传资源', 'success');
+
+        if (urlField) {
+            urlField.value = url;
+            urlField.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        if (titleField && !titleField.value) {
+            titleField.value = fileName || this.getFileName(url);
+            titleField.dispatchEvent(new Event('input', { bubbles: true }));
+        }
     };
 
     // --- Preview Updates ---
@@ -527,11 +631,15 @@
         var safeUrl = this.escapeHtml(url);
         var safeTitle = this.escapeHtml(title);
         var display = hide ? 'none' : 'block';
+        var toggleLabel = hide ? '展开视频' : '收起视频';
 
         return `
             <div class="editor-upload-video-wrapper">
-                <p><a href="${safeUrl}" target="_blank">${safeTitle}</a></p>
-                <div id="${id}_wrap" style="display:${display}">
+                <div class="editor-upload-video-toolbar">
+                    <button type="button" class="editor-upload-video-toggle" onclick="(function(btn){var panel=document.getElementById('${id}_wrap');if(!panel){return false;}var hidden=panel.style.display==='none';panel.style.display=hidden?'block':'none';btn.setAttribute('aria-expanded', hidden ? 'true' : 'false');btn.innerHTML=hidden?'收起视频':'展开视频';return false;})(this); return false;" aria-expanded="${hide ? 'false' : 'true'}">${toggleLabel}</button>
+                    <a class="editor-upload-video-link" href="${safeUrl}" target="_blank">${safeTitle}</a>
+                </div>
+                <div id="${id}_wrap" class="editor-upload-video-panel" style="display:${display}">
                     <video width="${width}" controls preload="auto" class="video-js vjs-default-skin">
                         <source src="${safeUrl}" type="video/mp4">
                     </video>
@@ -631,6 +739,10 @@
             titleField.value = fileName;
             var eventTitle = new Event('input', { bubbles: true });
             titleField.dispatchEvent(eventTitle);
+        }
+
+        if (mode === 'video' && this.elements.EditorUploadVideoHide) {
+            this.elements.EditorUploadVideoHide.checked = false;
         }
     };
 
