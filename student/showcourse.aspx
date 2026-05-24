@@ -120,6 +120,47 @@ ResponseEncoding="utf-8" %>
       overflow-x: auto;
       font-family: monospace;
     }
+    .student-doc-body .editor-upload-video-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin: 1rem 0;
+    }
+    .student-doc-body .editor-upload-video-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .student-doc-body .editor-upload-video-toggle {
+      min-height: 2.1rem;
+      padding: 0 0.85rem;
+      border: 1px solid #c7d2fe;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .student-doc-body .editor-upload-video-link {
+      color: #4338ca;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+    .student-doc-body .editor-upload-video-panel {
+      padding: 0.8rem;
+      border: 1px solid rgba(99, 102, 241, 0.14);
+      border-radius: 0.85rem;
+      background: #f8fafc;
+    }
+    .student-doc-body .editor-upload-video-panel video {
+      display: block;
+      width: min(100%, 800px);
+      max-width: 100%;
+      border-radius: 0.65rem;
+      background: #020617;
+    }
   </style>
 
   <div class="w-full max-w-[900px] mx-auto">
