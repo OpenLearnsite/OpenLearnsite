@@ -29,6 +29,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\App_Code\ChatServer\ChatLogger.cs" Link="ChatLogger.cs" />
+    <Compile Include="..\..\App_Code\ChatServer\ChatLogQueryService.cs" Link="ChatLogQueryService.cs" />
     <Compile Include="..\..\App_Code\Bll\BllDataTableMappers.cs" Link="BllDataTableMappers.cs" />
     <Compile Include="..\..\App_Code\Common\WordProcessCore.cs" Link="WordProcessCore.cs" />
     <Compile Include="..\..\App_Code\Common\GitBuildInfoHelper.cs" Link="GitBuildInfoHelper.cs" />

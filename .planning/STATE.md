@@ -4,8 +4,8 @@ milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
 stopped_at: context exhaustion at 76% (2026-05-20)
-last_updated: "2026-05-20T05:56:24.427Z"
-last_activity: "2026-05-19 - Completed quick task 260519-x2y: 增强 /student/chat.aspx 聊天模式可见性"
+last_updated: "2026-05-24T01:40:42Z"
+last_activity: "2026-05-24 - Completed quick task 260524-d5b: 补齐学案编辑上传资源库复用能力，并修复视频插入后在课堂内容区不可见的问题"
 progress:
   total_phases: 5
   completed_phases: 4
@@ -29,7 +29,7 @@ Milestone: v1.2 (AI 整课编排与活动组合)
 Phase: 11 (composed-runtime-and-progress-visibility)
 Plan: 11-02-PLAN.md completed
 Status: Phase 11 Plan 02 completed — composed runtime and progress visibility wired into student and teacher surfaces
-Last activity: 2026-05-19 - Completed quick task 260519-x2y: 增强 /student/chat.aspx 聊天模式可见性
+Last activity: 2026-05-24 - Completed quick task 260524-d5b: 补齐学案编辑上传资源库复用能力，并修复视频插入后在课堂内容区不可见的问题
 
 Progress: [██████████] 100%
 
@@ -102,6 +102,7 @@ Progress: [██████████] 100%
 - [quick 260519-w99]: `student/chat.aspx` 当前会按页面协议自动切换 `ws://` 或 `wss://`，但内嵌 `ChatServer` 只实现了明文 `TcpListener` WebSocket；因此 Windows/IIS/HTTPS 场景下最可疑的根因是 `wss://<host>:8188` 与服务端缺失 TLS 支持不匹配，其次才是启动失败、8188 端口暴露和 IIS AppPool 生命周期问题。
 - [quick 260519-woa]: `student/chat.aspx` 的最小正确修复不是在本轮硬补 WSS/TLS，而是保留 HTTP/Linux 的原生 `ws://8188`，同时为 HTTPS 页面显式切到同源 polling fallback；这样 Windows IIS 下不再停在“未连接聊天服务器”，且不破坏现有 Linux 实时聊天链路。
 - [quick 260519-x2y]: 在 `260519-woa` 已完成传输兼容修复后，最小正确收口是把聊天运行模式直接暴露在 `student/chat.aspx` 状态栏中，明确区分“实时 WebSocket”“HTTPS 兼容轮询”和“兼容模式失败”，而不是继续扩改 websocket/polling 业务链路。
+- [quick 260524-cia]: 静态在线思维导图继续复用 `exportData('json')` 与现有 `.km` 上传契约，新增本地 Blob 下载并在帮助页明确“保存半成品后再导入课堂”的教师工作流。
 
 ### Pending Todos
 
@@ -175,6 +176,11 @@ Progress: [██████████] 100%
 | 260519-w99 | 排查 `/student/chat.aspx` 在 Windows 下提示未连接聊天服务器、Linux 下正常的可能原因 | 2026-05-19 | 1cbcdff2 | [260519-w99-student-chat-aspx-windows-linux](./quick/260519-w99-student-chat-aspx-windows-linux/) |
 | 260519-woa | 修复 `/student/chat.aspx` 在 Windows HTTPS/IIS 下的聊天兼容问题，保留 Linux WebSocket 并增加 polling fallback | 2026-05-19 | 3faf260f | [260519-woa-student-chat-aspx-windows-https-iis-linu](./quick/260519-woa-student-chat-aspx-windows-https-iis-linu/) |
 | 260519-x2y | 增强 `/student/chat.aspx` 聊天状态栏的模式可见性，明确区分实时 WebSocket 与 HTTPS 兼容轮询 | 2026-05-19 | 234ecfad | [260519-x2y-student-chat-aspx-websocket-https](./quick/260519-x2y-student-chat-aspx-websocket-https/) |
+| 260524-c2r | 在教师后台teacher/chatmanage.aspx看不到学生发过的消息记录。希望在这里增加一个可以让老师管理全班学生聊天记录的功能 | 2026-05-24 | 493ba7ff, 533f1d5e, 0d68c9f4, e4c9b640, 60700e68 | [260524-c2r-teacher-chatmanage-aspx](./quick/260524-c2r-teacher-chatmanage-aspx/) |
+| 260524-cia | 在 `teacher/helper.aspx` 静态链接区补齐流程图/在线思维导图“保存到本地后导入课堂”说明，并为 `plugins/km/test.html` 增加可上传回课堂的 `.km` 本地保存按钮 | 2026-05-24 | d3053514, aa08b90a, 80f1b525 | [260524-cia-teacher-helper-aspx](./quick/260524-cia-teacher-helper-aspx/) |
+| 260524-ctq | 修复 `plugins/km/test.html` 中 `.km` 下载链接因 Promise 返回值导致的默认跳顶风险 | 2026-05-24 | b610fd26, 61ea5201 | [260524-ctq-plugins-km-test-html-onclick-return-down](./quick/260524-ctq-plugins-km-test-html-onclick-return-down/) |
+| 260524-d1p | 修复 `teacher/chatmanage.aspx` 在 Mono/WebForms 下因 `runat="server"` 的 `<input type="date">` 无法映射控件类型而触发的页面解析错误 | 2026-05-24 | f3fab29a | [260524-d1p-teacher-chatmanage-aspx-mono-webforms-ru](./quick/260524-d1p-teacher-chatmanage-aspx-mono-webforms-ru/) |
+| 260524-d5b | 补齐学案编辑中的上传文件空间复用能力，支持从已上传资源中重新插入图片/视频/附件，并修复视频插入后在课堂内容区不可见的问题 | 2026-05-24 | 3671b22c | [260524-d5b-lesson-editor-upload-library-video-insert](./quick/260524-d5b-lesson-editor-upload-library-video-insert/) |
 
 ## Session Continuity
 

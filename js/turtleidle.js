@@ -18,6 +18,17 @@ var snum = window.__turtleidleConfig.snum;
 	var ide;	
 	var editor = document.getElementById("editor");
 	ide = new ipythonExample(editor);	
+
+    function resizeTurtleIdleEditor() {
+        if (ide && ide.inCell && typeof ide.inCell.resize === "function") {
+            ide.inCell.resize(true);
+        }
+    }
+
+    window.addEventListener("resize", function () {
+        window.setTimeout(resizeTurtleIdleEditor, 0);
+    });
+    window.setTimeout(resizeTurtleIdleEditor, 0);
 		
 	if(id==null||id==''){
 		console.log("新建画布");

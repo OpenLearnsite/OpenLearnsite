@@ -33,10 +33,29 @@
 			position: relative;
 			cursor:pointer;
 		}
+		.export--local {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			min-width: 120px;
+			padding: 0 14px;
+			border: 1px solid #2563eb;
+			border-radius: 999px;
+			background: #eff6ff;
+			color: #1d4ed8;
+			font-weight: 700;
+			text-decoration: none;
+		}
+		.export--local:hover {
+			background: #dbeafe;
+		}
 	</style>
 </head>
 <body ng-app="kityminderDemo" >
 <kityminder-editor on-init="initEditor(editor, minder)" data-theme="fresh-green"></kityminder-editor>
+<div class="tool">
+	<a href="#" onclick="return handleKmDownloadClick(event);" class="export export--local">保存到本地</a>
+</div>
 </body>
 
 <!-- bower:js -->
@@ -85,7 +104,58 @@ function downfile(link) {
             a.href = URL.createObjectURL(blob);
             a.click();
 
-        });
+		});
+}
+
+function getDownloadTitle() {
+    var root = editor && editor.minder && editor.minder.getRoot ? editor.minder.getRoot() : null;
+    var title = root ? root.getData("text") : "";
+    title = (title || "").replace(/^[\s\u3000]+|[\s\u3000]+$/g, "");
+    title = title.replace(/[\\/:*?"<>|]+/g, "-");
+    title = title.replace(/\s+/g, " ");
+    title = title.replace(/^-+|-+$/g, "");
+
+    if (!title) {
+        title = "kitymind-half-finished";
+    }
+
+    return title;
+}
+
+function triggerBlobDownload(blob, fileName) {
+    var url = window.URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(function () {
+        window.URL.revokeObjectURL(url);
+    }, 0);
+}
+
+function handleKmDownloadClick(event) {
+    if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+    }
+
+    downloadKmFile();
+    return false;
+}
+
+function downloadKmFile() {
+    var title = getDownloadTitle();
+
+    return editor.minder.exportData('json').then(function (content) {
+        var blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+        triggerBlobDownload(blob, title + '.km');
+        return false;
+    }).catch(function (error) {
+        console.error(error);
+        alert('保存到本地失败，请重试。');
+        return false;
+    });
 }
 
 

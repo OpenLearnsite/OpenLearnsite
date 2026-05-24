@@ -271,6 +271,7 @@ body {
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
   padding: 16px;
   text-decoration: none;
+  color: inherit;
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
@@ -303,6 +304,38 @@ body {
   font-weight: 700;
   color: #1e293b;
   line-height: 1.5;
+}
+
+.helper-tool-link--guided {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.helper-tool-link__guide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed #dbe6f5;
+}
+
+.helper-tool-link__badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.helper-tool-link__note {
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: #475569;
 }
 
 @media (max-width: 1200px) {
