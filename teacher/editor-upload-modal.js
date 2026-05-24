@@ -11,6 +11,7 @@
             cid: '',
             ty: 'Course',
             uploadUrl: '../kindeditor/aspnet/upload_json.aspx',
+            fileManagerUrl: '../kindeditor/aspnet/file_manager_json.aspx',
             kindEditor: null,
             wangEditor: null,
             vditor: null,
@@ -22,7 +23,10 @@
             selectionBookmark: null,
             isUploading: false,
             toastTimer: null,
-            activeFileManagerDialog: null
+            activeFileManagerDialog: null,
+            uploadSpaceMode: 'file',
+            uploadSpacePath: '',
+            uploadSpaceOrder: 'name'
         };
 
         this.elements = {};
@@ -156,7 +160,7 @@
                             <div class="editor-upload-modal__grid editor-upload-modal__grid--video">
                                 <label class="editor-upload-modal__field editor-upload-modal__field--wide">
                                     <span class="editor-upload-modal__label">视频地址</span>
-                                    <input type="text" id="EditorUploadVideoUrl" class="editor-upload-modal__input" placeholder="请输入 http:// 或 https:// 开头的视频地址" />
+                                    <input type="text" id="EditorUploadVideoUrl" class="editor-upload-modal__input" placeholder="可填写视频链接，也可选择当前学案上传空间中的视频" />
                                 </label>
                                 <label class="editor-upload-modal__field">
                                     <span class="editor-upload-modal__label">显示宽度</span>
@@ -210,6 +214,26 @@
                                 <div id="EditorUploadFreemindPreview" class="editor-upload-modal__preview">填写思维导图地址后，会在这里展示将写入编辑器的嵌入信息。</div>
                             </div>
                         </section>
+
+                        <section id="EditorUploadSpace" class="editor-upload-space" aria-live="polite" hidden="hidden">
+                            <div class="editor-upload-space__head">
+                                <div>
+                                    <h3 id="EditorUploadSpaceTitle" class="editor-upload-space__title">上传空间</h3>
+                                    <p id="EditorUploadSpacePath" class="editor-upload-space__path">当前学案已上传资源</p>
+                                </div>
+                                <div class="editor-upload-space__tools">
+                                    <button type="button" id="EditorUploadSpaceUp" class="editor-upload-modal__secondary-btn">返回上级</button>
+                                    <button type="button" id="EditorUploadSpaceRefresh" class="editor-upload-modal__secondary-btn">刷新</button>
+                                    <select id="EditorUploadSpaceOrder" class="editor-upload-modal__input editor-upload-space__order" aria-label="排序方式">
+                                        <option value="name">按名称</option>
+                                        <option value="size">按大小</option>
+                                        <option value="type">按类型</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="EditorUploadSpaceStatus" class="editor-upload-space__status">点击“从上传空间选择”查看当前学案资源。</div>
+                            <div id="EditorUploadSpaceList" class="editor-upload-space__list"></div>
+                        </section>
                     </div>
                 </div>
                 <div class="editor-upload-modal__footer">
@@ -247,6 +271,7 @@
             'EditorUploadFlashUrl', 'EditorUploadFlashWidth', 'EditorUploadFlashHeight', 'EditorUploadFlashUpload', 'EditorUploadFlashBrowse', 'EditorUploadFlashStatus', 'EditorUploadFlashPreview',
             'EditorUploadVideoUrl', 'EditorUploadVideoWidth', 'EditorUploadVideoTitle', 'EditorUploadVideoHide', 'EditorUploadVideoUpload', 'EditorUploadVideoBrowse', 'EditorUploadVideoStatus', 'EditorUploadVideoPreview',
             'EditorUploadFreemindUrl', 'EditorUploadFreemindHeight', 'EditorUploadFreemindUpload', 'EditorUploadFreemindBrowse', 'EditorUploadFreemindStatus', 'EditorUploadFreemindPreview',
+            'EditorUploadSpace', 'EditorUploadSpaceTitle', 'EditorUploadSpacePath', 'EditorUploadSpaceUp', 'EditorUploadSpaceRefresh', 'EditorUploadSpaceOrder', 'EditorUploadSpaceStatus', 'EditorUploadSpaceList',
             'EditorToast', 'EditorToastIcon', 'EditorToastMessage'
         ];
 
@@ -310,6 +335,25 @@
         this.bindBrowseEvent('EditorUploadFlashBrowse', 'flash');
         this.bindBrowseEvent('EditorUploadVideoBrowse', 'video');
         this.bindBrowseEvent('EditorUploadFreemindBrowse', 'freemind');
+
+        if (this.elements.EditorUploadSpaceRefresh) {
+            this.elements.EditorUploadSpaceRefresh.onclick = function () {
+                self.loadUploadSpace(self.state.uploadSpacePath);
+            };
+        }
+        if (this.elements.EditorUploadSpaceUp) {
+            this.elements.EditorUploadSpaceUp.onclick = function () {
+                var path = self.state.uploadSpacePath || '';
+                var parentPath = path.replace(/[^\/]+\/$/, '');
+                self.loadUploadSpace(parentPath);
+            };
+        }
+        if (this.elements.EditorUploadSpaceOrder) {
+            this.elements.EditorUploadSpaceOrder.onchange = function () {
+                self.state.uploadSpaceOrder = this.value || 'name';
+                self.loadUploadSpace(self.state.uploadSpacePath);
+            };
+        }
     };
 
     EditorUploadModal.prototype.bindPreviewEvent = function (id, methodName) {
@@ -358,6 +402,11 @@
                 tabEl.setAttribute('aria-selected', p === mode ? 'true' : 'false');
             }
         });
+
+        if (this.elements.EditorUploadSpace && this.state.uploadSpaceMode !== mode) {
+            this.elements.EditorUploadSpace.hidden = true;
+            this.state.uploadSpacePath = '';
+        }
 
         // Update titles and buttons based on mode
         var modesConfig = {
@@ -476,6 +525,10 @@
         }
     };
 
+    EditorUploadModal.prototype.getUploadDir = function (mode) {
+        return this.getFileManagerDir(mode);
+    };
+
     EditorUploadModal.prototype.closeFileManagerDialog = function () {
         if (this.state.activeFileManagerDialog && typeof this.state.activeFileManagerDialog.remove === 'function') {
             this.state.activeFileManagerDialog.remove();
@@ -484,6 +537,10 @@
     };
 
     EditorUploadModal.prototype.openFileManager = function (mode) {
+        this.openUploadSpace(mode);
+    };
+
+    EditorUploadModal.prototype.openKindEditorFileManager = function (mode) {
         var self = this;
         var editor = this.config.kindEditor;
         var dirName = this.getFileManagerDir(mode);
@@ -512,6 +569,199 @@
             self.elements.EditorUploadModal.classList.remove('is-open');
             self.elements.EditorUploadModal.setAttribute('aria-hidden', 'true');
         });
+    };
+
+    EditorUploadModal.prototype.openUploadSpace = function (mode) {
+        this.state.uploadSpaceMode = mode || this.state.mode || 'file';
+        this.state.uploadSpacePath = '';
+
+        if (this.elements.EditorUploadSpace) {
+            this.elements.EditorUploadSpace.hidden = false;
+        }
+        if (this.elements.EditorUploadSpaceOrder) {
+            this.elements.EditorUploadSpaceOrder.value = this.state.uploadSpaceOrder;
+        }
+        if (this.elements.EditorUploadSpaceTitle) {
+            this.elements.EditorUploadSpaceTitle.textContent = this.getUploadSpaceTitle(this.state.uploadSpaceMode);
+        }
+
+        this.loadUploadSpace('');
+    };
+
+    EditorUploadModal.prototype.getUploadSpaceTitle = function (mode) {
+        var titles = {
+            file: '上传空间 - 选择文件',
+            image: '上传空间 - 选择图片',
+            flash: '上传空间 - 选择 Flash',
+            video: '上传空间 - 选择视频',
+            freemind: '上传空间 - 选择思维导图'
+        };
+        return titles[mode] || titles.file;
+    };
+
+    EditorUploadModal.prototype.buildFileManagerUrl = function (path) {
+        var url = this.config.fileManagerUrl || '../kindeditor/aspnet/file_manager_json.aspx';
+        var params = [
+            'cid=' + encodeURIComponent(this.config.cid || ''),
+            'ty=' + encodeURIComponent(this.config.ty || 'Course'),
+            'dir=' + encodeURIComponent(this.getFileManagerDir(this.state.uploadSpaceMode)),
+            'path=' + encodeURIComponent(path || ''),
+            'order=' + encodeURIComponent(this.state.uploadSpaceOrder || 'name'),
+            '_=' + Date.now()
+        ];
+        return url + (url.indexOf('?') === -1 ? '?' : '&') + params.join('&');
+    };
+
+    EditorUploadModal.prototype.loadUploadSpace = function (path) {
+        var self = this;
+        var nextPath = path || '';
+        var xhr = new XMLHttpRequest();
+
+        this.state.uploadSpacePath = nextPath;
+        this.setUploadSpaceStatus('正在读取上传空间...', 'info');
+        if (this.elements.EditorUploadSpaceList) {
+            this.elements.EditorUploadSpaceList.innerHTML = '';
+        }
+
+        xhr.open('GET', this.buildFileManagerUrl(nextPath), true);
+        xhr.onload = function () {
+            if (xhr.status !== 200) {
+                self.setUploadSpaceStatus('上传空间读取失败，状态码: ' + xhr.status, 'error');
+                return;
+            }
+
+            try {
+                var data = JSON.parse(xhr.responseText);
+                self.renderUploadSpace(data);
+            } catch (e) {
+                self.setUploadSpaceStatus('上传空间响应格式错误。', 'error');
+            }
+        };
+        xhr.onerror = function () {
+            self.setUploadSpaceStatus('网络错误，无法读取上传空间。', 'error');
+        };
+        xhr.send();
+    };
+
+    EditorUploadModal.prototype.renderUploadSpace = function (data) {
+        var list = this.elements.EditorUploadSpaceList;
+        var currentPath = data.current_dir_path || '';
+        var files = data.file_list || [];
+        var currentUrl = data.current_url || '';
+        var selectableCount = 0;
+
+        this.state.uploadSpacePath = currentPath;
+        if (this.elements.EditorUploadSpacePath) {
+            this.elements.EditorUploadSpacePath.textContent = currentPath ? ('当前目录: ' + currentPath) : '当前学案已上传资源';
+        }
+        if (this.elements.EditorUploadSpaceUp) {
+            this.elements.EditorUploadSpaceUp.disabled = !currentPath;
+        }
+        if (!list) {
+            return;
+        }
+
+        list.innerHTML = '';
+        if (!files.length) {
+            this.setUploadSpaceStatus('上传空间里还没有文件。', 'info');
+            return;
+        }
+
+        for (var i = 0; i < files.length; i++) {
+            var item = files[i];
+            var node = this.createUploadSpaceItem(item, currentUrl, currentPath);
+            if (!item.is_dir && this.isSelectableForMode(item.filename, this.state.uploadSpaceMode)) {
+                selectableCount++;
+            }
+            list.appendChild(node);
+        }
+
+        this.setUploadSpaceStatus('共 ' + files.length + ' 项，当前类型可选 ' + selectableCount + ' 个。', 'success');
+    };
+
+    EditorUploadModal.prototype.createUploadSpaceItem = function (item, currentUrl, currentPath) {
+        var self = this;
+        var isDir = !!item.is_dir;
+        var fileName = item.filename || '';
+        var ext = this.getExtension(fileName);
+        var isSelectable = isDir || this.isSelectableForMode(fileName, this.state.uploadSpaceMode);
+        var node = document.createElement('button');
+        var meta = isDir ? '文件夹' : ((item.filesize ? Math.ceil(item.filesize / 1024) + 'KB' : '文件') + (item.datetime ? ' · ' + item.datetime : ''));
+
+        node.type = 'button';
+        node.className = 'editor-upload-space__item' + (isDir ? ' is-dir' : '') + (!isSelectable ? ' is-disabled' : '');
+        node.disabled = !isSelectable;
+        node.innerHTML =
+            '<span class="editor-upload-space__thumb">' + this.getUploadSpaceThumb(item, currentUrl) + '</span>' +
+            '<span class="editor-upload-space__meta">' +
+                '<strong>' + this.escapeHtml(fileName) + '</strong>' +
+                '<small>' + this.escapeHtml(meta) + '</small>' +
+            '</span>';
+
+        node.onclick = function () {
+            if (isDir) {
+                self.loadUploadSpace((currentPath || '') + encodeURIComponent(fileName) + '/');
+                return;
+            }
+
+            var url = (currentUrl || '') + fileName;
+            self.onBrowseSuccess(self.state.uploadSpaceMode, url, fileName);
+        };
+
+        if (!isDir && !isSelectable) {
+            node.title = '当前插入类型不支持 .' + ext + ' 文件';
+        }
+
+        return node;
+    };
+
+    EditorUploadModal.prototype.getUploadSpaceThumb = function (item, currentUrl) {
+        var fileName = item.filename || '';
+        var ext = this.getExtension(fileName);
+
+        if (item.is_dir) {
+            return '<span aria-hidden="true">DIR</span>';
+        }
+        if (item.is_photo) {
+            return '<img src="' + this.escapeHtml((currentUrl || '') + fileName) + '" alt="" />';
+        }
+        if (this.isVideoExtension(ext)) {
+            return '<span aria-hidden="true">VID</span>';
+        }
+        return '<span aria-hidden="true">' + this.escapeHtml((ext || 'FILE').toUpperCase()) + '</span>';
+    };
+
+    EditorUploadModal.prototype.setUploadSpaceStatus = function (message, type) {
+        var el = this.elements.EditorUploadSpaceStatus;
+        if (!el) {
+            return;
+        }
+        el.className = 'editor-upload-space__status';
+        if (type) {
+            el.classList.add('is-' + type);
+        }
+        el.textContent = message || '';
+    };
+
+    EditorUploadModal.prototype.isSelectableForMode = function (fileName, mode) {
+        var ext = this.getExtension(fileName);
+        switch (mode) {
+            case 'image':
+                return /^(gif|jpg|jpeg|png|bmp|tif|tiff|svg)$/i.test(ext);
+            case 'flash':
+                return ext === 'swf';
+            case 'video':
+                return this.isVideoExtension(ext);
+            case 'freemind':
+                return /^(mm|xml)$/i.test(ext);
+            case 'file':
+            default:
+                return true;
+        }
+    };
+
+    EditorUploadModal.prototype.isVideoExtension = function (ext) {
+        return /^(mp4|flv|f4v|m3u8)$/i.test(ext || '');
     };
 
     EditorUploadModal.prototype.onBrowseSuccess = function (mode, url, fileName) {
@@ -598,11 +848,6 @@
             return;
         }
 
-        if (!/^https?:\/\//i.test(url)) {
-            preview.textContent = '仅支持 http:// 或 https:// 开头的视频地址。';
-            return;
-        }
-
         if (!/\.(mp4|flv|f4v|m3u8)(\?.*)?(#.*)?$/i.test(url)) {
             preview.textContent = '仅支持 mp4、flv、f4v、m3u8 这几种 web 视频地址。';
             return;
@@ -630,6 +875,7 @@
         var id = 'video_' + Date.now();
         var safeUrl = this.escapeHtml(url);
         var safeTitle = this.escapeHtml(title);
+        var safeType = this.escapeHtml(this.getVideoMimeType(url));
         var display = hide ? 'none' : 'block';
         var toggleLabel = hide ? '展开视频' : '收起视频';
 
@@ -641,7 +887,7 @@
                 </div>
                 <div id="${id}_wrap" class="editor-upload-video-panel" style="display:${display}">
                     <video width="${width}" controls preload="auto" class="video-js vjs-default-skin">
-                        <source src="${safeUrl}" type="video/mp4">
+                        <source src="${safeUrl}" type="${safeType}">
                     </video>
                 </div>
             </div>
@@ -681,7 +927,7 @@
 
     // --- Action Methods ---
 
-    EditorUploadModal.prototype.uploadFile = function (fileInput, dir) {
+    EditorUploadModal.prototype.uploadFile = function (fileInput, mode) {
         var self = this;
         if (!fileInput.files.length) return;
         
@@ -690,10 +936,10 @@
         formData.append('imgFile', file);
         
         var url = this.config.uploadUrl;
-        url += (url.indexOf('?') === -1 ? '?' : '&') + 'cid=' + this.config.cid + '&Ty=' + this.config.ty + '&dir=' + dir;
+        url += (url.indexOf('?') === -1 ? '?' : '&') + 'cid=' + encodeURIComponent(this.config.cid) + '&Ty=' + encodeURIComponent(this.config.ty) + '&dir=' + encodeURIComponent(this.getUploadDir(mode));
 
         this.state.isUploading = true;
-        this.setStatus(dir, '正在上传: ' + file.name + '...', 'info');
+        this.setStatus(mode, '正在上传: ' + file.name + '...', 'info');
 
         var xhr = new XMLHttpRequest();
         xhr.open('POST', url, true);
@@ -703,20 +949,20 @@
                 try {
                     var res = JSON.parse(xhr.responseText);
                     if (res.error === 0) {
-                        self.onUploadSuccess(dir, res.url, file.name);
+                        self.onUploadSuccess(mode, res.url, file.name);
                     } else {
-                        self.setStatus(dir, '上传失败: ' + (res.message || '未知错误'), 'error');
+                        self.setStatus(mode, '上传失败: ' + (res.message || '未知错误'), 'error');
                     }
                 } catch (e) {
-                    self.setStatus(dir, '服务器响应格式错误', 'error');
+                    self.setStatus(mode, '服务器响应格式错误', 'error');
                 }
             } else {
-                self.setStatus(dir, '上传失败, 状态码: ' + xhr.status, 'error');
+                self.setStatus(mode, '上传失败, 状态码: ' + xhr.status, 'error');
             }
         };
         xhr.onerror = function () {
             self.state.isUploading = false;
-            self.setStatus(dir, '网络错误, 请检查连接', 'error');
+            self.setStatus(mode, '网络错误, 请检查连接', 'error');
         };
         xhr.send(formData);
     };
@@ -851,6 +1097,23 @@
         var cleaned = url.split('#')[0].split('?')[0];
         var segments = cleaned.split('/');
         return segments.length ? decodeURIComponent(segments[segments.length - 1]) : '';
+    };
+
+    EditorUploadModal.prototype.getExtension = function (fileName) {
+        var cleanName = (fileName || '').split('#')[0].split('?')[0];
+        var match = cleanName.match(/\.([a-z0-9]+)$/i);
+        return match ? match[1].toLowerCase() : '';
+    };
+
+    EditorUploadModal.prototype.getVideoMimeType = function (url) {
+        var ext = this.getExtension(url);
+        if (ext === 'm3u8') {
+            return 'application/x-mpegURL';
+        }
+        if (ext === 'flv') {
+            return 'video/x-flv';
+        }
+        return 'video/mp4';
     };
 
     EditorUploadModal.prototype.showToast = function (message, type) {
