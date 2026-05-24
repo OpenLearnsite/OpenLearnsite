@@ -177,7 +177,7 @@ Progress: [██████████] 100%
 | 260519-woa | 修复 `/student/chat.aspx` 在 Windows HTTPS/IIS 下的聊天兼容问题，保留 Linux WebSocket 并增加 polling fallback | 2026-05-19 | 3faf260f | [260519-woa-student-chat-aspx-windows-https-iis-linu](./quick/260519-woa-student-chat-aspx-windows-https-iis-linu/) |
 | 260519-x2y | 增强 `/student/chat.aspx` 聊天状态栏的模式可见性，明确区分实时 WebSocket 与 HTTPS 兼容轮询 | 2026-05-19 | 234ecfad | [260519-x2y-student-chat-aspx-websocket-https](./quick/260519-x2y-student-chat-aspx-websocket-https/) |
 | 260524-c2r | 在教师后台teacher/chatmanage.aspx看不到学生发过的消息记录。希望在这里增加一个可以让老师管理全班学生聊天记录的功能 | 2026-05-24 | 493ba7ff, 533f1d5e, 0d68c9f4, e4c9b640, 60700e68 | [260524-c2r-teacher-chatmanage-aspx](./quick/260524-c2r-teacher-chatmanage-aspx/) |
-| 260524-cia | 在 `teacher/helper.aspx` 静态链接区补齐流程图/在线思维导图“保存到本地后导入课堂”说明，并为 `plugins/km/test.html` 增加可上传回课堂的 `.km` 本地保存按钮 | 2026-05-24 | d3053514, aa08b90a | [260524-cia-teacher-helper-aspx](./quick/260524-cia-teacher-helper-aspx/) |
+| 260524-cia | 在 `teacher/helper.aspx` 静态链接区补齐流程图/在线思维导图“保存到本地后导入课堂”说明，并为 `plugins/km/test.html` 增加可上传回课堂的 `.km` 本地保存按钮 | 2026-05-24 | d3053514, aa08b90a, 80f1b525 | [260524-cia-teacher-helper-aspx](./quick/260524-cia-teacher-helper-aspx/) |
 
 ## Session Continuity
 
