@@ -1049,7 +1049,7 @@ namespace LearnSite.DAL
 
         public DataSet ClassGroup(int Sgrade, int Sclass)
         {
-            string strSql = "select distinct Sgroup from Students where Sgrade=" + Sgrade + " and Sclass=" + Sclass + " and Sgroup>0 order by Sgroup";
+            string strSql = "SELECT Sgroup AS Sid, Sname, ISNULL(Sgtitle, '') AS Sgtitle FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND Sleader=1 AND Sgroup>0 ORDER BY Sgroup";
             return DbHelperSQL.Query(strSql);
         }
 
@@ -1259,7 +1259,8 @@ namespace LearnSite.DAL
 
         public DataTable GroupMembers(int Sgrade, int Sclass, int Sgroup)
         {
-            return null;
+            string strSql = "SELECT Sid, Snum, Sname FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND Sgroup=" + Sgroup + " ORDER BY Sleader DESC, Snum";
+            return DbHelperSQL.Query(strSql).Tables[0];
         }
 
         public DataTable GroupDiskMembers(int Sgrade, int Sclass, int Sgroup)
