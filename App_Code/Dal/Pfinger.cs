@@ -104,26 +104,29 @@ namespace LearnSite.DAL
         /// <param name="Pid"></param>
         /// <param name="Pspd"></param>
         /// <returns></returns>
-        public bool UpdatePspd(int Pid, decimal Pspd,DateTime Pdate,int Pgrade,int Pterm)
+        public bool UpdatePspd(int Pid, decimal Pspd,DateTime Pdate,int Pgrade,int Pterm, int Psid)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("update Pfinger set ");           
+            strSql.Append("update Pfinger set ");
             strSql.Append("Pspd=@Pspd,");
             strSql.Append("Pdate=@Pdate,");
-            strSql.Append("Pgrade=Pgrade,");
-            strSql.Append("Pterm=@Pterm ");
+            strSql.Append("Pgrade=@Pgrade,");
+            strSql.Append("Pterm=@Pterm,");
+            strSql.Append("Psid=@Psid ");
             strSql.Append(" where Pid=@Pid and Pspd<@Pspd");
             SqlParameter[] parameters = {
-					new SqlParameter("@Pid", SqlDbType.Int,4),
-					new SqlParameter("@Pspd", SqlDbType.Decimal,9),
-					new SqlParameter("@Pdate", SqlDbType.DateTime),
-					new SqlParameter("@Pgrade", SqlDbType.Int,4),
-					new SqlParameter("@Pterm", SqlDbType.Int,4)};
+                    new SqlParameter("@Pid", SqlDbType.Int,4),
+                    new SqlParameter("@Pspd", SqlDbType.Decimal,9),
+                    new SqlParameter("@Pdate", SqlDbType.DateTime),
+                    new SqlParameter("@Pgrade", SqlDbType.Int,4),
+                    new SqlParameter("@Pterm", SqlDbType.Int,4),
+                    new SqlParameter("@Psid", SqlDbType.Int,4)};
             parameters[0].Value = Pid;
             parameters[1].Value = Pspd;
             parameters[2].Value = Pdate;
             parameters[3].Value = Pgrade;
             parameters[4].Value = Pterm;
+            parameters[5].Value = Psid;
 
             int rows = DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
             if (rows > 0)
@@ -361,8 +364,8 @@ namespace LearnSite.DAL
         /// <param name="psnum"></param>
         /// <param name="myspd"></param>
         /// <returns></returns>
-        public bool saveSpd(string psnum, string myspd,int pgrade)
-        {            
+        public bool saveSpd(string psnum, string myspd, int pgrade)
+        {
             bool isok = false;
             if (psnum.Trim() != "" && myspd.Trim() != "")
             {
@@ -374,10 +377,17 @@ namespace LearnSite.DAL
 
                 string pstr = ExistsPsnum(psnum);
                 int pterm = Int32.Parse(LearnSite.Common.XmlHelp.GetTerm());
+
+                // 获取学生的Sid
+                int psid = 0;
+                string sidSql = "SELECT Sid FROM Students WHERE Snum='" + psnum + "'";
+                object sidObj = DbHelperSQL.GetSingle(sidSql);
+                if (sidObj != null) int.TryParse(sidObj.ToString(), out psid);
+
                 if (pstr != "")
                 {
-                    isok = UpdatePspd(Int32.Parse(pstr), Pspd, nowdate,pgrade,pterm);//如果存在则更新速度
-                    string mysql = "update Students set Sfscore=" + Pspd + " where Snum='" + psnum + "'";//学生表成绩同步
+                    isok = UpdatePspd(Int32.Parse(pstr), Pspd, nowdate, pgrade, pterm, psid);
+                    string mysql = "update Students set Sfscore=ISNULL((SELECT MAX(Pspd) FROM Pfinger WHERE Psnum='" + psnum + "'),0) where Snum='" + psnum + "'";
                     DbHelperSQL.ExecuteSql(mysql);
                 }
                 else
@@ -391,13 +401,12 @@ namespace LearnSite.DAL
                     pmodel.Pdegree = 0;
                     pmodel.Pgrade = pgrade;
                     pmodel.Pterm = pterm;
+                    pmodel.Psid = psid;
                     if (Add(pmodel) > 0)
                     {
                         isok = true;
-                        string mysql = "update Students set Sfscore="+Pspd+" where Snum='"+psnum+"'";
+                        string mysql = "update Students set Sfscore=ISNULL((SELECT MAX(Pspd) FROM Pfinger WHERE Psnum='" + psnum + "'),0) where Snum='" + psnum + "'";
                         DbHelperSQL.ExecuteSql(mysql);
-                        string sqlstr = "update Pfinger set Psid=Sid from Pfinger,Students where Psnum='"+psnum+"' and  Psnum=Snum ";
-                        DbHelperSQL.ExecuteSql(sqlstr);
                     }
                 }
             }
@@ -440,10 +449,17 @@ namespace LearnSite.DAL
 
                 string pstr = ExistsPsnum(psnum);
                 int pterm = Int32.Parse(LearnSite.Common.XmlHelp.GetTerm());
+
+                // 获取学生的Sid
+                int psid = 0;
+                string sidSql = "SELECT Sid FROM Students WHERE Snum='" + psnum + "'";
+                object sidObj = DbHelperSQL.GetSingle(sidSql);
+                if (sidObj != null) int.TryParse(sidObj.ToString(), out psid);
+
                 if (pstr != "")
                 {
-                    isok = UpdatePspd(Int32.Parse(pstr), Pspd, nowdate, pgrade, pterm);//如果存在则更新速度
-                    string mysql = "update Students set Sfscore=" + Pspd + " where Snum='" + psnum + "'";//学生表成绩同步
+                    isok = UpdatePspd(Int32.Parse(pstr), Pspd, nowdate, pgrade, pterm, psid);
+                    string mysql = "update Students set Sfscore=ISNULL((SELECT MAX(Pspd) FROM Pfinger WHERE Psnum='" + psnum + "'),0) where Snum='" + psnum + "'";
                     DbHelperSQL.ExecuteSql(mysql);
                 }
                 else
@@ -457,13 +473,12 @@ namespace LearnSite.DAL
                     pmodel.Pdegree = 0;
                     pmodel.Pgrade = pgrade;
                     pmodel.Pterm = pterm;
+                    pmodel.Psid = psid;
                     if (Add(pmodel) > 0)
                     {
                         isok = true;
-                        string mysql = "update Students set Sfscore="+Pspd+" where Snum='"+psnum+"'";
+                        string mysql = "update Students set Sfscore=ISNULL((SELECT MAX(Pspd) FROM Pfinger WHERE Psnum='" + psnum + "'),0) where Snum='" + psnum + "'";
                         DbHelperSQL.ExecuteSql(mysql);
-                        string sqlstr = "update Pfinger set Psid=Sid from Pfinger,Students where Psnum='"+psnum+"' and  Psnum=Snum ";
-                        DbHelperSQL.ExecuteSql(sqlstr);
                     }
                 }
             }

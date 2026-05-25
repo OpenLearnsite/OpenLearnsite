@@ -1,6 +1,6 @@
 var AntiCheatConfig = {
-    minMinutes: 3,
-    minLetters: 210,
+    minMinutes: 1,
+    minLetters: 50,
     minAccuracy: 80,
     maxSpeed: 50
 };
@@ -111,10 +111,8 @@ function passsecond() {
     lastminute = lastsecond / 60;
 
     var progressMsg = "累计打字时间：" + allminute + "分钟";
-    if (allminute < AntiCheatConfig.minMinutes) {
-        progressMsg += "（需至少" + AntiCheatConfig.minMinutes + "分钟才可保存）";
-    } else if (lettercount < AntiCheatConfig.minLetters) {
-        progressMsg += "（需至少" + AntiCheatConfig.minLetters + "个字才可保存）";
+    if (allminute < AntiCheatConfig.minMinutes && lettercount < AntiCheatConfig.minLetters) {
+        progressMsg += "（需至少" + AntiCheatConfig.minMinutes + "分钟或" + AntiCheatConfig.minLetters + "个字才可保存）";
     }
     $('#timemsg').html(progressMsg);
 
@@ -133,7 +131,7 @@ function passsecond() {
         }
         else {
             var hintMsg = "比刚才的速度低!<br/>系统不自动保存";
-            if (allminute < AntiCheatConfig.minMinutes || lettercount < AntiCheatConfig.minLetters) {
+            if (allminute < AntiCheatConfig.minMinutes && lettercount < AntiCheatConfig.minLetters) {
                 hintMsg = "未达到保存要求，请继续练习！";
             }
             $('#msg').html(hintMsg);
@@ -289,10 +287,10 @@ function SaveMspd() {
                 $('#msg').html("我的最快速度：" + mspd + "个/分<br/>" + "自动保存：" + realsc + "次");
             }
             else if (res == -1) {
-                $('#msg').html("打字时间不足，不保存！（需至少3分钟）");
+                $('#msg').html("未达到保存要求！（需至少1分钟或50个字）");
             }
             else if (res == -2) {
-                $('#msg').html("字数不足，不保存！（需至少210个字）");
+                $('#msg').html("正确率过低，不保存！（需至少80%）");
             }
             else if (res == -3) {
                 $('#msg').html("正确率过低，不保存！（需至少80%）");

@@ -2,12 +2,16 @@
 
 using System;
 using System.Linq;
+using System.Globalization;
 using System.Web;
 using LearnSite.ChatServer;
 using Newtonsoft.Json;
 
 public class Teacher_ChatLogProxy : IHttpHandler
 {
+    private const int DefaultHistoryCount = 50;
+    private const int MaxHistoryCount = 200;
+
     public void ProcessRequest(HttpContext context)
     {
         string action = context.Request["action"] ?? "events";
@@ -16,10 +20,20 @@ public class Teacher_ChatLogProxy : IHttpHandler
 
         int n;
         if (!int.TryParse(context.Request["n"], out n))
-            n = 50;
+            n = DefaultHistoryCount;
+
+        if (n < 1)
+            n = DefaultHistoryCount;
+
+        if (n > MaxHistoryCount)
+            n = MaxHistoryCount;
 
         switch (action)
         {
+            case "history":
+                HandleHistory(context, n);
+                break;
+
             case "alerts":
                 context.Response.ContentType = "application/json; charset=utf-8";
                 var alerts = SensitiveAlertStore.GetRecent(n);
@@ -68,6 +82,81 @@ public class Teacher_ChatLogProxy : IHttpHandler
                 var events = server.GetRecentEvents(n);
                 context.Response.Write(string.Join("\n", events));
                 break;
+        }
+    }
+
+    private static void HandleHistory(HttpContext context, int n)
+    {
+        context.Response.ContentType = "application/json; charset=utf-8";
+
+        if (!IsTeacherAuthorized(context))
+        {
+            context.Response.StatusCode = 401;
+            context.Response.Write("{\"success\":false,\"msg\":\"Unauthorized\"}");
+            return;
+        }
+
+        DateTime date;
+        string dateText = (context.Request["date"] ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(dateText))
+        {
+            date = DateTime.Today;
+        }
+        else if (!DateTime.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
+        {
+            context.Response.StatusCode = 400;
+            context.Response.Write("{\"success\":false,\"msg\":\"Invalid date\"}");
+            return;
+        }
+
+        string keyword = NormalizeFilter(context.Request["keyword"], 40);
+        string group = NormalizeFilter(context.Request["group"], 20);
+        string logDir = context.Server.MapPath("~/log/chat");
+        var service = new ChatLogQueryService(logDir);
+        var history = service.Query(date, keyword, group, n)
+            .Select(item => new
+            {
+                time = item.Time,
+                group = item.Group,
+                sname = item.Sname,
+                snum = item.Snum,
+                message = item.Message
+            })
+            .ToList();
+
+        context.Response.Write(JsonConvert.SerializeObject(new
+        {
+            success = true,
+            date = date.ToString("yyyy-MM-dd"),
+            keyword = keyword,
+            group = group,
+            count = history.Count,
+            items = history
+        }));
+    }
+
+    private static string NormalizeFilter(string value, int maxLength)
+    {
+        string text = (value ?? string.Empty).Trim();
+        if (text.Length > maxLength)
+            text = text.Substring(0, maxLength);
+        return text;
+    }
+
+    private static bool IsTeacherAuthorized(HttpContext context)
+    {
+        HttpCookie teaCookie = context.Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname];
+        if (teaCookie == null)
+            return false;
+
+        try
+        {
+            LearnSite.Model.TeaCook teaCook = new LearnSite.Model.TeaCook();
+            return teaCook != null && teaCook.Ss == LearnSite.Common.CookieHelp.teaCookieNname && teaCook.IsExist();
+        }
+        catch
+        {
+            return false;
         }
     }
 

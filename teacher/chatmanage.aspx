@@ -57,6 +57,22 @@
     .chat-log-empty { color: #64748b; font-style: italic; }
     .chat-refresh { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; color: #475569; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.12s ease; }
     .chat-refresh:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .chat-history-toolbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
+    .chat-field { display: flex; flex-direction: column; gap: 6px; }
+    .chat-field label { font-size: 12px; font-weight: 700; color: #475569; }
+    .chat-field input, .chat-field select { height: 40px; border-radius: 10px; border: 1px solid #dbe3ef; padding: 0 12px; font-size: 13px; color: #0f172a; background: #fff; }
+    .chat-field input:focus, .chat-field select:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.12); }
+    .chat-history-note { margin-top: 12px; color: #64748b; font-size: 13px; line-height: 1.7; }
+    .chat-history-summary { margin-top: 16px; font-size: 13px; color: #475569; }
+    .chat-history-table-wrap { margin-top: 16px; overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 14px; }
+    .chat-history-table { width: 100%; border-collapse: collapse; }
+    .chat-history-table th, .chat-history-table td { padding: 12px 14px; border-bottom: 1px solid #eef2f7; text-align: left; vertical-align: top; font-size: 13px; }
+    .chat-history-table th { background: #f8fafc; color: #334155; font-weight: 700; white-space: nowrap; }
+    .chat-history-table td { color: #0f172a; }
+    .chat-history-table tr:last-child td { border-bottom: none; }
+    .chat-history-message { white-space: pre-wrap; word-break: break-word; line-height: 1.7; }
+    .chat-history-empty { margin-top: 16px; padding: 18px; border-radius: 14px; border: 1px dashed #cbd5e1; background: #f8fafc; color: #64748b; font-size: 13px; }
+    .chat-history-error { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; }
     .chat-alert-item { padding: 10px 14px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; margin-bottom: 8px; font-size: 13px; line-height: 1.6; }
     .chat-alert-item__time { color: #dc2626; font-weight: 700; }
     .chat-alert-item__hits { color: #b91c1c; }
@@ -76,6 +92,8 @@
     .btn-sm--slate:hover { background: #475569; }
     .btn-sm--green { background: #059669; color: #fff; }
     .btn-sm--green:hover { background: #047857; }
+    @media (max-width: 1100px) { .chat-history-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .chat-history-toolbar { grid-template-columns: 1fr; } }
 </style>
 
 <div class="chat-page">
@@ -174,6 +192,55 @@
             </div>
         </div>
 
+        <div class="chat-card chat-card--log">
+            <div class="chat-card__head">
+                <h2 class="chat-card__title">全班聊天记录管理</h2>
+                <button type="button" class="chat-refresh" onclick="refreshHistory();return false;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    刷新记录
+                </button>
+            </div>
+            <div class="chat-card__body">
+                <div class="chat-history-toolbar">
+                    <div class="chat-field">
+                        <label for="txtHistoryDate">日期</label>
+                        <input type="date" id="txtHistoryDate" value="<%= DateTime.Today.ToString("yyyy-MM-dd") %>" max="<%= DateTime.Today.ToString("yyyy-MM-dd") %>" />
+                    </div>
+                    <div class="chat-field">
+                        <label for="txtHistoryKeyword">学生关键字</label>
+                        <input type="text" id="txtHistoryKeyword" placeholder="姓名、学号或消息关键字" />
+                    </div>
+                    <div class="chat-field">
+                        <label for="selHistoryGroup">小组</label>
+                        <select id="selHistoryGroup">
+                            <option value="">全部小组</option>
+                            <option value="一组">一组</option>
+                            <option value="二组">二组</option>
+                            <option value="三组">三组</option>
+                            <option value="四组">四组</option>
+                            <option value="五组">五组</option>
+                            <option value="六组">六组</option>
+                            <option value="七组">七组</option>
+                            <option value="八组">八组</option>
+                        </select>
+                    </div>
+                    <div class="chat-field">
+                        <label for="selHistoryLimit">显示条数</label>
+                        <select id="selHistoryLimit">
+                            <option value="30">最近 30 条</option>
+                            <option value="50" selected="selected">最近 50 条</option>
+                            <option value="100">最近 100 条</option>
+                            <option value="200">最近 200 条</option>
+                        </select>
+                    </div>
+                    <button type="button" class="chat-refresh" style="height:40px;justify-content:center;" onclick="refreshHistory();return false;">查询</button>
+                </div>
+                <div class="chat-history-note">按日期查看全班学生聊天记录，可用学生姓名、学号、消息关键字和小组快速定位；此区为管理视图，不替代上方原始消息尾部日志。</div>
+                <div id="historySummary" class="chat-history-summary">准备加载今日聊天记录...</div>
+                <div id="historyViewer" class="chat-history-empty">加载中...</div>
+            </div>
+        </div>
+
         <!-- Sensitive word management card -->
         <div class="chat-card chat-card--log">
             <div class="chat-card__head">
@@ -219,9 +286,79 @@ function refreshLog(action, elId) {
     });
 }
 
+function encodeHtml(text) {
+    return String(text == null ? '' : text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function refreshHistory() {
+    var date = document.getElementById('txtHistoryDate').value;
+    var keyword = document.getElementById('txtHistoryKeyword').value || '';
+    var group = document.getElementById('selHistoryGroup').value || '';
+    var limit = document.getElementById('selHistoryLimit').value || '50';
+    var viewer = document.getElementById('historyViewer');
+    var summary = document.getElementById('historySummary');
+    var url = 'ChatLogProxy.ashx?action=history'
+        + '&date=' + encodeURIComponent(date)
+        + '&keyword=' + encodeURIComponent(keyword)
+        + '&group=' + encodeURIComponent(group)
+        + '&n=' + encodeURIComponent(limit);
+
+    summary.textContent = '正在查询...';
+    viewer.className = 'chat-history-empty';
+    viewer.innerHTML = '正在加载聊天记录...';
+
+    ajaxGet(url, function(text) {
+        var data = null;
+        try {
+            data = JSON.parse(text);
+        } catch (err) {
+            viewer.className = 'chat-history-error';
+            viewer.textContent = '聊天记录响应解析失败。';
+            summary.textContent = '查询失败';
+            return;
+        }
+
+        if (!data || data.success === false) {
+            viewer.className = 'chat-history-error';
+            viewer.textContent = data && data.msg ? data.msg : '聊天记录查询失败。';
+            summary.textContent = '查询失败';
+            return;
+        }
+
+        var items = data.items || [];
+        summary.textContent = '日期：' + (data.date || date || '今日') + '，共 ' + items.length + ' 条记录';
+
+        if (!items.length) {
+            viewer.className = 'chat-history-empty';
+            viewer.textContent = '当前筛选条件下暂无聊天记录。';
+            return;
+        }
+
+        var rows = [];
+        for (var i = 0; i < items.length; i++) {
+            var item = items[i] || {};
+            rows.push('<tr>'
+                + '<td>' + encodeHtml(item.time || '') + '</td>'
+                + '<td>' + encodeHtml(item.group || '') + '</td>'
+                + '<td>' + encodeHtml((item.sname || '') + (item.snum ? '（' + item.snum + '）' : '')) + '</td>'
+                + '<td class="chat-history-message">' + encodeHtml(item.message || '') + '</td>'
+                + '</tr>');
+        }
+
+        viewer.className = 'chat-history-table-wrap';
+        viewer.innerHTML = '<table class="chat-history-table"><thead><tr><th>时间</th><th>小组</th><th>学生</th><th>消息内容</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+    });
+}
+
 // 初始加载 & 每10秒自动刷新
 refreshLog('events', 'logViewer');
 refreshLog('messages', 'msgViewer');
+refreshHistory();
 setInterval(function() { refreshLog('events', 'logViewer'); }, 10000);
 setInterval(function() { refreshLog('messages', 'msgViewer'); }, 10000);
 

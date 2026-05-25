@@ -65,7 +65,7 @@
                             <span class="btn-icon">🗑️</span>
                             <span class="btn-text">清空题目</span>
                         </button>
-                        <a href="#" class="floating-btn floating-btn-single-editor" onclick ="returnurl();" title="返回学案">
+                        <a href="<%=Fpage %>" class="floating-btn floating-btn-single-editor" title="返回学案">
                             <span class="btn-icon">↩</span>
                             <span class="btn-text">返回学案</span>
                         </a>

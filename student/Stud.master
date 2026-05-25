@@ -32,11 +32,12 @@
 			"autoplay": "on",
 	}
 	</script>
-    
+     
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
+    <link href="~/css/theme/shared/shadcn-b38ovusq4-baseline.css" runat="server" rel="stylesheet" type="text/css" />
     <asp:ContentPlaceHolder ID="HeadContent" runat="server"></asp:ContentPlaceHolder>
 </head>
-<body class="bg-slate-50 font-sans text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+<body class="student-shell bg-slate-50 font-sans text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900" style="background: var(--shell-surface); color: var(--ui-foreground);">
     <form id="form1" runat="server">
       <div class="min-h-screen flex flex-col relative overflow-hidden">
             <!-- Abstract background shape -->
@@ -46,11 +47,11 @@
             <style>
                 .stud-topbar {
                     position: sticky; top: 0; z-index: 50; width: 100%;
-                    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 40%, #1d4ed8 100%);
-                    border-bottom: 1px solid rgba(59, 130, 246, 0.2);
-                    box-shadow: 0 4px 24px -2px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(59, 130, 246, 0.08);
+                    background: var(--shell-header-gradient);
+                    border-bottom: 1px solid var(--shell-header-border);
+                    box-shadow: var(--shell-header-shadow);
                     transition: all 0.3s ease;
-                    color: #f1f5f9;
+                    color: var(--shell-header-foreground);
                 }
                 /* Override global a { color: inherit } so topbar links pick up light color */
                 .stud-topbar a, .stud-topbar a:link, .stud-topbar a:visited { color: inherit; text-decoration: none; }
@@ -71,7 +72,7 @@
                 }
                 .stud-topbar-logo {
                     width: 38px; height: 38px; border-radius: 12px;
-                    background: rgba(255,255,255,0.12); backdrop-filter: blur(12px);
+                    background: var(--shell-topbar-logo-bg); backdrop-filter: blur(12px);
                     display: flex; align-items: center; justify-content: center;
                     color: #93c5fd; flex-shrink: 0;
                     border: 1px solid rgba(147, 197, 253, 0.2);
@@ -96,12 +97,12 @@
                 @media (min-width: 768px) { .stud-topbar-nav { display: flex; } }
                 .stud-topbar-link {
                     position: relative; padding: 0.5rem 1rem; border-radius: 10px;
-                    font-size: 0.875rem; font-weight: 600; color: rgba(203, 213, 225, 0.9);
+                    font-size: 0.875rem; font-weight: 600; color: var(--shell-header-muted-foreground);
                     text-decoration: none; white-space: nowrap;
                     transition: all 0.25s ease;
                 }
                 .stud-topbar-link:hover {
-                    color: #fff; background: rgba(255,255,255,0.1);
+                    color: var(--shell-header-hover-fg); background: var(--shell-header-hover-bg);
                 }
                 .stud-topbar-link::after {
                     content: ''; position: absolute; bottom: 2px; left: 50%; width: 0; height: 2px;
@@ -116,16 +117,16 @@
                     display: inline-flex; align-items: center; gap: 0.375rem;
                     padding: 0.4rem 1rem; border-radius: 10px;
                     font-size: 0.8125rem; font-weight: 700;
-                    color: #fff !important; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+                    color: var(--ui-destructive-foreground) !important; background: linear-gradient(135deg, #ef4444 0%, var(--ui-destructive) 100%);
                     text-decoration: none !important; white-space: nowrap;
                     border: 1px solid rgba(255,255,255,0.15);
                     box-shadow: 0 2px 8px rgba(220,38,38,0.35);
                     transition: all 0.25s ease;
                 }
                 .stud-topbar-logout:hover {
-                    background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
+                    background: linear-gradient(135deg, #f87171 0%, var(--ui-destructive-hover) 100%);
                     box-shadow: 0 4px 16px rgba(220,38,38,0.45);
-                    transform: translateY(-1px); color: #fff !important;
+                    transform: translateY(-1px); color: var(--ui-destructive-foreground) !important;
                 }
                 .stud-topbar-logout svg { width: 15px; height: 15px; }
                 /* Mobile menu toggle */
@@ -142,17 +143,17 @@
                 .stud-mobile-menu {
                     display: none; position: absolute; top: 100%; left: 0; right: 0;
                     background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-                    border-bottom: 1px solid rgba(59, 130, 246, 0.15);
+                    border-bottom: 1px solid var(--shell-header-border);
                     box-shadow: 0 12px 32px rgba(0,0,0,0.3);
                     padding: 0.75rem 1rem 1rem; z-index: 100;
                 }
                 .stud-mobile-menu.stud-mobile-open { display: block; }
                 .stud-mobile-link {
                     display: block; padding: 0.625rem 1rem; border-radius: 10px;
-                    font-size: 0.9375rem; font-weight: 600; color: rgba(203, 213, 225, 0.9);
+                    font-size: 0.9375rem; font-weight: 600; color: var(--shell-header-muted-foreground);
                     text-decoration: none; transition: all 0.2s ease;
                 }
-                .stud-mobile-link:hover { color: #fff; background: rgba(255,255,255,0.08); }
+                .stud-mobile-link:hover { color: var(--shell-header-hover-fg); background: var(--shell-header-hover-bg); }
                 .stud-mobile-sep { height: 1px; background: rgba(148,163,184,0.12); margin: 0.5rem 0; }
             </style>
             <header class="stud-topbar">
@@ -172,6 +173,7 @@
                         <asp:HyperLink ID="hlHonors" runat="server" NavigateUrl="~/student/myhonors.aspx" CssClass="stud-topbar-link">我的荣誉</asp:HyperLink>
                         <a href="../student/myfile.aspx" class="stud-topbar-link">在线资源</a>
                         <a onclick="showShare()" class="stud-topbar-link" style="cursor:pointer;">我的网盘</a>
+                        <a href="../student/examlist.aspx" class="stud-topbar-link">检测</a>
                         <div class="stud-topbar-sep"></div>
                         <a href="../student/myinfo.aspx?action=logout" class="stud-topbar-logout">
                             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
@@ -198,11 +200,11 @@
             </header>
 
             <!-- Main Content Area -->
-            <main class="flex-1 w-full mx-auto p-4 sm:p-6 lg:p-8 z-10 w-full">
+            <main class="flex-1 w-full mx-auto p-4 sm:p-6 lg:p-8 z-10 w-full" style="background: var(--shell-surface); color: var(--ui-foreground);">
                 <div class="path mb-2 text-sm text-slate-500 hidden">
                     &nbsp;
                 </div>
-                <div class="bg-white rounded-[1.25rem] shadow-sm border border-slate-200/60 p-4 sm:p-8 min-h-[calc(100vh-10rem)] w-full relative">
+                <div class="bg-white rounded-[1.25rem] shadow-sm border border-slate-200/60 p-4 sm:p-8 min-h-[calc(100vh-10rem)] w-full relative" style="background: var(--ui-surface); border-color: var(--shell-card-border); border-radius: var(--shell-card-radius); box-shadow: var(--shell-card-shadow); color: var(--ui-foreground);">
                     <asp:contentplaceholder id="Cphs" runat="server">
                     </asp:contentplaceholder>
                 </div>

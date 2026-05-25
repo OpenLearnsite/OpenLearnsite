@@ -90,7 +90,7 @@
         
         <div class="mt-8">
             <asp:HyperLink ID="HLtyperank" runat="server" NavigateUrl="~/student/typerank.aspx" 
-                Target="_blank" CssClass="inline-flex items-center justify-center gap-2 px-8 py-3 bg-gradient-to-r from-orange-400 to-red-500 text-white font-bold text-lg rounded-xl shadow-lg hover:from-orange-500 hover:to-red-600 transition-all transform hover:scale-105">
+                Target="_blank" CssClass="inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 bg-yellow-500 text-white hover:bg-yellow-600 shadow-sm px-8 py-3">
                 ⚔️ 打字擂台榜
             </asp:HyperLink>
         </div>

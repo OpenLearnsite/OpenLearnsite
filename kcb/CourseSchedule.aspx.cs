@@ -79,12 +79,49 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
                 InitializeTerms();
                 InitializeTimeSlots();
                 BindTimeSlots();
-                InitializeClassDropDownLists();
             }
         }
         catch (Exception ex)
         {
             ShowError("页面加载错误", ex);
+        }
+    }
+
+    protected void rptTimeSlots_ItemDataBound(object sender, RepeaterItemEventArgs e)
+    {
+        if (e.Item.ItemType == ListItemType.Item || e.Item.ItemType == ListItemType.AlternatingItem)
+        {
+            int teacherID = GetCurrentTeacherID();
+            LearnSite.BLL.Room roomBll = new LearnSite.BLL.Room();
+            DataTable dt = roomBll.GetMyClassList(teacherID).Tables[0];
+
+            if (dt == null || dt.Rows.Count == 0)
+            {
+                return;
+            }
+
+            for (int i = 1; i <= 7; i++)
+            {
+                DropDownList ddl = e.Item.FindControl("ddlClass" + i) as DropDownList;
+                if (ddl == null) continue;
+
+                ddl.Items.Clear();
+                ddl.Items.Add(new ListItem("  ", ""));
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    string gradeclass = row["Rgradeclass"].ToString();
+                    string[] parts = gradeclass.Split('.');
+                    if (parts.Length >= 2)
+                    {
+                        int rgrade = Convert.ToInt32(parts[0].Trim());
+                        int rclass = Convert.ToInt32(parts[1].Trim());
+                        string className = string.Format("{0}.{1}", rgrade, rclass);
+                        string classValue = string.Format("{0}-{1}", rgrade, rclass);
+                        ddl.Items.Add(new ListItem(className, classValue));
+                    }
+                }
+            }
         }
     }
     

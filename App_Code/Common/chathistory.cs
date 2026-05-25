@@ -6,6 +6,7 @@ using Newtonsoft.Json;
 using System.IO;
 using System.Text;
 using System.Globalization;
+using System.Threading;
 
 namespace LearnSite.Common
 {
@@ -14,13 +15,52 @@ namespace LearnSite.Common
     /// </summary>
     public class chathistory
     {
+        private static readonly object _lock = new object();
+        private static int _nextIndex = 0;
+
+        public class ChatRecord
+        {
+            public int index { get; set; }
+            public string raw { get; set; }
+            public string word { get; set; }
+            public string snum { get; set; }
+            public string sname { get; set; }
+            public string txtform { get; set; }
+            public string sgroup { get; set; }
+            public string talktime { get; set; }
+        }
+
+        public class ChatAddResult
+        {
+            public bool ok { get; set; }
+            public int count { get; set; }
+            public int index { get; set; }
+        }
+
+        public class ChatPollItem
+        {
+            public int index { get; set; }
+            public string word { get; set; }
+            public string snum { get; set; }
+            public string sname { get; set; }
+            public string txtform { get; set; }
+            public string sgroup { get; set; }
+            public string talktime { get; set; }
+        }
+
+        public class ChatPollResult
+        {
+            public int lastIndex { get; set; }
+            public List<ChatPollItem> items { get; set; }
+        }
+
         public  chathistory()
         {
             //
             //TODO: 在此处添加构造函数逻辑
             //
         }
-        static List<string> list = new List<string>();
+        static List<ChatRecord> list = new List<ChatRecord>();
         public static string chatDir = "~/Chatfile/";
         public static string chatUrl = "../Chatfile/";
 
@@ -123,10 +163,26 @@ namespace LearnSite.Common
 
 
 
-        public static int add(string dic)
+        public static ChatAddResult add(string dic)
         {
-            list.Add(dic);
-            return list.Count;
+            if (dic == null)
+            {
+                dic = "";
+            }
+
+            lock (_lock)
+            {
+                int index = Interlocked.Increment(ref _nextIndex);
+                list.Add(CreateRecord(dic, index));
+                TrimHistoryIfNeeded();
+
+                return new ChatAddResult
+                {
+                    ok = true,
+                    count = list.Count,
+                    index = index
+                };
+            }
         }
 
         /// <summary>
@@ -136,16 +192,168 @@ namespace LearnSite.Common
         public static string get()
         {
             string jsonData = "";
-            if (list.Count > 0)
+            lock (_lock)
             {
-                if (list.Count > 200)
+                if (list.Count > 0)
                 {
-                    list.RemoveRange(0, 100); //如果记录数大于200，则移除一半               
-                }
+                    TrimHistoryIfNeeded();
 
-                jsonData = JsonConvert.SerializeObject(list);//把List集合转换为json字符串
+                    List<string> rawList = new List<string>();
+                    foreach (ChatRecord record in list)
+                    {
+                        rawList.Add(record.raw);
+                    }
+
+                    jsonData = JsonConvert.SerializeObject(rawList);//把List集合转换为json字符串
+                }
             }
             return jsonData;
+        }
+
+        public static int GetLatestIndex()
+        {
+            lock (_lock)
+            {
+                if (list.Count == 0)
+                {
+                    return 0;
+                }
+
+                return list[list.Count - 1].index;
+            }
+        }
+
+        public static ChatPollResult GetMessagesSince(int sinceIndex, string sgroup, int maxCount)
+        {
+            if (sinceIndex < 0)
+            {
+                sinceIndex = 0;
+            }
+
+            if (maxCount <= 0)
+            {
+                maxCount = 1;
+            }
+
+            if (maxCount > 100)
+            {
+                maxCount = 100;
+            }
+
+            lock (_lock)
+            {
+                ChatPollResult result = new ChatPollResult
+                {
+                    lastIndex = sinceIndex,
+                    items = new List<ChatPollItem>()
+                };
+
+                int latestGlobalIndex = sinceIndex;
+                foreach (ChatRecord record in list)
+                {
+                    if (record.index <= sinceIndex)
+                    {
+                        continue;
+                    }
+
+                    latestGlobalIndex = record.index;
+                    if (record.txtform != "chat")
+                    {
+                        continue;
+                    }
+
+                    if (!string.Equals(record.sgroup, sgroup, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    result.items.Add(new ChatPollItem
+                    {
+                        index = record.index,
+                        word = record.word,
+                        snum = record.snum,
+                        sname = record.sname,
+                        txtform = record.txtform,
+                        sgroup = record.sgroup,
+                        talktime = record.talktime
+                    });
+
+                    result.lastIndex = record.index;
+                    if (result.items.Count >= maxCount)
+                    {
+                        return result;
+                    }
+                }
+
+                result.lastIndex = latestGlobalIndex;
+                return result;
+            }
+        }
+
+        private static ChatRecord CreateRecord(string dic, int index)
+        {
+            ChatRecord record = new ChatRecord
+            {
+                index = index,
+                raw = dic,
+                word = "",
+                snum = "",
+                sname = "",
+                txtform = "chat",
+                sgroup = "",
+                talktime = ""
+            };
+
+            try
+            {
+                List<string> data = JsonConvert.DeserializeObject<List<string>>(dic);
+                if (data != null)
+                {
+                    if (data.Count > 1 && data[1] != null)
+                    {
+                        record.word = data[1];
+                    }
+
+                    if (data.Count > 2 && data[2] != null)
+                    {
+                        record.snum = data[2];
+                    }
+
+                    if (data.Count > 3 && data[3] != null)
+                    {
+                        record.sname = data[3];
+                    }
+
+                    if (data.Count > 4 && data[4] != null)
+                    {
+                        record.txtform = data[4];
+                    }
+
+                    if (data.Count > 5 && data[5] != null)
+                    {
+                        record.sgroup = data[5];
+                    }
+
+                    if (data.Count > 6 && data[6] != null)
+                    {
+                        record.talktime = data[6];
+                    }
+                }
+            }
+            catch
+            {
+                // 保持原始消息，兜底让历史列表仍可读。
+            }
+
+            return record;
+        }
+
+        private static void TrimHistoryIfNeeded()
+        {
+            if (list.Count > 200)
+            {
+                list.RemoveRange(0, 100); //如果记录数大于200，则移除一半
+            }
         }
 
         /// <summary>

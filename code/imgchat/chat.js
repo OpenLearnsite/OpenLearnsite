@@ -98,92 +98,26 @@ $('.imgBox').on('click','.enlargeImg_wrapper',function() {
 //--------------------------------------------------------------------
 
 $(document).ready(function () {
+	var chatState = {
+		transport: chattransport || 'websocket',
+		pollUrl: chatpollurl || 'chatpoll.ashx',
+		pollIntervalMs: parseInt(chatpollintervalms, 10) || 3000,
+		websocketUrl: chatwebsocketurl || '',
+		transportHint: chattransporthint || '',
+		lastIndex: parseInt(chathistoryindex, 10) || 0,
+		renderedIds: {},
+		pendingKeys: {},
+		pollTimer: null,
+		wsFallbackTimer: null,
+		fallbackActive: false,
+		wsOpened: false
+	};
 
     var hostip = location.hostname;
     if(serverip!=""){
         hostip=serverip;
     }
-    // create a new websocket and connect
-    var wsProtocol = location.protocol === 'https:' ? 'wss://' : 'ws://';
-    var wsurl = wsProtocol + hostip + ":8188/";
-    window.ws = new WebSocket(wsurl);
-    console.log(wsurl);
-
-    // 连接状态指示
-    updateStatus('connecting', '正在连接服务器...');
-    //当客户端收到服务端发来的消息时，触发onmessage事件
-    //参数e.data包含server传递过来的数据
-    window.ws.addEventListener('open', function () {
-        console.log('[WS] onopen 触发');
-        updateStatus('connected', '已连接 — 小组讨论中');
-        isconneted = true;
-
-        try {
-            var idstr = "#stu" + snum + " label";
-            var imgstr = "#stu" + snum + " img";
-            $(idstr).removeClass("offline").addClass("online");
-            $(imgstr).removeClass("offline").addClass("online");
-            // 立即注册小组身份
-            onoffline("..上线了");
-        } catch (e) {
-            console.error('[WS] onopen 注册失败:', e);
-        }
-    });
-
-    window.ws.addEventListener('message', function (evt) {
-        var msg = JSON.parse(evt.data);
-        var txtform = msg[4];
-        if (txtform != "chat") return;
-        var textstr = msg[1];
-        var snumstr = msg[2];
-        var namestr = msg[3];
-        var sgroupstr = msg[5];
-        var talktimestr = msg[6];
-
-        if (sgroup == sgroupstr) {
-            view(namestr, textstr, talktimestr);
-            var sid = "#stu" + snumstr + " label";
-            var simg = "#stu" + snumstr + " img";
-            $(sid).removeClass("offline").addClass("online");
-            $(simg).removeClass("offline").addClass("online");
-        } else {
-            if (snum.charAt(0) == 's') {
-                view(namestr, textstr, talktimestr);
-            }
-        }
-    });
-
-    window.ws.addEventListener('close', function (e) {
-        console.log('[WS] onclose 触发, code:', e.code);
-        isconneted = false;
-        $(".chat03_content li img").removeClass("online").addClass("offline");
-        updateStatus('disconnected', '连接已断开 — 请刷新页面重连');
-    });
-
-    window.ws.addEventListener('error', function (e) {
-        console.error('[WS] onerror 触发');
-        updateStatus('disconnected', '连接失败 — 请检查网络后刷新');
-    });
-
-    // 备用状态轮询（防止浏览器未触发 open 事件）
-    var statusPoll = setInterval(function () {
-        var rs = window.ws.readyState;
-        if (rs === WebSocket.OPEN && !isconneted) {
-            console.log('[WS] 轮询检测到 readyState=OPEN，补触发连接逻辑');
-            updateStatus('connected', '已连接 — 小组讨论中');
-            isconneted = true;
-            try {
-                var idstr = "#stu" + snum + " label";
-                var imgstr = "#stu" + snum + " img";
-                $(idstr).removeClass("offline").addClass("online");
-                $(imgstr).removeClass("offline").addClass("online");
-                onoffline("..上线了");
-            } catch (e) { console.error(e); }
-        }
-        if (rs === WebSocket.CLOSED) {
-            clearInterval(statusPoll);
-        }
-    }, 1000);
+	updateStatus('connecting', chatinitialstatus || '正在连接服务器...', chatState.transport);
 
 	//心跳检测
 	var heartCheck = {
@@ -212,6 +146,12 @@ $(document).ready(function () {
 	
 	
 	showhistory();
+	if (chatState.transport === 'polling') {
+		startPollingFallback(chatState.transportHint || '已启用兼容模式 — 自动刷新中');
+	}
+	else {
+		connectWebSocket(hostip);
+	}
 
 	function showhistory(){
 		if (historys != "") {
@@ -252,6 +192,9 @@ $(document).ready(function () {
 
 	//上线下线信息
 	function onoffline(msg){		
+		if (!window.ws || !isconneted) {
+			return;
+		}
 		var dic = [];
         dic.push("");
         dic.push(msg);
@@ -276,7 +219,9 @@ $(document).ready(function () {
 			//word=encodeURIComponent(word);
 			var da = new Date;
 			var talktime = da.toLocaleString();
+			var localMessageKey = createMessageKey(sname, word, talktime);
 			
+			registerPendingMessage(localMessageKey);
 			view(sname, word, talktime);
 
 			var dic = [];
@@ -308,20 +253,226 @@ $(document).ready(function () {
 				processData: false,
 				contentType: false
 			}).done(function (res) {
-				//console.log(res)
+				try {
+					var saveResult = typeof res === 'string' ? JSON.parse(res) : res;
+					if (saveResult && saveResult.index) {
+						registerRenderedMessage(saveResult.index);
+						clearPendingMessage(localMessageKey);
+						chatState.lastIndex = Math.max(chatState.lastIndex, parseInt(saveResult.index, 10) || 0);
+					}
+				} catch (e) {
+					console.warn('[chat] 保存响应解析失败', e);
+				}
 				voiceplay();
 			});
 		}
     });
 
-    function view(user, word,talktime) {
+    function view(user, word,talktime, messageId) {
+        if (messageId && hasRenderedMessage(messageId)) {
+            return;
+        }
+
+		var messageKey = createMessageKey(user, word, talktime);
+		if (messageId && hasPendingMessage(messageKey)) {
+			registerRenderedMessage(messageId);
+			clearPendingMessage(messageKey);
+			return;
+		}
+
         var g = word;
         var selfClass = (user === sname) ? ' self' : '';
         var i = "<div class='message clearfix" + selfClass + "'>" + "<div class='wrap-text'>" + "<span class='name' >" + user + " </span><span class='time' >" + talktime + "</span>" + "<div>" + g + "</div>" + "</div>" + "</div>";
         if( null != g && "" != g ){
+			if (messageId) {
+				registerRenderedMessage(messageId);
+			}
             $(".mes").append(i), $(".chat01_content").scrollTop($(".mes").height()), $(".textarea").text(""), message()
         }
     }
+
+	function connectWebSocket(host) {
+		var wsurl = chatState.websocketUrl;
+		if (!wsurl) {
+			wsurl = 'ws://' + host + ':8188/';
+		}
+
+		try {
+			window.ws = new WebSocket(wsurl);
+			console.log(wsurl);
+		} catch (e) {
+			console.error('[WS] 创建失败', e);
+			startPollingFallback('实时连接不可用，已切换到兼容模式');
+			return;
+		}
+
+		chatState.wsFallbackTimer = setTimeout(function () {
+			if (!chatState.wsOpened) {
+				startPollingFallback('实时连接超时，已切换到兼容模式');
+			}
+		}, 4000);
+
+		window.ws.addEventListener('open', function () {
+			console.log('[WS] onopen 触发');
+			clearWebSocketFallbackTimer();
+			chatState.wsOpened = true;
+			updateStatus('connected', '当前连接稳定，可实时接收组内消息。', 'websocket');
+			isconneted = true;
+
+			try {
+				var idstr = '#stu' + snum + ' label';
+				var imgstr = '#stu' + snum + ' img';
+				$(idstr).removeClass('offline').addClass('online');
+				$(imgstr).removeClass('offline').addClass('online');
+				onoffline('..上线了');
+			} catch (e) {
+				console.error('[WS] onopen 注册失败:', e);
+			}
+		});
+
+		window.ws.addEventListener('message', function (evt) {
+			try {
+				var msg = JSON.parse(evt.data);
+				var txtform = msg[4];
+				if (txtform != 'chat') return;
+				var textstr = msg[1];
+				var snumstr = msg[2];
+				var namestr = msg[3];
+				var sgroupstr = msg[5];
+				var talktimestr = msg[6];
+
+				if (sgroup == sgroupstr) {
+					view(namestr, textstr, talktimestr);
+					var sid = '#stu' + snumstr + ' label';
+					var simg = '#stu' + snumstr + ' img';
+					$(sid).removeClass('offline').addClass('online');
+					$(simg).removeClass('offline').addClass('online');
+				} else {
+					if (snum.charAt(0) == 's') {
+						view(namestr, textstr, talktimestr);
+					}
+				}
+			} catch (e) {
+				console.error('[WS] 消息解析失败', e);
+			}
+		});
+
+		window.ws.addEventListener('close', function (e) {
+			console.log('[WS] onclose 触发, code:', e.code);
+			isconneted = false;
+			$(".chat03_content li img").removeClass('online').addClass('offline');
+			if (!chatState.fallbackActive) {
+				startPollingFallback('实时连接已断开，已切换到兼容模式');
+			}
+		});
+
+		window.ws.addEventListener('error', function (e) {
+			console.error('[WS] onerror 触发');
+			if (!chatState.fallbackActive) {
+				startPollingFallback('实时连接失败，已切换到兼容模式');
+			}
+		});
+
+		var statusPoll = setInterval(function () {
+			if (!window.ws) {
+				clearInterval(statusPoll);
+				return;
+			}
+
+			var rs = window.ws.readyState;
+			if (rs === WebSocket.OPEN && !isconneted) {
+				console.log('[WS] 轮询检测到 readyState=OPEN，补触发连接逻辑');
+				updateStatus('connected', '当前连接稳定，可实时接收组内消息。', 'websocket');
+				isconneted = true;
+				chatState.wsOpened = true;
+				clearWebSocketFallbackTimer();
+				try {
+					var idstr = '#stu' + snum + ' label';
+					var imgstr = '#stu' + snum + ' img';
+					$(idstr).removeClass('offline').addClass('online');
+					$(imgstr).removeClass('offline').addClass('online');
+					onoffline('..上线了');
+				} catch (e) {
+					console.error(e);
+				}
+			}
+
+			if (rs === WebSocket.CLOSED || chatState.fallbackActive) {
+				clearInterval(statusPoll);
+			}
+		}, 1000);
+	}
+
+	function startPollingFallback(reason) {
+		if (chatState.fallbackActive) {
+			return;
+		}
+
+		chatState.fallbackActive = true;
+		isconneted = false;
+		clearWebSocketFallbackTimer();
+		updateStatus('fallback', reason || chatState.transportHint || '已启用兼容模式 — 自动刷新中', 'polling');
+
+		if (window.ws && window.ws.readyState === WebSocket.OPEN) {
+			try {
+				window.ws.close();
+			} catch (e) {}
+		}
+
+		pollMessages();
+		chatState.pollTimer = setInterval(pollMessages, chatState.pollIntervalMs);
+	}
+
+	function pollMessages() {
+		$.getJSON(chatState.pollUrl, {
+			since: chatState.lastIndex,
+			max: 30,
+			_: new Date().getTime()
+		}).done(function (res) {
+			var items = res && res.items ? res.items : [];
+			for (var idx = 0; idx < items.length; idx++) {
+				var item = items[idx];
+				view(item.sname, item.word, item.talktime, item.index);
+			}
+
+			if (res && typeof res.lastIndex !== 'undefined') {
+				chatState.lastIndex = Math.max(chatState.lastIndex, parseInt(res.lastIndex, 10) || 0);
+			}
+		}).fail(function () {
+			updateStatus('disconnected', '兼容模式拉取失败，当前仍处于 HTTPS 轮询链路，请检查网络后刷新。', 'polling');
+		});
+	}
+
+	function clearWebSocketFallbackTimer() {
+		if (chatState.wsFallbackTimer) {
+			clearTimeout(chatState.wsFallbackTimer);
+			chatState.wsFallbackTimer = null;
+		}
+	}
+
+	function hasRenderedMessage(messageId) {
+		return !!chatState.renderedIds['m' + messageId];
+	}
+
+	function registerRenderedMessage(messageId) {
+		chatState.renderedIds['m' + messageId] = true;
+	}
+
+	function hasPendingMessage(messageKey) {
+		return !!chatState.pendingKeys[messageKey];
+	}
+
+	function registerPendingMessage(messageKey) {
+		chatState.pendingKeys[messageKey] = true;
+	}
+
+	function clearPendingMessage(messageKey) {
+		delete chatState.pendingKeys[messageKey];
+	}
+
+	function createMessageKey(user, word, talktime) {
+		return [user || '', word || '', talktime || ''].join('||');
+	}
 	
 	$(".wl_emo_main").dblclick(function(){
 		var selection=window.getSelection();
@@ -436,7 +587,20 @@ $(document).ready(function () {
 function updateStatus(state, text) {
     var bar = document.getElementById('chatStatusBar');
     if (!bar) return;
-    bar.textContent = text;
+    var mode = arguments.length > 2 && arguments[2] ? arguments[2] : chattransport;
+    var modeLabel = mode === 'polling' ? '兼容模式 · HTTPS 轮询' : (chattransportlabel || '实时模式 · WebSocket');
+    var modeEl = document.getElementById('chatStatusMode');
+    var textEl = document.getElementById('chatStatusText');
+    if (modeEl) {
+        modeEl.textContent = modeLabel;
+    }
+    if (textEl) {
+        textEl.textContent = text;
+    }
+    else {
+        bar.textContent = text;
+    }
+    bar.setAttribute('data-mode', mode);
     bar.className = 'chat-status chat-status--' + state;
 }
 

@@ -68,7 +68,7 @@
     }
 
     /* ---------- 全局回调（attitude.aspx 提交成功后调用） ---------- */
-    window.notifyLessonModalSuccess = function (shouldRefresh) {
+    window.notifyTeacherAttitudeModalSuccess = function (shouldRefresh) {
         closeModal();
         if (shouldRefresh) {
             setTimeout(function () { location.reload(); }, 300);

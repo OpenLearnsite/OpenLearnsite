@@ -31,8 +31,8 @@ public partial class kindeditor_aspnet_file_manager_json : System.Web.UI.Page
 
     public void filemanagerRequest()
     {
-        string ty = Request.QueryString["Ty"].ToString();
-        string cid = Request.QueryString["Cid"].ToString();
+        string ty = (Request.QueryString["Ty"] ?? Request.QueryString["ty"]).ToString();
+        string cid = (Request.QueryString["Cid"] ?? Request.QueryString["cid"]).ToString();
         //根目录路径，相对路径
         String rootPath = LearnSite.Store.CourseStore.GetStoreUrl(ty, cid);
         //根目录URL，可以指定绝对路径

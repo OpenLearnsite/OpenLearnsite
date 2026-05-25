@@ -178,178 +178,282 @@ namespace LearnSite.BLL
 		}
 
 		/// <summary>
-	/// 更新学生的固定座位信息
-	/// </summary>
-	/// <param name="Snum">学号</param>
-	/// <param name="Seat">座位号</param>
-	public void UpdateFixedSeat(string Snum, string Seat)
-	{
-		dal.UpdateFixedSeat(Snum, Seat);
-	}
-
-	/// <summary>
-	/// 更新学生的固定座位信息（返回是否成功）
-	/// </summary>
-	/// <param name="Snum">学号</param>
-	/// <param name="Seat">座位号</param>
-	/// <returns>是否成功</returns>
-	public bool UpdateFixedSeatBool(string Snum, string Seat)
-	{
-		return dal.UpdateFixedSeat(Snum, Seat);
-	}
-
-	/// <summary>
-	/// 清空班级所有学生的固定IP和座位信息
-	/// </summary>
-	/// <param name="Sgrade">年级</param>
-	/// <param name="Sclass">班级</param>
-	public void ClearAllSeats(int Sgrade, int Sclass)
-	{
-		dal.ClearAllSeats(Sgrade, Sclass);
-	}
-
-	/// <summary>
-	/// 按学号顺序分配班级学生的固定IP和座位（基于机房IP表）
-	/// </summary>
-	/// <param name="Sgrade">年级</param>
-	/// <param name="Sclass">班级</param>
-	/// <param name="HouseId">机房ID</param>
-	/// <returns>分配成功的学生数量</returns>
-	public int AssignSeatsBySnum(int Sgrade, int Sclass, int HouseId)
-	{
-		return dal.AssignSeatsBySnum(Sgrade, Sclass, HouseId);
-	}
-
-	/// <summary>
-	/// 清空指定学生的固定IP和座位信息
-	/// </summary>
-	/// <param name="Snum">学号</param>
-	public void ClearStudentSeat(string Snum)
-	{
-		dal.ClearStudentSeat(Snum);
-	}
-
-	/// <summary>
-	/// 为指定学生分配指定座位
-	/// </summary>
-	/// <param name="Snum">学号</param>
-	/// <param name="HouseId">机房ID</param>
-	/// <param name="SeatNum">座位号</param>
-	/// <returns>是否成功</returns>
-	public bool AssignSeatToStudent(string Snum, int HouseId, int SeatNum)
-	{
-		return dal.AssignSeatToStudent(Snum, HouseId, SeatNum);
-	}
-
-	/// <summary>
-	/// 为学生临时分配座位（只对当前节课有效）
-	/// </summary>
-	/// <param name="Snum">学号</param>
-	/// <param name="TempIp">临时IP</param>
-	/// <param name="TempSeat">临时座位号</param>
-	/// <param name="ExpireMinutes">有效时长（分钟）</param>
-	/// <returns>是否成功</returns>
-	public bool TempAssignSeat(string Snum, string TempIp, string TempSeat, int ExpireMinutes)
-	{
-		return dal.TempAssignSeat(Snum, TempIp, TempSeat, ExpireMinutes);
-	}
-
-	/// <summary>
-	/// 清理过期的临时座位记录
-	/// </summary>
-	/// <param name="Snum">学号，如果为空则清理所有过期记录</param>
-	/// <returns>清理的记录数</returns>
-	public int ClearExpiredTempSeat(string Snum)
-	{
-		return dal.ClearExpiredTempSeat(Snum);
-	}
-
-	/// <summary>
-	/// 清除指定学生的所有临时座位记录（包括未过期的）
-	/// </summary>
-	/// <param name="Snum">学号</param>
-	/// <returns>清除的记录数</returns>
-	public int ClearTempSeat(string Snum)
-	{
-		return dal.ClearTempSeat(Snum);
-	}
-
-	/// <summary>
-	/// 获取学生的有效临时座位信息
-	/// </summary>
-	/// <param name="Snum">学号</param>
-	/// <returns>临时座位信息，如果不存在或已过期则返回null</returns>
-	public System.Data.DataTable GetTempSeat(string Snum)
-	{
-		return dal.GetTempSeat(Snum);
-	}
-
-	/// <summary>
-	/// 获取学生的实际座位号（优先临时座位，其次固定座位）
-	/// </summary>
-	/// <param name="Snum">学号</param>
-	/// <returns>座位号字符串</returns>
-	public string GetActualSeat(string Snum)
-	{
-		// 先检查临时座位
-		DataTable tempSeat = GetTempSeat(Snum);
-		if (tempSeat != null && tempSeat.Rows.Count > 0)
+		/// 更新学生的固定座位信息
+		/// </summary>
+		/// <param name="Snum">学号</param>
+		/// <param name="Seat">座位号</param>
+		public void UpdateFixedSeat(string Snum, string Seat)
 		{
-			string tempSeatNum = tempSeat.Rows[0]["TempSeat"].ToString();
-			if (!string.IsNullOrEmpty(tempSeatNum))
+			dal.UpdateFixedSeat(Snum, Seat);
+		}
+
+		/// <summary>
+		/// 更新学生的固定座位信息（返回是否成功）
+		/// </summary>
+		/// <param name="Snum">学号</param>
+		/// <param name="Seat">座位号</param>
+		/// <returns>是否成功</returns>
+		public bool UpdateFixedSeatBool(string Snum, string Seat)
+		{
+			return dal.UpdateFixedSeat(Snum, Seat);
+		}
+
+		/// <summary>
+		/// 清空班级所有学生的固定IP和座位信息
+		/// </summary>
+		/// <param name="Sgrade">年级</param>
+		/// <param name="Sclass">班级</param>
+		public void ClearAllSeats(int Sgrade, int Sclass)
+		{
+			dal.ClearAllSeats(Sgrade, Sclass);
+		}
+
+		/// <summary>
+		/// 按学号顺序分配班级学生的固定IP和座位（基于机房IP表）
+		/// </summary>
+		/// <param name="Sgrade">年级</param>
+		/// <param name="Sclass">班级</param>
+		/// <param name="HouseId">机房ID</param>
+		/// <returns>分配成功的学生数量</returns>
+		public int AssignSeatsBySnum(int Sgrade, int Sclass, int HouseId)
+		{
+			return dal.AssignSeatsBySnum(Sgrade, Sclass, HouseId);
+		}
+
+		/// <summary>
+		/// 清空指定学生的固定IP和座位信息
+		/// </summary>
+		/// <param name="Snum">学号</param>
+		public void ClearStudentSeat(string Snum)
+		{
+			dal.ClearStudentSeat(Snum);
+		}
+
+		/// <summary>
+		/// 为指定学生分配指定座位
+		/// </summary>
+		/// <param name="Snum">学号</param>
+		/// <param name="HouseId">机房ID</param>
+		/// <param name="SeatNum">座位号</param>
+		/// <returns>是否成功</returns>
+		public bool AssignSeatToStudent(string Snum, int HouseId, int SeatNum)
+		{
+			return dal.AssignSeatToStudent(Snum, HouseId, SeatNum);
+		}
+
+		/// <summary>
+		/// 为学生临时分配座位（只对当前节课有效）
+		/// </summary>
+		/// <param name="Snum">学号</param>
+		/// <param name="TempIp">临时IP</param>
+		/// <param name="TempSeat">临时座位号</param>
+		/// <param name="ExpireMinutes">有效时长（分钟）</param>
+		/// <returns>是否成功</returns>
+		public bool TempAssignSeat(string Snum, string TempIp, string TempSeat, int ExpireMinutes)
+		{
+			return dal.TempAssignSeat(Snum, TempIp, TempSeat, ExpireMinutes);
+		}
+
+		/// <summary>
+		/// 清理过期的临时座位记录
+		/// </summary>
+		/// <param name="Snum">学号，如果为空则清理所有过期记录</param>
+		/// <returns>清理的记录数</returns>
+		public int ClearExpiredTempSeat(string Snum)
+		{
+			return dal.ClearExpiredTempSeat(Snum);
+		}
+
+		/// <summary>
+		/// 清除指定学生的所有临时座位记录（包括未过期的）
+		/// </summary>
+		/// <param name="Snum">学号</param>
+		/// <returns>清除的记录数</returns>
+		public int ClearTempSeat(string Snum)
+		{
+			return dal.ClearTempSeat(Snum);
+		}
+
+		/// <summary>
+		/// 获得数据列表
+		/// </summary>
+		public List<LearnSite.Model.Students> GetModelList(string strWhere)
+		{
+			DataSet ds = dal.GetList(strWhere);
+			return DataTableToList(ds.Tables[0]);
+		}
+
+		/// <summary>
+		/// 获得数据列表
+		/// </summary>
+		public List<LearnSite.Model.Students> DataTableToList(DataTable dt)
+		{
+            List<LearnSite.Model.Students> modelList = new List<LearnSite.Model.Students>();
+            int rowsCount = dt.Rows.Count;
+            if (rowsCount > 0)
+            {
+                LearnSite.Model.Students model;
+                for (int n = 0; n < rowsCount; n++)
+                {
+                    model = new LearnSite.Model.Students();
+                    if (dt.Rows[n]["Sid"].ToString() != "")
+                    {
+                        model.Sid = int.Parse(dt.Rows[n]["Sid"].ToString());
+                    }
+                    model.Snum = dt.Rows[n]["Snum"].ToString();
+                    if (dt.Rows[n]["Syear"].ToString() != "")
+                    {
+                        model.Syear = int.Parse(dt.Rows[n]["Syear"].ToString());
+                    }
+                    if (dt.Rows[n]["Sgrade"].ToString() != "")
+                    {
+                        model.Sgrade = int.Parse(dt.Rows[n]["Sgrade"].ToString());
+                    }
+                    if (dt.Rows[n]["Sclass"].ToString() != "")
+                    {
+                        model.Sclass = int.Parse(dt.Rows[n]["Sclass"].ToString());
+                    }
+                    model.Sname = dt.Rows[n]["Sname"].ToString();
+                    model.Spwd = dt.Rows[n]["Spwd"].ToString();
+                    model.Sex = dt.Rows[n]["Sex"].ToString();
+                    model.Saddress = dt.Rows[n]["Saddress"].ToString();
+                    model.Sphone = dt.Rows[n]["Sphone"].ToString();
+                    model.Sparents = dt.Rows[n]["Sparents"].ToString();
+                    model.Sheadtheacher = dt.Rows[n]["Sheadtheacher"].ToString();
+                    if (dt.Rows[n]["Sscore"].ToString() != "")
+                    {
+                        model.Sscore = int.Parse(dt.Rows[n]["Sscore"].ToString());
+                    }
+                    if (dt.Rows[n]["Squiz"].ToString() != "")
+                    {
+                        model.Squiz = int.Parse(dt.Rows[n]["Squiz"].ToString());
+                    }
+                    if (dt.Rows[n]["Sattitude"].ToString() != "")
+                    {
+                        model.Sattitude = int.Parse(dt.Rows[n]["Sattitude"].ToString());
+                    }
+                    model.Sape = dt.Rows[n]["Sape"].ToString();
+                    if (dt.Rows[n]["Swscore"].ToString() != "")
+                    {
+                        model.Swscore = int.Parse(dt.Rows[n]["Swscore"].ToString());
+                    }
+                    if (dt.Rows[n]["Stscore"].ToString() != "")
+                    {
+                        model.Stscore = int.Parse(dt.Rows[n]["Stscore"].ToString());
+                    }
+                    if (dt.Rows[n]["Sallscore"].ToString() != "")
+                    {
+                        model.Sallscore = int.Parse(dt.Rows[n]["Sallscore"].ToString());
+                    }
+                    if (dt.Rows[n]["Spscore"].ToString() != "")
+                    {
+                        model.Spscore = int.Parse(dt.Rows[n]["Spscore"].ToString());
+                    }
+                    if (dt.Rows[n]["Sgroup"].ToString() != "")
+                    {
+                        model.Sgroup = int.Parse(dt.Rows[n]["Sgroup"].ToString());
+                    }
+                    if (dt.Rows[n]["Sleader"].ToString() != "")
+                    {
+                        if ((dt.Rows[n]["Sleader"].ToString() == "1") || (dt.Rows[n]["Sleader"].ToString().ToLower() == "true"))
+                        {
+                            model.Sleader = true;
+                        }
+                        else
+                        {
+                            model.Sleader = false;
+                        }
+                    }
+                    if (dt.Rows[n]["Svote"].ToString() != "")
+                    {
+                        model.Svote = int.Parse(dt.Rows[n]["Svote"].ToString());
+                    }
+                    if (dt.Rows[n]["Sgscore"].ToString() != "")
+                    {
+                        model.Sgscore = int.Parse(dt.Rows[n]["Sgscore"].ToString());
+                    }
+                    modelList.Add(model);
+                }
+            }
+            return modelList;
+        }
+
+		/// <summary>
+		/// 获得学生的有效临时座位信息
+		/// </summary>
+		/// <param name="Snum">学号</param>
+		/// <returns>临时座位信息，如果不存在或已过期则返回null</returns>
+		public System.Data.DataTable GetTempSeat(string Snum)
+		{
+			return dal.GetTempSeat(Snum);
+		}
+
+		/// <summary>
+		/// 获取学生的实际座位号（优先临时座位，其次固定座位）
+		/// </summary>
+		/// <param name="Snum">学号</param>
+		/// <returns>座位号字符串</returns>
+		public string GetActualSeat(string Snum)
+		{
+			// 先检查临时座位
+			DataTable tempSeat = GetTempSeat(Snum);
+			if (tempSeat != null && tempSeat.Rows.Count > 0)
 			{
-				return tempSeatNum + "(临时)";
+				string tempSeatNum = tempSeat.Rows[0]["TempSeat"].ToString();
+				if (!string.IsNullOrEmpty(tempSeatNum))
+				{
+					return tempSeatNum + "(临时)";
+				}
 			}
+
+			// 如果没有临时座位，返回固定座位
+			Model.Students student = SnumGetModel(Snum);
+			if (student != null && !string.IsNullOrEmpty(student.Sseat))
+			{
+				return student.Sseat;
+			}
+
+			return "";
 		}
 
-		// 如果没有临时座位，返回固定座位
-		Model.Students student = SnumGetModel(Snum);
-		if (student != null && !string.IsNullOrEmpty(student.Sseat))
+		/// <summary>
+		/// 获取学生当天签到的机号
+		/// </summary>
+		/// <param name="Snum">学号</param>
+		/// <returns>当天签到机号字符串</returns>
+		public string GetTodayMachine(string Snum)
 		{
-			return student.Sseat;
+			return dal.GetTodayMachine(Snum);
 		}
 
-		return "";
-	}
+		/// <summary>
+		/// 获取所有年级列表
+		/// </summary>
+		public DataSet GetGradeList()
+		{
+			return dal.GetGradeList();
+		}
 
-	/// <summary>
-	/// 获取学生当天签到的机号
-	/// </summary>
-	/// <param name="Snum">学号</param>
-	/// <returns>当天签到机号字符串</returns>
-	public string GetTodayMachine(string Snum)
-	{
-		return dal.GetTodayMachine(Snum);
-	}
+		/// <summary>
+		/// 根据年级获取班级列表
+		/// </summary>
+		public DataSet GetClassList(int Sgrade)
+		{
+			return dal.GetClassList(Sgrade);
+		}
 
-	/// <summary>
-	/// 获取所有年级列表
-	/// </summary>
-	public DataSet GetGradeList()
-	{
-		return dal.GetGradeList();
-	}
+		/// <summary>
+		/// 从Signin表导入学生登录IP和机号到Students表
+		/// </summary>
+		/// <param name="Sgrade">年级</param>
+		/// <param name="Sclass">班级</param>
+		/// <returns>导入的学生数量</returns>
+		public int ImportSeatsFromSignin(int Sgrade, int Sclass)
+		{
+			return dal.ImportSeatsFromSignin(Sgrade, Sclass);
+		}
 
-	/// <summary>
-	/// 根据年级获取班级列表
-	/// </summary>
-	public DataSet GetClassList(int Sgrade)
-	{
-		return dal.GetClassList(Sgrade);
-	}
-
-	/// <summary>
-	/// 从Signin表导入学生登录IP和机号到Students表
-	/// </summary>
-	/// <param name="Sgrade">年级</param>
-	/// <param name="Sclass">班级</param>
-	/// <returns>导入的学生数量</returns>
-	public int ImportSeatsFromSignin(int Sgrade, int Sclass)
-	{
-		return dal.ImportSeatsFromSignin(Sgrade, Sclass);
-	}
-
-	/// <summary>
+		/// <summary>
 		/// 删除一条数据
 		/// </summary>
 		public void Delete(int Sid)
@@ -462,21 +566,6 @@ namespace LearnSite.BLL
 		{
 			return dal.GetList(Top,strWhere,filedOrder);
 		}
-		/// <summary>
-		/// 获得数据列表
-		/// </summary>
-		public List<LearnSite.Model.Students> GetModelList(string strWhere)
-		{
-			DataSet ds = dal.GetList(strWhere);
-			return DataTableToList(ds.Tables[0]);
-		}
-		/// <summary>
-		/// 获得数据列表
-		/// </summary>
-		public List<LearnSite.Model.Students> DataTableToList(DataTable dt)
-		{
-            return BllDataTableMappers.MapStudentsList(dt);
-		}
 
 		/// <summary>
 		/// 获得数据列表
@@ -524,7 +613,7 @@ namespace LearnSite.BLL
             dal.ThisTeamGroupScores(Rhid);
         }      
         /// <summary>
-        /// 批量更新所教班级当前学期作品总积分和表现总积分、调查测验分//ISNULL  COALESCE
+        /// 批量更新所教班级当前学期作品总积分和表现总积分、调查测验分
         /// </summary>
         public void ThisTeamScoresNew(int Rhid)
         {
@@ -558,6 +647,32 @@ namespace LearnSite.BLL
         }
 
         /// <summary>
+        /// 计算所有学生分数（包含事务处理）
+        /// </summary>
+        /// <param name="hid">教师ID</param>
+        /// <param name="perscore">作品权重</param>
+        /// <param name="persquiz">测验权重</param>
+        /// <param name="perstscore">打字技能权重</param>
+        /// <param name="perattitude">表现权重</param>
+        /// <param name="perssignin">签到权重</param>
+        /// <param name="persidle">检测权重</param>
+        /// <param name="useWork">是否包含作品</param>
+        /// <param name="useGroup">是否包含小组</param>
+        /// <param name="useDiscuss">是否包含讨论</param>
+        /// <param name="useForm">是否包含表单</param>
+        /// <param name="useSurvey">是否包含调查</param>
+        public void CalculateAllScores(int hid, int perscore, int persquiz, int perstscore, int perattitude, int perssignin, int persidle, int persgame,
+                                       bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey,
+                                       bool useWeb, bool usePeer, bool useAutonomic, bool useLearn, bool useQuiz,
+                                       bool useIdle, bool useAttitude, bool useSignin, bool useTyping, bool useGame2)
+        {
+            dal.CalculateAllScores(hid, perscore, persquiz, perstscore, perattitude, perssignin, persidle, persgame,
+                                   useWork, useGroup, useDiscuss, useForm, useSurvey,
+                                   useWeb, usePeer, useAutonomic, useLearn, useQuiz,
+                                   useIdle, useAttitude, useSignin, useTyping, useGame2);
+        }
+
+        /// <summary>
         /// 最终成绩评定导出Excel表
         /// </summary>
         public void TermExcel(int hid)
@@ -580,11 +695,11 @@ namespace LearnSite.BLL
         }
 
         /// <summary>
-        /// 按年级和班级分页获取学生列表（默认按机号排序）
+        /// 按年级和班级分页获取学生列表（默认按学号排序）
         /// </summary>
         public DataSet GetListStudents(int Sgrade, int Sclass)
         {
-            return dal.GetListStudents(Sgrade, Sclass, "Qmachine");
+            return dal.GetListStudents(Sgrade, Sclass, "Snum");
         }        
         /// <summary>
         /// 获得本班学生学号和姓名数据列表
@@ -797,11 +912,15 @@ namespace LearnSite.BLL
         /// <summary>
         /// 根据筛选条件更新学生总分
         /// </summary>
-        public void UpdateAllScoreWithFilter(int persscore, int persquiz, int perstscore, int perattitude, int persurvey, int perssignin, int Rhid,
-                                           bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useIdle, bool useSurvey)
+        public void UpdateAllScoreWithFilter(int perscore, int persquiz, int perstscore, int perattitude, int persgame, int perssignin, int persidle, int Rhid,
+                                           bool useWork, bool useGroup, bool useDiscuss, bool useForm, bool useSurvey,
+                                           bool useWeb, bool usePeer, bool useAutonomic, bool useLearn, bool useQuiz,
+                                           bool useIdle, bool useAttitude, bool useSignin, bool useTyping, bool useGame2)
         {
-            dal.UpdateAllScoreWithFilter(persscore, persquiz, perstscore, perattitude, persurvey, perssignin, Rhid,
-                                        useWork, useGroup, useDiscuss, useForm, useIdle, useSurvey);
+            dal.UpdateAllScoreWithFilter(perscore, persquiz, perstscore, perattitude, persgame, perssignin, persidle, Rhid,
+                                        useWork, useGroup, useDiscuss, useForm, useSurvey,
+                                        useWeb, usePeer, useAutonomic, useLearn, useQuiz,
+                                        useIdle, useAttitude, useSignin, useTyping, useGame2);
         }
 
         /// <summary>
@@ -810,6 +929,11 @@ namespace LearnSite.BLL
         public void UpdateStscore()
         {
             dal.UpdateStscore();
+        }
+
+        public void UpdateSwscore()
+        {
+            dal.UpdateSwscore();
         }
 
         /// <summary>
@@ -939,11 +1063,8 @@ namespace LearnSite.BLL
         public void QuitThitGroup(string Snum)
         {
             dal.QuitThitGroup(Snum);
-        }   
-           /// <summary>
-        /// 将该学号非组长同学退组
-        /// </summary>
-        /// <param name="Sid"></param>
+        }
+
         public void QuitThitGroup(int Sid)
         {
             dal.QuitThitGroup(Sid);

@@ -658,11 +658,11 @@ namespace LearnSite.Common
                 string Rhid = tcook.Hid.ToString();
                 LearnSite.BLL.Students stubll = new BLL.Students();
                 LearnSite.Model.Students sModel = new LearnSite.Model.Students();
-                string Syear = stubll.GetYear(Sgrade);
-                string rrr = Syear + Sgrade.ToString() + Sclass.ToString();
+                int Syear = stubll.GetYear(Sgrade, Sclass);
+                string rrr = Syear.ToString() + Sgrade.ToString() + Sclass.ToString();
                 sModel.Sid = 0 - Int32.Parse(rrr);//将入学年度、年级和班级作为模拟学生的ID
-                sModel.Syear =Int32.Parse( Syear);
-                sModel.Snum = "s"+Rhid + Syear +Sgrade.ToString()+ Sclass.ToString();
+                sModel.Syear = Syear;
+                sModel.Snum = "s" + Rhid + Syear.ToString() + Sgrade.ToString() + Sclass.ToString();
                 sModel.Sgrade = Sgrade;
                 sModel.Sclass = Sclass;
                 sModel.Sname = "学生" + Sgrade.ToString() + Sclass.ToString() ;

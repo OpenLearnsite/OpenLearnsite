@@ -276,8 +276,11 @@ namespace LearnSite.DAL
         public DataTable GetListClassSname(int Eid, int Asgrade, int Asclass)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("SELECT s.Sname ");
-            strSql.Append("FROM Students s LEFT JOIN Answers a ON  s.Sid = a.Asid AND s.Snum = a.Asnum AND s.Sgrade = a.Asgrade AND s.Sclass = a.Asclass AND a.Eid = @Eid WHERE a.Aid IS NULL AND s.Sgrade = @Asgrade AND s.Sclass = @Asclass ");
+            strSql.Append("SELECT s.Sname, s.Snum, ");
+            strSql.Append("CASE WHEN q.Qsid IS NOT NULL THEN 1 ELSE 0 END AS IsSigned ");
+            strSql.Append("FROM Students s LEFT JOIN Answers a ON  s.Sid = a.Asid AND s.Snum = a.Asnum AND s.Sgrade = a.Asgrade AND s.Sclass = a.Asclass AND a.Eid = @Eid ");
+            strSql.Append("LEFT JOIN Signin q ON s.Sid = q.Qsid AND q.Qyear=YEAR(GETDATE()) AND q.Qmonth=MONTH(GETDATE()) AND q.Qday=DAY(GETDATE()) ");
+            strSql.Append("WHERE a.Aid IS NULL AND s.Sgrade = @Asgrade AND s.Sclass = @Asclass ");
 
             SqlParameter[] parameters = {
 					new SqlParameter("@Eid", SqlDbType.Int,4),                    

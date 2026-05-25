@@ -28,7 +28,10 @@
                         </ul>
                     </div>
                     <div class="chat01_content">
-                        <div id="chatStatusBar" class="chat-status chat-status--connecting">正在连接服务器...</div>
+                        <div id="chatStatusBar" class="chat-status chat-status--connecting" data-mode="<%=ChatTransportMode %>">
+                            <span id="chatStatusMode" class="chat-status__mode"><%= ChatTransportMode == "polling" ? "兼容模式 · HTTPS 轮询" : "实时模式 · WebSocket" %></span>
+                            <span id="chatStatusText" class="chat-status__text"><%=ChatInitialStatusText %></span>
+                        </div>
                         <div class="message_box mes" style="display:block;"></div>
                     </div>
                 </div>
@@ -139,7 +142,14 @@
             sgtitle: "<%=Sgtitle %>",
             sgroup: "<%=Sgroup %>",
             history: "<%=History %>",
-            serverIp: "<%=serverIp %>"
+            serverIp: "<%=serverIp %>",
+            transportMode: "<%=ChatTransportMode %>",
+            pollUrl: "<%=ChatPollUrl %>",
+            pollIntervalMs: <%=ChatPollIntervalMs %>,
+            websocketUrl: "<%=ChatWebSocketUrl %>",
+            transportHint: "<%=ChatTransportHint %>",
+            initialStatus: "<%=ChatInitialStatusText %>",
+            historyIndex: <%=ChatHistoryIndex %>
         };
     </script>
     <script type="text/javascript" src="../js/chat.js"></script>
