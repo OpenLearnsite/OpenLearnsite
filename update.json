@@ -1,0 +1,7 @@
+{
+  "version": "v2.0.0.5.20260525085122",
+  "downloadUrl": "https://gitee.com/nylon26/openlearnsite/releases",
+  "htmlUrl": "https://gitee.com/nylon26/openlearnsite/releases",
+  "notes": "v2.0.0.5 课程总评页 groupscores 空值保护；分组页面 ClassGroup DataBinding 异常修复。",
+  "publishedAt": "2026-05-25T08:51:22Z"
+}

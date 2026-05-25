@@ -1,0 +1,205 @@
+var wenzhi = $('#Tcontent').text().replace(/\s+/g, '');
+var wln = wenzhi.length;
+var typestart = 0;
+var myspeed = 0;
+var spendtime=0;
+var rightsave = 0;
+var check = 0;
+var oldln = 0;
+var lmm = 6; //限制一次性输入汉字的长度
+var limitmsg = "你不可以一次输入超过" + lmm + "个汉字的长句子！";
+$('#InputText')[0].focus();
+//初始化：显示第一个字的拼音提示
+if (wln > 0 && typeof trans === 'function') {
+    var firstword = wenzhi.substr(0, 1);
+    $('#Textpy').val(trans(firstword));
+}
+//IME输入法兼容：跟踪组合状态和按键码
+var isComposing = false;
+var lastKeyCode = 0;
+$('#InputText').on('compositionstart', function () {
+    isComposing = true;
+});
+$('#InputText').on('compositionend', function () {
+    isComposing = false;
+    processInput(0); //输入法确认后处理，keyCode传0（非空格键语义）
+});
+$('#InputText').on('keydown', function (event) {
+    lastKeyCode = event.which || event.keyCode;
+});
+//使用input事件替代keyup，确保IME输入法提交汉字后可靠触发
+$('#InputText').on('input', function () {
+    if (!isComposing) {
+        processInput(lastKeyCode);
+    }
+});
+function processInput(keyCode) {
+    var strtxt = $('#InputText').val();
+    strtxt = strtxt.replace(/[a-zA-Z\s]/g, '');
+    //console.log(strtxt);
+    var ln = strtxt.length;
+    if (ln - oldln > lmm) {
+        $('#InputText').val(strtxt.substr(0, oldln));
+        $('#Labelmsg').html(limitmsg);
+    }
+    else {
+        if (ln > 0) {
+            if (ln < wln) {
+                var nextword = wenzhi.substr(ln, 1);
+                var pingyistr = typeof trans === 'function' ? trans(nextword) : '';
+                //var wbstr = trans_wb(nextword);
+                $('#Textpy').val(pingyistr);
+                //$('#Textwb').val(wbstr);
+            }
+            typestart = 1;
+            checktype(strtxt, keyCode);
+            $('#Labelmsg').html("");
+            //console.log(ln,wln);
+            if (ln == wln ) {
+                if(typestart == 1){
+                    SaveMspd(); //打完就自动保存，并刷新页面
+                }
+            }
+
+        }
+    }
+}
+
+function checktype(s,key) {
+    var ln = s.length;
+    var right = 0;
+    var wrong = 0;
+    var colorword = "";
+    for (var i = 0; i < ln; i++) {
+        var inword = s.substr(i, 1);
+        var tpword = wenzhi.substr(i, 1);
+        if (inword == tpword) {
+            colorword += "<span class='truechar'>" + tpword + "</span>";
+            right++;
+        }
+        else{
+            if(key == 32){
+                colorword += "<span class='falsechar'>" + tpword + "</span>";
+                wrong++;
+            }
+            else{
+                colorword += "<span class='typechar'>" + tpword + "</span>";
+            }
+        }
+    }
+    oldln = ln;
+    rightsave = right;
+    check = right - wrong;
+    $('#Text4').val(rightsave);
+    var showhtml = colorword + wenzhi.substr(ln, wln - ln);
+    $('#Tcontent').html(showhtml);
+}
+lefttime();
+function lefttime() {
+    if (typestart == 1) {
+        spendtime++;
+        myspeed = parseInt((check * 60) / spendtime);
+        var speeder = myspeed + "字/分";
+        if (rightsave > 2) {
+            $('#Text6').val(speeder);
+        }
+    }
+    window.setTimeout("lefttime()", 1000);
+}
+//自动保存成绩
+function SaveMspd() {
+    typestart = 0;
+    var Ptid = $('#LTid').html();
+    // 防御性检查：确保 Ptid 有效
+    if (!Ptid || Ptid == "undefined" || Ptid.trim() === "") {
+        $('#Labelmsg').html("页面加载未完成，请稍后重试。");
+        return;
+    }
+    if (check < -10) {
+        alert("刷屏无效！");
+        window.location.reload();
+    }
+    else {
+        var Ts = myspeed;
+        var docurl = window.location.href;
+        var ipurl = docurl.substr(0, docurl.lastIndexOf("/"));
+        var saveurl = ipurl + "/Savetype.ashx?Ptid=" + Ptid + "&Ts=" + Ts;        
+        var formData = new FormData();
+        formData.append('Ts', Ts);
+
+        var msg = "你的打字速度为：" + getrecommend(Ts) + "自动保存成绩成功！";
+        var error = "同班只能使用一个账号在本电脑上打字，本次成绩无效！";
+
+        $.ajax({
+            url: saveurl,
+            type: 'POST',
+            cache: false,
+            data: formData,
+            processData: false,
+            contentType: false
+        }).done(function (data) {
+            var res = data.toString();
+                switch (res) {
+                    case "-1":
+                        alert("保存失败！");
+                        window.location.reload();
+                        break;
+                    case "-2":
+                        alert(error);
+                        window.location.reload();
+                        break;
+                    default:
+                        alert(msg);
+                        window.location.reload();
+                        break;
+                }
+                $('#InputText').val("");
+                rightsave = 0;
+                oldright = 0;
+                oldcolorword = "";
+        });
+
+        right = 0;
+    }
+}
+
+// 页面加载时显示第一个字的拼音提示
+if (wln > 0) {
+    var firstword = wenzhi.substr(0, 1);
+    var firstpy = trans(firstword);
+    $('#Textpy').val(firstpy);
+}
+
+function getrecommend(spd) {
+    var recommend = "";
+
+    if (spd < 10) {
+        recommend = "嫩芽1级，还要加油哦！";
+    }
+    if (spd > 10 && spd < 20) {
+        recommend = "青虫2级，还要加油哦！";
+    }
+    if (spd > 20 && spd < 30) {
+        recommend = "菜鸟3级，还要加油哦！";
+    }
+    if (spd > 30 && spd < 40) {
+        recommend = "老鸟4级，继续努力！";
+    }
+    if (spd > 40 && spd < 60) {
+        recommend = "大虾5级，很不错了！";
+    }
+    if (spd > 60 && spd < 80) {
+        recommend = "名士6级，可以独步天下了！";
+    }
+    if (spd > 80 && spd < 100) {
+        recommend = "大师7级，可以招徒授艺了！";
+    }
+    if (spd > 120 && spd < 160) {
+        recommend = "宗师8级，可以开宗立派了！";
+    }
+    if (spd > 160) {
+        recommend = "神人9级，宇宙无敌高高手！";
+    }
+    var rmsg = spd.toString() + "字/分 " + recommend;
+    return rmsg;
+}

@@ -1,0 +1,307 @@
+<%@ Master Language="C#" AutoEventWireup="true" CodeFile="Manage.master.cs" Inherits="Manage" %>
+
+<!DOCTYPE html>
+<html>
+<head runat="server">
+    <meta charset="UTF-8" />
+    <title></title>
+    <link href="~/css/theme/teacher/StyleSheet.css" runat="server" rel="stylesheet" type="text/css" />
+    <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
+    <link href="~/css/theme/shared/shadcn-b38ovusq4-baseline.css" runat="server" rel="stylesheet" type="text/css" />
+    <asp:ContentPlaceHolder ID="HeadContent" runat="server"></asp:ContentPlaceHolder>
+    <style type="text/css">
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        body { font-family: ui-sans-serif, system-ui, sans-serif; background: var(--shell-surface); color: var(--ui-foreground); }
+        .mgr-header { background: var(--shell-header-gradient); color: var(--shell-header-foreground); padding: 0 1.5rem; height: 4rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; box-shadow: var(--shell-header-shadow); transition: all 0.3s ease; border-bottom: 1px solid var(--shell-header-border); }
+        .mgr-header::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.4), rgba(147, 197, 253, 0.5), rgba(96, 165, 250, 0.4), transparent); }
+        .mgr-header-left { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; }
+        .mgr-header-title { font-size: 1.25rem; font-weight: 700; }
+        .mgr-header-right { display: flex; align-items: center; gap: 1rem; }
+        .mgr-badge { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem; background: rgba(55, 48, 163, 0.5); border: 1px solid rgba(129, 140, 248, 0.2); border-radius: 9999px; font-size: 0.875rem; }
+        .mgr-logout-btn { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 1px solid rgba(255,255,255,0.25); border-radius: var(--ui-radius-sm); background: var(--ui-destructive-soft); color: var(--ui-destructive-foreground); cursor: pointer; font-size: 0.875rem; }
+        .mgr-logout-btn:hover { background: var(--ui-destructive-soft-hover); }
+        .mgr-logout-btn:focus-visible { outline: none; box-shadow: var(--shell-focus-ring); }
+        .mgr-container { display: flex; min-height: calc(100vh - 4rem); }
+        .mgr-sidebar { width: 7rem; background: var(--shell-sidebar-surface); border-right: 1px solid var(--ui-border); display: flex; flex-direction: column; }
+        .mgr-sidebar-nav { flex: 1; padding: 1rem 0.5rem; overflow-y: auto; }
+        .mgr-sidebar-nav ul { list-style: none; margin: 0; padding: 0; }
+        .mgr-sidebar-nav li { margin-bottom: 0.25rem; }
+        .mgr-nav-item { display: flex; flex-direction: column; align-items: center; padding: 0.75rem 0.5rem; border-radius: 0.75rem; color: var(--ui-muted-foreground); text-decoration: none; font-size: 0.6875rem; font-weight: 500; transition: all 0.2s; border: 1px solid transparent; }
+        .mgr-nav-item:hover { background: var(--shell-nav-hover-bg); color: var(--shell-nav-hover-fg); border-color: var(--shell-nav-border); }
+        .mgr-nav-item.is-active { background: var(--shell-nav-active-bg); color: var(--shell-nav-active-fg); border-color: var(--shell-nav-border); box-shadow: var(--ui-shadow-sm); }
+        .mgr-nav-item:focus-visible { outline: none; box-shadow: var(--shell-focus-ring); }
+        .mgr-nav-item--danger { color: var(--ui-destructive); }
+        .mgr-nav-icon { width: 1.5rem; height: 1.5rem; margin-bottom: 0.25rem; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-style: normal; }
+        .mgr-sidebar-footer { padding: 1rem 0.5rem; border-top: 1px solid var(--ui-border); text-align: center; }
+        .mgr-version { font-size: 0.625rem; color: #94a3b8; font-family: monospace; word-break: break-all; line-height: 1.4; }
+        .mgr-build { margin-top: 0.35rem; font-size: 0.625rem; color: var(--ui-muted-foreground); font-family: monospace; word-break: break-word; }
+        .mgr-update-note { margin-top: 0.4rem; font-size: 11px; line-height: 1.4; color: #92400e; }
+        .mgr-main { flex: 1; padding: 1rem; background: var(--shell-surface); overflow-y: auto; }
+        .mgr-content { background: var(--ui-surface); border: 1px solid var(--shell-card-border); border-radius: var(--shell-card-radius); box-shadow: var(--shell-card-shadow); min-height: calc(100vh - 8rem); }
+    </style>
+</head>
+<body class="manager-shell" style="background: var(--shell-surface); color: var(--ui-foreground);">
+    <form id="form1" runat="server">
+    <div>
+        <header class="mgr-header">
+            <div class="mgr-header-left">
+                <asp:Image ID="Image1" runat="server" ImageUrl="~/images/learnsite.gif" Height="24px" />
+                <span class="mgr-header-title"><asp:Literal ID="LiteralSiteTitle" runat="server" /></span>
+            </div>
+            <div class="mgr-header-right">
+                <div class="mgr-badge">
+                    <span>管理控制台</span>
+                </div>
+                <asp:Button ID="BtnHeaderLogout" runat="server" Text="X" onclick="BtnHeaderLogout_Click" CssClass="mgr-logout-btn" ToolTip="退出登录" />
+            </div>
+        </header>
+        <div class="mgr-container">
+            <aside class="mgr-sidebar">
+                <nav class="mgr-sidebar-nav">
+                    <ul>
+                        <li><a href="../manager/setting.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#9881;</i><span>系统设置</span></a></li>
+                        <li><a href="../manager/createroom.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#127979;</i><span>班级设置</span></a></li>
+                        <li><a href="../manager/teacher.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128100;</i><span>教师管理</span></a></li>
+                        <li><a href="../manager/studentimport.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128229;</i><span>新生导入</span></a></li>
+                        <li><a href="../manager/upgrade.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128200;</i><span>学年升班</span></a></li>
+                        <li><a href="../manager/divide.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#8644;</i><span>重新分班</span></a></li>
+                        <li><a href="../kcb/CourseSchedule.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128197;</i><span>课程表</span></a></li>
+                        <li><a href="../manager/backup.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128190;</i><span>数据备份</span></a></li>
+                        <li><a href="../manager/clearold.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128465;</i><span>数据清理</span></a></li>
+                        <li><a href="../Seat/house.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128187;</i><span>机房布置</span></a></li>
+                        <li><a href="../manager/copygood.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#11088;</i><span>收藏推荐</span></a></li>
+                        <li><a href="../manager/dbupgrade.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128451;</i><span>数据库升级</span></a></li>
+                        <li><a href="../manager/index.aspx" class="mgr-nav-item mgr-nav-item--danger"><i class="mgr-nav-icon">&#128682;</i><span>系统退出</span></a></li>
+                    </ul>
+                </nav>
+                <div class="mgr-sidebar-footer">
+                    <asp:Label ID="LabelVer" runat="server" CssClass="mgr-version"></asp:Label>
+                    <asp:Label ID="LabelBuild" runat="server" CssClass="mgr-build" Visible="false"></asp:Label>
+                </div>
+            </aside>
+            <main class="mgr-main">
+                <div class="mgr-content">
+                    <asp:ContentPlaceHolder ID="Content" runat="server">
+                    </asp:ContentPlaceHolder>
+                </div>
+            </main>
+        </div>
+    </div>
+    </form>
+    <script type="text/javascript">
+    (function() {
+        var items = document.querySelectorAll('.mgr-nav-item');
+        var path = window.location.pathname.toLowerCase();
+        var file = path.substring(path.lastIndexOf('/') + 1).replace(/\.aspx.*$/, '');
+        for (var i = 0; i < items.length; i++) {
+            var href = items[i].getAttribute('href') || '';
+            var key = href.substring(href.lastIndexOf('/') + 1).replace(/\.aspx.*$/, '').toLowerCase();
+            if (file === key || file.indexOf(key) === 0) {
+                items[i].classList.add('is-active');
+                break;
+            }
+        }
+        
+        var releaseLogUrl = '<%= ResolveUrl("~/api/VersionCheckProxy.ashx?type=log") %>';
+        var updateMetadataUrl = '<%= ResolveUrl("~/api/VersionCheckProxy.ashx?type=json") %>';
+        var releasePageUrl = 'https://gitee.com/nylon26/openlearnsite/releases';
+
+        function normalizeVersion(version) {
+            if (!version) {
+                return '';
+            }
+
+            var matched = String(version).trim().match(/v?\d+(?:\.\d+)*/i);
+            if (!matched) {
+                return '';
+            }
+
+            var normalized = matched[0];
+            if (normalized.charAt(0).toLowerCase() !== 'v') {
+                normalized = 'v' + normalized;
+            }
+
+            return normalized.toLowerCase();
+        }
+
+        function compareVersions(leftVersion, rightVersion) {
+            var left = normalizeVersion(leftVersion);
+            var right = normalizeVersion(rightVersion);
+            if (!left || !right) {
+                return 0;
+            }
+
+            var leftParts = left.replace(/^v/i, '').split('.');
+            var rightParts = right.replace(/^v/i, '').split('.');
+            var maxLength = Math.max(leftParts.length, rightParts.length);
+            for (var index = 0; index < maxLength; index++) {
+                var leftValue = parseInt(leftParts[index], 10) || 0;
+                var rightValue = parseInt(rightParts[index], 10) || 0;
+                if (leftValue > rightValue) {
+                    return 1;
+                }
+                if (leftValue < rightValue) {
+                    return -1;
+                }
+            }
+
+            return 0;
+        }
+
+        function readRemoteTextResponse(res) {
+            if (!res.ok) {
+                console.warn('Check update skipped: HTTP ' + res.status + '.');
+                return Promise.resolve(null);
+            }
+
+            return res.text().then(function (text) {
+                if (!text) {
+                    console.warn('Check update skipped: empty release.log response.');
+                    return null;
+                }
+
+                return text;
+            });
+        }
+
+        function parseRemoteReleaseVersion(text) {
+            var latestVer = normalizeVersion(text);
+            if (!latestVer) {
+                console.warn('Check update skipped: invalid release.log version.');
+                return '';
+            }
+
+            return latestVer;
+        }
+
+        function readUpdateMetadataResponse(res) {
+            if (!res.ok) {
+                console.warn('Check update skipped: update metadata HTTP ' + res.status + '.');
+                return Promise.resolve(null);
+            }
+
+            return res.text().then(function (text) {
+                if (!text) {
+                    console.warn('Check update skipped: empty update metadata response.');
+                    return null;
+                }
+
+                try {
+                    return JSON.parse(text);
+                } catch (error) {
+                    console.warn('Check update skipped: invalid update metadata JSON.', error);
+                    return null;
+                }
+            });
+        }
+
+        function resolveUpdateLink(metadata) {
+            var downloadUrl = metadata && typeof metadata.downloadUrl === 'string' ? metadata.downloadUrl.trim() : '';
+            if (downloadUrl) {
+                return downloadUrl;
+            }
+
+            var htmlUrl = metadata && typeof metadata.htmlUrl === 'string' ? metadata.htmlUrl.trim() : '';
+            if (htmlUrl) {
+                return htmlUrl;
+            }
+
+            return releasePageUrl;
+        }
+
+        function hasUpdateLink(metadata) {
+            var downloadUrl = metadata && typeof metadata.downloadUrl === 'string' ? metadata.downloadUrl.trim() : '';
+            var htmlUrl = metadata && typeof metadata.htmlUrl === 'string' ? metadata.htmlUrl.trim() : '';
+            return !!(downloadUrl || htmlUrl);
+        }
+
+        function appendUpdateLink(currentVerLabel, latestVer, metadata) {
+            if (!currentVerLabel || !metadata) {
+                return;
+            }
+
+            if (currentVerLabel.parentNode.querySelector('.release-update-link')) {
+                return;
+            }
+
+            var downloadUrl = resolveUpdateLink(metadata);
+            var releaseTitle = latestVer;
+            var releaseBody = String(metadata.notes || '').replace(/\s+/g, ' ').trim();
+            var titleText = releaseTitle + (releaseBody ? '\\n更新说明: ' + releaseBody.substring(0, 80) : '');
+            var updateHtml = '<div class="release-update-link" style="margin-top: 5px; text-align: center;"><a href="' + downloadUrl + '" target="_blank" rel="noopener noreferrer" style="color: #dc2626; font-weight: bold; font-size: 11px; text-decoration: none; padding: 2px 6px; background: #fee2e2; border-radius: 4px; display: inline-block; max-width: 100%; white-space: normal;" title="' + titleText.replace(/"/g, '&quot;') + '">发现新版本: ' + latestVer + ' (点击下载)</a></div>';
+            currentVerLabel.parentNode.insertAdjacentHTML('beforeend', updateHtml);
+        }
+
+        function isDevelopmentLine(currentVerLabel) {
+            if (!currentVerLabel) {
+                return false;
+            }
+
+            return currentVerLabel.getAttribute('data-is-development-line') === 'true';
+        }
+
+        function appendDevelopmentBranchNote(currentVerLabel) {
+            if (!currentVerLabel || currentVerLabel.parentNode.querySelector('.mgr-update-note')) {
+                return;
+            }
+
+            currentVerLabel.parentNode.insertAdjacentHTML('beforeend', '<div class="mgr-update-note">当前为开发分支构建，远端比较仅代表发布线版本。</div>');
+        }
+
+        fetch(releaseLogUrl)
+            .then(function (res) {
+                return readRemoteTextResponse(res);
+            })
+            .then(function (releaseText) {
+                if (!releaseText) {
+                    return;
+                }
+
+                var currentVerLabel = document.getElementById('<%= LabelVer.ClientID %>');
+                if (!currentVerLabel) return;
+
+                var latestVer = parseRemoteReleaseVersion(releaseText);
+                var currentVer = normalizeVersion(currentVerLabel.getAttribute('data-current-version'));
+                if (isDevelopmentLine(currentVerLabel)) {
+                    appendDevelopmentBranchNote(currentVerLabel);
+                }
+
+                if (!latestVer || !currentVer || compareVersions(latestVer, currentVer) <= 0) {
+                    return;
+                }
+
+                fetch(updateMetadataUrl)
+                    .then(function (metadataRes) {
+                        return readUpdateMetadataResponse(metadataRes);
+                    })
+                    .then(function (metadata) {
+                        if (!metadata) {
+                            return;
+                        }
+
+                        var metadataVersion = normalizeVersion(metadata.version);
+                        if (!metadataVersion) {
+                            console.warn('Check update skipped: update metadata version invalid.');
+                            return;
+                        }
+
+                        if (metadataVersion !== latestVer) {
+                            console.warn('Check update skipped: update metadata version mismatch.');
+                            return;
+                        }
+
+                        if (!hasUpdateLink(metadata)) {
+                            console.warn('Check update skipped: update metadata link missing.');
+                            return;
+                        }
+
+                        appendUpdateLink(currentVerLabel, latestVer, metadata);
+                    })
+                    .catch(function (error) { console.warn('Check update metadata failed:', error); });
+            })
+            .catch(function (error) { console.warn('Check update failed:', error); });
+    })();
+    </script>
+</body>
+</html>
