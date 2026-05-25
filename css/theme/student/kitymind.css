@@ -1,0 +1,92 @@
+div.minder-editor-container {
+			top: 0px;
+		}
+
+		.kitymind-toolbar {
+			position: fixed;
+			top: 12px;
+			right: 24px;
+			z-index: 99999;
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: 10px;
+			max-width: calc(100vw - 32px);
+			padding: 10px 12px;
+			border: 1px solid rgba(148, 163, 184, 0.22);
+			border-radius: 16px;
+			background: rgba(15, 23, 42, 0.2);
+			backdrop-filter: blur(12px);
+			box-shadow: 0 18px 40px -28px rgba(15, 23, 42, 0.7);
+		}
+
+		.kitymind-toolbar__btn {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 8px;
+			min-width: 118px;
+			height: 42px;
+			padding: 0 18px;
+			border: 1px solid rgba(52, 211, 153, 0.36);
+			border-radius: 12px;
+			background: linear-gradient(135deg, #10b981 0%, #0f766e 100%);
+			color: #ffffff;
+			font-size: 14px;
+			font-weight: 700;
+			line-height: 1;
+			text-decoration: none;
+			white-space: nowrap;
+			box-shadow: 0 14px 28px -18px rgba(15, 118, 110, 0.88);
+			transition: transform .2s ease, box-shadow .2s ease, filter .2s ease, border-color .2s ease;
+		}
+
+		.kitymind-toolbar__btn:hover {
+			color: #ffffff;
+			text-decoration: none;
+			transform: translateY(-1px);
+			filter: brightness(1.04);
+			box-shadow: 0 18px 32px -18px rgba(15, 118, 110, 0.95);
+		}
+
+		.kitymind-toolbar__btn:focus,
+		.kitymind-toolbar__btn:active {
+			color: #ffffff;
+			text-decoration: none;
+		}
+
+		.kitymind-toolbar__btn:focus-visible {
+			outline: 2px solid rgba(255, 255, 255, 0.9);
+			outline-offset: 2px;
+		}
+
+		.kitymind-toolbar__btn--neutral {
+			border-color: rgba(148, 163, 184, 0.34);
+			background: linear-gradient(135deg, #475569 0%, #334155 100%);
+			box-shadow: 0 14px 28px -18px rgba(51, 65, 85, 0.78);
+		}
+
+		.kitymind-toolbar__btn--neutral:hover {
+			box-shadow: 0 18px 32px -18px rgba(51, 65, 85, 0.92);
+		}
+
+		.kitymind-toolbar__icon {
+			width: 16px;
+			height: 16px;
+			flex: 0 0 16px;
+		}
+
+		@media (max-width: 768px) {
+			.kitymind-toolbar {
+				left: 10px;
+				right: 10px;
+				top: 10px;
+				padding: 8px;
+				gap: 8px;
+			}
+
+			.kitymind-toolbar__btn {
+				flex: 1 1 140px;
+				min-width: 0;
+			}
+		}

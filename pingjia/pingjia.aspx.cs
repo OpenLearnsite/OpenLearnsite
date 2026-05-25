@@ -1,0 +1,408 @@
+using System;
+using System.Data;
+using System.Web;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+
+public partial class pingjia_pingjia : System.Web.UI.Page
+{
+    LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+
+    protected void Page_Load(object sender, EventArgs e)
+        {
+            LearnSite.Common.CookieHelp.JudgeTeacherCookies();
+            if (!IsPostBack)
+            {
+                Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "学生评价";
+                Lbterm.Text = LearnSite.Common.XmlHelp.GetTerm();
+                Grade();
+                DDLgrade.SelectedIndex = 0;
+                Getclass();
+                DDLclass.SelectedIndex = 0;
+                RefreshStudentScores();
+                showstudents();
+                UpdateWeightSumLabel();
+            }
+        }
+
+        private void RefreshStudentScores()
+        {
+            try
+            {
+                LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
+                stu.CalculateAllScores(
+                    tcook.Hid,
+                    int.Parse(DDLwork.SelectedValue),
+                    int.Parse(DDLquiz.SelectedValue),
+                    int.Parse(DDLtyper.SelectedValue),
+                    int.Parse(DDLattitude.SelectedValue),
+                    int.Parse(DDLsignin.SelectedValue),
+                    int.Parse(DDLidle.SelectedValue),
+                    int.Parse(DDLgame.SelectedValue),
+                    ChkWork.Checked,
+                    ChkGroup.Checked,
+                    ChkDiscuss.Checked,
+                    ChkForm.Checked,
+                    ChkSurvey.Checked,
+                    ChkWeb.Checked,
+                    ChkPeer.Checked,
+                    ChkAutonomic.Checked,
+                    ChkLearn.Checked,
+                    ChkQuiz.Checked,
+                    ChkIdle.Checked,
+                    ChkAttitude.Checked,
+                    ChkSignin.Checked,
+                    ChkTyping.Checked,
+                    ChkGame2.Checked);
+            }
+            catch (Exception ex)
+            {
+                Labelmsg.Text = "数据更新异常：" + ex.Message;
+            }
+        }
+
+    /// <summary>
+    /// 更新权重总和显示标签
+    /// </summary>
+    private void UpdateWeightSumLabel()
+    {
+        int perscore = int.Parse(DDLwork.SelectedValue);
+        int persquiz = int.Parse(DDLquiz.SelectedValue);
+        int perstscore = int.Parse(DDLtyper.SelectedValue);
+        int perattitude = int.Parse(DDLattitude.SelectedValue);
+        int perssignin = int.Parse(DDLsignin.SelectedValue);
+        int persidle = int.Parse(DDLidle.SelectedValue);
+        int persgame = int.Parse(DDLgame.SelectedValue);
+
+        int workGroupCount = 0;
+        if (ChkWork.Checked) workGroupCount++;
+        if (ChkGroup.Checked) workGroupCount++;
+        if (ChkDiscuss.Checked) workGroupCount++;
+        if (ChkForm.Checked) workGroupCount++;
+        if (ChkSurvey.Checked) workGroupCount++;
+        if (ChkWeb.Checked) workGroupCount++;
+        if (ChkPeer.Checked) workGroupCount++;
+        if (ChkAutonomic.Checked) workGroupCount++;
+        if (ChkSolve.Checked) workGroupCount++;
+        if (ChkLearn.Checked) workGroupCount++;
+
+        int totalWeight = perscore + persquiz + perstscore + perattitude + perssignin + persidle + persgame;
+
+        if (totalWeight == 100)
+        {
+            LabelWeightSum.Text = "(当前总和: " + totalWeight + "%)";
+            LabelWeightSum.ForeColor = System.Drawing.Color.Green;
+        }
+        else
+        {
+            LabelWeightSum.Text = "(当前总和: " + totalWeight + "%) ⚠ 必须为100%";
+            LabelWeightSum.ForeColor = System.Drawing.Color.Red;
+        }
+    }
+
+    protected void BtnScoresNo_Click(object sender, EventArgs e)
+    {
+        LearnSite.BLL.Works works = new LearnSite.BLL.Works();
+        works.WorkNoScoreSetP(tcook.Hid);
+        Labelmsg.Text = "所教班级未评作品已经被评为C即6分！";
+        System.Threading.Thread.Sleep(500);
+        showstudents();
+    }
+
+    protected void BtnScore_Click(object sender, EventArgs e)
+    {
+        CalculateScores(isFinalEvaluation: false);
+    }
+
+    protected void Btnape_Click(object sender, EventArgs e)
+    {
+        CalculateScores(isFinalEvaluation: true);
+    }
+
+    private void CalculateScores(bool isFinalEvaluation)
+    {
+        int perscore = int.Parse(DDLwork.SelectedValue);
+        int persquiz = int.Parse(DDLquiz.SelectedValue);
+        int perstscore = int.Parse(DDLtyper.SelectedValue);
+        int perattitude = int.Parse(DDLattitude.SelectedValue);
+        int perssignin = int.Parse(DDLsignin.SelectedValue);
+        int persidle = int.Parse(DDLidle.SelectedValue);
+        int persgame = int.Parse(DDLgame.SelectedValue);
+
+        int totalWeight = perscore + persquiz + perstscore + perattitude + perssignin + persidle + persgame;
+
+        if (totalWeight != 100)
+        {
+            Labelmsg.Text = "<span style='color: red;'>错误：权重总和必须为100%，当前总和为" + totalWeight + "%！请调整各项权重设置。</span>";
+            return;
+        }
+
+        DateTime nowtime1 = DateTime.Now;
+        try
+        {
+            LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
+            stu.CalculateAllScores(
+                tcook.Hid,
+                perscore, persquiz, perstscore, perattitude, perssignin, persidle, persgame,
+                ChkWork.Checked, ChkGroup.Checked, ChkDiscuss.Checked, ChkForm.Checked, ChkSurvey.Checked,
+                ChkWeb.Checked, ChkPeer.Checked, ChkAutonomic.Checked, ChkLearn.Checked,
+                ChkQuiz.Checked, ChkIdle.Checked, ChkAttitude.Checked, ChkSignin.Checked,
+                ChkTyping.Checked, ChkGame2.Checked);
+
+            DateTime nowtime2 = DateTime.Now;
+            string message = isFinalEvaluation
+                ? "自动评价用时：" + LearnSite.Common.Computer.DatagoneMilliseconds(nowtime1, nowtime2) + "毫秒，本学期成绩自动存档成功！"
+                : "统计用时：" + LearnSite.Common.Computer.DatagoneMilliseconds(nowtime1, nowtime2) + "毫秒 (权重总和:" + totalWeight + "%)";
+
+            Labelmsg.Text = message;
+            System.Threading.Thread.Sleep(isFinalEvaluation ? 1000 : 200);
+
+            if (isFinalEvaluation)
+            {
+                LearnSite.BLL.TermTotal mbll = new LearnSite.BLL.TermTotal();
+                mbll.TermScore();
+            }
+        }
+        catch (Exception ex)
+        {
+            Labelmsg.Text = "<span style='color: red;'>评分计算失败：" + ex.Message + "</span>";
+        }
+
+        showstudents();
+    }
+
+    protected void BtnExcel_Click(object sender, EventArgs e)
+    {
+        ExportToExcel();
+    }
+
+    protected void Btntermview_Click(object sender, EventArgs e)
+    {
+        Response.Redirect("~/teacher/termview.aspx", false);
+    }
+
+    private void showstudents()
+    {
+        int Sgrade = Int32.Parse(DDLgrade.SelectedValue.ToString());
+        int Sclass = Int32.Parse(DDLclass.SelectedValue.ToString());
+        LearnSite.BLL.Students stus = new LearnSite.BLL.Students();
+        DataSet ds = stus.GetListTerm(Sgrade, Sclass);
+        
+        if (ds != null && ds.Tables.Count > 0)
+        {
+            DataTable dt = ds.Tables[0];
+            AddCumulativeScoreColumn(dt);
+            AddTypingSkillColumn(dt);
+            GVStudents.DataSource = dt;
+        }
+        else
+        {
+            GVStudents.DataSource = ds;
+        }
+        
+        GVStudents.DataBind();
+        Btnape.ToolTip = "开始自动评价汇总，并保存当前学期成绩表";
+    }
+
+    private void AddCumulativeScoreColumn(DataTable dt)
+        {
+            if (!dt.Columns.Contains("Ssumscore"))
+            {
+                dt.Columns.Add("Ssumscore", typeof(int));
+            }
+
+            foreach (DataRow row in dt.Rows)
+            {
+                int total = 0;
+                
+                total += GetIntValue(row["Sscore"]);
+                total += GetIntValue(row["Spscore"]);
+                total += GetIntValue(row["Sgscore"]);
+                total += GetIntValue(row["Svscore"]);
+                total += GetIntValue(row["Stxtform"]);
+                total += GetIntValue(row["Squiz"]);
+                total += GetIntValue(row["Slearnscore"]);
+                total += GetIntValue(row["Speerevalscore"]);
+                total += GetIntValue(row["Swscore"]);
+                total += GetIntValue(row["Sautonomic"]);
+                total += GetIntValue(row["Sidle"]);
+                total += GetIntValue(row["Sgame"]);
+                total += GetIntValue(row["Sdetect"]);
+                total += GetIntValue(row["Sattitude"]);
+                total += GetIntValue(row["Ssignin"]);
+                
+                row["Ssumscore"] = total;
+            }
+        }
+
+    private void AddTypingSkillColumn(DataTable dt)
+        {
+            if (!dt.Columns.Contains("Stypingskill"))
+            {
+                dt.Columns.Add("Stypingskill", typeof(int));
+            }
+
+            foreach (DataRow row in dt.Rows)
+            {
+                int total = 0;
+                total += GetIntValue(row["Stscore"]);
+                total += GetIntValue(row["Sfscore"]);
+                total += GetIntValue(row["Schinese"]);
+                row["Stypingskill"] = total;
+            }
+        }
+
+    private int GetIntValue(object obj)
+    {
+        int result = 0;
+        if (obj != null && obj != DBNull.Value)
+        {
+            int.TryParse(obj.ToString(), out result);
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// 导出Excel
+    /// </summary>
+    private void ExportToExcel()
+    {
+        try
+        {
+            int Sgrade = Int32.Parse(DDLgrade.SelectedValue.ToString());
+            int Sclass = Int32.Parse(DDLclass.SelectedValue.ToString());
+
+            // 获取数据
+            LearnSite.BLL.Students stus = new LearnSite.BLL.Students();
+            DataSet ds = stus.GetListTerm(Sgrade, Sclass);
+            DataTable dt = ds.Tables[0];
+            AddCumulativeScoreColumn(dt);
+
+            // 设置响应头
+            Response.Clear();
+            Response.Buffer = true;
+            Response.Charset = "GB2312";
+            Response.ContentEncoding = System.Text.Encoding.GetEncoding("GB2312");
+            Response.AppendHeader("Content-Disposition", "attachment;filename=" + Server.UrlEncode("学生评价_" + Sgrade + "年" + Sclass + "班.xls"));
+            Response.ContentType = "application/ms-excel";
+
+            // 构建Excel内容
+            System.IO.StringWriter sw = new System.IO.StringWriter();
+            System.Web.UI.HtmlTextWriter hw = new System.Web.UI.HtmlTextWriter(sw);
+
+            // 构建表格
+            System.Web.UI.WebControls.GridView gvExport = new System.Web.UI.WebControls.GridView();
+            gvExport.DataSource = dt;
+            gvExport.AllowPaging = false;
+            gvExport.DataBind();
+
+            // 输出
+            gvExport.RenderControl(hw);
+            Response.Write(sw.ToString());
+            Response.End();
+        }
+        catch (Exception ex)
+        {
+            Labelmsg.Text = "导出失败：" + ex.Message;
+        }
+    }
+
+    protected void GVStudents_RowDataBound(object sender, GridViewRowEventArgs e)
+    {
+        if (e.Row.RowIndex > -1)
+        {
+            e.Row.Cells[0].Text = Convert.ToString(e.Row.RowIndex + 1);
+        }
+        if (e.Row.RowType == DataControlRowType.DataRow)
+        {
+            //当鼠标放上去的时候 先保存当前行的背景颜色 并给附一颜色
+            e.Row.Attributes.Add("onmouseover", "currentcolor=this.style.backgroundColor;this.style.backgroundColor='#E1E8E1',this.style.fontWeight='';");
+            //当鼠标离开的时候 将背景颜色还原的以前的颜色
+            e.Row.Attributes.Add("onmouseout", "this.style.backgroundColor=currentcolor,this.style.fontWeight='';");
+            //单击行改变行背景颜色
+            e.Row.Attributes.Add("onclick", "this.style.backgroundColor='#D8E0D8'; this.style.color='buttontext';this.style.cursor='default';");
+        }
+    }
+
+    private void Grade()
+    {
+        LearnSite.BLL.Room room = new LearnSite.BLL.Room();
+        DDLgrade.DataSource = room.GetGrade(tcook.Hid);
+        DDLgrade.DataTextField = "Rgrade";
+        DDLgrade.DataValueField = "Rgrade";
+        DDLgrade.DataBind();
+    }
+
+    private void Getclass()
+    {
+        LearnSite.BLL.Room room = new LearnSite.BLL.Room();
+        DDLclass.DataSource = room.GetLimitClass(Int32.Parse(DDLgrade.SelectedValue));
+        DDLclass.DataTextField = "Rclass";
+        DDLclass.DataValueField = "Rclass";
+        DDLclass.DataBind();
+    }
+
+    protected void Btnback_Click(object sender, EventArgs e)
+    {
+        Response.Redirect("~/teacher/works.aspx", false);
+    }
+
+    protected void DDLgrade_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (!string.IsNullOrEmpty(DDLgrade.SelectedValue))
+        {
+            LearnSite.BLL.Room room = new LearnSite.BLL.Room();
+            DDLclass.DataSource = room.GetLimitClass(Int32.Parse(DDLgrade.SelectedValue));
+            DDLclass.DataTextField = "Rclass";
+            DDLclass.DataValueField = "Rclass";
+            DDLclass.DataBind();
+            showstudents();
+        }
+    }
+
+    protected void DDLclass_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        showstudents();
+        Labelmsg.Text = "";
+    }
+
+    protected void DDLwork_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        UpdateWeightSumLabel();
+    }
+
+    protected void DDLquiz_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        UpdateWeightSumLabel();
+    }
+
+    protected void DDLidle_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        UpdateWeightSumLabel();
+    }
+
+    protected void DDLtyper_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        UpdateWeightSumLabel();
+    }
+
+    protected void DDLattitude_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        UpdateWeightSumLabel();
+    }
+
+    protected void DDLsignin_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        UpdateWeightSumLabel();
+    }
+
+    protected void DDLgame_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        UpdateWeightSumLabel();
+    }
+
+    protected void Chk_CheckedChanged(object sender, EventArgs e)
+    {
+        UpdateWeightSumLabel();
+    }
+}
