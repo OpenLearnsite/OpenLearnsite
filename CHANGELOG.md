@@ -1,5 +1,49 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-05-25
+
+### 新功能
+- **上传库重用与可见视频插入**：重构教师端编辑器上传弹窗，支持上传库资源重用和可见区域视频插入，提升学案编辑效率。(#IJPFJ9)
+- **思维导图本地下载按钮**：在 `student/kitymind.aspx` 和 `teacher/kitymindshow.aspx` 新增本地下载入口，配合同步防抖点击防护，避免下载链接误触发。(#IJCTQ)
+
+### 升级增强
+- **数据库备份日志分页**：为 `manager/backup.aspx` 的 GridView 启用分页功能，每页10条记录，使用 NumericFirstLast 模式，查询上限从20条提升到200条。(#IJLU7)
+- **shadcn baseline 扩展到系统 master shells**：将 `shadcn --preset b38oVUSQ4` 作为整个系统 UI 设计基准，统一扩展到教师端母版页和所有 remaining master shells。(#IJUKL)
+- **聊天传输模式优化**：明确 WebSocket 聊天使用 https/WSS 加密传输，提供 http/fallback 降级路径，提升安全性与兼容性。(#IJX2Y)
+- **聊天历史查询服务**：新增 `ChatLogQueryService.cs`，为教师端聊天记录查询提供结构化接口，支持多条件过滤和 HTML 编码保护。
+- **编辑器上传弹窗样式重写**：新增 `editor-upload-modal.css`，将上传弹窗样式与教师端设计系统对齐，修复多编辑器实例样式污染问题。
+
+### 问题修复
+- **Docker 混合部署备份路径不匹配**：彻底修复 `DbBackupPhysicalPath` 在 Docker 混合部署场景下的路径解析问题，确保容器内外路径一致。
+- **KindEditor 上传处理器兼容大小写参数**：修复 `KindEditor` 上传 handler 中 `cid/Cid`、`ty/Ty` 等参数大小写不兼容问题。
+- **学生打字页布局与交互修复**：中文打字页左对齐排版、加载时显示拼音首字提示；拼音打字苹果累计总数显示；修复打字宝典拼音提示不显示及数据记录丢失问题；IME 输入法下拼音提示不更新。(#IJPFJ9)
+- **思维导图下载链接防抖**：为思维导图下载链接增加同步 `preventDefault` 防护，避免与 `exportData('json')` 下载流程冲突。
+- **课堂评价页面年级班级选择问题**：修复 `pingjia.aspx` 年级班级下拉选择联动异常。
+- **课堂测验多题添加问题**：修复 `exam.aspx` 不能添加多个测验问题的缺陷。
+- **给学生加分出错**：修复 `teacher/start.aspx` 中学生加分操作的边界条件处理。
+- **课程表时间段列表未初始化错误**：修复 `teacher/kcb.aspx` 页面加载时时间段列表为空的问题。
+- **Excel 导入只支持 xls 不支持 xlsx**：扩展 `ip.aspx` 的 Excel 导入功能支持新格式。
+- **Seat 目录大小写不一致**：统一 `Seat` 目录引用大小写，修复 Linux 下 404 错误。
+- **签到页/机房页/ mythware 页样式修复**：修复 `signin.aspx`、`computers.aspx`、`mythware.aspx` 的样式显示问题。
+- **学生页面导航图标一致性**：将学生页面导航中的小图标样式与教师上课页面呈现样式统一。
+- **HTML 编辑器预览功能**：为 `student/htmledit.aspx` 添加预览功能，使右侧 iframe 显示内容正常。(#IJMBD9)
+- **资料下载需要学分问题**：修复 `student/downfile.aspx` "资料"类型资源下载需要学分的问题。(#IJMWW5)
+- **作品列表滚动问题**：修复 `student/mywork.aspx` 作品列表页面无法滚动的问题。(#IJM95J)
+- **打字成绩未计入学期总评**：修复教师端打字宝典拼音成绩未计入学期总评的问题。
+- **期末总评学分计算问题**：修复期末总评各学分获取数据问题，测验字段从作品中移出单独计算。
+- **学生得分计算错误**：修复 `Students.cs` 中 `UpdateAllScore` 方法调用参数数量不足导致的计算错误。
+- **服务器日期输入不支持**：移除不支持的服务器日期输入控件。
+
+### 涉及文件
+- 上传与编辑器：`teacher/editor-upload-modal.js`、`css/theme/teacher/editor-upload-modal.css`、`js/missionedit.js`
+- 思维导图：`student/kitymind.aspx`、`teacher/kitymindshow.aspx`、`js/kitymind.js`
+- 数据库备份：`manager/backup.aspx`、`manager/backup.aspx.cs`
+- 聊天系统：`App_Code/ChatServer/ChatLogQueryService.cs`、`teacher/chatmanage.aspx`、`teacher/chatmanage.aspx.cs`
+- UI 设计系统：`css/theme/teacher/helper.css`、`code/idleturtle.css`、`js/turtleidle.js`
+- 学生端页面：`student/showcourse.aspx`、`student/htmledit.aspx`、`student/downfile.aspx`、`student/mywork.aspx`
+- 教师端页面：`teacher/pingjia.aspx`、`teacher/exam.aspx`、`teacher/start.aspx`、`teacher/kcb.aspx`、`teacher/ip.aspx`
+- 样式修复页：`signin.aspx`、`computers.aspx`、`mythware.aspx`
+
 ## 2026-05-20
 
 ### 问题修复
