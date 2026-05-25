@@ -70,36 +70,42 @@ public partial class Teacher_coursetotal : System.Web.UI.Page
 
             LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
             DataTable dtg = sbll.groupscores(Sgrade, Sclass, dt, Cid);
-            string sl = RBsortGroup.SelectedValue;
-            switch (sl)
+            if (dtg != null)
             {
-                case "0":
-                    break;//默认排序
-                case "1":
-                    dtg.DefaultView.Sort = "Sgscore desc,Svscore desc";
-                    break;
-                case "2":
-                    dtg.DefaultView.Sort = "Svscore desc,Sgscore desc";
-                    break;
-                case "3":
-                    dtg.DefaultView.Sort = "Sgwork desc,Svscore desc,Sgscore desc";
-                    break;
-                case "4":
-                    dtg.DefaultView.Sort = "Sgattitude desc,Sgwork desc,Svscore desc,Sgscore desc";
-                    break;//Sgattitude
+                string sl = RBsortGroup.SelectedValue;
+                switch (sl)
+                {
+                    case "0":
+                        break;//默认排序
+                    case "1":
+                        dtg.DefaultView.Sort = "Sgscore desc,Svscore desc";
+                        break;
+                    case "2":
+                        dtg.DefaultView.Sort = "Svscore desc,Sgscore desc";
+                        break;
+                    case "3":
+                        dtg.DefaultView.Sort = "Sgwork desc,Svscore desc,Sgscore desc";
+                        break;
+                    case "4":
+                        dtg.DefaultView.Sort = "Sgattitude desc,Sgwork desc,Svscore desc,Sgscore desc";
+                        break;//Sgattitude
+                }
+                DataList1.DataSource = dtg.DefaultView.ToTable();
+                DataList1.DataBind();
+                if (DataList1.Items.Count == 0)
+                {
+                    RBsortGroup.Visible = false;
+                }
+                dtg.Dispose();
             }
-            DataList1.DataSource = dtg.DefaultView.ToTable();
-            DataList1.DataBind();
-            if (DataList1.Items.Count == 0)
-            {
-                RBsortGroup.Visible = false;
-            }
-            dtg.Dispose();
             dt.Dispose();//强制释放
             DateTime dt2 = DateTime.Now;
             Labelmsg.Text = "汇总费时：" + LearnSite.Common.Computer.DatagoneMilliseconds(dt1, dt2) + "毫秒";
 
-            this.Page.Title = LabelGradeClass.Text + "《" + DDLCid.SelectedItem.Text + "》学习汇总";
+            if (DDLCid.SelectedItem != null)
+            {
+                this.Page.Title = LabelGradeClass.Text + "《" + DDLCid.SelectedItem.Text + "》学习汇总";
+            }
         }
     }
 
