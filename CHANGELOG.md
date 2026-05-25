@@ -1,6 +1,16 @@
 # 更新日志 (CHANGELOG)
 
-## 2026-05-25
+## 2026-05-25 (v2.0.0.5)
+
+### 问题修复
+- **课程总评页空值保护**：修复 `coursetotal.aspx` 中 `groupscores()` 桩方法返回 null 导致的 `NullReferenceException`，对返回值和 `DDLCid.SelectedItem` 增加空值检查，异常数据下正常降级显示。
+- **分组页面 DataBinding 异常修复**：修复 `grouping.aspx` 中 `ClassGroup` 查询只返回 `Sgroup` 列但前端 GridView 绑定 `Sid/Sname/Sgtitle` 导致的 DataBinding 异常；同时实现 `GroupMembers` 桩方法，修复嵌套 DataList 绑定返回 null 的问题。
+
+### 涉及文件
+- 课程总评页：`teacher/coursetotal.aspx.cs`
+- 数据访问层：`App_Code/Dal/Students.cs`
+
+## 2026-05-25 (v2.0.0.4)
 
 ### 新功能
 - **上传库重用与可见视频插入**：重构教师端编辑器上传弹窗，支持上传库资源重用和可见区域视频插入，提升学案编辑效率。(#IJPFJ9)
