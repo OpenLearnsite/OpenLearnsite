@@ -1,9 +1,8 @@
 # 版本发布说明 - 2026-05-25
 
 ## 概要
-- 上传库重用与可见视频插入：教师端编辑器上传弹窗重构，支持资源重用和可见区域视频插入
-- 思维导图本地下载：学生端和教师端新增思维导图本地下载入口，配合同步防抖点击防护
-- 系统 UI 基准升级：shadcn baseline 扩展到全部 master shells，设计系统统一
+- **v2.0.0.5**：课程总评页空值保护与分组页面 DataBinding 异常修复
+- **v2.0.0.4**：上传库重用与可见视频插入；思维导图本地下载；系统 UI 基准升级
 
 ## 重点更新
 
@@ -23,7 +22,8 @@
 - **课程表修复**：修复时间段列表未初始化错误
 
 ## 修复项
-- Docker 混合部署备份路径不匹配问题
+- **v2.0.0.5**：课程总评页 groupscores 空值保护；分组页面 ClassGroup DataBinding 异常修复
+- **v2.0.0.4**：Docker 混合部署备份路径不匹配问题
 - Excel 导入支持 xlsx 格式
 - Seat 目录大小写导致 404 错误
 - 课堂评价年级班级选择联动异常
@@ -32,6 +32,7 @@
 - 打字成绩未计入学期总评
 
 ## 重点变更区域
-- 模块：`teacher/editor-upload-modal.js`、`student/kitymind.aspx`、`manager/backup.aspx`
-- 样式：`css/theme/teacher/editor-upload-modal.css`、`code/idleturtle.css`
-- 聊天：`App_Code/ChatServer/ChatLogQueryService.cs`、`teacher/chatmanage.aspx`
+- v2.0.0.4 模块：`teacher/editor-upload-modal.js`、`student/kitymind.aspx`、`manager/backup.aspx`
+- v2.0.0.4 样式：`css/theme/teacher/editor-upload-modal.css`、`code/idleturtle.css`
+- v2.0.0.4 聊天：`App_Code/ChatServer/ChatLogQueryService.cs`、`teacher/chatmanage.aspx`
+- v2.0.0.5 修复：`teacher/coursetotal.aspx.cs`、`App_Code/Dal/Students.cs`
