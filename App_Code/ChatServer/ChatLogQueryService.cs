@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace LearnSite.ChatServer
 {
@@ -40,7 +41,13 @@ namespace LearnSite.ChatServer
             string groupFilter = (group ?? string.Empty).Trim();
             var matched = new List<ChatLogEntry>();
 
-            foreach (string line in File.ReadLines(path, Encoding.UTF8))
+            string[] lines = ReadAllLinesWithRetry(path);
+            if (lines == null)
+            {
+                yield break;
+            }
+
+            foreach (string line in lines)
             {
                 ChatLogEntry entry;
                 if (!TryParseLine(line, out entry))
@@ -66,6 +73,23 @@ namespace LearnSite.ChatServer
             {
                 yield return matched[i];
             }
+        }
+
+        private static string[] ReadAllLinesWithRetry(string path)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                try
+                {
+                    return File.ReadAllLines(path, Encoding.UTF8);
+                }
+                catch (IOException)
+                {
+                    if (i == 2) return null;
+                    Thread.Sleep(20);
+                }
+            }
+            return null;
         }
 
         private static bool MatchesGroup(ChatLogEntry entry, string groupFilter)
