@@ -28,7 +28,7 @@ namespace LearnSite.DAL
 
         public bool isRlogin(string Snum)
         {
-            string strSql = "select count(1) from Students where Snum='" + Snum + "' and Rlogin=1";
+            string strSql = "select count(1) from Students,Room where Students.Snum='" + Snum + "' and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass and Room.Rlogin=1";
             object obj = DbHelperSQL.GetSingle(strSql);
             return obj != null && int.Parse(obj.ToString()) > 0;
         }
