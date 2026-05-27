@@ -1,5 +1,15 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-05-27
+
+### 问题修复
+- **聊天记录查询 Windows 文件共享冲突**：`ChatLogQueryService.Query()` 使用 `File.ReadLines` 延迟迭代长期持有文件句柄，在 Windows 强制文件锁下与 `ChatLogger` 写入操作并发时抛出 `IOException`，导致教师端全班聊天记录查询失败。改为 `ReadAllLinesWithRetry` 一次性读入内存后立即释放句柄，读取失败时重试 3 次后优雅降级为空结果。
+- **学生班级秘密登录 Rlogin 列名无效**：`Students.isRlogin()` 的 SQL 直接在 `Students` 表过滤 `Rlogin=1`，但该列实际存在于 `Room` 表而非 `Students` 表，导致学生使用班级秘密登录时抛出 `SqlException: 列名 'Rlogin' 无效`。修正为 JOIN `Room` 表通过 `Sgrade/Sclass` 关联后再判断 `Room.Rlogin` 的值。
+
+### 涉及文件
+- 聊天记录查询：`App_Code/ChatServer/ChatLogQueryService.cs`
+- 学生登录验证：`App_Code/Dal/Students.cs`
+
 ## 2026-05-25 (v2.0.0.5)
 
 ### 问题修复
