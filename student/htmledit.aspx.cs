@@ -10,6 +10,7 @@ public partial class student_htmledit : System.Web.UI.Page
     protected string Owner = " ";
     protected string Mcontents = " ";
     protected string Snum = " ";
+    protected string Lid = " ";
 
     protected void Page_Load(object sender, EventArgs e)
     {
@@ -33,6 +34,7 @@ public partial class student_htmledit : System.Web.UI.Page
     private void ShowMission()
     {
         string Lid = Request.QueryString["lid"].ToString();
+        this.Lid = Lid;
         if (LearnSite.Common.WordProcess.IsNum(Lid))
         {
             LearnSite.BLL.ListMenu lbll = new LearnSite.BLL.ListMenu();

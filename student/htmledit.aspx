@@ -80,7 +80,8 @@
     </div>
     <script type="text/javascript">
         window.__htmleditConfig = {
-            snum: "<%=Snum %>"
+            snum: "<%=Snum %>",
+            lid: "<%=Lid %>"
         };
     </script>
     <script type="text/javascript" src="../js/htmledit.js"></script>

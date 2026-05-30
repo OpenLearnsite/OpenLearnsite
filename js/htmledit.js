@@ -405,3 +405,67 @@ KindEditor.ready(function (K) {
                 editor.focus();
             }
         });
+
+var _htmleditFontsize = 15;
+
+function backward() {
+	aceEditor.undo();
+}
+
+function forward() {
+	aceEditor.redo();
+}
+
+function fontbig() {
+	_htmleditFontsize += 1;
+	aceEditor.setFontSize(_htmleditFontsize);
+}
+
+function fontsmall() {
+	_htmleditFontsize -= 1;
+	if (_htmleditFontsize < 10) {
+		_htmleditFontsize = 10;
+	}
+	aceEditor.setFontSize(_htmleditFontsize);
+}
+
+function showMission() {
+	$("#mcontext").slideToggle();
+}
+
+function savehtml() {
+	var htmlcode = aceEditor.getValue();
+	if (htmlcode && htmlcode.trim()) {
+		var cfg = window.__htmleditConfig;
+		var sessionkey = 'htmledit_' + cfg.lid + '_' + cfg.snum;
+		localStorage.setItem(sessionkey, htmlcode);
+		var mypage = document.getElementById("html_page").value || 'index.html';
+		var urls = 'uploadhtml.ashx?id=' + cfg.lid;
+		var formData = new FormData();
+		formData.append('codefile', window.btoa(encodeURIComponent(htmlcode)));
+		formData.append('mypage', mypage);
+		formData.append('cover', '');
+		$.ajax({
+			url: urls,
+			type: 'POST',
+			cache: false,
+			data: formData,
+			processData: false,
+			contentType: false
+		}).done(function () {
+			alert("保存成功！");
+			$(".buttonsave").css("background-color", "");
+		}).fail(function (res) {
+			console.log(res);
+		});
+	}
+}
+
+function closePage() {
+	var cfg = window.__htmleditConfig;
+	if (cfg.lid && /^\d+$/.test(cfg.lid)) {
+		window.location.href = '../student/showmission.aspx?lid=' + cfg.lid;
+	} else {
+		window.history.back();
+	}
+}
