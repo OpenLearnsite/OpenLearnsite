@@ -430,7 +430,13 @@ function fontsmall() {
 }
 
 function showMission() {
-	$("#mcontext").slideToggle();
+	$("#missionOverlay").fadeIn(200);
+	$("#missionFloat").fadeIn(200);
+}
+
+function closeMission() {
+	$("#missionOverlay").fadeOut(200);
+	$("#missionFloat").fadeOut(200);
 }
 
 function savehtml() {
