@@ -134,7 +134,7 @@ namespace LearnSite.DAL
         /// <param name="Rid"></param>
         public int UpdateAllscore(int Rtid, int Rgrade, int Rclass, int Ryear)
         {
-            string mysql = "update TopicReply set Rscore=2 where Rscore=0 and Rtid=" + Rtid + " and Rgrade=" + Rgrade + " and Rclass=" + Rclass + " and Ryear=" + Ryear;
+            string mysql = "update TopicReply set Rscore=Rscore+2 where Rtid=" + Rtid + " and Rgrade=" + Rgrade + " and Rclass=" + Rclass + " and Ryear=" + Ryear;
             return DbHelperSQL.ExecuteSql(mysql);
         }
         /// <summary>
@@ -143,7 +143,7 @@ namespace LearnSite.DAL
         /// <param name="Rid"></param>
         public int UpdateAllscore6(int Rtid, int Rgrade, int Rclass, int Ryear)
         {
-            string mysql = "update TopicReply set Rscore=6 where Rscore=0 and Rtid=" + Rtid + " and Rgrade=" + Rgrade + " and Rclass=" + Rclass + " and Ryear=" + Ryear;
+            string mysql = "update TopicReply set Rscore=Rscore-2 where Rscore>=2 and Rtid=" + Rtid + " and Rgrade=" + Rgrade + " and Rclass=" + Rclass + " and Ryear=" + Ryear;
             return DbHelperSQL.ExecuteSql(mysql);
         }
         /// <summary>
@@ -187,7 +187,7 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public bool UpdateAgree(int Rid)
         {
-            string mysql = "update TopicReply set Ragree=Ragree+1, Rscore=Rscore+1 where Rid=" + Rid;
+            string mysql = "update TopicReply set Ragree=Ragree+1 where Rid=" + Rid;
             int rowsAffected = DbHelperSQL.ExecuteSql(mysql);
             if (rowsAffected > 0)
             {

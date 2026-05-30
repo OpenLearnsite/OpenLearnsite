@@ -221,7 +221,6 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.Updatescore(index);
             System.Threading.Thread.Sleep(200);
             showreply();
-            UpdatePanel1.Update();
         }
         if (e.CommandName == "Less")
         {
@@ -229,7 +228,6 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.Lessscore(index);
             System.Threading.Thread.Sleep(200);
             showreply();
-            UpdatePanel1.Update();
         }
         if (e.CommandName == "Reply")
         {
@@ -237,7 +235,6 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.UpdateEdit(index);
             System.Threading.Thread.Sleep(200);
             showreply();
-            UpdatePanel1.Update();
         }
         if (e.CommandName == "Del")
         {
@@ -245,7 +242,6 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.Delete(index);
             System.Threading.Thread.Sleep(200);
             showreply();
-            UpdatePanel1.Update();
         }
         if (e.CommandName == "Agree")
         {
@@ -263,8 +259,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
                         rbll.UpdateAgree(index);
                         System.Threading.Thread.Sleep(200);
                         showreply();
-                        UpdatePanel1.Update();
-                    }
+                                }
                     else
                     {
                         LearnSite.Common.WordProcess.Alert("您已经点赞过了！", this.Page);
@@ -281,8 +276,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
                 rbll.UpdateAgree(index);
                 System.Threading.Thread.Sleep(200);
                 showreply();
-                UpdatePanel1.Update();
-            }
+                }
         }
     }
     protected void GVtopicDiscuss_RowDataBound(object sender, GridViewRowEventArgs e)
@@ -412,7 +406,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             int sclass = cook.Sclass;
             int syear = cook.Syear;
             LearnSite.BLL.TopicReply rbll = new LearnSite.BLL.TopicReply();
-            rbll.UpdateAllscore6(Int32.Parse(LabelTid.Text), sgrade, sclass, syear);
+            rbll.LessAllscore(Int32.Parse(LabelTid.Text), sgrade, sclass, syear);
             System.Threading.Thread.Sleep(200);
             showreply();
         }

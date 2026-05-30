@@ -30,12 +30,12 @@
                 <span class="w-1.5 h-5 bg-indigo-500 rounded-full inline-block"></span> 帖子列表
             </h3>
             <anthem:Label ID="Labelreplycount" runat="server" CssClass="text-sm text-slate-500 font-medium"></anthem:Label>
-            <anthem:imagebutton ID="ImageBtngoodall" runat="server" 
-                ImageUrl="~/images/right.gif" onclick="ImageBtngoodall_Click" 
-                ToolTip="给所有未评分的帖子加2分" Visible="False" CssClass="w-4 h-4 opacity-70 hover:opacity-100 transition" />
-            <anthem:imagebutton ID="ImageBtngood2" runat="server" 
-                ImageUrl="~/images/right.gif" onclick="ImageBtngood2_Click" 
-                ToolTip="给所有未评分的帖子加6分" Visible="False" CssClass="w-4 h-4 opacity-70 hover:opacity-100 transition" />
+            <anthem:imagebutton ID="ImageBtngoodall" runat="server"
+                ImageUrl="~/images/right.gif" onclick="ImageBtngoodall_Click"
+                ToolTip="给所有帖子加2分" Visible="False" CssClass="w-4 h-4 opacity-70 hover:opacity-100 transition" />
+            <anthem:imagebutton ID="ImageBtngood2" runat="server"
+                ImageUrl="~/images/ban.gif" onclick="ImageBtngood2_Click"
+                ToolTip="给所有帖子减2分" Visible="False" CssClass="w-4 h-4 opacity-70 hover:opacity-100 transition" />
         </div>
         <div class="flex items-center gap-2">
             <anthem:ImageButton ID="ImageBtnFresh" runat="server" 
@@ -48,13 +48,11 @@
     
     <!-- Discussion Posts -->
     <div class="space-y-4">
-        <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional">
-            <ContentTemplate>
-                <anthem:GridView ID="GVtopicDiscuss" runat="server" AutoGenerateColumns="False" 
-                    CellPadding="0" Width="100%" 
-                    onrowdatabound="GVtopicDiscuss_RowDataBound"  
-                    DataKeyNames="rid" PageSize="5" CellSpacing="1" 
-                    ShowHeader="False" GridLines="None" 
+                <anthem:GridView ID="GVtopicDiscuss" runat="server" AutoGenerateColumns="False"
+                    CellPadding="0" Width="100%"
+                    onrowdatabound="GVtopicDiscuss_RowDataBound"
+                    DataKeyNames="rid" PageSize="5" CellSpacing="1"
+                    ShowHeader="False" GridLines="None"
                     onrowcommand="GVtopicDiscuss_RowCommand" CssClass="w-full">
                      <Columns>
                          <asp:TemplateField>
@@ -105,11 +103,6 @@
                      </Columns>             
                      <HeaderStyle Font-Bold="False" />
               </anthem:GridView>
-            </ContentTemplate>
-            <Triggers>
-                <asp:AsyncPostBackTrigger ControlID="GVtopicDiscuss" EventName="RowCommand" />
-            </Triggers>
-        </asp:UpdatePanel>
     </div>
       
     <div id="bottom"></div>
