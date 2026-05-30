@@ -40,6 +40,33 @@ namespace LearnSite.ChatServer
             return _logger.GetRecentMessages(maxLines);
         }
 
+        /// <summary>
+        /// 供外部（如 savechat.ashx）调用的消息日志记录，确保轮询模式消息也能写入日志文件
+        /// </summary>
+        public void LogChatMessage(string group, string snum, string sname, string word)
+        {
+            try
+            {
+                var filterResult = _filter.FilterWithResult(word);
+                _logger.LogMessage(group, snum, sname, word, filterResult.FilteredText, filterResult.Hits);
+
+                if (filterResult.Hits != null && filterResult.Hits.Count > 0)
+                {
+                    SensitiveAlertStore.Add(new SensitiveAlertEntry
+                    {
+                        Time = DateTime.Now,
+                        Group = group,
+                        Snum = snum,
+                        Sname = sname,
+                        OriginalWord = word,
+                        FilteredWord = filterResult.FilteredText,
+                        Hits = filterResult.Hits
+                    });
+                }
+            }
+            catch { }
+        }
+
         public List<string> GetSensitiveWords()
         {
             return _filter.GetAllWords();
@@ -163,47 +190,50 @@ namespace LearnSite.ChatServer
 
         private void ProcessMessage(ClientInfo client, string message)
         {
+            var msg = ParseMessage(message);
+            if (msg == null) return;
+
+            // 更新客户端信息
+            client.Sname = msg.Sname;
+            client.Snum = msg.Snum;
+            client.Group = msg.Sgroup;
+
+            // 敏感词过滤
+            var filterResult = _filter.FilterWithResult(msg.Word);
+            var filteredWord = filterResult.FilteredText;
+
+            // 日志记录（记录原始内容和过滤后内容）
             try
             {
-                var msg = ParseMessage(message);
-                if (msg == null) return;
-
-                // 更新客户端信息
-                client.Sname = msg.Sname;
-                client.Snum = msg.Snum;
-                client.Group = msg.Sgroup;
-
-                // 敏感词过滤
-                var filterResult = _filter.FilterWithResult(msg.Word);
-                var filteredWord = filterResult.FilteredText;
-
-                // 日志记录（记录原始内容和过滤后内容）
                 _logger.LogMessage(msg.Sgroup, msg.Snum, msg.Sname, msg.Word, filteredWord, filterResult.Hits);
-
-                // 敏感词告警推送
-                if (filterResult.Hits != null && filterResult.Hits.Count > 0)
-                {
-                    SensitiveAlertStore.Add(new SensitiveAlertEntry
-                    {
-                        Time = DateTime.Now,
-                        Group = msg.Sgroup,
-                        Snum = msg.Snum,
-                        Sname = msg.Sname,
-                        OriginalWord = msg.Word,
-                        FilteredWord = filteredWord,
-                        Hits = filterResult.Hits
-                    });
-                }
-
-                // 构建广播消息（使用过滤后的内容）
-                var broadcast = BuildMessage(
-                    msg.Head, filteredWord, msg.Snum, msg.Sname,
-                    msg.Txtform, msg.Sgroup, msg.Talktime);
-
-                // 广播到同组成员
-                Broadcast(msg.Sgroup, broadcast, client.Context.ClientId);
             }
-            catch { /* 忽略单条消息解析错误 */ }
+            catch (Exception ex)
+            {
+                try { _logger.LogEvent(string.Format("[{0}] 聊天日志写入失败: {1}", client.Context.ClientId, ex.Message)); } catch { }
+            }
+
+            // 敏感词告警推送
+            if (filterResult.Hits != null && filterResult.Hits.Count > 0)
+            {
+                SensitiveAlertStore.Add(new SensitiveAlertEntry
+                {
+                    Time = DateTime.Now,
+                    Group = msg.Sgroup,
+                    Snum = msg.Snum,
+                    Sname = msg.Sname,
+                    OriginalWord = msg.Word,
+                    FilteredWord = filteredWord,
+                    Hits = filterResult.Hits
+                });
+            }
+
+            // 构建广播消息（使用过滤后的内容）
+            var broadcast = BuildMessage(
+                msg.Head, filteredWord, msg.Snum, msg.Sname,
+                msg.Txtform, msg.Sgroup, msg.Talktime);
+
+            // 广播到同组成员（日志失败不影响广播）
+            Broadcast(msg.Sgroup, broadcast, client.Context.ClientId);
         }
 
         private ChatMessage ParseMessage(string raw)

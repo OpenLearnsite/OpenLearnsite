@@ -12,6 +12,10 @@
 - **网页编辑页按钮无响应**：`student/htmledit.aspx` 中"查看学案""保存作品""返回学案"三个按钮点击无反应，原因是 `htmledit.js` 缺少 `showMission`、`savehtml`、`closePage` 等函数定义（这些函数仅存在于 `htmleditor.js` 但在本页面未加载）。补齐缺失函数，恢复按钮功能。
 - **查看学案改为可拖动浮动窗口**：将学案展示从底部面板改为居中浮动窗口弹出，支持标题栏拖动（限制在视口内），移除遮罩层使编辑器在窗口打开时仍可正常操作，仅通过 × 关闭按钮关闭窗口。
 - **img 标签插入格式修正**：html 快捷插入的 `<img>` 标签从无效的 `></img>` 闭合改为自闭合 `/>`。
+- **聊天服务 ProcessMessage 静默吞异常导致教师端无法获取消息**：`ChatServer.ProcessMessage` 外层 `catch {}` 将日志写入失败（如 Windows IIS 文件权限不足）的异常静默吞掉，导致消息虽通过 WebSocket 广播给学生、却未写入日志文件，教师端聊天记录管理和消息日志均显示为空。移除空 catch，日志写入失败时记录到事件日志并继续广播，确保消息送达不受影响。
+- **HTTPS 轮询模式学生消息不进入教师聊天记录管理**：学生通过 HTTPS 访问时使用轮询模式（`savechat.ashx`），消息仅存于内存 `chathistory`，不经 `ChatLogger` 写入文件日志，导致教师端完全看不到轮询模式下的聊天记录。在 `savechat.ashx` 中新增 `LogToChatServer` 方法，同步将消息写入 ChatServer 日志文件（复用同一敏感词过滤器），确保任意传输模式下教师端均可查询到学生消息。
+- **聊天日志查询服务 BOM 首行无法解析**：`ChatLogQueryService.TryParseLine` 的正则 `^\[` 无法匹配以 UTF-8 BOM（`U+FEFF`）开头的日志文件首行，导致每日第一条聊天记录在教师端历史查询中丢失。解析前使用 `TrimStart('﻿')` 去除 BOM 字符。
+- **聊天日志代理历史查询路径硬编码**：`ChatLogProxy.ashx` 的 `HandleHistory` 始终使用 `Server.MapPath("~/log/chat")`，若 ChatServer 以不同日志目录启动则查询结果为空。改为优先使用 `server.LogDir`（ChatServer 实际日志目录），fallback 至默认路径。
 
 ### 涉及文件
 - 分组页面：`teacher/grouping.aspx`、`css/theme/teacher/grouping.css`
@@ -21,6 +25,9 @@
 - 主题讨论页：`student/topicdiscuss.aspx`、`student/topicdiscuss.aspx.cs`
 - 数据访问层：`App_Code/Dal/TopicReply.cs`、`App_Code/Bll/TopicReply.cs`
 - 网页编辑页：`student/htmledit.aspx`、`student/htmledit.aspx.cs`、`js/htmledit.js`
+- 聊天服务：`App_Code/ChatServer/ChatServer.cs`、`App_Code/ChatServer/ChatLogQueryService.cs`
+- 聊天消息保存：`student/savechat.ashx`
+- 教师聊天管理：`teacher/ChatLogProxy.ashx`
 
 ## 2026-05-27
 

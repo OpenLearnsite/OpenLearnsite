@@ -132,7 +132,8 @@ namespace LearnSite.ChatServer
                 return false;
             }
 
-            Match match = ChatLineRegex.Match(line.Trim());
+            var trimmed = line.Trim().TrimStart('﻿');
+            Match match = ChatLineRegex.Match(trimmed);
             if (!match.Success)
             {
                 return false;
