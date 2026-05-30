@@ -107,7 +107,7 @@
     #GVGroups a:hover { color: #1d4ed8; text-decoration: underline; }
 
     .grp-group-flag { vertical-align: middle; margin-right: 4px; }
-    .grp-group-name { font-weight: 700; color: #1e293b; }
+    .grp-group-name { font-weight: 700; color: #1e293b; vertical-align: middle; }
     .grp-avg-score { font-size: 0.8rem; color: #059669; font-weight: 700; }
 
     /* ===== Auto-group button ===== */
