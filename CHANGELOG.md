@@ -1,5 +1,18 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-05-30
+
+### 问题修复
+- **自动分组按钮样式不可见**：`teacher/grouping.aspx` 中自动分组按钮使用了 `bg-blue-500` 等 Tailwind CSS 工具类，但项目未加载 Tailwind 样式文件，导致按钮前景色与背景色相近几乎不可见。改为使用 `.grp-auto-btn` 实际存在的 CSS 类。
+- **自动分组 NullReferenceException 及分组逻辑空桩**：`Students.NoGroupStudents()` 返回 null 导致 DataList 绑定时抛出 `NullReferenceException`，同时 `AutoSleader()` 方法为空桩导致自动分组功能完全不可用。实现完整的未分组学生查询 SQL 及基于积分排序的自动分组算法（最高分者任组长，其余学生均匀分配至各组）。
+- **分组页红旗图标水平居中**：`teacher/grouping.aspx` 中小组列表第一列"小组名称"的 `ItemStyle.HorizontalAlign` 原为 `Left`，红旗图标靠左显示与表头不对齐，改为 `Center` 使图标与组名在列内水平居中。
+- **学生名册组长按钮琥珀色高亮区分**：`teacher/teachermanage.aspx.cs` 中分组管理列的组长/分组按钮使用相同的内联样式，教师无法一眼区分组长与普通成员。组长按钮现通过 `Style` 属性直接覆写为琥珀色系（金黄底色 + 深棕文字），与普通灰色分组按钮形成明确视觉差异。
+
+### 涉及文件
+- 分组页面：`teacher/grouping.aspx`、`css/theme/teacher/grouping.css`
+- 数据访问层：`App_Code/Dal/Students.cs`
+- 学生名册页：`teacher/teachermanage.aspx.cs`
+
 ## 2026-05-27
 
 ### 问题修复

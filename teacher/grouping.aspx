@@ -72,7 +72,7 @@
                         <asp:TextBox ID="TBoxSgtitle" runat="server" Text='<%# Bind("Sgtitle") %>'
                             style="border:1px solid #cbd5e1;border-radius:6px;padding:3px 6px;font-size:0.88rem;"></asp:TextBox>
                     </EditItemTemplate>
-                    <ItemStyle Width="160px" HorizontalAlign="Left" />
+                    <ItemStyle Width="160px" HorizontalAlign="Center" />
                 </asp:TemplateField>
                 <asp:CommandField CancelImageUrl="~/images/c.gif" EditImageUrl="~/images/e.gif"
                     ShowEditButton="True" UpdateImageUrl="~/images/u.gif" ButtonType="Image">
@@ -121,10 +121,10 @@
         <div class="grp-bottom-actions" style="padding:0.75rem 1.25rem 1.25rem;">
             <asp:CheckBox ID="CkQuit" runat="server" Checked="True" Text="锁定成员退组"
                 ToolTip="默认选中锁定，无法退组；如果要退组请取消" />
-            <asp:Button ID="Btnauto" runat="server" SkinID="BtnNormal" Text="自动分组"
+            <asp:Button ID="Btnauto" runat="server" Text="自动分组"
                 ToolTip="根据小组限制人数自动分组，积分最高为组长，如果小组限制人数为0则自动默认为4人"
                 onclick="Btnauto_Click"
-                CssClass="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition shadow-md border-0 text-sm" />
+                CssClass="grp-auto-btn" />
         </div>
     </div>
 </div>
