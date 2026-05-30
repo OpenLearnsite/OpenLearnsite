@@ -1039,6 +1039,34 @@ namespace LearnSite.DAL
 
         public void AutoSleader(int Sgrade, int Sclass, int Leadnum, int groupmax)
         {
+            string clearSql = "UPDATE Students SET Sgroup=0, Sleader=0 WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass;
+            DbHelperSQL.ExecuteSql(clearSql);
+
+            string getStudentsSql = "SELECT Sid FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " ORDER BY Sscore DESC, Snum";
+            DataTable students = DbHelperSQL.Query(getStudentsSql).Tables[0];
+            if (students.Rows.Count == 0) return;
+
+            int groupCount = Math.Min(Leadnum, students.Rows.Count);
+            int[] groupMemberCounts = new int[groupCount];
+
+            for (int i = 0; i < groupCount; i++)
+            {
+                int sid = Convert.ToInt32(students.Rows[i]["Sid"]);
+                DbHelperSQL.ExecuteSql("UPDATE Students SET Sgroup=" + (i + 1) + ", Sleader=1 WHERE Sid=" + sid);
+                groupMemberCounts[i] = 1;
+            }
+
+            for (int i = groupCount; i < students.Rows.Count; i++)
+            {
+                int minIdx = 0;
+                for (int g = 1; g < groupCount; g++)
+                    if (groupMemberCounts[g] < groupMemberCounts[minIdx]) minIdx = g;
+                if (groupMemberCounts[minIdx] >= groupmax) break;
+
+                int sid = Convert.ToInt32(students.Rows[i]["Sid"]);
+                DbHelperSQL.ExecuteSql("UPDATE Students SET Sgroup=" + (minIdx + 1) + " WHERE Sid=" + sid);
+                groupMemberCounts[minIdx]++;
+            }
         }
 
         public void ChangeSleader(int Sid)
@@ -1234,7 +1262,9 @@ namespace LearnSite.DAL
 
         public DataTable NoGroupStudents(int Sgrade, int Sclass, string sort)
         {
-            return null;
+            string orderBy = sort == "1" ? "Snum" : "Sscore DESC, Snum";
+            string strSql = "SELECT Sid, Snum, Sname, Sscore FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND (Sgroup IS NULL OR Sgroup=0) ORDER BY " + orderBy;
+            return DbHelperSQL.Query(strSql).Tables[0];
         }
 
         public DataTable Teamer(int Sgrade, int Sclass, int Sgroup, string Snum, string Sname, string Sex)
