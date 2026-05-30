@@ -65,10 +65,15 @@
 <i class="fa fa-reply" aria-hidden="true"></i><span>返回学案</span></button>
 </div>
 
-   <div id="mcontext" style="display: none; background: #D1D1D1; overflow-y: auto; overflow-x: hidden;
-        position: absolute;   height: 420px; z-index: 999;  bottom: 0px; right:0px;opacity:99%; ">
-        <div style="margin:6px; ">
-        <%=Mcontents %><br />
+
+    <!-- 学案浮动窗口 -->
+    <div id="missionFloat" style="display:none; position:fixed; width:680px; max-width:90vw; max-height:80vh; background:#fff; border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,0.3); z-index:2001; overflow:hidden;">
+        <div id="missionFloatHeader" style="cursor:move; user-select:none; display:flex; align-items:center; justify-content:space-between; padding:14px 20px; background:linear-gradient(135deg,#1e3a5f 0%,#1d4ed8 100%); color:#fff;">
+            <span style="font-size:15px; font-weight:700;">345255246346241210345206205345256271</span>
+            <button onclick="closeMission()" style="width:32px; height:32px; border:none !important; border-radius:8px; background:rgba(255,255,255,0.15); color:#fff; font-size:18px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.28)'" onmouseout="this.style.background='rgba(255,255,255,0.15)'">&times;</button>
+        </div>
+        <div id="missionFloatBody" style="padding:20px; overflow-y:auto; max-height:calc(80vh - 60px); line-height:1.8; color:#1e293b;">
+            <%=Mcontents %><br />
         </div>
     </div>
 
@@ -80,7 +85,8 @@
     </div>
     <script type="text/javascript">
         window.__htmleditConfig = {
-            snum: "<%=Snum %>"
+            snum: "<%=Snum %>",
+            lid: "<%=Lid %>"
         };
     </script>
     <script type="text/javascript" src="../js/htmledit.js"></script>

@@ -366,7 +366,7 @@ KindEditor.ready(function (K) {
                     cmdstr = "\r\n\t<div>\r\n\n\t</div>";
                     break;
                 case "img":
-                    cmdstr = '\r\n\t\t<img src=" " width="300" ></img>';
+                    cmdstr = '\r\n\t\t<img src=" " width="300" />';
                     break;
                 case "video":
                     cmdstr = '\r\n\t\t<video src=" " width="500"  controls></video>';
@@ -405,3 +405,113 @@ KindEditor.ready(function (K) {
                 editor.focus();
             }
         });
+
+var _htmleditFontsize = 15;
+
+function backward() {
+	aceEditor.undo();
+}
+
+function forward() {
+	aceEditor.redo();
+}
+
+function fontbig() {
+	_htmleditFontsize += 1;
+	aceEditor.setFontSize(_htmleditFontsize);
+}
+
+function fontsmall() {
+	_htmleditFontsize -= 1;
+	if (_htmleditFontsize < 10) {
+		_htmleditFontsize = 10;
+	}
+	aceEditor.setFontSize(_htmleditFontsize);
+}
+
+var missionDrag = null;
+
+function showMission() {
+	var $float = $("#missionFloat");
+	if (!$float.data('posSet')) {
+		$float.css({ display: 'block', opacity: 0 });
+		var ww = $(window).width();
+		var wh = $(window).height();
+		var fw = $float.outerWidth();
+		var fh = $float.outerHeight();
+		$float.css({ left: Math.max(0, (ww - fw) / 2) + 'px', top: Math.max(0, (wh - fh) / 2) + 'px' });
+		$float.data('posSet', true);
+	}
+	$float.stop(true).animate({ opacity: 1 }, 200);
+}
+
+function closeMission() {
+	$("#missionFloat").fadeOut(200);
+}
+
+$(document).on('mousedown', '#missionFloatHeader', function(e) {
+	if ($(e.target).is('button')) return;
+	e.preventDefault();
+	var $float = $("#missionFloat");
+	missionDrag = {
+		sx: e.clientX,
+		sy: e.clientY,
+		ox: parseInt($float.css('left')) || 0,
+		oy: parseInt($float.css('top')) || 0
+	};
+});
+
+$(document).on('mousemove', function(e) {
+	if (!missionDrag) return;
+	var $float = $("#missionFloat");
+	var nl = missionDrag.ox + e.clientX - missionDrag.sx;
+	var nt = missionDrag.oy + e.clientY - missionDrag.sy;
+	var ww = $(window).width();
+	var wh = $(window).height();
+	var fw = $float.outerWidth();
+	var fh = $float.outerHeight();
+	nl = Math.max(0, Math.min(nl, ww - fw));
+	nt = Math.max(0, Math.min(nt, wh - fh));
+	$float.css({ left: nl + 'px', top: nt + 'px' });
+});
+
+$(document).on('mouseup', function() {
+	missionDrag = null;
+});
+
+function savehtml() {
+	var htmlcode = aceEditor.getValue();
+	if (htmlcode && htmlcode.trim()) {
+		var cfg = window.__htmleditConfig;
+		var sessionkey = 'htmledit_' + cfg.lid + '_' + cfg.snum;
+		localStorage.setItem(sessionkey, htmlcode);
+		var mypage = document.getElementById("html_page").value || 'index.html';
+		var urls = 'uploadhtml.ashx?id=' + cfg.lid;
+		var formData = new FormData();
+		formData.append('codefile', window.btoa(encodeURIComponent(htmlcode)));
+		formData.append('mypage', mypage);
+		formData.append('cover', '');
+		$.ajax({
+			url: urls,
+			type: 'POST',
+			cache: false,
+			data: formData,
+			processData: false,
+			contentType: false
+		}).done(function () {
+			alert("保存成功！");
+			$(".buttonsave").css("background-color", "");
+		}).fail(function (res) {
+			console.log(res);
+		});
+	}
+}
+
+function closePage() {
+	var cfg = window.__htmleditConfig;
+	if (cfg.lid && /^\d+$/.test(cfg.lid)) {
+		window.location.href = '../student/showmission.aspx?lid=' + cfg.lid;
+	} else {
+		window.history.back();
+	}
+}
