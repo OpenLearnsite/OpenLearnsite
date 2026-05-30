@@ -72,7 +72,7 @@
                         <asp:TextBox ID="TBoxSgtitle" runat="server" Text='<%# Bind("Sgtitle") %>'
                             style="border:1px solid #cbd5e1;border-radius:6px;padding:3px 6px;font-size:0.88rem;"></asp:TextBox>
                     </EditItemTemplate>
-                    <ItemStyle Width="160px" HorizontalAlign="Left" />
+                    <ItemStyle Width="160px" HorizontalAlign="Center" />
                 </asp:TemplateField>
                 <asp:CommandField CancelImageUrl="~/images/c.gif" EditImageUrl="~/images/e.gif"
                     ShowEditButton="True" UpdateImageUrl="~/images/u.gif" ButtonType="Image">
