@@ -60,7 +60,7 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
             mbtn.Text = "组长";
             mbtn.OnClientClick = "if(confirm('您确定撤销" + snum + "学号的组长任命吗?'))return true;else return false; ";
             mbtn.ToolTip = "点击卸任这位组长职位";
-            mbtn.CssClass = "stu-mini-btn";
+            mbtn.CssClass = "stu-mini-btn stu-mini-btn-leader";
         }
         else
         {
