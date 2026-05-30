@@ -9,6 +9,9 @@
 - **学生名册组长按钮琥珀色高亮区分**：`teacher/teachermanage.aspx.cs` 中分组管理列的组长/分组按钮使用相同的内联样式，教师无法一眼区分组长与普通成员。组长按钮现通过 `Style` 属性直接覆写为琥珀色系（金黄底色 + 深棕文字），与普通灰色分组按钮形成明确视觉差异。
 - **修改表单按钮样式不可见**：`teacher/txtformedit.aspx` 中"修改表单"按钮使用了 `bg-blue-500` 等 Tailwind CSS 工具类，项目未加载 Tailwind 样式文件导致前景色与背景色接近。改为复用已有 `admin-form-btn--primary` 样式类（紫底白字），与同页面其他按钮视觉统一。
 - **主题讨论点赞不即时更新与积分规则修复**：`student/topicdiscuss.aspx` 中 Anthem 控件与 UpdatePanel 冲突导致点赞、教师加减分操作后页面需手动刷新才可见变化。移除 UpdatePanel 让 Anthem 原生 AJAX 生效，点赞和加减分操作即时反映到页面；同时修正积分规则——发表讨论得 2 分，点赞不再额外加分（DAL `UpdateAgree` 移除 `Rscore=Rscore+1`）；左上角"统一加分"按钮由两个 `++` 改为 `+`（全部+2）和 `-`（全部-2，最低0分）。
+- **网页编辑页按钮无响应**：`student/htmledit.aspx` 中"查看学案""保存作品""返回学案"三个按钮点击无反应，原因是 `htmledit.js` 缺少 `showMission`、`savehtml`、`closePage` 等函数定义（这些函数仅存在于 `htmleditor.js` 但在本页面未加载）。补齐缺失函数，恢复按钮功能。
+- **查看学案改为可拖动浮动窗口**：将学案展示从底部面板改为居中浮动窗口弹出，支持标题栏拖动（限制在视口内），移除遮罩层使编辑器在窗口打开时仍可正常操作，仅通过 × 关闭按钮关闭窗口。
+- **img 标签插入格式修正**：html 快捷插入的 `<img>` 标签从无效的 `></img>` 闭合改为自闭合 `/>`。
 
 ### 涉及文件
 - 分组页面：`teacher/grouping.aspx`、`css/theme/teacher/grouping.css`
@@ -17,6 +20,7 @@
 - 表单编辑页：`teacher/txtformedit.aspx`
 - 主题讨论页：`student/topicdiscuss.aspx`、`student/topicdiscuss.aspx.cs`
 - 数据访问层：`App_Code/Dal/TopicReply.cs`、`App_Code/Bll/TopicReply.cs`
+- 网页编辑页：`student/htmledit.aspx`、`student/htmledit.aspx.cs`、`js/htmledit.js`
 
 ## 2026-05-27
 

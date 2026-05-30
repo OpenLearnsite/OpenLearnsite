@@ -366,7 +366,7 @@ KindEditor.ready(function (K) {
                     cmdstr = "\r\n\t<div>\r\n\n\t</div>";
                     break;
                 case "img":
-                    cmdstr = '\r\n\t\t<img src=" " width="300" ></img>';
+                    cmdstr = '\r\n\t\t<img src=" " width="300" />';
                     break;
                 case "video":
                     cmdstr = '\r\n\t\t<video src=" " width="500"  controls></video>';
@@ -429,15 +429,55 @@ function fontsmall() {
 	aceEditor.setFontSize(_htmleditFontsize);
 }
 
+var missionDrag = null;
+
 function showMission() {
-	$("#missionOverlay").fadeIn(200);
-	$("#missionFloat").fadeIn(200);
+	var $float = $("#missionFloat");
+	if (!$float.data('posSet')) {
+		$float.css({ display: 'block', opacity: 0 });
+		var ww = $(window).width();
+		var wh = $(window).height();
+		var fw = $float.outerWidth();
+		var fh = $float.outerHeight();
+		$float.css({ left: Math.max(0, (ww - fw) / 2) + 'px', top: Math.max(0, (wh - fh) / 2) + 'px' });
+		$float.data('posSet', true);
+	}
+	$float.stop(true).animate({ opacity: 1 }, 200);
 }
 
 function closeMission() {
-	$("#missionOverlay").fadeOut(200);
 	$("#missionFloat").fadeOut(200);
 }
+
+$(document).on('mousedown', '#missionFloatHeader', function(e) {
+	if ($(e.target).is('button')) return;
+	e.preventDefault();
+	var $float = $("#missionFloat");
+	missionDrag = {
+		sx: e.clientX,
+		sy: e.clientY,
+		ox: parseInt($float.css('left')) || 0,
+		oy: parseInt($float.css('top')) || 0
+	};
+});
+
+$(document).on('mousemove', function(e) {
+	if (!missionDrag) return;
+	var $float = $("#missionFloat");
+	var nl = missionDrag.ox + e.clientX - missionDrag.sx;
+	var nt = missionDrag.oy + e.clientY - missionDrag.sy;
+	var ww = $(window).width();
+	var wh = $(window).height();
+	var fw = $float.outerWidth();
+	var fh = $float.outerHeight();
+	nl = Math.max(0, Math.min(nl, ww - fw));
+	nt = Math.max(0, Math.min(nt, wh - fh));
+	$float.css({ left: nl + 'px', top: nt + 'px' });
+});
+
+$(document).on('mouseup', function() {
+	missionDrag = null;
+});
 
 function savehtml() {
 	var htmlcode = aceEditor.getValue();
