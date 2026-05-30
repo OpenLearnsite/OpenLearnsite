@@ -60,14 +60,19 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
             mbtn.Text = "组长";
             mbtn.OnClientClick = "if(confirm('您确定撤销" + snum + "学号的组长任命吗?'))return true;else return false; ";
             mbtn.ToolTip = "点击卸任这位组长职位";
-            mbtn.CssClass = "stu-mini-btn stu-mini-btn-leader";
+            mbtn.Style["background"] = "#fef3c7";
+            mbtn.Style["border-color"] = "#fcd34d";
+            mbtn.Style["color"] = "#b45309";
+            mbtn.Attributes["onmouseover"] = "this.style.background='#fde68a'";
+            mbtn.Attributes["onmouseout"] = "this.style.background='#fef3c7'";
         }
         else
         {
             mbtn.Text = "分组";
             mbtn.OnClientClick = "if(confirm('您确定任命" + snum + "学号的同学为组长吗?'))return true;else return false; ";
             mbtn.ToolTip = "点击任命这位同学为组长";
-            mbtn.CssClass = "stu-mini-btn";
+            mbtn.Attributes["onmouseover"] = "this.style.background='#f1f5f9'";
+            mbtn.Attributes["onmouseout"] = "this.style.background='#fff'";
 
             LinkButton lbtn = (LinkButton)e.Item.FindControl("LinkBtnQuit");
             if (lbtn != null && lbtn.Text != "")
