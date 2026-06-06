@@ -108,6 +108,7 @@
 					<div id="mdTitle" contenteditable="true"><%=Mytitle%></div>
 				</div>
 				<div class="markdown-toolbar__actions">
+					<button type="button" onclick="showMission()" title="查看学案" class="markdown-toolbar__btn"><i class="fa fa-book" aria-hidden="true"></i><span>查看学案</span></button>
 					<button type="button" onclick="savemd()" title="保存作品" class="markdown-toolbar__btn"><i class="fa fa-save" aria-hidden="true"></i><span>保存作品</span></button>
 					<button type="button" onclick="returnurl()" title="返回学案" class="markdown-toolbar__btn markdown-toolbar__btn--neutral"><i class="fa fa-reply" aria-hidden="true"></i><span>返回学案</span></button>
 				</div>
@@ -118,6 +119,17 @@
 				</div>
 			</div>
         </div>
+        <!-- 学案浮动窗口 -->
+        <div id="missionFloat" style="display:none; position:fixed; width:680px; max-width:90vw; max-height:80vh; background:#fff; border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,0.3); z-index:2001; overflow:hidden;">
+            <div id="missionFloatHeader" style="cursor:move; user-select:none; display:flex; align-items:center; justify-content:space-between; padding:14px 20px; background:linear-gradient(135deg,#1e3a5f 0%,#1d4ed8 100%); color:#fff;">
+                <span style="font-size:15px; font-weight:700;"><%=Mtitle %></span>
+                <button onclick="closeMission()" style="width:32px; height:32px; border:none !important; border-radius:8px; background:rgba(255,255,255,0.15); color:#fff; font-size:18px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.28)'" onmouseout="this.style.background='rgba(255,255,255,0.15)'">&times;</button>
+            </div>
+            <div id="missionFloatBody" style="padding:20px; overflow-y:auto; max-height:calc(80vh - 60px); line-height:1.8; color:#1e293b;">
+                <%=Mcontents %><br />
+            </div>
+        </div>
+
         <script src="../js/jquery.min.js"></script>
         <script src="../code/html2canvas.min.js" type="text/javascript"></script>
         <script src="../markdown/editormd.js"></script>
@@ -144,6 +156,55 @@
 	var docurl = document.URL;
     var ipurl = docurl.substring(0, docurl.lastIndexOf("/"));
     var id = "<%=Id %>";
+    var missionDrag = null;
+    function showMission() {
+	var $float = $("#missionFloat");
+	if (!$float.data('posSet')) {
+		$float.css({ display: 'block', opacity: 0 });
+		var ww = $(window).width();
+		var wh = $(window).height();
+		var fw = $float.outerWidth();
+		var fh = $float.outerHeight();
+		$float.css({ left: Math.max(0, (ww - fw) / 2) + 'px', top: Math.max(0, (wh - fh) / 2) + 'px' });
+		$float.data('posSet', true);
+	}
+	$float.stop(true).animate({ opacity: 1 }, 200);
+    }
+
+    function closeMission() {
+	$("#missionFloat").fadeOut(200);
+    }
+
+    $(document).on('mousedown', '#missionFloatHeader', function(e) {
+	if ($(e.target).is('button')) return;
+	e.preventDefault();
+	var $float = $("#missionFloat");
+	missionDrag = {
+		sx: e.clientX,
+		sy: e.clientY,
+		ox: parseInt($float.css('left')) || 0,
+		oy: parseInt($float.css('top')) || 0
+	};
+    });
+
+    $(document).on('mousemove', function(e) {
+	if (!missionDrag) return;
+	var $float = $("#missionFloat");
+	var nl = missionDrag.ox + e.clientX - missionDrag.sx;
+	var nt = missionDrag.oy + e.clientY - missionDrag.sy;
+	var ww = $(window).width();
+	var wh = $(window).height();
+	var fw = $float.outerWidth();
+	var fh = $float.outerHeight();
+	nl = Math.max(0, Math.min(nl, ww - fw));
+	nt = Math.max(0, Math.min(nt, wh - fh));
+	$float.css({ left: nl + 'px', top: nt + 'px' });
+    });
+
+    $(document).on('mouseup', function() {
+	missionDrag = null;
+    });
+
     function returnurl() {
         if (confirm('是否离开当前活动页面？请先保存作品。') == true) {
             window.location.href = "<%=Fpage %>"

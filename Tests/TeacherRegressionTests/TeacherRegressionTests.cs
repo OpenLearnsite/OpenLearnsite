@@ -1497,6 +1497,31 @@ public class TeacherRegressionTests
     }
 
     [Fact]
+    public void MarkdownEditor_ShouldExposeMissionViewEntryPointAndFloatingPanel()
+    {
+        var markdownPage = File.ReadAllText(Path.Combine(RepoRoot, "student", "markdown.aspx"));
+        var markdownCodeBehind = File.ReadAllText(Path.Combine(RepoRoot, "student", "markdown.aspx.cs"));
+
+        // 与 htmledit/coding/pythonblock 等其它在线创作页一致：markdown 页必须有"查看学案"
+        // 入口以及承载 Mcontents 的浮动窗组件。
+        Assert.Contains("onclick=\"showMission()\"", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("title=\"查看学案\"", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("id=\"missionFloat\"", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("id=\"missionFloatHeader\"", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("id=\"missionFloatBody\"", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("<%=Mtitle %>", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("<%=Mcontents %>", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("function showMission()", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("function closeMission()", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("onclick=\"closeMission()\"", markdownPage, StringComparison.Ordinal);
+
+        // 代码后端必须把 Mtitle/Mcontents 从 Mission 实体读出来，供浮动窗使用。
+        Assert.Contains("protected string Mtitle = \" \";", markdownCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("Mtitle = model.Mtitle;", markdownCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("Mcontents = HttpUtility.HtmlDecode(model.Mcontent);", markdownCodeBehind, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ComposedRuntime_StudentBoundary_ShouldStayOnExistingMenuDrivenRuntimePages()
     {
         var studentMenu = File.ReadAllText(Path.Combine(RepoRoot, "student", "Scm.master.cs"));

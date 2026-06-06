@@ -10,6 +10,7 @@ public partial class student_markdown : System.Web.UI.Page
     protected string Owner = " ";
     protected string Fpage = "#";
     protected string Mcontents = " ";
+    protected string Mtitle = " ";
     protected string codefile = "";
     protected string Snum = " ";
     protected string Mypage = "";
@@ -58,6 +59,7 @@ public partial class student_markdown : System.Web.UI.Page
                 Snum = cook.Snum;
 
                 Mcontents = HttpUtility.HtmlDecode(model.Mcontent);
+                Mtitle = model.Mtitle;
                 Owner = HttpUtility.UrlDecode(Sname);
                 LearnSite.BLL.Works wbll = new LearnSite.BLL.Works();
                 LearnSite.Model.Works wmodel = new LearnSite.Model.Works();
