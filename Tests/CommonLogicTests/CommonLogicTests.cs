@@ -3844,4 +3844,24 @@ public class CommonLogicTests : IDisposable
     {
         Assert.Null(LearnSite.Common.AIStudentExamSkillHelper.ParseResponseObject("```json\n```"));
     }
+
+    [Fact]
+    public void StudentAdd_GetYearByGrade_ShouldNotBeEmptyStub()
+    {
+        // teacher/studentadd.aspx 的 SetSyear() 调用 1 参数版 GetYear(int) 来填充 DDLyear；
+        // 一旦它返回空串，DDLyear 就显示为空，点"添加学生"时 Int32.Parse("") 抛 FormatException。
+        string dal = ReadRepoFile("App_Code", "Dal", "Students.cs");
+        string studentadd = ReadRepoFile("teacher", "studentadd.aspx.cs");
+
+        // 1 参数版 GetYear 不再是空壳实现。
+        int oneArgIdx = dal.IndexOf("public string GetYear(int Sgrade)", StringComparison.Ordinal);
+        Assert.True(oneArgIdx >= 0, "缺少 1 参数版 GetYear(int Sgrade) 方法");
+        Assert.Contains("select top 1 Syear from Students where Sgrade=", dal, StringComparison.Ordinal);
+
+        // studentadd 仍然禁用三个字段（与产品策略一致：入学年份/年级/班级默认不允许修改），
+        // 但 SetSyear 真正查询数据库，DDLyear 不再为空。
+        Assert.Contains("DDLyear.Enabled = false;", studentadd, StringComparison.Ordinal);
+        Assert.Contains("DDLgrade.Enabled = false;", studentadd, StringComparison.Ordinal);
+        Assert.Contains("DDLclass.Enabled = false;", studentadd, StringComparison.Ordinal);
+    }
 }

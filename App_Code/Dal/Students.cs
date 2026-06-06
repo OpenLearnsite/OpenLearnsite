@@ -767,7 +767,12 @@ namespace LearnSite.DAL
 
         public string GetYear(int Sgrade)
         {
-            return "";
+            // studentadd.aspx 的入学年份下拉只取 Sgrade 一级即可；空实现会让学生添加页
+            // 的 DDLyear 为空、提交时 Int32.Parse("") 抛 FormatException。
+            string strSql = "select top 1 Syear from Students where Sgrade=" + Sgrade;
+            object obj = DbHelperSQL.GetSingle(strSql);
+            if (obj == null) return "";
+            return obj.ToString();
         }
 
         public int GetYear(int Sgrade, int Sclass)
