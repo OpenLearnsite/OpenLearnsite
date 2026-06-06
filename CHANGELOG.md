@@ -1,5 +1,22 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-06-06
+
+### 新功能
+- **markdown 在线创作页补齐"查看学案"入口**：`student/markdown.aspx` 工具栏新增"查看学案"按钮，点击后弹出与 `htmledit` / `coding` / `pythonblock` / `mxgraph` 等其它在线创作页一致的可拖动浮动窗，标题栏显示活动名称、正文显示教师在 Mission.Mcontent 填写的任务说明，学生无需返回学案列表即可对照任务要求进行 Markdown 写作。
+
+### 问题修复
+- **"添加测验"与"不提交活动"完成后学案仍显示在"未学"**：`student/mycourse.aspx.cs` 的 `getoldCids()` 在聚合"该学生已学过的学案 Cid 集合"时只查了 `Works / SurveyFeedback / TopicReply / TxtFormBack / Solves` 五张表，遗漏了 `MenuWorks`；`webform/uploadanswer.ashx`（添加测验）与 `student/description.aspx` 的"确定"按钮（不提交活动）都会写入 `MenuWorks`，因此这两类完成记录不会进入已完成集合，对应学案停留在"未学学案"列表，影响学生自我评估。对齐 `student/myinfo.aspx.cs` 的写法，把 `MenuWorks.readCids` 一并纳入聚合，刷新页面后这两类学案即可正确迁移到"已学学案"。
+- **添加学生入学年份下拉为空导致提交抛 `FormatException`**：`App_Code/Dal/Students.cs` 的 `GetYear(int Sgrade)` 此前是空壳实现 `return "";`，导致 `teacher/studentadd.aspx` 的 `SetSyear()` 往 `DDLyear` 插入 Text/Value 都为空的 `ListItem`：下拉框看不到任何选项，点"添加学生"时 `Int32.Parse(DDLyear.SelectedValue)` 对空串抛 `FormatException`。补齐为按 `Sgrade` 查 Students 表第一条 `Syear`，与 2 参数版 `GetYear(int, int)` 查询模式保持一致；`DDLyear / DDLgrade / DDLclass` 三项 `Enabled = false` 仍按产品策略保留。
+
+### 涉及文件
+- 学生学案列表页：`student/mycourse.aspx.cs`
+- 学生 markdown 在线创作页：`student/markdown.aspx`、`student/markdown.aspx.cs`
+- 添加学生页：`teacher/studentadd.aspx`（仅作为受影响入口列出，源代码未改动）
+- 数据访问层：`App_Code/Dal/Students.cs`
+- 学生端回归测试：`Tests/TeacherRegressionTests/TeacherRegressionTests.cs`
+- 公共逻辑回归测试：`Tests/CommonLogicTests/CommonLogicTests.cs`
+
 ## 2026-05-30
 
 ### 问题修复
