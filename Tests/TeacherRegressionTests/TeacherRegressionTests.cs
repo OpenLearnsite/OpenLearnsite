@@ -1479,6 +1479,24 @@ public class TeacherRegressionTests
     }
 
     [Fact]
+    public void ActivityPlanCompletion_MyCourseUnlearnedFilter_ShouldAggregateMenuWorksLikeMyInfo()
+    {
+        var myCourse = File.ReadAllText(Path.Combine(RepoRoot, "student", "mycourse.aspx.cs"));
+        var myInfo = File.ReadAllText(Path.Combine(RepoRoot, "student", "myinfo.aspx.cs"));
+
+        // mycourse 与 myinfo 必须使用同一套"已完成学案"聚合源，否则添加测验/不提交活动
+        // 完成以后对应学案会一直停留在"未学学案"里。
+        Assert.Contains("string wcids = wbll.ShowStuDoneWorkCids(mysnum, Cterm, Cgrade);", myCourse, StringComparison.Ordinal);
+        Assert.Contains("string fcids = fbll.ShowStuFeedbackCids(mysnum, Cterm, Cgrade);", myCourse, StringComparison.Ordinal);
+        Assert.Contains("LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();", myCourse, StringComparison.Ordinal);
+        Assert.Contains("string kcids = kbll.readCids(Int32.Parse(mySid));", myCourse, StringComparison.Ordinal);
+        Assert.Contains("if (kcids != \"\")", myCourse, StringComparison.Ordinal);
+        Assert.Contains("allcids = allcids + kcids;", myCourse, StringComparison.Ordinal);
+        Assert.Contains("LabelCids.Text = LearnSite.Common.WordProcess.SimpleWordsNew(allcids);", myCourse, StringComparison.Ordinal);
+        Assert.DoesNotContain("AICompletion", myCourse, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void ComposedRuntime_StudentBoundary_ShouldStayOnExistingMenuDrivenRuntimePages()
     {
         var studentMenu = File.ReadAllText(Path.Combine(RepoRoot, "student", "Scm.master.cs"));
