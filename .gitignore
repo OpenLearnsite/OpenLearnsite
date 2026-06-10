@@ -39,3 +39,14 @@ website/
 graphify-out/
 /backupdb
 /.antigravitycli
+
+# Added for repository size optimization
+*.map
+*.exe
+/ai/styleml5/models/mathura/
+/ai/styleml5/models/fuchun/
+/ai/styleml5/models/scream/
+/ai/styleml5/models/wreck/
+/ai/styleml5/models/udnie/
+/ai/styleml5/models/rain_princess/
+/ai/styleml5/models/la_muse/
