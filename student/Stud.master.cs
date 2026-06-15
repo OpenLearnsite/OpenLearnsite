@@ -78,6 +78,29 @@ public partial class Student_Stud : System.Web.UI.MasterPage
         {
             hlHonorsMobile.Visible = honorsEnabled;
         }
+        // 检查小组讨论开关状态，控制悬浮聊天按钮显示
+        bool groupChatEnabled = false;
+        if (Application["GroupChatEnabled"] != null)
+        {
+            groupChatEnabled = Convert.ToBoolean(Application["GroupChatEnabled"]);
+        }
+        else if (Session["GroupChatEnabled"] != null)
+        {
+            groupChatEnabled = Convert.ToBoolean(Session["GroupChatEnabled"]);
+        }
+        else
+        {
+            // 从XML配置文件读取
+            string groupChatSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableGroupChat");
+            if (!string.IsNullOrEmpty(groupChatSetting))
+            {
+                groupChatEnabled = Convert.ToBoolean(groupChatSetting);
+            }
+        }
+        if (divGroupChat != null)
+        {
+            divGroupChat.Visible = groupChatEnabled;
+        }
     }
 
 }

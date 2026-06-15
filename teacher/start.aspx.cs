@@ -1749,6 +1749,9 @@ public partial class Teacher_start : System.Web.UI.Page
     /// </summary>
     protected void CheckBoxGroupChat_CheckedChanged(object sender, EventArgs e)
     {
+        // 保存小组讨论启用状态到Application和Session，以便所有学生页面实时获取
+        Application["GroupChatEnabled"] = CheckBoxGroupChat.Checked;
+        Session["GroupChatEnabled"] = CheckBoxGroupChat.Checked;
         // 更新website.xml中的小组讨论开关状态
         bool isGroupChatEnabled = CheckBoxGroupChat.Checked;
         LearnSite.Common.XmlHelp.SetGroupChat(isGroupChatEnabled.ToString().ToLower());
