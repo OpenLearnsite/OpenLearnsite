@@ -40,6 +40,9 @@ public class UploadHandler : IHttpHandler
                 case "delete":
                     ProcessImageDelete(context);
                     break;
+                case "eorder":
+                    ProcessEorderSave(context);
+                    break;
                 default:
                     context.Response.Write("ERROR:不支持的操作类型");
                     break;
@@ -156,6 +159,7 @@ public class UploadHandler : IHttpHandler
                 string totalScore = context.Request.Form["total_score"];
                 string questionCount = context.Request.Form["question_count"];
                 string examJson = context.Request.Form["exam_json"];
+                string eorder = context.Request.Form["eorder"];
 
                 if (string.IsNullOrEmpty(examJson))
                 {
@@ -174,6 +178,7 @@ public class UploadHandler : IHttpHandler
                 emodel.Etime = DateTime.Now;
                 emodel.Etitle = title;
                 emodel.Hid = tcook.Hid;
+                emodel.Eorder = eorder;
 
                 if (eid=="0")
                 {
@@ -350,7 +355,29 @@ public class UploadHandler : IHttpHandler
             context.Response.Write("OK");
         }
     }
-    
+
+    private void ProcessEorderSave(HttpContext context)
+    {
+        string eidStr = context.Request.Form["eid"];
+        string eorder = context.Request.Form["eorder"];
+        if (string.IsNullOrEmpty(eidStr) || eorder == null)
+        {
+            context.Response.Write("ERROR:参数不完整");
+            return;
+        }
+        int eid = int.Parse(eidStr);
+        LearnSite.BLL.Exams ebll = new LearnSite.BLL.Exams();
+        LearnSite.Model.Exams emodel = ebll.GetModel(eid);
+        if (emodel == null)
+        {
+            context.Response.Write("ERROR:试卷不存在");
+            return;
+        }
+        emodel.Eorder = eorder;
+        ebll.Update(emodel);
+        context.Response.Write("OK");
+    }
+
     private bool ProcessAndSaveImage(Stream inputStream, string outputPath)
     {
         try

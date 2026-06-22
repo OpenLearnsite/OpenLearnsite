@@ -215,6 +215,32 @@ public partial class webform_Analysis : System.Web.UI.Page
                                 }
 
                                 var stats = questionStatsDict[questionId];
+                                // 收集正确答案选项（单选题/多选题）
+                                if (string.IsNullOrEmpty(stats.CorrectOption) && (questionType == "single_choice" || questionType == "multiple_choice"))
+                                {
+                                    JToken rawCorrect = answer["correctAnswer"] ?? answer["answer"];
+                                    if (rawCorrect != null && questionType == "single_choice")
+                                    {
+                                        int idx;
+                                        if (int.TryParse(rawCorrect.ToString(), out idx))
+                                        {
+                                            stats.CorrectOption = ((char)(65 + idx)).ToString();
+                                        }
+                                    }
+                                    else if (rawCorrect != null && questionType == "multiple_choice" && rawCorrect.Type == JTokenType.Array)
+                                    {
+                                        var correctKeys = new List<string>();
+                                        foreach (var item in rawCorrect)
+                                        {
+                                            int idx;
+                                            if (int.TryParse(item.ToString(), out idx))
+                                            {
+                                                correctKeys.Add(((char)(65 + idx)).ToString());
+                                            }
+                                        }
+                                        stats.CorrectOption = string.Join(",", correctKeys);
+                                    }
+                                }
                                 stats.TotalAttempts++;
                                 if (isCorrect)
                                 {
@@ -361,7 +387,8 @@ public partial class webform_Analysis : System.Web.UI.Page
             {
                 questionId = stats.QuestionId,
                 optionDistribution = optionData,
-                optionTexts = stats.OptionTexts ?? new Dictionary<string, string>()
+                optionTexts = stats.OptionTexts ?? new Dictionary<string, string>(),
+                correctOption = stats.CorrectOption ?? ""
             });
         }
         
@@ -738,6 +765,7 @@ public partial class webform_Analysis : System.Web.UI.Page
         public List<string> WrongAnswers { get; set; }
         public Dictionary<string, int> OptionDistribution { get; set; }
         public Dictionary<string, string> OptionTexts { get; set; }
+        public string CorrectOption { get; set; }
     }
     protected string ShowDeleteLink(object aid, object eid, object asid)
     {

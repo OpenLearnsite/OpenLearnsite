@@ -39,6 +39,7 @@ public class uploadanswer : IHttpHandler
         string scorestr = GetRequestValue(context, "Ascore", "score", false, "0");
         string spendstr = GetRequestValue(context, "Aspent", "spend", false, "0");
         string qcountstr = GetRequestValue(context, "Qcount", "qcount", false, "0");
+        string totalScoreStr = GetRequestValue(context, "TotalScore", "totalscore", false, "0");
         string enableAistr = GetRequestValue(context, "EnableAiAssessment", "enableAiAssessment", false, "0");
         string adata = GetRequestValue(context, "Adata", "adata", true, string.Empty);
         string adata64 = GetRequestValue(context, "adata64", "adata64", true, string.Empty);
@@ -59,6 +60,8 @@ public class uploadanswer : IHttpHandler
                 int score = Int32.Parse(scorestr);
                 int spend = Int32.Parse(spendstr);
                 int qcount = Int32.Parse(qcountstr);
+                int totalScore = Int32.Parse(totalScoreStr);
+                decimal acredit = totalScore > 0 ? Math.Round((decimal)score / totalScore * 10, 0, MidpointRounding.AwayFromZero) : 0;
                 bool enableAiAssessment = enableAistr == "1" || string.Equals(enableAistr, "true", StringComparison.OrdinalIgnoreCase);
 
                 // 解析Adata获取正确题数
@@ -91,6 +94,7 @@ public class uploadanswer : IHttpHandler
                     emodel.Aspent = spend;
                     emodel.Adata = adata;
                     emodel.Arev = correctAnswers == qcount ? true : false;
+                    emodel.Acredit = acredit;
                     ebll.Update(emodel);
                 }
                 else
@@ -107,6 +111,7 @@ public class uploadanswer : IHttpHandler
                     newmodel.Aspent = spend;
                     newmodel.Adata = adata;
                     newmodel.Arev = correctAnswers == qcount ? true : false;
+                    newmodel.Acredit = acredit;
                     aid = ebll.Add(newmodel);
 
                 string wtime = cook.LoginTime;

@@ -12,9 +12,12 @@
     <input id="HiddenExamjson" type="hidden" value="<%=Examjson %>" />
     <input id="HiddenIsRev" type="hidden" value="<%=IsRev.ToString().ToLower() %>" />
     <input id="HiddenAnswerAid" type="hidden" value="<%=AnswerAid %>" />
-    <!-- 学生答案直接放在 script 标签中，避免 HTML 属性编码问题 -->
+    <input id="HiddenEorder" type="hidden" value="" />
     <script type="text/javascript">
         var StudentAnswersRaw = <%= string.IsNullOrEmpty(StudentAnswers) ? "null" : StudentAnswers %>;
+    </script>
+    <script type="text/javascript">
+        var EorderSettingRaw = <%= string.IsNullOrEmpty(Eorder) ? "null" : Eorder %>;
     </script>
     <script type="text/javascript">
         var StudentInfoRaw = {
@@ -36,6 +39,10 @@
                 <img id="submitImg" src="../images/passed.png" alt="提交状态" style="display: none;" />
                 <span id="submitScore" class="score-submit" style="display: none;">💰 <%=Score %>分</span>
                 <asp:HyperLink ID="HyperLinkAnalysis" runat="server" Target="_blank" CssClass="score-analysis">查看统计</asp:HyperLink>
+                <span id="shuffleTeacherControls" style="margin-left:0.5rem;gap:0.5rem;align-items:center;<%= IsTeacherView ? "" : "display:none;" %>">
+                    <label style="font-size:12px;color:#475569;cursor:pointer;"><input type="checkbox" id="previewShuffleQuestionsCb" style="margin:0;vertical-align:middle;"> 题目乱序</label>
+                    <label style="font-size:12px;color:#475569;cursor:pointer;"><input type="checkbox" id="previewShuffleOptionsCb" style="margin:0;vertical-align:middle;"> 选项乱序</label>
+                </span>
                 <button type="button" class="floating-btn btn-correct" id="correctBtn" title="订正错题" style="display: none;">
                     <span class="btn-icon">✏</span>
                     <span class="btn-text">订正</span>

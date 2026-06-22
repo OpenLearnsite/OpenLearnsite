@@ -8,6 +8,14 @@ var check = 0;
 var oldln = 0;
 var lmm = 6; //限制一次性输入汉字的长度
 var limitmsg = "你不可以一次输入超过" + lmm + "个汉字的长句子！";
+
+
+// 防作弊：连续相同标点计数
+var lastChar = '';
+var samePunctCount = 0;
+// 定义标点符号集合（可自行扩展）
+var punctuation = /[，。！？；：""''（）【】、~·！@#￥%……&*（）——+{}|：“”‘’《》？；‘’、…,.!?;:'"<>[\]\\/`~]/;
+
 $('#InputText')[0].focus();
 //初始化：显示第一个字的拼音提示
 if (wln > 0 && typeof trans === 'function') {
@@ -38,6 +46,33 @@ function processInput(keyCode) {
     strtxt = strtxt.replace(/[a-zA-Z\s]/g, '');
     //console.log(strtxt);
     var ln = strtxt.length;
+
+  // ====================== 防作弊：连续相同标点检测 ======================
+    if (ln > 0) {
+        var currentChar = strtxt.slice(-1); // 获取最后输入的一个字符
+        // 判断是否为标点
+        if (punctuation.test(currentChar)) {
+            if (currentChar === lastChar) {
+                samePunctCount++;
+            } else {
+                samePunctCount = 1;
+                lastChar = currentChar;
+            }
+            // 连续相同标点 ≥5 个，直接禁止输入
+            if (samePunctCount >= 5) {
+                $('#InputText').val(strtxt.substr(0, ln - 1)); // 移除最后一个违规字符
+                $('#Labelmsg').html("不要长按标点符号！").css("color", "red");
+                $('#InputText').blur(); // 失去焦点，无法继续输入
+                return;
+            }
+        } else {
+            // 输入的不是标点，重置计数
+            samePunctCount = 0;
+            lastChar = currentChar;
+        }
+    }
+    // ====================================================================
+
     if (ln - oldln > lmm) {
         $('#InputText').val(strtxt.substr(0, oldln));
         $('#Labelmsg').html(limitmsg);

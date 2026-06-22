@@ -1,0 +1,3 @@
+
+answers表：  Acredit   int   #学分
+exams表：Eorder  nvarchar(50)    #是否乱序
