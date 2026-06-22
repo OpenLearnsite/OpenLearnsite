@@ -48,6 +48,7 @@ public partial class Teacher_termscores : System.Web.UI.Page
     {
         DateTime nowtime1 = DateTime.Now;
         LearnSite.BLL.Students stus = new LearnSite.BLL.Students();
+
         stus.TermABCD();
         DateTime nowtime2 = DateTime.Now;
         System.Threading.Thread.Sleep(1000);
