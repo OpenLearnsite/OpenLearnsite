@@ -22,9 +22,9 @@ namespace LearnSite.DAL
 		{
 			StringBuilder strSql=new StringBuilder();
 			strSql.Append("insert into Answers(");
-			strSql.Append("Eid,Asid,Asnum,Asname,Asgrade,Asclass,Atime,Ascore,Aspent,Adata,Arev)");
+			strSql.Append("Eid,Asid,Asnum,Asname,Asgrade,Asclass,Atime,Ascore,Aspent,Adata,Arev,Acredit)");
 			strSql.Append(" values (");
-			strSql.Append("@Eid,@Asid,@Asnum,@Asname,@Asgrade,@Asclass,@Atime,@Ascore,@Aspent,@Adata,@Arev)");
+			strSql.Append("@Eid,@Asid,@Asnum,@Asname,@Asgrade,@Asclass,@Atime,@Ascore,@Aspent,@Adata,@Arev,@Acredit)");
 			strSql.Append(";select @@IDENTITY");
 			SqlParameter[] parameters = {
 					new SqlParameter("@Eid", SqlDbType.Int,4),
@@ -37,7 +37,8 @@ namespace LearnSite.DAL
 					new SqlParameter("@Ascore", SqlDbType.Int,4),
 					new SqlParameter("@Aspent", SqlDbType.Int,4),
 					new SqlParameter("@Adata", SqlDbType.NText),
-					new SqlParameter("@Arev", SqlDbType.Bit,1)};
+					new SqlParameter("@Arev", SqlDbType.Bit,1),
+					new SqlParameter("@Acredit", SqlDbType.Decimal,4)};
 			parameters[0].Value = model.Eid;
 			parameters[1].Value = model.Asid;
 			parameters[2].Value = model.Asnum;
@@ -49,6 +50,7 @@ namespace LearnSite.DAL
 			parameters[8].Value = model.Aspent;
 			parameters[9].Value = model.Adata;
 			parameters[10].Value = model.Arev;
+			parameters[11].Value = model.Acredit ?? (object)DBNull.Value;
 
 			object obj = DbHelperSQL.GetSingle(strSql.ToString(),parameters);
 			if (obj == null)
@@ -77,7 +79,8 @@ namespace LearnSite.DAL
 			strSql.Append("Ascore=@Ascore,");
 			strSql.Append("Aspent=@Aspent,");
 			strSql.Append("Adata=@Adata,");
-			strSql.Append("Arev=@Arev");
+			strSql.Append("Arev=@Arev,");
+			strSql.Append("Acredit=@Acredit");
 			strSql.Append(" where Aid=@Aid");
 			SqlParameter[] parameters = {
 					new SqlParameter("@Eid", SqlDbType.Int,4),
@@ -91,6 +94,7 @@ namespace LearnSite.DAL
 					new SqlParameter("@Aspent", SqlDbType.Int,4),
 					new SqlParameter("@Adata", SqlDbType.NText),
 					new SqlParameter("@Arev", SqlDbType.Bit,1),
+					new SqlParameter("@Acredit", SqlDbType.Decimal,4),
 					new SqlParameter("@Aid", SqlDbType.Int,4)};
 			parameters[0].Value = model.Eid;
 			parameters[1].Value = model.Asid;
@@ -103,7 +107,8 @@ namespace LearnSite.DAL
 			parameters[8].Value = model.Aspent;
 			parameters[9].Value = model.Adata;
 			parameters[10].Value = model.Arev;
-			parameters[11].Value = model.Aid;
+			parameters[11].Value = model.Acredit ?? (object)DBNull.Value;
+			parameters[12].Value = model.Aid;
 
 			int rows=DbHelperSQL.ExecuteSql(strSql.ToString(),parameters);
 			if (rows > 0)
@@ -166,7 +171,7 @@ namespace LearnSite.DAL
 		public LearnSite.Model.Answers GetModel(int Aid)
 		{
 			StringBuilder strSql=new StringBuilder();
-			strSql.Append("select  top 1 Aid,Eid,Asid,Asnum,Asname,Asgrade,Asclass,Atime,Ascore,Aspent,Adata,Arev from Answers ");
+			strSql.Append("select  top 1 Aid,Eid,Asid,Asnum,Asname,Asgrade,Asclass,Atime,Ascore,Aspent,Adata,Arev,Acredit from Answers ");
 			strSql.Append(" where Aid=@Aid");
 			SqlParameter[] parameters = {
 					new SqlParameter("@Aid", SqlDbType.Int,4)
@@ -263,6 +268,10 @@ namespace LearnSite.DAL
                 {
                     model.Arev = bool.Parse(row["Arev"].ToString());
                 }
+                if (row["Acredit"] != null && row["Acredit"].ToString() != "")
+                {
+                    model.Acredit = decimal.Parse(row["Acredit"].ToString());
+                }
                 return model;
             }
             else {
@@ -301,7 +310,7 @@ namespace LearnSite.DAL
         public DataTable GetListClassScore(int Eid, int Asgrade, int Asclass)
 		{
 			StringBuilder strSql=new StringBuilder();
-            strSql.Append("select A.Aid,A.Eid,A.Asid,A.Asnum,A.Asname,A.Asgrade,A.Asclass,A.Atime,A.Ascore,A.Aspent,A.Adata,A.Arev ");
+            strSql.Append("select A.Aid,A.Eid,A.Asid,A.Asnum,A.Asname,A.Asgrade,A.Asclass,A.Atime,A.Ascore,A.Aspent,A.Adata,A.Arev,A.Acredit ");
             strSql.Append(" FROM Answers A,Students S Where A.Eid=@Eid and A.Asgrade =@Asgrade and A.Asclass=@Asclass and A.Asid=S.Sid ");
 
             SqlParameter[] parameters = {
@@ -323,7 +332,7 @@ namespace LearnSite.DAL
         public DataSet GetList(string strWhere)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select Aid,Eid,Asid,Asnum,Asname,Asgrade,Asclass,Atime,Ascore,Aspent,Adata,Arev ");
+            strSql.Append("select Aid,Eid,Asid,Asnum,Asname,Asgrade,Asclass,Atime,Ascore,Aspent,Adata,Arev,Acredit ");
             strSql.Append(" FROM Answers ");
             if (strWhere.Trim() != "")
             {
@@ -442,6 +451,22 @@ namespace LearnSite.DAL
             parameters[0].Value = Arev;
             parameters[1].Value = Aid;
             DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
+
+        /// <summary>
+        /// 显示我的所有测验记录
+        /// </summary>
+        public DataTable ShowMyExams(string Snum)
+        {
+            string mysql = "SELECT a.Ascore,a.Acredit,l.Lid,e.Etitle AS Mtitle,c.Ctitle,c.Cobj,c.Cterm " +
+                           "FROM Answers a " +
+                           "INNER JOIN Exams e ON a.Eid=e.Eid " +
+                           "INNER JOIN ListMenu l ON l.Lxid=e.Eid AND l.Ltype=39 " +
+                           "INNER JOIN Courses c ON c.Cid=e.Cid " +
+                           "WHERE a.Asnum=@Snum AND c.Cdelete=0 " +
+                           "ORDER BY c.Cobj DESC,c.Cterm DESC,a.Atime DESC";
+            SqlParameter[] sp = { new SqlParameter("@Snum", Snum) };
+            return DbHelperSQL.Query(mysql, sp).Tables[0];
         }
 
 		#endregion  ExtensionMethod

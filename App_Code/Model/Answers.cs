@@ -21,6 +21,7 @@ namespace LearnSite.Model
 		private int? _ascore;
 		private int? _aspent;
 		private string _adata;
+		private decimal? _acredit;
 		/// <summary>
 		/// 
 		/// </summary>
@@ -117,6 +118,14 @@ namespace LearnSite.Model
         {
             set{ _arev=value;}
             get{return _arev;}
+        }
+        /// <summary>
+        /// 学分
+        /// </summary>
+        public decimal? Acredit
+        {
+            set{ _acredit=value;}
+            get{return _acredit;}
         }
 		#endregion Model
 

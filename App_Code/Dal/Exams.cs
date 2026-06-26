@@ -23,9 +23,9 @@ namespace LearnSite.DAL
 		{
 			StringBuilder strSql=new StringBuilder();
 			strSql.Append("insert into Exams(");
-			strSql.Append("Etitle,Edescription,Cid,Hid,Etime,Eclose,Escore,Ecount,Edata)");
+			strSql.Append("Etitle,Edescription,Cid,Hid,Etime,Eclose,Escore,Ecount,Edata,Eorder)");
 			strSql.Append(" values (");
-			strSql.Append("@Etitle,@Edescription,@Cid,@Hid,@Etime,@Eclose,@Escore,@Ecount,@Edata)");
+			strSql.Append("@Etitle,@Edescription,@Cid,@Hid,@Etime,@Eclose,@Escore,@Ecount,@Edata,@Eorder)");
 			strSql.Append(";select @@IDENTITY");
 			SqlParameter[] parameters = {
 					new SqlParameter("@Etitle", SqlDbType.NVarChar,200),
@@ -36,7 +36,8 @@ namespace LearnSite.DAL
 					new SqlParameter("@Eclose", SqlDbType.Bit,1),
 					new SqlParameter("@Escore", SqlDbType.Int,4),
 					new SqlParameter("@Ecount", SqlDbType.Int,4),
-					new SqlParameter("@Edata", SqlDbType.NText)};
+					new SqlParameter("@Edata", SqlDbType.NText),
+					new SqlParameter("@Eorder", SqlDbType.NVarChar,50)};
 			parameters[0].Value = model.Etitle;
 			parameters[1].Value = model.Edescription;
 			parameters[2].Value = model.Cid;
@@ -46,6 +47,7 @@ namespace LearnSite.DAL
 			parameters[6].Value = model.Escore;
 			parameters[7].Value = model.Ecount;
 			parameters[8].Value = model.Edata;
+			parameters[9].Value = model.Eorder ?? "";
 
 			object obj = DbHelperSQL.GetSingle(strSql.ToString(),parameters);
 			if (obj == null)
@@ -72,7 +74,8 @@ namespace LearnSite.DAL
 			strSql.Append("Eclose=@Eclose,");
 			strSql.Append("Escore=@Escore,");
 			strSql.Append("Ecount=@Ecount,");
-			strSql.Append("Edata=@Edata");
+			strSql.Append("Edata=@Edata,");
+			strSql.Append("Eorder=@Eorder");
 			strSql.Append(" where Eid=@Eid");
 			SqlParameter[] parameters = {
 					new SqlParameter("@Etitle", SqlDbType.NVarChar,200),
@@ -84,6 +87,7 @@ namespace LearnSite.DAL
 					new SqlParameter("@Escore", SqlDbType.Int,4),
 					new SqlParameter("@Ecount", SqlDbType.Int,4),
 					new SqlParameter("@Edata", SqlDbType.NText),
+					new SqlParameter("@Eorder", SqlDbType.NVarChar,50),
 					new SqlParameter("@Eid", SqlDbType.Int,4)};
 			parameters[0].Value = model.Etitle;
 			parameters[1].Value = model.Edescription;
@@ -94,7 +98,8 @@ namespace LearnSite.DAL
 			parameters[6].Value = model.Escore;
 			parameters[7].Value = model.Ecount;
 			parameters[8].Value = model.Edata;
-			parameters[9].Value = model.Eid;
+			parameters[9].Value = model.Eorder ?? "";
+			parameters[10].Value = model.Eid;
 
 			int rows=DbHelperSQL.ExecuteSql(strSql.ToString(),parameters);
 			if (rows > 0)
@@ -158,7 +163,7 @@ namespace LearnSite.DAL
 		{
 			
 			StringBuilder strSql=new StringBuilder();
-			strSql.Append("select  top 1 Eid,Etitle,Edescription,Cid,Hid,Etime,Eclose,Escore,Ecount,Edata from Exams ");
+			strSql.Append("select  top 1 Eid,Etitle,Edescription,Cid,Hid,Etime,Eclose,Escore,Ecount,Edata,Eorder from Exams ");
 			strSql.Append(" where Eid=@Eid");
 			SqlParameter[] parameters = {
 					new SqlParameter("@Eid", SqlDbType.Int,4)
@@ -240,6 +245,10 @@ namespace LearnSite.DAL
 				{
 					model.Edata=row["Edata"].ToString();
 				}
+				if(row["Eorder"]!=null)
+				{
+					model.Eorder=row["Eorder"].ToString();
+				}
 			}
 			return model;
 		}
@@ -250,7 +259,7 @@ namespace LearnSite.DAL
 		public DataSet GetList(string strWhere)
 		{
 			StringBuilder strSql=new StringBuilder();
-			strSql.Append("select Eid,Etitle,Edescription,Cid,Hid,Etime,Eclose,Escore,Ecount,Edata ");
+			strSql.Append("select Eid,Etitle,Edescription,Cid,Hid,Etime,Eclose,Escore,Ecount,Edata,Eorder ");
 			strSql.Append(" FROM Exams ");
 			if(strWhere.Trim()!="")
 			{
@@ -270,7 +279,7 @@ namespace LearnSite.DAL
 			{
 				strSql.Append(" top "+Top.ToString());
 			}
-			strSql.Append(" Eid,Etitle,Edescription,Cid,Hid,Etime,Eclose,Escore,Ecount,Edata ");
+			strSql.Append(" Eid,Etitle,Edescription,Cid,Hid,Etime,Eclose,Escore,Ecount,Edata,Eorder ");
 			strSql.Append(" FROM Exams ");
 			if(strWhere.Trim()!="")
 			{
