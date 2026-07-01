@@ -1,5 +1,15 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-07-01
+
+### 新功能
+- **分组页手动新建小组**：`teacher/grouping.aspx` 未分组学生卡片头部新增「+ 新建小组」按钮，勾选学生后点击即可手动创建新小组（首名选中者自动成为组长），无需依赖自动分组便可建立小组结构。新建的小组立即出现在下方小组列表，后续可继续通过各组「参加」按钮添加成员，解决了无预建小组时 GridView 为空、参加按钮不渲染的 UX 死锁问题。
+
+### 涉及文件
+- 分组页面：`teacher/grouping.aspx`、`teacher/grouping.aspx.cs`
+- 数据访问层：`App_Code/Dal/Students.cs`
+- 业务逻辑层：`App_Code/Bll/Students.cs`
+
 ## 2026-06-06
 
 ### 新功能

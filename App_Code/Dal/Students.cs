@@ -1080,6 +1080,20 @@ namespace LearnSite.DAL
             DbHelperSQL.ExecuteSql(strSql);
         }
 
+        public int GetNextGroupNumber(int Sgrade, int Sclass)
+        {
+            string sql = "SELECT ISNULL(MAX(Sgroup), 0) + 1 FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass;
+            object obj = DbHelperSQL.GetSingle(sql);
+            return obj == null ? 1 : Convert.ToInt32(obj);
+        }
+
+        public void CreateGroupMember(int Sid, int Sgroup, bool isLeader)
+        {
+            int leader = isLeader ? 1 : 0;
+            string sql = "UPDATE Students SET Sgroup=" + Sgroup + ", Sleader=" + leader + " WHERE Sid=" + Sid;
+            DbHelperSQL.ExecuteSql(sql);
+        }
+
         public DataSet ClassGroup(int Sgrade, int Sclass)
         {
             string strSql = "SELECT Sgroup AS Sid, Sname, ISNULL(Sgtitle, '') AS Sgtitle FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND Sleader=1 AND Sgroup>0 ORDER BY Sgroup";

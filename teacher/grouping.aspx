@@ -11,7 +11,7 @@
         <div class="grp-header-title">
             <asp:Label ID="labelclass" runat="server"></asp:Label>分组管理
         </div>
-        <div class="grp-header-sub">选中学生后点击「参加」加入小组；点击成员姓名可退组</div>
+        <div class="grp-header-sub">勾选学生后点击「新建小组」创建新组，或点击下方「参加」加入已有小组；点击成员姓名可退组</div>
     </div>
 </div>
 
@@ -19,14 +19,20 @@
 <div class="grp-card">
     <div class="grp-card-head">
         <span class="grp-card-title">未分组学生</span>
-        <asp:RadioButtonList ID="RBsort" runat="server" AutoPostBack="True"
-            Font-Size="9pt" onselectedindexchanged="RBsort_SelectedIndexChanged"
-            RepeatDirection="Horizontal" RepeatLayout="Flow">
-            <Items>
-                <asp:ListItem Value="0" Selected="True">学分排序</asp:ListItem>
-                <asp:ListItem Value="1">学号排序</asp:ListItem>
-            </Items>
-        </asp:RadioButtonList>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <asp:RadioButtonList ID="RBsort" runat="server" AutoPostBack="True"
+                Font-Size="9pt" onselectedindexchanged="RBsort_SelectedIndexChanged"
+                RepeatDirection="Horizontal" RepeatLayout="Flow">
+                <Items>
+                    <asp:ListItem Value="0" Selected="True">学分排序</asp:ListItem>
+                    <asp:ListItem Value="1">学号排序</asp:ListItem>
+                </Items>
+            </asp:RadioButtonList>
+            <asp:Button ID="BtnNewGroup" runat="server" Text="+ 新建小组"
+                ToolTip="将选中的学生创建为新的小组，第一个选中者为组长"
+                OnClick="BtnNewGroup_Click"
+                CssClass="grp-auto-btn" />
+        </div>
     </div>
     <div class="grp-card-body">
         <asp:DataList ID="DLclass" runat="server" RepeatColumns="10"
@@ -52,7 +58,7 @@
     </div>
     <div class="grp-card-body" style="padding:0;">
         <div class="grp-hint" style="margin:1rem 1.25rem 0.5rem;">
-            说明：选中上方学生后点击「参加」加入对应小组；点击成员姓名可退组
+            说明：勾选学生后点击上方「新建小组」创建新组；或点击下方小组的「参加」加入对应小组；点击成员姓名可退组
         </div>
         <asp:GridView ID="GVGroups" runat="server" AutoGenerateColumns="False"
             CellPadding="0" EnableModelValidation="True"

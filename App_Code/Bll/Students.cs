@@ -988,7 +988,21 @@ namespace LearnSite.BLL
         public void ChangeSleader(int Sid)
         {
             dal.ChangeSleader(Sid);
-        }       
+        }
+        /// <summary>
+        /// 获取下一个可用组号
+        /// </summary>
+        public int GetNextGroupNumber(int Sgrade, int Sclass)
+        {
+            return dal.GetNextGroupNumber(Sgrade, Sclass);
+        }
+        /// <summary>
+        /// 创建组成员，同时设置组号和组长标记
+        /// </summary>
+        public void CreateGroupMember(int Sid, int Sgroup, bool isLeader)
+        {
+            dal.CreateGroupMember(Sid, Sgroup, isLeader);
+        }
         /// <summary>
         /// 获取班级所有小组队长信息
         /// </summary>

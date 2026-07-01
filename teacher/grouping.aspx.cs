@@ -176,7 +176,46 @@ public partial class Teacher_grouping : System.Web.UI.Page
             }
         }
         else {
-            LearnSite.Common.WordProcess.Alert("请锁定成员退组选项取消，才可以自动分组！", this.Page);            
+            LearnSite.Common.WordProcess.Alert("请锁定成员退组选项取消，才可以自动分组！", this.Page);
+        }
+    }
+    protected void BtnNewGroup_Click(object sender, EventArgs e)
+    {
+        if (Request.QueryString["sgrade"] != null && Request.QueryString["sclass"] != null)
+        {
+            int sgrade = Int32.Parse(Request.QueryString["sgrade"].ToString());
+            int sclass = Int32.Parse(Request.QueryString["sclass"].ToString());
+            LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
+
+            // 收集选中学生
+            var selectedSids = new System.Collections.Generic.List<int>();
+            foreach (DataListItem item in DLclass.Items)
+            {
+                if (((CheckBox)item.FindControl("SelectStu")).Checked)
+                {
+                    int sid = Int32.Parse(((Label)item.FindControl("LabelSid")).Text);
+                    selectedSids.Add(sid);
+                }
+            }
+
+            if (selectedSids.Count == 0)
+            {
+                LearnSite.Common.WordProcess.Alert("请先勾选要加入新小组的学生！", Page);
+                return;
+            }
+
+            // 获取下一个可用组号
+            int nextGroup = sbll.GetNextGroupNumber(sgrade, sclass);
+
+            // 更新选中学生：第一个为组长，其余为组员
+            for (int i = 0; i < selectedSids.Count; i++)
+            {
+                sbll.CreateGroupMember(selectedSids[i], nextGroup, i == 0);
+            }
+
+            System.Threading.Thread.Sleep(300);
+            showStudents();
+            showGroups();
         }
     }
 
