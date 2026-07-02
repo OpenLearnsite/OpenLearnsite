@@ -1,5 +1,15 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-07-02
+
+### 新功能
+- **学生名册分组按钮自动创建新小组**：`teacher/teachermanage.aspx` 学生列表中，点击无小组学生的「分组」按钮现在会自动分配新组号并将其设为组长，小组 ID 立即显示在按钮后方；已有小组的学生点击「分组」仍为升任组长，已是组长的点击「组长」按钮卸任。配合 `CreateOrToggleGroupLeader` 方法根据学生当前 Sgroup/Sleader 状态自动判断三种场景（卸任/升任/新建），替代了原来仅翻转 Sleader 而忽略 Sgroup=0 的简单逻辑。
+
+### 涉及文件
+- 学生名册页：`teacher/teachermanage.aspx.cs`
+- 数据访问层：`App_Code/Dal/Students.cs`
+- 业务逻辑层：`App_Code/Bll/Students.cs`
+
 ## 2026-07-01
 
 ### 新功能

@@ -1004,6 +1004,14 @@ namespace LearnSite.BLL
             dal.CreateGroupMember(Sid, Sgroup, isLeader);
         }
         /// <summary>
+        /// 自动判断创建小组或切换组长身份：
+        /// Sleader=1时卸任，Sgroup>0时升任组长，Sgroup=0时创建新组
+        /// </summary>
+        public void CreateOrToggleGroupLeader(int Sid, int Sgrade, int Sclass)
+        {
+            dal.CreateOrToggleGroupLeader(Sid, Sgrade, Sclass);
+        }
+        /// <summary>
         /// 获取班级所有小组队长信息
         /// </summary>
         /// <param name="Sgrade"></param>

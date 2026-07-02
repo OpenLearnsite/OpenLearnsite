@@ -55,6 +55,9 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
         if (mbtn == null)
             return;
 
+        LinkButton lbtn = (LinkButton)e.Item.FindControl("LinkBtnQuit");
+        string sgroupText = lbtn?.Text ?? "";
+
         if (sleader == "true")
         {
             mbtn.Text = "组长";
@@ -69,13 +72,23 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
         else
         {
             mbtn.Text = "分组";
-            mbtn.OnClientClick = "if(confirm('您确定任命" + snum + "学号的同学为组长吗?'))return true;else return false; ";
-            mbtn.ToolTip = "点击任命这位同学为组长";
             mbtn.Attributes["onmouseover"] = "this.style.background='#f1f5f9'";
             mbtn.Attributes["onmouseout"] = "this.style.background='#fff'";
 
-            LinkButton lbtn = (LinkButton)e.Item.FindControl("LinkBtnQuit");
-            if (lbtn != null && lbtn.Text != "")
+            if (!string.IsNullOrEmpty(sgroupText) && sgroupText != "0")
+            {
+                // 已有小组，升任组长
+                mbtn.OnClientClick = "if(confirm('您确定任命" + snum + "学号的同学为组长吗?'))return true;else return false; ";
+                mbtn.ToolTip = "点击任命这位同学为组长";
+            }
+            else
+            {
+                // 无小组，创建新小组并设为组长
+                mbtn.OnClientClick = "if(confirm('您确定将" + snum + "学号的同学创建为新小组组长吗?'))return true;else return false; ";
+                mbtn.ToolTip = "点击创建新小组并任命为组长";
+            }
+
+            if (lbtn != null && !string.IsNullOrEmpty(sgroupText) && sgroupText != "0")
             {
                 lbtn.OnClientClick = "if(confirm('您确定将" + snum + "学号的同学退组吗?'))return true;else return false; ";
                 lbtn.ToolTip = "点击将这位同学退组";
@@ -96,7 +109,9 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
         }
         else if (e.CommandName == "ChangeGroup")
         {
-            bll.ChangeSleader(mySid);
+            int sgrade = Int32.Parse(DDLgrade.SelectedValue);
+            int sclass = Int32.Parse(DDLclass.SelectedValue);
+            bll.CreateOrToggleGroupLeader(mySid, sgrade, sclass);
             System.Threading.Thread.Sleep(300);
             ShowStudents();
         }

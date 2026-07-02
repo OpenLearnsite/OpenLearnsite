@@ -1094,6 +1094,35 @@ namespace LearnSite.DAL
             DbHelperSQL.ExecuteSql(sql);
         }
 
+        public void CreateOrToggleGroupLeader(int Sid, int Sgrade, int Sclass)
+        {
+            string getSql = "SELECT Sgroup, Sleader FROM Students WHERE Sid=" + Sid;
+            DataTable dt = DbHelperSQL.Query(getSql).Tables[0];
+            if (dt.Rows.Count == 0) return;
+
+            int sgroup = dt.Rows[0]["Sgroup"] == DBNull.Value ? 0 : Convert.ToInt32(dt.Rows[0]["Sgroup"]);
+            int sleader = dt.Rows[0]["Sleader"] == DBNull.Value ? 0 : Convert.ToInt32(dt.Rows[0]["Sleader"]);
+
+            if (sleader == 1)
+            {
+                // 卸任组长，保留小组
+                DbHelperSQL.ExecuteSql("UPDATE Students SET Sleader=0 WHERE Sid=" + Sid);
+            }
+            else if (sgroup > 0)
+            {
+                // 已有小组，升任组长
+                DbHelperSQL.ExecuteSql("UPDATE Students SET Sleader=1 WHERE Sid=" + Sid);
+            }
+            else
+            {
+                // 无小组，创建新小组并设为组长
+                string maxSql = "SELECT ISNULL(MAX(Sgroup), 0) + 1 FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass;
+                object obj = DbHelperSQL.GetSingle(maxSql);
+                int nextGroup = obj == null ? 1 : Convert.ToInt32(obj);
+                DbHelperSQL.ExecuteSql("UPDATE Students SET Sgroup=" + nextGroup + ", Sleader=1 WHERE Sid=" + Sid);
+            }
+        }
+
         public DataSet ClassGroup(int Sgrade, int Sclass)
         {
             string strSql = "SELECT Sgroup AS Sid, Sname, ISNULL(Sgtitle, '') AS Sgtitle FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND Sleader=1 AND Sgroup>0 ORDER BY Sgroup";
