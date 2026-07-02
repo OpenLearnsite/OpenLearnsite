@@ -144,13 +144,13 @@ namespace LearnSite.DAL
 					new SqlParameter("@Kseconds", SqlDbType.Int,4),
 					new SqlParameter("@Kcheck", SqlDbType.Bit,1),
 					new SqlParameter("@Kstar", SqlDbType.Int,4)};
-			parameters[0].Value = model.Ksid;
-			parameters[1].Value = model.Klid;
-			parameters[2].Value = model.Kaid;
-			parameters[3].Value = model.Ktime;
-	            parameters[4].Value = kseconds;
-	            parameters[5].Value = model.Kcheck;
-	            parameters[6].Value = model.Kstar;
+			parameters[0].Value = (object)model.Ksid ?? DBNull.Value;
+			parameters[1].Value = (object)model.Klid ?? DBNull.Value;
+			parameters[2].Value = (object)model.Kaid ?? DBNull.Value;
+			parameters[3].Value = (object)model.Ktime ?? DBNull.Value;
+	            parameters[4].Value = (object)kseconds ?? DBNull.Value;
+	            parameters[5].Value = (object)model.Kcheck ?? DBNull.Value;
+	            parameters[6].Value = (object)model.Kstar ?? DBNull.Value;
 
 			int rows=DbHelperSQL.ExecuteSql(strSql.ToString(),parameters);
 			if (rows > 0)
@@ -191,14 +191,14 @@ namespace LearnSite.DAL
 					new SqlParameter("@Kcheck", SqlDbType.Bit,1),
 					new SqlParameter("@Kid", SqlDbType.Int,4),
 					new SqlParameter("@Kstar", SqlDbType.Int,4)};
-			parameters[0].Value = model.Ksid;
-			parameters[1].Value = model.Klid;
-			parameters[2].Value = model.Kaid;
-			parameters[3].Value = model.Ktime;
-			parameters[4].Value = kseconds;
-			parameters[5].Value = model.Kcheck;
-	            parameters[6].Value = model.Kid;
-	            parameters[7].Value = model.Kstar;
+			parameters[0].Value = (object)model.Ksid ?? DBNull.Value;
+			parameters[1].Value = (object)model.Klid ?? DBNull.Value;
+			parameters[2].Value = (object)model.Kaid ?? DBNull.Value;
+			parameters[3].Value = (object)model.Ktime ?? DBNull.Value;
+			parameters[4].Value = (object)kseconds ?? DBNull.Value;
+			parameters[5].Value = (object)model.Kcheck ?? DBNull.Value;
+	            parameters[6].Value = (object)model.Kid ?? DBNull.Value;
+	            parameters[7].Value = (object)model.Kstar ?? DBNull.Value;
 
 			int rows=DbHelperSQL.ExecuteSql(strSql.ToString(),parameters);
 			if (rows > 0)
