@@ -4,18 +4,26 @@
 
 ### 新功能
 - **学生名册分组按钮自动创建新小组**：`teacher/teachermanage.aspx` 学生列表中，点击无小组学生的「分组」按钮现在会自动分配新组号并将其设为组长，小组 ID 立即显示在按钮后方；已有小组的学生点击「分组」仍为升任组长，已是组长的点击「组长」按钮卸任。配合 `CreateOrToggleGroupLeader` 方法根据学生当前 Sgroup/Sleader 状态自动判断三种场景（卸任/升任/新建），替代了原来仅翻转 Sleader 而忽略 Sgroup=0 的简单逻辑。
+- **资源分类与添加页 CSS 美化**：`teacher/softcategory.aspx` 和 `teacher/softadd.aspx` 页面样式统一采用 indigo 紫色系设计，Hero 区增加 SVG 纹理叠加和三层渐变背景，卡片圆角 14px 细边框微阴影，表单聚焦时紫色光晕反馈，补齐 `cate-inline-btn` 等缺失样式类，补上页面 CSS 链接引用。
 
 ### 问题修复
 - **课表页时间列显示与作息时间修改不一致**：`kcb/CourseSchedule.aspx` 时间列使用 `Container.ItemIndex + 1` 作为 SlotID 查询 TimeSlots 表，但 Repeater 按 DisplayOrder 排序而行索引与自增 SlotID 在删增节次后不再对应，导致课表页显示错误的时间或回退默认值。改为传入 `Eval("SlotID")` 真实主键值，保证与 `kcb/TimeSlotManagement.aspx` 中修改的时间一致。
 - **上课时间修改页表格样式溢出**：`kcb/TimeSlotManagement.aspx` 中 `.grid-view` 重复定义、`td { white-space: nowrap }` 阻止换行、容器 `max-width: 600px` 过窄，导致表格内容超出容器宽度。合并样式定义、移除 td 的 nowrap 约束，表格自动适配容器并居中显示。
 - **课表页首次加载不恢复已保存班级**：`kcb/CourseSchedule.aspx` 的 `Page_Load` 在初始化学年/学期/节次并绑定 Repeater 后未调用 `LoadScheduleData()`，导致已保存的班级选择在刷新或重新打开页面后不显示（仅在下拉框切换事件中才回填）。在 `BindTimeSlots()` 后补上 `LoadScheduleData()` 调用，确保首次加载即恢复已保存的课表数据。
 - **学生端小组显示空白及组长越权加入其他小组**：`App_Code/Dal/Students.cs` 中 `GroupTeam`、`GroupMember`、`FreeMember`、`GetSgtitle`、`GetMySgtitle`、`UpdateSgtitle` 六个方法均为空壳返回 `""` 或 `0`，导致学生 myinfo 侧边栏看不到本组成员、mygroup 页面成员列为空、小组名无法修改。补齐全部六处 SQL 实现，并在 `profile/mygroup.aspx.cs` 增加组长/已入组学生禁止加入其他小组的前置检查。
+- **访问资源页综合评分接口列名错误导致服务器错误**：`App_Code/Bll/StudentScoreService.cs` 中 `GetExamScore` 使用错误的列名 `Enum`/`Edate`/`Escore` 查询 `Examresult` 表，实际表名为 `ExamResult`、列名为 `StudentId`/`SubmitTime`/`TotalScore`；`GetSignInScore` 未对聚合结果做 `ISNULL` 和 DBNull 防护；`api/ScoreProxy.ashx` 的 `HasDeductedScore` 缺少建表前置调用。修复三处后访问资源功能恢复正常。
+- **访问资源页 alert/confirm 替换为自定义 Modal**：`student/downfile.aspx` 中 23 处 `alert()` 和 1 处 `confirm()` 全部替换为自定义 Modal 弹窗（支持 info/warn/error 三种类型图标、确认/取消双按钮），遮罩层点击可关闭、带弹性入场动画。
 
 ### 涉及文件
 - 课表页：`kcb/CourseSchedule.aspx.cs`
 - 作息时间页：`kcb/TimeSlotManagement.aspx`
 - 学生名册页：`teacher/teachermanage.aspx.cs`
+- 资源分类页：`teacher/softcategory.aspx`、`css/theme/teacher/softcategory.css`
+- 添加资源页：`teacher/softadd.aspx`、`css/theme/teacher/softadd.css`
 - 学生小组页：`profile/mygroup.aspx.cs`
+- 资源详情页：`student/downfile.aspx`
+- 综合评分服务：`App_Code/Bll/StudentScoreService.cs`
+- 评分代理接口：`api/ScoreProxy.ashx`
 - 数据访问层：`App_Code/Dal/Students.cs`
 
 ## 2026-07-01

@@ -122,11 +122,11 @@ namespace LearnSite.BLL
         {
             try
             {
-                string sql = @"SELECT ISNULL(AVG(CAST(Escore AS DECIMAL(10,2))), 0) AS AvgExamScore
-                               FROM Examresult 
-                               WHERE Enum = @StudentNum 
-                               AND Edate >= DATEADD(DAY, -30, GETDATE())
-                               AND Escore > 0";
+                string sql = @"SELECT ISNULL(AVG(CAST(TotalScore AS DECIMAL(10,2))), 0) AS AvgExamScore
+                               FROM ExamResult
+                               WHERE StudentId = @StudentNum
+                               AND SubmitTime >= DATEADD(DAY, -30, GETDATE())
+                               AND TotalScore > 0";
                 
                 SqlParameter[] parameters = {
                     new SqlParameter("@StudentNum", SqlDbType.NVarChar, 50)
@@ -153,7 +153,7 @@ namespace LearnSite.BLL
             {
                 string sql = @"SELECT 
                                 COUNT(*) AS TotalDays,
-                                SUM(CASE WHEN Qnum IS NOT NULL THEN 1 ELSE 0 END) AS SignInDays
+                                ISNULL(SUM(CASE WHEN s.Qnum IS NOT NULL THEN 1 ELSE 0 END), 0) AS SignInDays
                                FROM (
                                    SELECT DISTINCT CAST(Qdate AS DATE) AS Qdate
                                    FROM Signin 
@@ -171,8 +171,10 @@ namespace LearnSite.BLL
                 DataSet ds = DbHelperSQL.Query(sql, parameters);
                 if (ds.Tables[0].Rows.Count > 0)
                 {
-                    int totalDays = Convert.ToInt32(ds.Tables[0].Rows[0]["TotalDays"]);
-                    int signInDays = Convert.ToInt32(ds.Tables[0].Rows[0]["SignInDays"]);
+                    object totalObj = ds.Tables[0].Rows[0]["TotalDays"];
+                    object signObj = ds.Tables[0].Rows[0]["SignInDays"];
+                    int totalDays = (totalObj == DBNull.Value || totalObj == null) ? 0 : Convert.ToInt32(totalObj);
+                    int signInDays = (signObj == DBNull.Value || signObj == null) ? 0 : Convert.ToInt32(signObj);
                     
                     if (totalDays > 0)
                     {

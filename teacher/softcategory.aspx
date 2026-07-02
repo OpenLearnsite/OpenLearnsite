@@ -2,7 +2,7 @@
     AutoEventWireup="true" CodeFile="softcategory.aspx.cs" Inherits="Teacher_softcategory" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" runat="Server">
-    
+    <link href="../css/theme/teacher/softcategory.css" rel="stylesheet" />
 
     <div class="cate-page">
         <div class="cate-shell">

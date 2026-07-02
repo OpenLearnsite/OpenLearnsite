@@ -83,8 +83,101 @@
         #student { flex-direction: column; }
         #student .right { width: 100%; }
     }
+
+    /* ===== Alert Modal ===== */
+    .alert-modal-overlay {
+        position: fixed; inset: 0; z-index: 99999;
+        background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px);
+        display: flex; align-items: center; justify-content: center;
+        opacity: 0; visibility: hidden;
+        transition: opacity 0.2s, visibility 0.2s;
+    }
+    .alert-modal-overlay.show { opacity: 1; visibility: visible; }
+    .alert-modal {
+        background: #fff; border-radius: 16px; padding: 24px 28px 20px;
+        max-width: 400px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        text-align: center; transform: translateY(12px);
+        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .alert-modal-overlay.show .alert-modal { transform: translateY(0); }
+    .alert-modal__icon { width: 48px; height: 48px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px; font-size: 22px; }
+    .alert-modal__icon--info  { background: #eff6ff; color: #3b82f6; }
+    .alert-modal__icon--warn  { background: #fffbeb; color: #f59e0b; }
+    .alert-modal__icon--error { background: #fef2f2; color: #ef4444; }
+    .alert-modal__msg { font-size: 14px; color: #334155; line-height: 1.7; margin-bottom: 18px; word-break: break-word; }
+    .alert-modal__btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-width: 100px; min-height: 36px; padding: 0 24px;
+        border-radius: 8px; border: none; background: #4f46e5; color: #fff;
+        font-size: 13px; font-weight: 700; cursor: pointer;
+        box-shadow: 0 4px 12px rgba(79,70,229,0.25);
+        transition: all 0.15s;
+    }
+    .alert-modal__btn:hover { background: #4338ca; transform: translateY(-1px); }
+    .alert-modal__btn--cancel { background: #f1f5f9; color: #475569; border: 1px solid #d1d5db; box-shadow: none; margin-right: 10px; }
+    .alert-modal__btn--cancel:hover { background: #e2e8f0; }
 </style>
+    <!-- Alert/Confirm Modal -->
+    <div id="alertModalOverlay" class="alert-modal-overlay">
+        <div class="alert-modal">
+            <div id="alertModalIcon" class="alert-modal__icon alert-modal__icon--info">i</div>
+            <div id="alertModalMsg" class="alert-modal__msg"></div>
+            <div id="alertModalBtns">
+                <button id="alertModalCancel" class="alert-modal__btn alert-modal__btn--cancel" style="display:none;">取消</button>
+                <button id="alertModalOk" class="alert-modal__btn">确定</button>
+            </div>
+        </div>
+    </div>
+
     <script type="text/javascript">
+        var _alertModalCallback = null;
+
+        function showAlert(msg, type) {
+            type = type || 'info';
+            var overlay = document.getElementById('alertModalOverlay');
+            var icon = document.getElementById('alertModalIcon');
+            var msgEl = document.getElementById('alertModalMsg');
+            var cancelBtn = document.getElementById('alertModalCancel');
+            icon.className = 'alert-modal__icon alert-modal__icon--' + type;
+            icon.textContent = type === 'error' ? '✕' : type === 'warn' ? '!' : 'i';
+            msgEl.textContent = msg;
+            cancelBtn.style.display = 'none';
+            _alertModalCallback = null;
+            overlay.classList.add('show');
+        }
+
+        function showConfirm(msg, type, onConfirm) {
+            type = type || 'warn';
+            var overlay = document.getElementById('alertModalOverlay');
+            var icon = document.getElementById('alertModalIcon');
+            var msgEl = document.getElementById('alertModalMsg');
+            var cancelBtn = document.getElementById('alertModalCancel');
+            icon.className = 'alert-modal__icon alert-modal__icon--' + type;
+            icon.textContent = '?';
+            msgEl.textContent = msg;
+            cancelBtn.style.display = 'inline-flex';
+            _alertModalCallback = onConfirm;
+            overlay.classList.add('show');
+        }
+
+        function closeAlertModal(confirmed) {
+            document.getElementById('alertModalOverlay').classList.remove('show');
+            if (confirmed && typeof _alertModalCallback === 'function') {
+                _alertModalCallback();
+            }
+            _alertModalCallback = null;
+        }
+
+        document.getElementById('alertModalOk').addEventListener('click', function() {
+            closeAlertModal(true);
+        });
+        document.getElementById('alertModalCancel').addEventListener('click', function() {
+            closeAlertModal(false);
+        });
+        document.getElementById('alertModalOverlay').addEventListener('click', function(e) {
+            if (e.target === this) closeAlertModal(false);
+        });
+
         // 页面加载后检查是否有游戏链接需要跳转
         window.onload = function() {
             var gameUrl = localStorage.getItem('gameUrl');
@@ -109,7 +202,7 @@
                             if (infoResult.code === 1) {
                                 // 检查是否已经扣除过该资源的学分
                                 if (infoResult.hasDeducted) {
-                                    alert('已经扣除过该资源的学分，无法重复扣除');
+                                    showAlert('已经扣除过该资源的学分，无法重复扣除', 'warn');
                                     return;
                                 }
 
@@ -130,13 +223,13 @@
                                                         // 刷新页面
                                                         location.reload();
                                                     } else {
-                                                        alert(result.msg || '无法访问该资源');
+                                                        showAlert(result.msg || '无法访问该资源', 'error');
                                                     }
                                                 } catch (e) {
-                                                    alert('访问失败，请重试');
+                                                    showAlert('访问失败，请重试', 'error');
                                                 }
                                             } else {
-                                                alert('网络错误，请重试');
+                                                showAlert('网络错误，请重试', 'error');
                                             }
                                         }
                                     };
@@ -145,7 +238,7 @@
                                 }
 
                                 // 显示扣除确认
-                                if (confirm('访问此资源需要扣除 ' + infoResult.score + ' 学分，你当前的学分为 ' + infoResult.currentScore + ' 分，是否继续？')) {
+                                showConfirm('访问此资源需要扣除 ' + infoResult.score + ' 学分，你当前的学分为 ' + infoResult.currentScore + ' 分，是否继续？', 'warn', function() {
                                     // 扣除学分
                                     var deductXhr = new XMLHttpRequest();
                                     deductXhr.open('POST', '../api/ScoreProxy.ashx?action=deduct', true);
@@ -171,38 +264,38 @@
                                                                             // 刷新页面，更新学分显示
                                                                             location.reload();
                                                                         } else {
-                                                                            alert(result.msg || '无法访问该资源');
+                                                                            showAlert(result.msg || '无法访问该资源', 'error');
                                                                         }
                                                                     } catch (e) {
-                                                                        alert('访问失败，请重试');
+                                                                        showAlert('访问失败，请重试', 'error');
                                                                     }
                                                                 } else {
-                                                                    alert('网络错误，请重试');
+                                                                    showAlert('网络错误，请重试', 'error');
                                                                 }
                                                             }
                                                         };
                                                         resourceXhr.send();
                                                     } else {
-                                                        alert(deductResult.msg || '扣除学分失败');
+                                                        showAlert(deductResult.msg || '扣除学分失败', 'error');
                                                     }
                                                 } catch (e) {
-                                                    alert('扣除学分失败，请重试');
+                                                    showAlert('扣除学分失败，请重试', 'error');
                                                 }
                                             } else {
-                                                alert('网络错误，无法扣除学分');
+                                                showAlert('网络错误，无法扣除学分', 'error');
                                             }
                                         }
                                     };
                                     deductXhr.send('fid=' + fid);
-                                }
+                                });
                             } else {
-                                alert(infoResult.msg || '获取资源信息失败');
+                                showAlert(infoResult.msg || '获取资源信息失败', 'error');
                             }
                         } catch (e) {
-                            alert('获取资源信息失败，请重试');
+                            showAlert('获取资源信息失败，请重试', 'info');
                         }
                     } else {
-                        alert('网络错误，无法获取资源信息');
+                        showAlert('网络错误，无法获取资源信息', 'error');
                     }
                 }
             };
@@ -214,7 +307,7 @@
             var fid = element.getAttribute('data-fid');
 
             if (!linkUrl) {
-                alert('链接无效');
+                showAlert('链接无效', 'error');
                 return;
             }
 
@@ -229,13 +322,13 @@
                             if (result.code === 1) {
                                 window.location.href = result.url;
                             } else {
-                                alert(result.msg || '无法访问该链接');
+                                showAlert(result.msg || '无法访问该链接', 'error');
                             }
                         } catch (e) {
                             window.location.href = linkUrl;
                         }
                     } else {
-                        alert('网络错误，请重试');
+                        showAlert('网络错误，请重试', 'error');
                     }
                 }
             };
@@ -248,7 +341,7 @@
                 while (target) {
                     if (target.tagName === 'A' && target.hasAttribute('data-link')) {
                         e.preventDefault();
-                        alert('此链接受保护，无法右键复制！');
+                        showAlert('此链接受保护，无法右键复制！', 'warn');
                         return false;
                     }
                     target = target.parentElement;
@@ -258,12 +351,12 @@
             document.addEventListener('keydown', function(e) {
                 if (e.ctrlKey && e.key === 'u') {
                     e.preventDefault();
-                    alert('此页面禁止查看源代码！');
+                    showAlert('此页面禁止查看源代码！', 'warn');
                     return false;
                 }
                 if (e.key === 'F12') {
                     e.preventDefault();
-                    alert('此页面禁止使用开发者工具！');
+                    showAlert('此页面禁止使用开发者工具！', 'warn');
                     return false;
                 }
             });
@@ -277,7 +370,7 @@
                         for (var i = 0; i < links.length; i++) {
                             if (links[i].hasAttribute('data-link')) {
                                 e.preventDefault();
-                                alert('此内容受保护，无法复制！');
+                                showAlert('此内容受保护，无法复制！', 'warn');
                                 return false;
                             }
                         }
@@ -384,14 +477,14 @@
                                         url: 'autoupload.aspx?yid=<%=LabelFyid.Text %>&fid=<%=LabelFid.Text %>&sid=<%=LabelSid.Text %>',
                                         afterUpload: function (data) {
                                             if (data.error == 0) {
-                                                alert(data.message);
+                                                showAlert(data.message, data.error == 0 ? "info" : "error");
                                                 location.reload();
                                             } else {
-                                                alert(data.message);
+                                                showAlert(data.message, data.error == 0 ? "info" : "error");
                                             }
                                         },
                                         afterError: function (str) {
-                                            alert('出错信息: ' + str);
+                                            showAlert('出错信息: ' + str, 'error');
                                         }
                                     });
                                     uploadbutton.fileBox.change(function (e) {

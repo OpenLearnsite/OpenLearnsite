@@ -108,6 +108,7 @@ public class ScoreProxy : IHttpHandler
     /// <returns>是否已经扣除</returns>
     private bool HasDeductedScore(string snum, int fid)
     {
+        CreateScoreDeductionTable();
         string sql = "SELECT COUNT(*) FROM ScoreDeduction WHERE Snum = @Snum AND Fid = @Fid";
         SqlParameter[] parameters = {
             new SqlParameter("@Snum", snum),
