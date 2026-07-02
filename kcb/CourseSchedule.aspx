@@ -194,7 +194,7 @@
                 <ItemTemplate> 
                     <tr> 
                         <td><%# Eval("SlotName") %></td>
-                        <td class="time-column"><%# GetTimeSlotText(Container.ItemIndex + 1) %></td> 
+                        <td class="time-column"><%# GetTimeSlotText(Convert.ToInt32(Eval("SlotID"))) %></td> 
                         <td><asp:DropDownList ID="ddlClass1" runat="server" CssClass="class-select"></asp:DropDownList></td>
                         <td><asp:DropDownList ID="ddlClass2" runat="server" CssClass="class-select"></asp:DropDownList></td>
                         <td><asp:DropDownList ID="ddlClass3" runat="server" CssClass="class-select"></asp:DropDownList></td>

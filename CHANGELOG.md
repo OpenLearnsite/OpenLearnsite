@@ -5,10 +5,14 @@
 ### 新功能
 - **学生名册分组按钮自动创建新小组**：`teacher/teachermanage.aspx` 学生列表中，点击无小组学生的「分组」按钮现在会自动分配新组号并将其设为组长，小组 ID 立即显示在按钮后方；已有小组的学生点击「分组」仍为升任组长，已是组长的点击「组长」按钮卸任。配合 `CreateOrToggleGroupLeader` 方法根据学生当前 Sgroup/Sleader 状态自动判断三种场景（卸任/升任/新建），替代了原来仅翻转 Sleader 而忽略 Sgroup=0 的简单逻辑。
 
+### 问题修复
+- **课表页时间列显示与作息时间修改不一致**：`kcb/CourseSchedule.aspx` 时间列使用 `Container.ItemIndex + 1` 作为 SlotID 查询 TimeSlots 表，但 Repeater 按 DisplayOrder 排序而行索引与自增 SlotID 在删增节次后不再对应，导致课表页显示错误的时间或回退默认值。改为传入 `Eval("SlotID")` 真实主键值，保证与 `kcb/TimeSlotManagement.aspx` 中修改的时间一致。
+- **上课时间修改页表格样式溢出**：`kcb/TimeSlotManagement.aspx` 中 `.grid-view` 重复定义、`td { white-space: nowrap }` 阻止换行、容器 `max-width: 600px` 过窄，导致表格内容超出容器宽度。合并样式定义、移除 td 的 nowrap 约束，表格自动适配容器并居中显示。
+
 ### 涉及文件
+- 课表页：`kcb/CourseSchedule.aspx`
+- 作息时间页：`kcb/TimeSlotManagement.aspx`
 - 学生名册页：`teacher/teachermanage.aspx.cs`
-- 数据访问层：`App_Code/Dal/Students.cs`
-- 业务逻辑层：`App_Code/Bll/Students.cs`
 
 ## 2026-07-01
 
