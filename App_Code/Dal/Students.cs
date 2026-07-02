@@ -1131,12 +1131,24 @@ namespace LearnSite.DAL
 
         public string GroupMember(int Sgrade, int Sclass, int Sgroup)
         {
-            return "";
+            string sql = "SELECT Sname FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND Sgroup=" + Sgroup + " AND Sleader=0 ORDER BY Snum";
+            DataTable dt = DbHelperSQL.Query(sql).Tables[0];
+            if (dt.Rows.Count == 0) return "";
+            var names = new System.Collections.Generic.List<string>();
+            foreach (DataRow row in dt.Rows)
+                names.Add(row["Sname"].ToString());
+            return string.Join(" ", names.ToArray());
         }
 
         public string FreeMember(int Sgrade, int Sclass)
         {
-            return "";
+            string sql = "SELECT Sname FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND Sgroup=0 ORDER BY Snum";
+            DataTable dt = DbHelperSQL.Query(sql).Tables[0];
+            if (dt.Rows.Count == 0) return "";
+            var names = new System.Collections.Generic.List<string>();
+            foreach (DataRow row in dt.Rows)
+                names.Add(row["Sname"].ToString());
+            return string.Join(" ", names.ToArray());
         }
 
         public int AddThisGroup(string Snum, int Sgroup)
@@ -1195,12 +1207,15 @@ namespace LearnSite.DAL
 
         public string GetSgtitle(int Sgroup)
         {
-            return "";
+            string sql = "SELECT TOP 1 ISNULL(Sgtitle, '') FROM Students WHERE Sgroup=" + Sgroup + " AND Sgtitle IS NOT NULL AND Sgtitle != ''";
+            object obj = DbHelperSQL.GetSingle(sql);
+            return obj == null ? "" : obj.ToString();
         }
 
         public int UpdateSgtitle(int Sid, string Sgtitle)
         {
-            return 0;
+            string sql = "UPDATE Students SET Sgtitle='" + Sgtitle.Replace("'", "''") + "' WHERE Sid=" + Sid;
+            return DbHelperSQL.ExecuteSql(sql);
         }
 
         public string GroupSnum(string Snum)
@@ -1260,7 +1275,17 @@ namespace LearnSite.DAL
 
         public string GetMySgtitle(int Sid)
         {
-            return "";
+            // 先查学生所在组的 Sgroup
+            string getSgroupSql = "SELECT Sgroup FROM Students WHERE Sid=" + Sid;
+            object sgroupObj = DbHelperSQL.GetSingle(getSgroupSql);
+            if (sgroupObj == null || sgroupObj == DBNull.Value) return "";
+            int sgroup = Convert.ToInt32(sgroupObj);
+            if (sgroup == 0) return "";
+
+            // 查该组的 Sgtitle（优先组长设置的名称）
+            string getTitleSql = "SELECT TOP 1 ISNULL(Sgtitle, '') FROM Students WHERE Sgroup=" + sgroup + " AND Sgtitle IS NOT NULL AND Sgtitle != ''";
+            object titleObj = DbHelperSQL.GetSingle(getTitleSql);
+            return titleObj == null ? "" : titleObj.ToString();
         }
 
         public string GetLeaderByGroup(int Sgroup)
@@ -1327,7 +1352,18 @@ namespace LearnSite.DAL
 
         public string GroupTeam(int Sgrade, int Sclass, int Sgroup)
         {
-            return "";
+            if (Sgroup == 0) return "";
+            string sql = "SELECT Sname, Sleader FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND Sgroup=" + Sgroup + " ORDER BY Sleader DESC, Snum";
+            DataTable dt = DbHelperSQL.Query(sql).Tables[0];
+            if (dt.Rows.Count == 0) return "";
+            var names = new System.Collections.Generic.List<string>();
+            foreach (DataRow row in dt.Rows)
+            {
+                string name = row["Sname"].ToString();
+                bool isLeader = row["Sleader"] != DBNull.Value && Convert.ToInt32(row["Sleader"]) == 1;
+                names.Add(isLeader ? name + "（组长）" : name);
+            }
+            return string.Join(" ", names.ToArray());
         }
 
         public string GroupSnums(int Sgrade, int Sclass, int Sgroup)

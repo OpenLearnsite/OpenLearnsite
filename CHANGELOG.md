@@ -9,11 +9,14 @@
 - **课表页时间列显示与作息时间修改不一致**：`kcb/CourseSchedule.aspx` 时间列使用 `Container.ItemIndex + 1` 作为 SlotID 查询 TimeSlots 表，但 Repeater 按 DisplayOrder 排序而行索引与自增 SlotID 在删增节次后不再对应，导致课表页显示错误的时间或回退默认值。改为传入 `Eval("SlotID")` 真实主键值，保证与 `kcb/TimeSlotManagement.aspx` 中修改的时间一致。
 - **上课时间修改页表格样式溢出**：`kcb/TimeSlotManagement.aspx` 中 `.grid-view` 重复定义、`td { white-space: nowrap }` 阻止换行、容器 `max-width: 600px` 过窄，导致表格内容超出容器宽度。合并样式定义、移除 td 的 nowrap 约束，表格自动适配容器并居中显示。
 - **课表页首次加载不恢复已保存班级**：`kcb/CourseSchedule.aspx` 的 `Page_Load` 在初始化学年/学期/节次并绑定 Repeater 后未调用 `LoadScheduleData()`，导致已保存的班级选择在刷新或重新打开页面后不显示（仅在下拉框切换事件中才回填）。在 `BindTimeSlots()` 后补上 `LoadScheduleData()` 调用，确保首次加载即恢复已保存的课表数据。
+- **学生端小组显示空白及组长越权加入其他小组**：`App_Code/Dal/Students.cs` 中 `GroupTeam`、`GroupMember`、`FreeMember`、`GetSgtitle`、`GetMySgtitle`、`UpdateSgtitle` 六个方法均为空壳返回 `""` 或 `0`，导致学生 myinfo 侧边栏看不到本组成员、mygroup 页面成员列为空、小组名无法修改。补齐全部六处 SQL 实现，并在 `profile/mygroup.aspx.cs` 增加组长/已入组学生禁止加入其他小组的前置检查。
 
 ### 涉及文件
-- 课表页：`kcb/CourseSchedule.aspx`
+- 课表页：`kcb/CourseSchedule.aspx.cs`
 - 作息时间页：`kcb/TimeSlotManagement.aspx`
 - 学生名册页：`teacher/teachermanage.aspx.cs`
+- 学生小组页：`profile/mygroup.aspx.cs`
+- 数据访问层：`App_Code/Dal/Students.cs`
 
 ## 2026-07-01
 
