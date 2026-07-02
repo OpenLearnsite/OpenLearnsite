@@ -8,6 +8,7 @@
 ### 问题修复
 - **课表页时间列显示与作息时间修改不一致**：`kcb/CourseSchedule.aspx` 时间列使用 `Container.ItemIndex + 1` 作为 SlotID 查询 TimeSlots 表，但 Repeater 按 DisplayOrder 排序而行索引与自增 SlotID 在删增节次后不再对应，导致课表页显示错误的时间或回退默认值。改为传入 `Eval("SlotID")` 真实主键值，保证与 `kcb/TimeSlotManagement.aspx` 中修改的时间一致。
 - **上课时间修改页表格样式溢出**：`kcb/TimeSlotManagement.aspx` 中 `.grid-view` 重复定义、`td { white-space: nowrap }` 阻止换行、容器 `max-width: 600px` 过窄，导致表格内容超出容器宽度。合并样式定义、移除 td 的 nowrap 约束，表格自动适配容器并居中显示。
+- **课表页首次加载不恢复已保存班级**：`kcb/CourseSchedule.aspx` 的 `Page_Load` 在初始化学年/学期/节次并绑定 Repeater 后未调用 `LoadScheduleData()`，导致已保存的班级选择在刷新或重新打开页面后不显示（仅在下拉框切换事件中才回填）。在 `BindTimeSlots()` 后补上 `LoadScheduleData()` 调用，确保首次加载即恢复已保存的课表数据。
 
 ### 涉及文件
 - 课表页：`kcb/CourseSchedule.aspx`

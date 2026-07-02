@@ -79,6 +79,7 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
                 InitializeTerms();
                 InitializeTimeSlots();
                 BindTimeSlots();
+                LoadScheduleData();
             }
         }
         catch (Exception ex)
