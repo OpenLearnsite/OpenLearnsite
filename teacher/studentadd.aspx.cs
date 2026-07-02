@@ -45,6 +45,7 @@ public partial class Teacher_studentadd : System.Web.UI.Page
                 student.Sheadtheacher = HttpUtility.HtmlEncode(Tsheadtheacher.Text.Trim());
 
                 student.Sscore = 0;
+                student.Squiz = 0;
                 student.Sattitude = 0;
                 int NewSid = stubll.AddStudent(student);
 

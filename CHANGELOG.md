@@ -13,6 +13,7 @@
 - **学生端小组显示空白及组长越权加入其他小组**：`App_Code/Dal/Students.cs` 中 `GroupTeam`、`GroupMember`、`FreeMember`、`GetSgtitle`、`GetMySgtitle`、`UpdateSgtitle` 六个方法均为空壳返回 `""` 或 `0`，导致学生 myinfo 侧边栏看不到本组成员、mygroup 页面成员列为空、小组名无法修改。补齐全部六处 SQL 实现，并在 `profile/mygroup.aspx.cs` 增加组长/已入组学生禁止加入其他小组的前置检查。
 - **访问资源页综合评分接口列名错误导致服务器错误**：`App_Code/Bll/StudentScoreService.cs` 中 `GetExamScore` 使用错误的列名 `Enum`/`Edate`/`Escore` 查询 `Examresult` 表，实际表名为 `ExamResult`、列名为 `StudentId`/`SubmitTime`/`TotalScore`；`GetSignInScore` 未对聚合结果做 `ISNULL` 和 DBNull 防护；`api/ScoreProxy.ashx` 的 `HasDeductedScore` 缺少建表前置调用。修复三处后访问资源功能恢复正常。
 - **访问资源页 alert/confirm 替换为自定义 Modal**：`student/downfile.aspx` 中 23 处 `alert()` 和 1 处 `confirm()` 全部替换为自定义 Modal 弹窗（支持 info/warn/error 三种类型图标、确认/取消双按钮），遮罩层点击可关闭、带弹性入场动画。
+- **添加学生时参数化查询逐个报参数缺失**：`App_Code/Dal/Students.cs` 的 `Add()` 和 `Update()` 方法中所有 `SqlParameter.Value` 直接赋 `model.XX`，`int?` 属性为 null 时被底层跳过导致 `@Squiz`→`@Sape`→`@Swscore`…逐个报 "not supplied"。统一改为 `(object)model.XX ?? DBNull.Value` 根治，同时在 `teacher/studentadd.aspx.cs` 补上遗漏的 `Squiz=0` 赋值。
 
 ### 涉及文件
 - 课表页：`kcb/CourseSchedule.aspx.cs`
@@ -25,6 +26,7 @@
 - 综合评分服务：`App_Code/Bll/StudentScoreService.cs`
 - 评分代理接口：`api/ScoreProxy.ashx`
 - 数据访问层：`App_Code/Dal/Students.cs`
+- 学生添加页：`teacher/studentadd.aspx.cs`
 
 ## 2026-07-01
 
