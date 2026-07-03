@@ -1,5 +1,13 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-07-03
+
+### 问题修复
+- **教师端学生名册页 .NET 4.8 编译兼容**：`teacher/teachermanage.aspx.cs` 中 `LinkButton` 空值检查使用了 C# 6 的 `?.` null 条件运算符（`lbtn?.Text ?? ""`），在 .NET Framework 4.8 下编译报 CS1525。改为三元表达式 `lbtn != null ? lbtn.Text : ""`，回归经典语法以兼容目标框架。
+
+### 涉及文件
+- 学生名册页：`teacher/teachermanage.aspx.cs`
+
 ## 2026-07-02
 
 ### 新功能

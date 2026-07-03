@@ -56,7 +56,7 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
             return;
 
         LinkButton lbtn = (LinkButton)e.Item.FindControl("LinkBtnQuit");
-        string sgroupText = lbtn?.Text ?? "";
+        string sgroupText = lbtn != null ? lbtn.Text : "";
 
         if (sleader == "true")
         {
