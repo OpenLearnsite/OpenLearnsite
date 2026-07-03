@@ -4,9 +4,11 @@
 
 ### 问题修复
 - **教师端学生名册页 .NET 4.8 编译兼容**：`teacher/teachermanage.aspx.cs` 中 `LinkButton` 空值检查使用了 C# 6 的 `?.` null 条件运算符（`lbtn?.Text ?? ""`），在 .NET Framework 4.8 下编译报 CS1525。改为三元表达式 `lbtn != null ? lbtn.Text : ""`，回归经典语法以兼容目标框架。
+- **编辑学生信息保存后小组/组长信息丢失**：`teacher/studentedit.aspx.cs` 的 `BtnsEdit_Click` 原逻辑新建空白 `Students` 对象仅填写表单可见字段后调用 `Update()`，导致 `Sgroup`、`Sleader` 等不可见字段被 NULL 覆盖。改为从数据库读取现有记录再覆盖可编辑字段，保留小组归属和组长身份。
 
 ### 涉及文件
 - 学生名册页：`teacher/teachermanage.aspx.cs`
+- 学生编辑页：`teacher/studentedit.aspx.cs`
 
 ## 2026-07-02
 

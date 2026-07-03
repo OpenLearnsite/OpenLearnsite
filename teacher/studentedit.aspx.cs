@@ -27,8 +27,8 @@ public partial class Teacher_studentedit : System.Web.UI.Page
         if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
         {
             int Sid = Int32.Parse(Request.QueryString["sid"].ToString());
-            LearnSite.Model.Students student = new LearnSite.Model.Students();
-            student.Sid = Sid;
+            LearnSite.BLL.Students stubll = new LearnSite.BLL.Students();
+            LearnSite.Model.Students student = stubll.GetModel(Sid);
             student.Snum = HttpUtility.HtmlEncode(Tsnum.Text.Trim());
             student.Syear = Int32.Parse(Tsyear.Text.Trim());
             student.Sgrade = Int32.Parse(DDLgrade.SelectedValue);
@@ -40,7 +40,6 @@ public partial class Teacher_studentedit : System.Web.UI.Page
             student.Sphone = HttpUtility.HtmlEncode(Tsphone.Text.Trim());
             student.Sparents = HttpUtility.HtmlEncode(Tsparents.Text.Trim());
             student.Sheadtheacher = HttpUtility.HtmlEncode(Tsheadtheacher.Text.Trim());
-            LearnSite.BLL.Students stubll = new LearnSite.BLL.Students();
             stubll.Update(student);
             Btnsedit.Text = "修改成功";
 
