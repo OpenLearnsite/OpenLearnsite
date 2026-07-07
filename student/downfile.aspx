@@ -206,7 +206,7 @@
                                     return;
                                 }
 
-                                // 如果是"资料"类型（score为0），直接访问资源
+                                // 如果是"资料"类型或免学分资源（score为0），直接访问资源
                                 if (infoResult.score === 0) {
                                     // 直接获取资源链接并跳转
                                     var resourceXhr = new XMLHttpRequest();

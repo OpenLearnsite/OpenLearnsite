@@ -58,7 +58,8 @@ public partial class Teacher_softadd : System.Web.UI.Page
             soft.Ffiletype = "";
             soft.Furl = "";
             soft.Fhide = CheckBoxFhide.Checked;
-            
+            soft.Ffree = CheckBoxFfree.Checked;
+
             // 根据评分方式设置Fopen值
             string scoreType = DDLscoreType.SelectedValue;
             if (scoreType == "comprehensive")

@@ -56,7 +56,15 @@ public partial class Teacher_softview : System.Web.UI.Page
                     LBtnfile.Visible = false;
                     ImageDown.Visible = false;
                 }
-                Labelopen.Text = smodel.Fopen.ToString();
+                if (smodel.Ffree)
+                {
+                    Labelopen.Text = "免学分";
+                    Labelopen.ForeColor = System.Drawing.Color.Green;
+                }
+                else
+                {
+                    Labelopen.Text = smodel.Fopen.ToString();
+                }
                 Labelcontent.Text = HttpUtility.HtmlDecode(smodel.Fcontent);
             }
         }

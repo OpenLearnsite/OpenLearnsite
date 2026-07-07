@@ -71,30 +71,37 @@ public class ScoreProxy : IHttpHandler
             return;
         }
 
+        // 免学分下载资源，直接放行
+        if (softModel.Ffree)
+        {
+            context.Response.Write("{\"code\": 1, \"score\": 0, \"currentScore\": 0, \"hasDeducted\": false}");
+            return;
+        }
+
         // 获取所需学分
         int requiredScore = softModel.Fopen ?? 0;
         if (requiredScore >= 10000)
         {
             requiredScore = requiredScore - 10000;
         }
-        
+
         // 检查学生综合得分是否足够
         LearnSite.BLL.StudentScoreService scoreService = new LearnSite.BLL.StudentScoreService();
         int comprehensiveScore = scoreService.GetComprehensiveScore(cook.Snum);
-        
+
         if (comprehensiveScore < requiredScore)
         {
             context.Response.Write("{\"code\": 0, \"msg\": \"综合得分不足\"}");
             return;
         }
-        
+
         // 检查学生是否已经扣除过该资源的学分
         if (HasDeductedScore(cook.Snum, fileId))
         {
             context.Response.Write("{\"code\": 0, \"msg\": \"已经扣除过该资源的学分，无法重复扣除\"}");
             return;
         }
-        
+
         // 记录学分扣除（不实际修改数据库中的 Sscore，因为综合得分是计算出来的）
         RecordScoreDeduction(cook.Snum, fileId, requiredScore, softModel.Ftitle);
         context.Response.Write("{\"code\": 1, \"msg\": \"学分扣除成功\"}");
@@ -253,7 +260,14 @@ public class ScoreProxy : IHttpHandler
         if (softModel.Fclass == "资料")
         {
             // 直接访问，不需要扣除学分
-            context.Response.Write("{\"code\": 1, \"score\": 0, \"currentScore\": 0, \"hasDeducted\": false}");
+            context.Response.Write("{\"code\": 1, \"score\": 0, \"currentScore\": 0, \"hasDeducted\": false, \"isFree\": true}");
+            return;
+        }
+
+        // 免学分下载资源
+        if (softModel.Ffree)
+        {
+            context.Response.Write("{\"code\": 1, \"score\": 0, \"currentScore\": 0, \"hasDeducted\": false, \"isFree\": true}");
             return;
         }
 
@@ -263,15 +277,15 @@ public class ScoreProxy : IHttpHandler
         {
             requiredScore = requiredScore - 10000;
         }
-        
+
         // 获取学生当前综合得分
         LearnSite.BLL.StudentScoreService scoreService = new LearnSite.BLL.StudentScoreService();
         int currentScore = scoreService.GetComprehensiveScore(cook.Snum);
-        
+
         // 检查是否已经扣除过该资源的学分
         bool hasDeducted = HasDeductedScore(cook.Snum, fileId);
-        
-        context.Response.Write("{\"code\": 1, \"score\": " + requiredScore + ", \"currentScore\": " + currentScore + ", \"hasDeducted\": " + (hasDeducted ? "true" : "false") + "}");
+
+        context.Response.Write("{\"code\": 1, \"score\": " + requiredScore + ", \"currentScore\": " + currentScore + ", \"hasDeducted\": " + (hasDeducted ? "true" : "false") + ", \"isFree\": false}");
     }
 
     public bool IsReusable

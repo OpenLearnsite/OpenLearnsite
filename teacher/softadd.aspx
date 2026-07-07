@@ -61,6 +61,9 @@
                         <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #334155; cursor: pointer;">
                             <asp:CheckBox ID="CheckBoxFhid" runat="server" Text="是否共享" />
                         </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #059669; cursor: pointer;" title="开启后学生下载此资源不扣除学分">
+                            <asp:CheckBox ID="CheckBoxFfree" runat="server" Text="免学分下载" />
+                        </label>
                     </div>
                 </div>
             </div>

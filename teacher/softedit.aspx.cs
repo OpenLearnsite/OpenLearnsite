@@ -49,6 +49,7 @@ public partial class Teacher_softedit : System.Web.UI.Page
         LabelFhit.Text = model.Fhit.ToString();
         LabelFfiletype.Text = model.Ffiletype;
         CheckBoxFhide.Checked = model.Fhide;
+        CheckBoxFfree.Checked = model.Ffree;
         ddlcategory.SelectedValue = model.Fyid.ToString();
         
         int fopenValue = model.Fopen ?? 0;
@@ -91,7 +92,8 @@ public partial class Teacher_softedit : System.Web.UI.Page
             soft.Ffiletype = LabelFfiletype.Text;
             soft.Furl = Linkold.CommandArgument;
             soft.Fhide = CheckBoxFhide.Checked;
-            
+            soft.Ffree = CheckBoxFfree.Checked;
+
             string scoreType = DDLscoreType.SelectedValue;
             if (scoreType == "comprehensive")
             {

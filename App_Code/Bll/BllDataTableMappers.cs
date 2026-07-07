@@ -972,6 +972,10 @@ namespace LearnSite.BLL
                     {
                         model.Fyid = int.Parse(dt.Rows[n]["Fyid"].ToString());
                     }
+                    if (dt.Rows[n].Table.Columns.Contains("Ffree") && dt.Rows[n]["Ffree"].ToString() != "")
+                    {
+                        model.Ffree = dt.Rows[n]["Ffree"].ToString() == "1" || dt.Rows[n]["Ffree"].ToString().ToLower() == "true";
+                    }
                     modelList.Add(model);
                 }
             }

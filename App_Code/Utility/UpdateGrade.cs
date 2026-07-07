@@ -3528,5 +3528,17 @@ namespace LearnSite.DBUtility
                 }
             }
         }
+
+        /// <summary>
+        /// 补丁 1917 — Soft 表添加免学分下载字段 Ffree
+        /// </summary>
+        public static void UpdateTable1917()
+        {
+            string table = "Soft";
+            if (!DbHelperSQL.ColumnExists(table, "Ffree"))
+            {
+                DbHelperSQL.AddColumn(table, "Ffree", "bit", 0);
+            }
+        }
     }
 }
