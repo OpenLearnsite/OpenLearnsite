@@ -242,26 +242,7 @@ public partial class index : System.Web.UI.Page
         if (model == null)
         {
             int loginm = LearnSite.Common.XmlHelp.LoginMode();
-            string msgstr = loginm == 1 ? "『当前为班级密码模式』" : "『当前为个人密码模式』";
-            
-            // Debugging
-            if (loginm == 1) {
-                LearnSite.BLL.Students bll = new LearnSite.BLL.Students();
-                LearnSite.Model.Students stu = bll.SnumGetModel(Snum);
-                if (stu != null) {
-                    string sgrade = stu.Sgrade.ToString();
-                    string sclass = stu.Sclass.ToString();
-                    LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
-                    LearnSite.Model.Room rmodel = rbll.GetModel(stu.Sgrade.Value, stu.Sclass.Value);
-                    if (rmodel != null) {
-                        msgstr += " Debug: 期待的班级密码为(" + rmodel.Rpwd + ") 输入的是(" + Spwd + ") 数据库Rset=" + rmodel.Rset;
-                    } else {
-                        msgstr += " Debug: 找不到该班级的Room记录 (Sgrade=" + sgrade + ", Sclass=" + sclass + ")";
-                    }
-                } else {
-                    msgstr += " Debug: 找不到该学生 (" + Snum + ")";
-                }
-            }
+            string msgstr = loginm == 1 ? "『当前为班级密码模式』 请联系任课老师查看上课页面中设置的上课班级登录密码。" : "『当前为个人密码模式』";
             
             msg = "用户名或密码错误！" + msgstr;
             RedirectWithMessage(msg);
