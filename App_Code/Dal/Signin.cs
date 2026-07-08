@@ -1256,13 +1256,10 @@ namespace LearnSite.DAL
         public DataTable GetClassListQattitude(int Sgrade, int Sclass, int Qcid)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select  Qnum as Snum,Qattitude as Score ");
-            strSql.Append(" FROM Signin ");
-            string strWhere = " Qcid=" + Qcid + " and Qgrade=" + Sgrade + " and Qclass=" + Sclass + " order by Qnum ";
-            if (strWhere.Trim() != "")
-            {
-                strSql.Append(" where " + strWhere);
-            }
+            strSql.Append("select s.Qnum as Snum,s.Qattitude as Score from Signin s inner join (");
+            strSql.Append("select Qnum,MAX(Qid) as MaxQid from Signin ");
+            strSql.Append("where Qgrade=" + Sgrade + " and Qclass=" + Sclass);
+            strSql.Append(" group by Qnum) t on s.Qid=t.MaxQid order by s.Qnum");
             return DbHelperSQL.Query(strSql.ToString()).Tables[0];
         }
         /// <summary>

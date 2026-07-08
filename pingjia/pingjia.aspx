@@ -187,14 +187,6 @@ Inherits="pingjia_pingjia" %>
               AutoPostBack="True"
               OnCheckedChanged="Chk_CheckedChanged"
             />
-            <asp:CheckBox
-              ID="ChkPeer"
-              runat="server"
-              Text="互评"
-              Checked="false"
-              AutoPostBack="True"
-              OnCheckedChanged="Chk_CheckedChanged"
-            />&nbsp;
           </td>
         </tr>
         <tr>

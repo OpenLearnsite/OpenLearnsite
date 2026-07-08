@@ -364,6 +364,12 @@ namespace LearnSite.DAL
 		#endregion  BasicMethod
 		#region  ExtensionMethod
 
+        public DataTable GetClassExamScore(int Eid, int Sgrade, int Sclass)
+        {
+            string mysql = "select a.Asnum as Snum,a.Ascore as Score from Answers a inner join Students s on a.Asnum=s.Snum where a.Eid=" + Eid + " and s.Sgrade=" + Sgrade + " and s.Sclass=" + Sclass + " order by a.Asnum";
+            return DbHelperSQL.Query(mysql).Tables[0];
+        }
+
 		#endregion  ExtensionMethod
 	}
 }
