@@ -9,9 +9,9 @@
 </head>
 <body>
     <form id="form1" runat="server">
-<div id="background" style="text-align: center; width:100%">
-    <div style="width: 780px; margin:auto;">        
-        <div  style="border: 1px solid #939CA2; height: 20px; text-align:center; font-size: 12pt; font-family: 宋体; font-weight: bold;background-color:#939CA2 ; margin:auto; ">
+<div id="background" style="text-align: center;">
+    <div style="max-width:820px; margin:auto; padding:8px;">        
+        <div  style="border: 1px solid #939CA2; height: 24px; text-align:center; font-size: 12pt; font-family: 宋体; font-weight: bold;background-color:#939CA2 ; margin:auto; ">
        〖课后思考〗<asp:Label ID="LabelTitle" runat="server" Text=""></asp:Label>
         &nbsp;&nbsp;<asp:ImageButton ID="BtnEdit" runat="server" ToolTip="点击修改" 
                      ImageUrl="~/images/edit.gif" onclick="BtnEdit_Click" />         
@@ -20,14 +20,14 @@
     <br />    
     <asp:Repeater ID="Repeater1" runat="server">   
       <ItemTemplate>      
-       <div  style=" width:780px;  font-size:11pt; text-align:left; margin:auto;">	
+       <div  style="max-width:820px; font-size:11pt; text-align:left; margin:auto;">	
        <br />	
-		&nbsp;&nbsp;&nbsp;&nbsp;<%# HttpUtility.HtmlDecode( Eval("Fcontent").ToString())%><br /><div style=" text-align:right">
-		<%# Eval("Fdate")%>
-		</div>
-		<br />
-		</div>		
-		</ItemTemplate>
+        &nbsp;&nbsp;&nbsp;&nbsp;<%# HttpUtility.HtmlDecode( Eval("Fcontent").ToString())%><br /><div style=" text-align:right">
+        <%# Eval("Fdate")%>
+        </div>
+        <br />
+        </div>		
+        </ItemTemplate>
      </asp:Repeater>
     </div>        
     <br />
