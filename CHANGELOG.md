@@ -1,5 +1,30 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-07-08
+
+### 新功能
+- **学生顶部导航新增"课堂测验"入口**：`student/Stud.master` 顶部导航栏（含桌面端和移动端菜单）中"我的作品"后增加"课堂测验"链接，指向 `student/mynewexam.aspx`，方便学生快速进入课堂测验。
+- **数据库迁移 1.9.1.8**：`Answers` 表新增 `Acredit (int)` 字段，`Exams` 表新增 `Eorder (nvarchar(50))` 字段（乱序设置），走统一迁移链路，支持新旧库升级。
+
+### 问题修复
+- **登录页 Debug 信息泄露班级密码**：`index.aspx.cs` 在班级密码模式下密码错误时，移除原 Debug 输出（含班级密码明文、学生学号等），改为通用提示语"请联系任课老师查看上课页面中设置的上课班级登录密码"，避免安全风险。
+- **"探讨反思"编辑/添加页按钮样式被内联样式覆盖**：`lessons/thinkadd.aspx`、`lessons/thinkedit.aspx` 的保存/添加和返回按钮同时存在 `BackColor=WhiteSmoke` 等旧内联样式和 Tailwind 类 `bg-blue-500`，内联样式优先级更高导致按钮显示为灰色。移除冲突内联属性，统一使用 Tailwind 蓝色主题。
+- **"探讨反思"弹窗内容宽度溢出、不可拖动**：`js/course.js` 中 `tshow` 弹窗宽度从 560px 增至 860px；`lessons/thinkshow.aspx`、`thinkadd.aspx`、`thinkedit.aspx` 固定 `width:780px` 改为 `max-width:820px`，编辑器宽度改为 `100%`，消除水平滚动条。
+- **Pixel Art Maker 页面中文乱码**：`pixelartmaker/index.html` 缺少 `<meta charset="utf-8"/>` 声明，浏览器以错误编码渲染导致中文显示为乱码，补齐编码声明。
+- **编程活动开关指令状态文字无颜色区分**：`student/program.aspx.cs` 中"编程未开始！"显示为红色、"编程已开始！"显示为绿色，便于教师和学生快速识别活动状态。开始创作时未开始的提示改为引导教师操作的说明。
+
+### 升级增强
+- **数据库迁移版本检测同步至 1.9.1.8**：`UpdateGrade.cs` 的 `GetTargetVersion()` 返回 `"1918"`，`GetCurrentVersion()` 和 `TableCheck()` 增加对 `Exams.Eorder`、`Answers.Acredit` 字段的检测，`upgrade.aspx.cs` 旧版升级路径中补上 `UpdateTable1918()` 调用，确保版本对比区域正确显示最新版本号。
+
+### 涉及文件
+- 登录安全：`index.aspx.cs`
+- 学生导航：`student/Stud.master`
+- 编程活动页：`student/program.aspx.cs`
+- Pixel Art：`pixelartmaker/index.html`
+- 探讨反思：`lessons/thinkshow.aspx`、`lessons/thinkadd.aspx`、`lessons/thinkedit.aspx`、`js/course.js`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
+- 升级页面：`upgrade.aspx.cs`
+
 ## 2026-07-03
 
 ### 问题修复
