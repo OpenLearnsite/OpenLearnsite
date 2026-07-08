@@ -146,6 +146,7 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.1.5", Description = "补齐 Answers 表订正状态字段 Arev",                   Apply = UpdateGrade.UpdateTable1915 },
             new MigrationEntry { Version = "1.9.1.6", Description = "补齐 Students 表成绩字段（阅读、互评、网页、自主、游戏、检测、签到）", Apply = UpdateGrade.UpdateTable1916 },
             new MigrationEntry { Version = "1.9.1.7", Description = "Soft 表添加免学分下载字段 Ffree",                         Apply = UpdateGrade.UpdateTable1917 },
+            new MigrationEntry { Version = "1.9.1.8", Description = "Answers 表添加 Acredit 字段，Exams 表添加 Eorder 字段",   Apply = UpdateGrade.UpdateTable1918 },
         };
 
         // ---------------------------------------------------------------
