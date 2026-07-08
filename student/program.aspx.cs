@@ -122,6 +122,7 @@ public partial class Student_program : System.Web.UI.Page
             LearnSite.BLL.Room roomBll = new LearnSite.BLL.Room();
             bool isBegin = roomBll.IsRscratch(cook.Sgrade, cook.Sclass);
             Labelscratch.Text = isBegin ? "编程已开始!" : "编程未开始!";
+            Labelscratch.Style["color"] = isBegin ? "green" : "red";
         }
         else
         {
@@ -211,7 +212,7 @@ public partial class Student_program : System.Web.UI.Page
             if (isBegin)
                 Response.Redirect(url);
             else
-                LearnSite.Common.WordProcess.Alert("活动还未开始，请仔细听讲技术关键点！", this.Page);
+                LearnSite.Common.WordProcess.Alert("活动还未开始，请任课教师在上课页面上方点击模拟学生，进入此活动页面点击开关指令按钮操作。", this.Page);
         }
     }
 
@@ -225,10 +226,12 @@ public partial class Student_program : System.Web.UI.Page
         {
             bll.updateRscratch(Qgrade, Qclass, false);
             Labelscratch.Text = "编程未开始!";
+            Labelscratch.Style["color"] = "red";
         }
         else
         {
             Labelscratch.Text = "编程已开始!";
+            Labelscratch.Style["color"] = "green";
             bll.updateRscratch(Qgrade, Qclass, true);
         }
     }
