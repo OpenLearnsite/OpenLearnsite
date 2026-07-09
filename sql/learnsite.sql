@@ -693,6 +693,7 @@ CREATE TABLE [dbo].[Room](
 	[RLogin] [bit] NULL,
 	[Rpass] [bit] NULL,
 	[Rtitle] [bit] NULL,
+	[Rlevel] [bit] NULL,
  CONSTRAINT [PK_Room] PRIMARY KEY CLUSTERED 
 (
 	[Rid] ASC

@@ -152,6 +152,7 @@ public partial class Teacher_start : System.Web.UI.Page
         CheckBoxip.Checked = rmodel.Rlock;
         CheckBoxOpen.Checked = rmodel.Ropen;
         CheckBoxRgauge.Checked = rmodel.Rgauge;
+        CheckBoxRlevel.Checked = rmodel.Rlevel;
         CheckBoxPwd.Checked = rmodel.Rpwdsee;
         CheckBoxShare.Checked = rmodel.Rshare;
         CheckBoxGroupShare.Checked = rmodel.Rgroupshare;
@@ -981,6 +982,14 @@ public partial class Teacher_start : System.Web.UI.Page
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
         rbll.UpdateMyRgauge(Rgrade, Rclass, isgauge);//选择班级上课时，默认将互评自动设置为关，方便适当使用
+    }
+    protected void CheckBoxRlevel_CheckedChanged(object sender, EventArgs e)
+    {
+        LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+        bool islevel = CheckBoxRlevel.Checked;
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        rbll.UpdateMyRlevel(Rgrade, Rclass, islevel);
     }
     protected void CheckBoxPwd_CheckedChanged(object sender, EventArgs e)
     {

@@ -610,6 +610,10 @@ namespace LearnSite.DAL
                 {
                     model.Wgrade = int.Parse(ds.Tables[0].Rows[0]["Wgrade"].ToString());
                 }
+                if (ds.Tables[0].Rows[0]["Wclass"].ToString() != "")
+                {
+                    model.Wclass = int.Parse(ds.Tables[0].Rows[0]["Wclass"].ToString());
+                }
                 if (ds.Tables[0].Rows[0]["Wterm"].ToString() != "")
                 {
                     model.Wterm = int.Parse(ds.Tables[0].Rows[0]["Wterm"].ToString());

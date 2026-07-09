@@ -43,6 +43,22 @@
 - 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
 - 升级页面：`upgrade.aspx.cs`
 
+### 新功能
+- **分数/等级显示切换**：`teacher/start.aspx` 新增"分数/等级"复选框，勾选后学生端 `mywork.aspx` 和 `downwork.aspx` 的学分列自动切换为 ABCD 等第显示（G=12, A=10, B=8, C=6, D=4, E=2, O=0），便于教师按等级评价而非分值评价。
+
+### 问题修复
+- **`downwork.aspx` 等级切换条件永远不满足**：`Works.GetModel(int Wid)` 从未解析数据库中的 `Wclass` 列，导致 `wmodel.Wclass` 始终为 null，`downwork.aspx.cs` 的等级判断条件 `wmodel.Wclass.HasValue` 恒为 false，即使班级已开启分数/等级模式仍显示数值。补全 `Wclass` 列解析。
+
+### 升级增强
+- **数据库迁移 1.9.1.9**：`Room` 表新增 `Rlevel (bit)` 字段（分数/等级切换），走统一迁移链路，支持新旧库升级；`sql/learnsite.sql` 及 `sql/learnsite_xg.sql` 同步更新建表脚本。
+
+### 涉及文件
+- 分数/等级切换：`teacher/start.aspx`、`teacher/start.aspx.cs`、`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Model/Room.cs`
+- 学生端学分等级显示：`student/mywork.aspx.cs`、`student/downwork.aspx.cs`
+- Wclass 解析修复：`App_Code/Dal/Works.cs`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
+- 升级页面：`upgrade.aspx.cs`
+
 ## 2026-07-03
 
 ### 问题修复

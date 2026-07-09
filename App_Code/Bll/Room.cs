@@ -222,6 +222,14 @@ namespace LearnSite.BLL
         {
             dal.UpdateMyRgauge(Rgrade, Rclass, Rgauge);
         }
+        public void UpdateMyRlevel(int Rgrade, int Rclass, bool Rlevel)
+        {
+            dal.UpdateMyRlevel(Rgrade, Rclass, Rlevel);
+        }
+        public bool GetRlevel(int Rgrade, int Rclass)
+        {
+            return dal.GetRlevel(Rgrade, Rclass);
+        }
 
         /// <summary>
         /// 班级编程控制开关
