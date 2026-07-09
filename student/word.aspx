@@ -347,6 +347,7 @@
         </div>
       </div>
 	    <span class="word-toolbar">
+	    <button type="button" onclick="showMission()" class="word-toolbar__btn word-toolbar__btn--secondary"><i class="fa fa-book" aria-hidden="true"></i><span>查看学案</span></button>
 	    <button id="savebtn" type="button" onclick="savework();" class="word-toolbar__btn"><i class="fa fa-save" aria-hidden="true"></i><span>保存作品</span></button>
 	    <button id="returnbtn" type="button" onclick="returnurl();" class="word-toolbar__btn word-toolbar__btn--neutral"><i class="fa fa-reply" aria-hidden="true"></i><span>返回学案</span></button>
 	    </span>
@@ -427,13 +428,26 @@
       </div>
     </div>
   </div>
-  
+
+    <!-- 学案滑动窗口 -->
+    <div id="mcontext" style="display: none; background: #fffdea; overflow-y: auto; overflow-x: hidden;
+         position: fixed; width: 500px; height: 50%; z-index: 9999; opacity:0.9; font-size: 16px;
+         right: 0px; bottom: 0px; padding: 2px;">
+        <div style="margin:10px;">
+            <h4><%=Titles %></h4>
+            <%=Mcontents %>
+        </div>
+    </div>
+
     <script type="text/javascript">
         window.__wordConfig = {
             id: "<%=Id %>",
             words: "<%=Words %>",
             fpage: "<%=Fpage %>"
         };
+        function showMission() {
+            $("#mcontext").slideToggle();
+        }
     </script>
     <script type="text/javascript" src="../js/word.js"></script>
 </body>

@@ -59,6 +59,21 @@
 - 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
 - 升级页面：`upgrade.aspx.cs`
 
+### 问题修复
+- **网页编辑器保存始终显示成功但文件未写入**：`htmledit.js` 的 `savehtml()` 传 `cfg.lid`（纯数字）到 `uploadhtml.ashx`，`SaveHtml()` 内部 `id.Split('-')` 期望 `Cid-Mid-Lid` 格式，导致索引越界异常被静默吞掉。改为传 `cfg.id`（Cid-Mid-Lid 格式），同时 `.done()` 检查响应内容中是否含"失败"文字，不再无条件显示"保存成功"。
+- **网页编辑器打开已有文件显示空白**：`htmledit.aspx.cs` 从未读取 `html` 参数中的文件路径，ace 编辑器初始化为空。改为解码 `html` 参数、读取 `website/{snum}/{filename}` 文件内容并以 base64 传给前端，`htmledit.js` 解码后填入编辑器。
+- **网页类型活动学案面板显示不全**：`htmleditor.aspx` 的 `#mcontext` 缺少 `width` 且使用固定 `height:420px`，内容宽于面板或过长时被截断。改为 `width:500px; height:50%`，暖白背景，与 mxgraph 样式一致。
+- **`cover` 空引用风险**：`App_Code/Bll/Works.cs` 中 `cover.ContentLength` 未判空，JS 传空字符串时可能抛 NRE。添加 `cover != null` 检查。
+
+### 新功能
+- **Word 文档/像素画活动新增"查看学案"按钮**：`student/word.aspx` 和 `student/pixel.aspx` 工具栏添加"查看学案"按钮（书图标、青绿色），点击后右下角滑出学案内容面板，与 mxgraph 风格一致。`word.css` 新增 `--secondary` 样式。
+
+### 涉及文件
+- 网页编辑器修复：`student/htmledit.aspx`、`student/htmledit.aspx.cs`、`js/htmledit.js`、`App_Code/Bll/Works.cs`
+- 网页类型学案面板：`student/htmleditor.aspx`
+- Word 文档学案：`student/word.aspx`、`css/theme/student/word.css`
+- 像素画学案：`student/pixel.aspx`
+
 ## 2026-07-03
 
 ### 问题修复
