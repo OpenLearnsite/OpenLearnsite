@@ -3,7 +3,7 @@ using System.Data;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
-public partial class Student_myexam : System.Web.UI.Page
+public partial class Student_mynewexam : System.Web.UI.Page
 {
     LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
     protected void Page_Load(object sender, EventArgs e)
