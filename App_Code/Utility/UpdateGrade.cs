@@ -36,13 +36,14 @@ namespace LearnSite.DBUtility
 
         public static string GetTargetVersion()
         {
-            return "1916";
+            return "1918";
         }
 
         public static string GetCurrentVersion()
         {
             try
             {
+                if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns() && HasStudentScoreColumns() && DbHelperSQL.ColumnExists("Exams", "Eorder") && DbHelperSQL.ColumnExists("Answers", "Acredit")) return "1918";
                 if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns() && HasStudentScoreColumns()) return "1916";
                 if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns()) return "1914";
                 if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables()) return "1913";
@@ -90,6 +91,8 @@ namespace LearnSite.DBUtility
                         if (!DbHelperSQL.TabExists("CourseActivityPlanDraft")) return false;
                         if (!HasStudentRuntimeColumns()) return false;
                         if (!HasStudentScoreColumns()) return false;
+                        if (!DbHelperSQL.ColumnExists("Exams", "Eorder")) return false;
+                        if (!DbHelperSQL.ColumnExists("Answers", "Acredit")) return false;
                         return DbHelperSQL.ColumnExists(CheckTabel, CheckField);
                     }
                     catch
@@ -3538,6 +3541,19 @@ namespace LearnSite.DBUtility
             if (!DbHelperSQL.ColumnExists(table, "Ffree"))
             {
                 DbHelperSQL.AddColumn(table, "Ffree", "bit", 0);
+            }
+        }
+
+        public static void UpdateTable1918()
+        {
+            if (!DbHelperSQL.ColumnExists("Answers", "Acredit"))
+            {
+                DbHelperSQL.AddColumn("Answers", "Acredit", "int", -1);
+            }
+
+            if (!DbHelperSQL.ColumnExists("Exams", "Eorder"))
+            {
+                DbHelperSQL.AddColumn("Exams", "Eorder", "nvarchar(50)", null);
             }
         }
     }

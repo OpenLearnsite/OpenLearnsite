@@ -763,6 +763,11 @@ namespace LearnSite.DAL
 
         public void Upgrade()
         {
+            string mysql = "UPDATE Students SET Sgrade = Sgrade + 1";
+            DbHelperSQL.ExecuteSql(mysql);
+
+            mysql = "DELETE FROM Students WHERE NOT EXISTS (SELECT 1 FROM Room WHERE Rgrade = Sgrade AND Rclass = Sclass)";
+            DbHelperSQL.ExecuteSql(mysql);
         }
 
         public string GetYear(int Sgrade)

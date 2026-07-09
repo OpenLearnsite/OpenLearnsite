@@ -17,7 +17,7 @@
 </head>
 <body ondragstart="return false" onselectstart ="return false" >
      <form id="form1" runat="server">
-<div class="w-full max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
+<div class="w-full max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
     <!-- Work Info Card -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
         <div class="flex flex-wrap items-center gap-2 mb-4 text-slate-800">

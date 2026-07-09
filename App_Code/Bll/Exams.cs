@@ -150,6 +150,11 @@ namespace LearnSite.BLL
 		#endregion  BasicMethod
 		#region  ExtensionMethod
 
+        public DataTable GetClassExamScore(int Eid, int Sgrade, int Sclass)
+        {
+            return dal.GetClassExamScore(Eid, Sgrade, Sclass);
+        }
+
 		#endregion  ExtensionMethod
 	}
 }

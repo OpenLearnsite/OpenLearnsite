@@ -1508,18 +1508,14 @@ namespace LearnSite.Common
         }
         public static string kmhtml(string mmurl)
         {
-            string str = "";
-            string shtm = Common.Template.kitymindhtm();
             string mmpath = HttpContext.Current.Server.MapPath(mmurl);
             if (File.Exists(mmpath))
             {
-                if (shtm != "")
-                {
-                    string jsurl = mmurl.Replace("~", "..");
-                    str = shtm.Replace("demo.km", jsurl);
-                }
+                string absUrl = VirtualPathUtility.ToAbsolute(mmurl);
+                string encUrl = HttpUtility.UrlEncode(absUrl);
+                return "<iframe frameborder='0' src='../plugins/km/view.aspx?file=" + encUrl + "' width='100%' height='800' class='rounded-xl'></iframe>";
             }
-            return str;
+            return "";
         }
 
         public static string sbnewhtml(string Wid)

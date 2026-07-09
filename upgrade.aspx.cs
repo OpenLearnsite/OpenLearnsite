@@ -94,6 +94,7 @@ public partial class UpGrade : System.Web.UI.Page
                     LearnSite.DBUtility.UpdateGrade.UpdateTable1900();
                     LearnSite.DBUtility.UpdateGrade.UpdateTable1910();
                     LearnSite.DBUtility.UpdateGrade.UpdateTable1916();
+                    LearnSite.DBUtility.UpdateGrade.UpdateTable1918();
                     LearnSite.DBUtility.UpdateGrade.InitTimeSlots();
                 }
                 List<LearnSite.DBUtility.MigrationResult> pendingResults = LearnSite.DBUtility.DbMigration.RunAllPending();

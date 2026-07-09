@@ -594,6 +594,7 @@ namespace LearnSite.BLL
                     TopicReply rbll = new TopicReply();
                     TxtFormBack xbll = new TxtFormBack();
                     Solves vbll = new Solves();
+                    Exams ebll = new Exams();
 
                     for (int i = 0; i < dcount; i++)
                     {
@@ -637,7 +638,6 @@ namespace LearnSite.BLL
                             case "36"://素材库
                             case "37"://网站设计
                             case "38"://网页课件
-                            case "39"://课堂测验
                                 DataTable dtms = wbll.getScoreList(Lxid, Sgrade, Sclass);
                                 if (dtms.Rows.Count > 0)
                                 {
@@ -646,6 +646,16 @@ namespace LearnSite.BLL
                                     dtstus.Columns[Ltitlestr].ColumnName = displayTitle;
                                 }
                                 dtms.Dispose();
+                                break;
+                            case "39"://课堂测验
+                                DataTable dtex = ebll.GetClassExamScore(Lxid, Sgrade, Sclass);
+                                if (dtex.Rows.Count > 0)
+                                {
+                                    dtstus.Columns.Add(Ltitlestr, typeof(string));
+                                    GetScore(dtstus, Ltitlestr, dtex);
+                                    dtstus.Columns[Ltitlestr].ColumnName = displayTitle;
+                                }
+                                dtex.Dispose();
                                 break;
                             case "2"://调查
                                 DataTable dtsf = fbll.GetClassScore(Lxid, Sgrade, Sclass);
@@ -861,6 +871,7 @@ namespace LearnSite.BLL
                     TopicReply rbll = new TopicReply();
                     TxtFormBack xbll = new TxtFormBack();
                     Solves vbll = new Solves();
+                    Exams ebll = new Exams();
 
                     for (int i = 0; i < dcount; i++)
                     {
@@ -902,10 +913,14 @@ namespace LearnSite.BLL
                             case "36":
                             case "37":
                             case "38":
-                            case "39":
                                 DataTable dtms = wbll.getScoreList(Lxid, Sgrade, Sclass);
                                 totalScore += GetStudentScoreFromTable(dtms, Snum);
                                 dtms.Dispose();
+                                break;
+                            case "39":
+                                DataTable dtex = ebll.GetClassExamScore(Lxid, Sgrade, Sclass);
+                                totalScore += GetStudentScoreFromTable(dtex, Snum);
+                                dtex.Dispose();
                                 break;
                             case "2":
                                 DataTable dtsf = fbll.GetClassScore(Lxid, Sgrade, Sclass);

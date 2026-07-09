@@ -1,5 +1,48 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-07-09
+
+### 问题修复
+- **课程总评页课堂表现和课堂测验分值不显示**：`teacher/coursetotal.aspx.cs` 中 `GetClassListQattitude` 按 `Qcid=Cid` 过滤签到记录，但签到表的 `Qcid` 来自 `Room.Rcid` 而非课程 `Cid`，导致汇总学生列表时课堂表现和课堂测验两列均为空。改为按 `Qgrade`/`Qclass` + `MAX(Qid)` 子查询取最新记录，不再依赖 `Qcid` 过滤。
+- **`mynewexam.aspx` 编译指向错误**：ASPX 头部的 `CodeFile` 和 `Inherits` 仍引用旧的 `myexam.aspx.cs` / `Student_myexam`，与真实文件名 `mynewexam.aspx.cs` / `Student_mynewexam` 不一致，导致页面编译时找不到正确的 code-behind。修正为匹配实际文件名。
+- **`pingjia.aspx` 导出 Excel 下载的是页面本身**：原实现使用 `GridView.RenderControl` + `StringWriter` 生成 Excel 内容，但在母版页环境下渲染受母版页生命周期干扰，且 `CompleteRequest()` 后母版页继续输出 HTML，浏览器收到的响应混杂 Excel 内容 + 母版页 HTML。改为直接 `Response.Write` 构建 HTML 表格 + `Response.End()` 提前终止请求，避免母版页输出污染。同时将表头从英文数据库字段名映射为中文，列顺序与页面 GridView 保持一致。
+- **`manager/upgrade.aspx` 学年升班执行后学生未升级**：`App_Code/Dal/Students.cs` 的 `Upgrade()` 方法体为空，升班操作走完流程返回成功但数据库无变化。补上 `UPDATE Sgrade = Sgrade + 1` 和清理毕业学生的 `DELETE` 逻辑。
+- **数据库备份在本地 LocalDB 下失败**：`DbBackupPhysicalPath` 配置为 Docker 容器路径 `/app/backupdb`，用户在 Windows LocalDB 下运行时不复存在，而 `ModernBackup` 无回退逻辑直接报错。改为配置路径失败后依次回退 SQL Server 默认备份目录和 Web 应用 `~/backupdb` 目录（自动创建），兼容 Docker 和本地部署。
+- **km 思维导图预览不可见**：`WordProcess.kmhtml` 原注入完整 HTML 模板（含 `<head>`、Bootstrap、Angular、kityminder）到母版页容器内，导致 CSS/JS 冲突且资源相对路径解析错误。改为 iframe 嵌入 `plugins/km/view.aspx`，`kmhtml` 用 `VirtualPathUtility.ToAbsolute()` 生成绝对路径传给 `view.aspx`，避免相对路径错误。
+- **`downwork.aspx` 页面内容被截断**：容器 `max-w-4xl` 宽度不足，改为 `max-w-6xl`，使下载任务列表完整显示。
+
+### 涉及文件
+- 课程总评页：`teacher/coursetotal.aspx.cs`、`App_Code/Dal/Signin.cs`
+- 学生测验页：`student/mynewexam.aspx`
+- 学生评价页：`pingjia/pingjia.aspx.cs`
+- 学年升班：`manager/upgrade.aspx.cs`、`App_Code/Dal/Students.cs`
+- 数据库备份：`App_Code/Utility/DbBackup.cs`
+- km 思维导图：`App_Code/Common/WordProcess.cs`、`plugins/km/view.aspx`
+- 下载任务页：`student/downwork.aspx`
+
+### 新功能
+- **学生顶部导航新增"课堂测验"入口**：`student/Stud.master` 顶部导航栏（含桌面端和移动端菜单）中"我的作品"后增加"课堂测验"链接，指向 `student/mynewexam.aspx`，方便学生快速进入课堂测验。
+- **数据库迁移 1.9.1.8**：`Answers` 表新增 `Acredit (int)` 字段，`Exams` 表新增 `Eorder (nvarchar(50))` 字段（乱序设置），走统一迁移链路，支持新旧库升级。
+
+### 问题修复
+- **登录页 Debug 信息泄露班级密码**：`index.aspx.cs` 在班级密码模式下密码错误时，移除原 Debug 输出（含班级密码明文、学生学号等），改为通用提示语"请联系任课老师查看上课页面中设置的上课班级登录密码"，避免安全风险。
+- **"探讨反思"编辑/添加页按钮样式被内联样式覆盖**：`lessons/thinkadd.aspx`、`lessons/thinkedit.aspx` 的保存/添加和返回按钮同时存在 `BackColor=WhiteSmoke` 等旧内联样式和 Tailwind 类 `bg-blue-500`，内联样式优先级更高导致按钮显示为灰色。移除冲突内联属性，统一使用 Tailwind 蓝色主题。
+- **"探讨反思"弹窗内容宽度溢出、不可拖动**：`js/course.js` 中 `tshow` 弹窗宽度从 560px 增至 860px；`lessons/thinkshow.aspx`、`thinkadd.aspx`、`thinkedit.aspx` 固定 `width:780px` 改为 `max-width:820px`，编辑器宽度改为 `100%`，消除水平滚动条。
+- **Pixel Art Maker 页面中文乱码**：`pixelartmaker/index.html` 缺少 `<meta charset="utf-8"/>` 声明，浏览器以错误编码渲染导致中文显示为乱码，补齐编码声明。
+- **编程活动开关指令状态文字无颜色区分**：`student/program.aspx.cs` 中"编程未开始！"显示为红色、"编程已开始！"显示为绿色，便于教师和学生快速识别活动状态。开始创作时未开始的提示改为引导教师操作的说明。
+
+### 升级增强
+- **数据库迁移版本检测同步至 1.9.1.8**：`UpdateGrade.cs` 的 `GetTargetVersion()` 返回 `"1918"`，`GetCurrentVersion()` 和 `TableCheck()` 增加对 `Exams.Eorder`、`Answers.Acredit` 字段的检测，`upgrade.aspx.cs` 旧版升级路径中补上 `UpdateTable1918()` 调用，确保版本对比区域正确显示最新版本号。
+
+### 涉及文件
+- 登录安全：`index.aspx.cs`
+- 学生导航：`student/Stud.master`
+- 编程活动页：`student/program.aspx.cs`
+- Pixel Art：`pixelartmaker/index.html`
+- 探讨反思：`lessons/thinkshow.aspx`、`lessons/thinkadd.aspx`、`lessons/thinkedit.aspx`、`js/course.js`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
+- 升级页面：`upgrade.aspx.cs`
+
 ## 2026-07-03
 
 ### 问题修复
