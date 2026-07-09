@@ -803,7 +803,7 @@ namespace LearnSite.DBUtility
                 }
                 catch (Exception ex)
                 {
-                    // 配置路径备份失败时，回退尝试 SQL Server 默认备份目录
+                    // 配置路径备份失败时，依次回退尝试：SQL Server默认目录 → web应用备份目录
                     if (!string.IsNullOrEmpty(configuredDir))
                     {
                         try
@@ -824,8 +824,25 @@ namespace LearnSite.DBUtility
                         }
                     }
 
-                    LogBackupResult(fname, sqlBackupPath, 0, backupType, "failed", ex.Message);
-                    return "数据库备份失败！" + ex.Message;
+                    try
+                    {
+                        if (!Directory.Exists(webBackupDir))
+                        {
+                            Directory.CreateDirectory(webBackupDir);
+                        }
+                        string sql = "backup database " + EscapeSqlIdentifier(dbName) + " to disk = N'" + EscapeSqlString(localFilePath) + "' with init";
+                        new SqlCommand(sql, con).ExecuteNonQuery();
+
+                        long fileSize = new FileInfo(localFilePath).Length;
+                        string checksum = CalculateFileHash(localFilePath);
+                        LogBackupResult(fname, localFilePath, fileSize, backupType, "success", "备份成功（使用Web应用备份目录）", checksum);
+                        return string.Format("数据库备份成功！文件大小：{0:F2} MB", (fileSize / 1024.0 / 1024.0));
+                    }
+                    catch (Exception fallbackEx)
+                    {
+                        LogBackupResult(fname, localFilePath, 0, backupType, "failed", ex.Message + " | " + fallbackEx.Message);
+                        return "数据库备份失败！" + ex.Message + " | " + fallbackEx.Message;
+                    }
                 }
             }
         }
