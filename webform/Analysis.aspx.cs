@@ -53,12 +53,9 @@ public partial class webform_Analysis : System.Web.UI.Page
     
     private void InitDropdownData()
     {
-        // 从cookie获取默认值
-        SelectedGrade = cook.Sgrade.ToString();
-        SelectedClass = cook.Sclass.ToString();
         SelectedEid = Request.QueryString["eid"];
-        
-        // 从表单获取选择值
+
+        // 从表单获取选择值（PostBack 时优先）
         if (!string.IsNullOrEmpty(Request.Form["ddlGrade"]))
         {
             SelectedGrade = Request.Form["ddlGrade"];
@@ -71,13 +68,61 @@ public partial class webform_Analysis : System.Web.UI.Page
         {
             SelectedEid = Request.Form["ddlEid"];
         }
-        
-        // 初始化年级列表
-        Grades = new List<string> { "1", "2", "3","4", "5", "6" };
-        
-        // 初始化班级列表
-        Classes = new List<string> { "1", "2", "3", "4", "5", "6", "7", "8" };
-        
+
+        // 首次加载时确定默认年级/班级
+        if (string.IsNullOrEmpty(Request.Form["ddlGrade"]))
+        {
+            // 优先使用学生 Cookie（模拟学生时由 SimulationStudentCookies 写入正确值）
+            SelectedGrade = cook.Sgrade.ToString();
+            SelectedClass = cook.Sclass.ToString();
+
+            // 教师直接访问时学生 Cookie 为 0，回退到 Session/Room
+            if (IsTeacher && (SelectedGrade == "0" || SelectedClass == "0"))
+            {
+                LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+                string hid = tcook.Hid.ToString();
+
+                if (Session[hid + "grade"] != null && Session[hid + "class"] != null)
+                {
+                    SelectedGrade = Session[hid + "grade"].ToString();
+                    SelectedClass = Session[hid + "class"].ToString();
+                }
+                else
+                {
+                    LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+                    DataTable dtRoom = rbll.GetCurrentTeachingClass(tcook.Hid);
+                    if (dtRoom != null && dtRoom.Rows.Count > 0)
+                    {
+                        SelectedGrade = dtRoom.Rows[0]["Rgrade"].ToString();
+                        SelectedClass = dtRoom.Rows[0]["Rclass"].ToString();
+                    }
+                }
+            }
+        }
+
+        // 初始化年级/班级列表（教师查看自己任教班级，学生/模拟学生用通用列表）
+        if (IsTeacher)
+        {
+            LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+            LearnSite.BLL.Room room = new LearnSite.BLL.Room();
+            DataTable dtGrade = room.GetGrade(tcook.Hid);
+            Grades = new List<string>();
+            foreach (DataRow row in dtGrade.Rows)
+                Grades.Add(row["Rgrade"].ToString());
+
+            int grade;
+            int.TryParse(SelectedGrade, out grade);
+            DataTable dtClass = room.GetLimitClass(grade);
+            Classes = new List<string>();
+            foreach (DataRow row in dtClass.Rows)
+                Classes.Add(row["Rclass"].ToString());
+        }
+        else
+        {
+            Grades = new List<string> { "1", "2", "3", "4", "5", "6" };
+            Classes = new List<string> { "1", "2", "3", "4", "5", "6", "7", "8" };
+        }
+
         // 初始化答卷列表
         LearnSite.BLL.Exams ebll = new LearnSite.BLL.Exams();
         Exams = ebll.GetModelList("1=1 order by Eid desc");

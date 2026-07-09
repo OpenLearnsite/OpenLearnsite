@@ -828,10 +828,10 @@ namespace LearnSite.DAL
 
         public void UpdateBestSquiz()
         {
-            string mysql = @"UPDATE Students SET Squiz = ISNULL(quizScores.MaxScore, 0)
+            string mysql = @"UPDATE Students SET Squiz = ISNULL(quizScores.TotalCredit, 0)
                              FROM Students
                              LEFT JOIN (
-                                 SELECT Asid, MAX(Ascore) as MaxScore
+                                 SELECT Asid, SUM(ISNULL(Acredit, 0)) as TotalCredit
                                  FROM Answers
                                  GROUP BY Asid
                              ) quizScores ON Students.Sid = quizScores.Asid";
