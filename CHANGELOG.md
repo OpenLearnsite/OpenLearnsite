@@ -1,6 +1,24 @@
 # 更新日志 (CHANGELOG)
 
-## 2026-07-08
+## 2026-07-09
+
+### 问题修复
+- **课程总评页课堂表现和课堂测验分值不显示**：`teacher/coursetotal.aspx.cs` 中 `GetClassListQattitude` 按 `Qcid=Cid` 过滤签到记录，但签到表的 `Qcid` 来自 `Room.Rcid` 而非课程 `Cid`，导致汇总学生列表时课堂表现和课堂测验两列均为空。改为按 `Qgrade`/`Qclass` + `MAX(Qid)` 子查询取最新记录，不再依赖 `Qcid` 过滤。
+- **`mynewexam.aspx` 编译指向错误**：ASPX 头部的 `CodeFile` 和 `Inherits` 仍引用旧的 `myexam.aspx.cs` / `Student_myexam`，与真实文件名 `mynewexam.aspx.cs` / `Student_mynewexam` 不一致，导致页面编译时找不到正确的 code-behind。修正为匹配实际文件名。
+- **`pingjia.aspx` 导出 Excel 下载的是页面本身**：原实现使用 `GridView.RenderControl` + `StringWriter` 生成 Excel 内容，但在母版页环境下渲染受母版页生命周期干扰，且 `CompleteRequest()` 后母版页继续输出 HTML，浏览器收到的响应混杂 Excel 内容 + 母版页 HTML。改为直接 `Response.Write` 构建 HTML 表格 + `Response.End()` 提前终止请求，避免母版页输出污染。同时将表头从英文数据库字段名映射为中文，列顺序与页面 GridView 保持一致。
+- **`manager/upgrade.aspx` 学年升班执行后学生未升级**：`App_Code/Dal/Students.cs` 的 `Upgrade()` 方法体为空，升班操作走完流程返回成功但数据库无变化。补上 `UPDATE Sgrade = Sgrade + 1` 和清理毕业学生的 `DELETE` 逻辑。
+- **数据库备份在本地 LocalDB 下失败**：`DbBackupPhysicalPath` 配置为 Docker 容器路径 `/app/backupdb`，用户在 Windows LocalDB 下运行时不复存在，而 `ModernBackup` 无回退逻辑直接报错。改为配置路径失败后依次回退 SQL Server 默认备份目录和 Web 应用 `~/backupdb` 目录（自动创建），兼容 Docker 和本地部署。
+- **km 思维导图预览不可见**：`WordProcess.kmhtml` 原注入完整 HTML 模板（含 `<head>`、Bootstrap、Angular、kityminder）到母版页容器内，导致 CSS/JS 冲突且资源相对路径解析错误。改为 iframe 嵌入 `plugins/km/view.aspx`，`kmhtml` 用 `VirtualPathUtility.ToAbsolute()` 生成绝对路径传给 `view.aspx`，避免相对路径错误。
+- **`downwork.aspx` 页面内容被截断**：容器 `max-w-4xl` 宽度不足，改为 `max-w-6xl`，使下载任务列表完整显示。
+
+### 涉及文件
+- 课程总评页：`teacher/coursetotal.aspx.cs`、`App_Code/Dal/Signin.cs`
+- 学生测验页：`student/mynewexam.aspx`
+- 学生评价页：`pingjia/pingjia.aspx.cs`
+- 学年升班：`manager/upgrade.aspx.cs`、`App_Code/Dal/Students.cs`
+- 数据库备份：`App_Code/Utility/DbBackup.cs`
+- km 思维导图：`App_Code/Common/WordProcess.cs`、`plugins/km/view.aspx`
+- 下载任务页：`student/downwork.aspx`
 
 ### 新功能
 - **学生顶部导航新增"课堂测验"入口**：`student/Stud.master` 顶部导航栏（含桌面端和移动端菜单）中"我的作品"后增加"课堂测验"链接，指向 `student/mynewexam.aspx`，方便学生快速进入课堂测验。
