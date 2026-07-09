@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Web;
 using System.Web.UI;
@@ -262,9 +263,34 @@ public partial class pingjia_pingjia : System.Web.UI.Page
         return result;
     }
 
-    /// <summary>
-    /// 导出Excel
-    /// </summary>
+    private static readonly string[] ExportColumns = new string[]
+    {
+        "Snum",
+        "Sgradeclass",
+        "Sname",
+        "Sscore",
+        "Spscore",
+        "Sgscore",
+        "Svscore",
+        "Stxtform",
+        "Squiz",
+        "Slearnscore",
+        "Speerevalscore",
+        "Swebstudy",
+        "Sautonomic",
+        "Sidle",
+        "Stscore",
+        "Sfscore",
+        "Schinese",
+        "Sgame",
+        "Sdetect",
+        "Sattitude",
+        "Ssignin",
+        "Ssumscore",
+        "Sallscore",
+        "Sape",
+    };
+
     private void ExportToExcel()
     {
         try
@@ -272,33 +298,47 @@ public partial class pingjia_pingjia : System.Web.UI.Page
             int Sgrade = Int32.Parse(DDLgrade.SelectedValue.ToString());
             int Sclass = Int32.Parse(DDLclass.SelectedValue.ToString());
 
-            // 获取数据
             LearnSite.BLL.Students stus = new LearnSite.BLL.Students();
             DataSet ds = stus.GetListTerm(Sgrade, Sclass);
             DataTable dt = ds.Tables[0];
             AddCumulativeScoreColumn(dt);
+            AddTypingSkillColumn(dt);
 
-            // 设置响应头
-            Response.Clear();
             Response.Buffer = true;
+            Response.Clear();
+            Response.ClearContent();
+            Response.ClearHeaders();
             Response.Charset = "GB2312";
             Response.ContentEncoding = System.Text.Encoding.GetEncoding("GB2312");
-            Response.AppendHeader("Content-Disposition", "attachment;filename=" + Server.UrlEncode("学生评价_" + Sgrade + "年" + Sclass + "班.xls"));
-            Response.ContentType = "application/ms-excel";
+            Response.AppendHeader("Content-Disposition", "attachment;filename=" + HttpUtility.UrlEncode("学生评价_" + Sgrade + "年" + Sclass + "班.xls"));
+            Response.ContentType = "application/vnd.ms-excel";
 
-            // 构建Excel内容
-            System.IO.StringWriter sw = new System.IO.StringWriter();
-            System.Web.UI.HtmlTextWriter hw = new System.Web.UI.HtmlTextWriter(sw);
+            string[] headerNames = new string[]
+            {
+                "学号", "班级", "姓名", "作品", "讨论", "小组", "调查", "表单",
+                "测验", "阅读", "互评", "网页", "自主", "解答", "中文", "英文",
+                "拼音", "游戏", "检测", "表现", "签到", "学分", "总分", "评定",
+            };
 
-            // 构建表格
-            System.Web.UI.WebControls.GridView gvExport = new System.Web.UI.WebControls.GridView();
-            gvExport.DataSource = dt;
-            gvExport.AllowPaging = false;
-            gvExport.DataBind();
-
-            // 输出
-            gvExport.RenderControl(hw);
-            Response.Write(sw.ToString());
+            Response.Write("<meta http-equiv=\"Content-Type\" content=\"text/html; charset=GB2312\">");
+            Response.Write("<table border='1'><tr><td><b>编号</b></td>");
+            for (int i = 0; i < ExportColumns.Length; i++)
+            {
+                Response.Write("<td><b>" + headerNames[i] + "</b></td>");
+            }
+            Response.Write("</tr>");
+            int rowNum = 1;
+            foreach (DataRow row in dt.Rows)
+            {
+                Response.Write("<tr><td>" + rowNum.ToString() + "</td>");
+                for (int i = 0; i < ExportColumns.Length; i++)
+                {
+                    Response.Write("<td>" + row[ExportColumns[i]] + "</td>");
+                }
+                Response.Write("</tr>");
+                rowNum++;
+            }
+            Response.Write("</table>");
             Response.End();
         }
         catch (Exception ex)
