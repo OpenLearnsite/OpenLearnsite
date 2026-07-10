@@ -189,6 +189,11 @@ namespace LearnSite.BLL
 			
 			dal.Delete(Wid);
 		}
+
+        public void DeleteByLid(int Lid)
+        {
+            dal.DeleteByLid(Lid);
+        }
                 
         /// <summary>
         /// 删除一个班级的作业记录
