@@ -74,6 +74,14 @@
 - Word 文档学案：`student/word.aspx`、`css/theme/student/word.css`
 - 像素画学案：`student/pixel.aspx`
 
+### 问题修复
+- **学生作品列表仍显示已删除课堂活动的作品**：`Dal/Works.cs` 中多条查询（`ShowMywork`、`ShowMyAllWork`、`ShowThisTermWorks` 等）通过 `Wmid=Mid` 连接 `Mission` 表，但未检查 `Mission.Mdelete=0`，教师软删除活动后学生仍可在 `mywork.aspx` 看到该活动的作品。全部补上 `isnull(Mission.Mdelete,0)=0` 过滤。
+- **教师删除活动时未清理学生作品**：`courseshow.aspx.cs` 的删除处理器仅删除 `ListMenu` 和关联活动内容表，未删除 `Works` 表中对应 `Wlid` 的作品记录。在每种活动类型删除后追加 `Works.DeleteByLid(Lid)` 调用。
+
+### 涉及文件
+- 查询过滤：`App_Code/Dal/Works.cs`
+- 删除清理：`teacher/courseshow.aspx.cs`、`App_Code/Bll/Works.cs`、`App_Code/Dal/Works.cs`（新增 `DeleteByLid`）
+
 ## 2026-07-03
 
 ### 问题修复
