@@ -197,6 +197,10 @@
             Text="作品互评" AutoPostBack="True" 
             oncheckedchanged="CheckBoxRgauge_CheckedChanged" 
             ToolTip="提示：作品互评控制，选中表示开启" />
+     <anthem:CheckBox ID="CheckBoxRlevel" runat="server" 
+            Text="分数/等级" AutoPostBack="True" 
+            oncheckedchanged="CheckBoxRlevel_CheckedChanged" 
+            ToolTip="提示：学生页面的学分分值和学分等级的切换，选中显示ABCD等第" />
         <anthem:CheckBox ID="CheckBoxip" runat="server" 
             Text="固定IP登录" AutoPostBack="True" 
             oncheckedchanged="CheckBoxip_CheckedChanged" 

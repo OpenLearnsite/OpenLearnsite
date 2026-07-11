@@ -43,6 +43,45 @@
 - 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
 - 升级页面：`upgrade.aspx.cs`
 
+### 新功能
+- **分数/等级显示切换**：`teacher/start.aspx` 新增"分数/等级"复选框，勾选后学生端 `mywork.aspx` 和 `downwork.aspx` 的学分列自动切换为 ABCD 等第显示（G=12, A=10, B=8, C=6, D=4, E=2, O=0），便于教师按等级评价而非分值评价。
+
+### 问题修复
+- **`downwork.aspx` 等级切换条件永远不满足**：`Works.GetModel(int Wid)` 从未解析数据库中的 `Wclass` 列，导致 `wmodel.Wclass` 始终为 null，`downwork.aspx.cs` 的等级判断条件 `wmodel.Wclass.HasValue` 恒为 false，即使班级已开启分数/等级模式仍显示数值。补全 `Wclass` 列解析。
+
+### 升级增强
+- **数据库迁移 1.9.1.9**：`Room` 表新增 `Rlevel (bit)` 字段（分数/等级切换），走统一迁移链路，支持新旧库升级；`sql/learnsite.sql` 及 `sql/learnsite_xg.sql` 同步更新建表脚本。
+
+### 涉及文件
+- 分数/等级切换：`teacher/start.aspx`、`teacher/start.aspx.cs`、`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Model/Room.cs`
+- 学生端学分等级显示：`student/mywork.aspx.cs`、`student/downwork.aspx.cs`
+- Wclass 解析修复：`App_Code/Dal/Works.cs`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
+- 升级页面：`upgrade.aspx.cs`
+
+### 问题修复
+- **网页编辑器保存始终显示成功但文件未写入**：`htmledit.js` 的 `savehtml()` 传 `cfg.lid`（纯数字）到 `uploadhtml.ashx`，`SaveHtml()` 内部 `id.Split('-')` 期望 `Cid-Mid-Lid` 格式，导致索引越界异常被静默吞掉。改为传 `cfg.id`（Cid-Mid-Lid 格式），同时 `.done()` 检查响应内容中是否含"失败"文字，不再无条件显示"保存成功"。
+- **网页编辑器打开已有文件显示空白**：`htmledit.aspx.cs` 从未读取 `html` 参数中的文件路径，ace 编辑器初始化为空。改为解码 `html` 参数、读取 `website/{snum}/{filename}` 文件内容并以 base64 传给前端，`htmledit.js` 解码后填入编辑器。
+- **网页类型活动学案面板显示不全**：`htmleditor.aspx` 的 `#mcontext` 缺少 `width` 且使用固定 `height:420px`，内容宽于面板或过长时被截断。改为 `width:500px; height:50%`，暖白背景，与 mxgraph 样式一致。
+- **`cover` 空引用风险**：`App_Code/Bll/Works.cs` 中 `cover.ContentLength` 未判空，JS 传空字符串时可能抛 NRE。添加 `cover != null` 检查。
+
+### 新功能
+- **Word 文档/像素画活动新增"查看学案"按钮**：`student/word.aspx` 和 `student/pixel.aspx` 工具栏添加"查看学案"按钮（书图标、青绿色），点击后右下角滑出学案内容面板，与 mxgraph 风格一致。`word.css` 新增 `--secondary` 样式。
+
+### 涉及文件
+- 网页编辑器修复：`student/htmledit.aspx`、`student/htmledit.aspx.cs`、`js/htmledit.js`、`App_Code/Bll/Works.cs`
+- 网页类型学案面板：`student/htmleditor.aspx`
+- Word 文档学案：`student/word.aspx`、`css/theme/student/word.css`
+- 像素画学案：`student/pixel.aspx`
+
+### 问题修复
+- **学生作品列表仍显示已删除课堂活动的作品**：`Dal/Works.cs` 中多条查询（`ShowMywork`、`ShowMyAllWork`、`ShowThisTermWorks` 等）通过 `Wmid=Mid` 连接 `Mission` 表，但未检查 `Mission.Mdelete=0`，教师软删除活动后学生仍可在 `mywork.aspx` 看到该活动的作品。全部补上 `isnull(Mission.Mdelete,0)=0` 过滤。
+- **教师删除活动时未清理学生作品**：`courseshow.aspx.cs` 的删除处理器仅删除 `ListMenu` 和关联活动内容表，未删除 `Works` 表中对应 `Wlid` 的作品记录。在每种活动类型删除后追加 `Works.DeleteByLid(Lid)` 调用。
+
+### 涉及文件
+- 查询过滤：`App_Code/Dal/Works.cs`
+- 删除清理：`teacher/courseshow.aspx.cs`、`App_Code/Bll/Works.cs`、`App_Code/Dal/Works.cs`（新增 `DeleteByLid`）
+
 ## 2026-07-03
 
 ### 问题修复

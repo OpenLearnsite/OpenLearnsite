@@ -36,13 +36,14 @@ namespace LearnSite.DBUtility
 
         public static string GetTargetVersion()
         {
-            return "1918";
+            return "1919";
         }
 
         public static string GetCurrentVersion()
         {
             try
             {
+                if (DbHelperSQL.ColumnExists("Room", "Rlevel") && DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns() && HasStudentScoreColumns() && DbHelperSQL.ColumnExists("Exams", "Eorder") && DbHelperSQL.ColumnExists("Answers", "Acredit")) return "1919";
                 if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns() && HasStudentScoreColumns() && DbHelperSQL.ColumnExists("Exams", "Eorder") && DbHelperSQL.ColumnExists("Answers", "Acredit")) return "1918";
                 if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns() && HasStudentScoreColumns()) return "1916";
                 if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns()) return "1914";
@@ -93,6 +94,7 @@ namespace LearnSite.DBUtility
                         if (!HasStudentScoreColumns()) return false;
                         if (!DbHelperSQL.ColumnExists("Exams", "Eorder")) return false;
                         if (!DbHelperSQL.ColumnExists("Answers", "Acredit")) return false;
+                        if (!DbHelperSQL.ColumnExists("Room", "Rlevel")) return false;
                         return DbHelperSQL.ColumnExists(CheckTabel, CheckField);
                     }
                     catch
@@ -3554,6 +3556,17 @@ namespace LearnSite.DBUtility
             if (!DbHelperSQL.ColumnExists("Exams", "Eorder"))
             {
                 DbHelperSQL.AddColumn("Exams", "Eorder", "nvarchar(50)", null);
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1919 — Room 表添加分数/等级切换字段 Rlevel
+        /// </summary>
+        public static void UpdateTable1919()
+        {
+            if (!DbHelperSQL.ColumnExists("Room", "Rlevel"))
+            {
+                DbHelperSQL.AddColumn("Room", "Rlevel", "bit", 0);
             }
         }
     }

@@ -300,6 +300,16 @@ namespace LearnSite.DAL
 
 			DbHelperSQL.ExecuteSql(strSql.ToString(),parameters);
 		}
+        public void DeleteByLid(int Lid)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("delete from Works ");
+            strSql.Append(" where Wlid=@Lid ");
+            SqlParameter[] parameters = {
+                    new SqlParameter("@Lid", SqlDbType.Int,4)};
+            parameters[0].Value = Lid;
+            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
         /// <summary>
         /// 删除一个班级的作业记录
         /// </summary>
@@ -610,6 +620,10 @@ namespace LearnSite.DAL
                 {
                     model.Wgrade = int.Parse(ds.Tables[0].Rows[0]["Wgrade"].ToString());
                 }
+                if (ds.Tables[0].Rows[0]["Wclass"].ToString() != "")
+                {
+                    model.Wclass = int.Parse(ds.Tables[0].Rows[0]["Wclass"].ToString());
+                }
                 if (ds.Tables[0].Rows[0]["Wterm"].ToString() != "")
                 {
                     model.Wterm = int.Parse(ds.Tables[0].Rows[0]["Wterm"].ToString());
@@ -765,7 +779,7 @@ namespace LearnSite.DAL
             StringBuilder strSql = new StringBuilder();
             strSql.Append("select Wid,Wnum,Wcid,Wmid,Wurl,Wscore,Sname,Sgrade,Sclass,Mtitle");
             strSql.Append(" FROM Works,Students,Mission,Room ");
-            strSql.Append(" where Wcheck=0 and Wgrade=@Wgrade and Wclass=@Wclass and Wnum=Snum and Wcid=@Wcid and Wmid=Mid and  Sgrade=Rgrade and Sclass=Rclass and Rhid=@Hid");
+            strSql.Append(" where Wcheck=0 and Wgrade=@Wgrade and Wclass=@Wclass and Wnum=Snum and Wcid=@Wcid and Wmid=Mid and isnull(Mission.Mdelete,0)=0 and Sgrade=Rgrade and Sclass=Rclass and Rhid=@Hid");
             SqlParameter[] parameters = {
 					new SqlParameter("@Wcid", SqlDbType.Int,4),
 					new SqlParameter("@Hid", SqlDbType.Int,4),
@@ -1164,7 +1178,7 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public DataTable ShowMywork(string Snum)
         {
-            string mysql = "SELECT Wid,Wcid,Wmid,Wmsort,Wscore,Wvote,Wcheck,Wsid,Wdscore,Cid,Ctitle,Cobj,Cterm,Mtitle  FROM Works,Courses,Mission Where Wnum='" + Snum + "' and Cdelete=0 and Wcid=Cid and Wmid=Mid  ORDER BY Cobj DESC,Cterm DESC, Wdate DESC";
+            string mysql = "SELECT Wid,Wcid,Wmid,Wmsort,Wscore,Wvote,Wcheck,Wsid,Wdscore,Cid,Ctitle,Cobj,Cterm,Mtitle  FROM Works,Courses,Mission Where Wnum='" + Snum + "' and Cdelete=0 and Wcid=Cid and Wmid=Mid and isnull(Mission.Mdelete,0)=0  ORDER BY Cobj DESC,Cterm DESC, Wdate DESC";
             return DbHelperSQL.Query(mysql).Tables[0];
         }
         /// <summary>
@@ -1174,7 +1188,7 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public DataTable ShowMyAllWork(string Wnum)
         {
-            string mysql = "SELECT Wid,Wmid,Wscore,Whit,Wthumbnail,Mtitle,Wdate FROM Works,Mission Where Wnum='" + Wnum + "' and Wmid=Mid and Wthumbnail is not null  ORDER BY Wdate DESC";
+            string mysql = "SELECT Wid,Wmid,Wscore,Whit,Wthumbnail,Mtitle,Wdate FROM Works,Mission Where Wnum='" + Wnum + "' and Wmid=Mid and isnull(Mission.Mdelete,0)=0 and Wthumbnail is not null  ORDER BY Wdate DESC";
             return DbHelperSQL.Query(mysql).Tables[0];
         }
         /// <summary>
@@ -1186,7 +1200,7 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public DataSet ShowThisTermWorks(string Wnum,int Wgrade,int Wterm)
         {
-            string mysql = "SELECT Wid,Wcid,Wmid,Wmsort,Wgrade,Wclass,Wterm,Wurl,Wscore,Wdate,Wvote,Wcheck,Wsid,Wdscore,Ctitle,Mtitle  FROM Works,Courses,Mission Where Wnum='" + Wnum + "' and Wgrade=" + Wgrade + " and Wterm=" + Wterm + " and Cdelete=0 and Wcid=Cid and Wmid=Mid and Cobj=Wgrade  ORDER BY  Wdate DESC";
+            string mysql = "SELECT Wid,Wcid,Wmid,Wmsort,Wgrade,Wclass,Wterm,Wurl,Wscore,Wdate,Wvote,Wcheck,Wsid,Wdscore,Ctitle,Mtitle  FROM Works,Courses,Mission Where Wnum='" + Wnum + "' and Wgrade=" + Wgrade + " and Wterm=" + Wterm + " and Cdelete=0 and Wcid=Cid and Wmid=Mid and Cobj=Wgrade and isnull(Mission.Mdelete,0)=0  ORDER BY  Wdate DESC";
             return DbHelperSQL.Query(mysql);
         }
 
@@ -1199,7 +1213,7 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public DataSet ShowThisTermWorksCircle(string Wnum, int Wgrade, int Wterm)
         {
-            string mysql = "SELECT Mtitle,Wurl  FROM Works,Courses,Mission Where Wnum='" + Wnum + "' and Wgrade=" + Wgrade + " and Wterm=" + Wterm + " and Cdelete=0 and Wcid=Cid and Wmid=Mid and Cobj=Wgrade  ORDER BY  Wdate DESC";
+            string mysql = "SELECT Mtitle,Wurl  FROM Works,Courses,Mission Where Wnum='" + Wnum + "' and Wgrade=" + Wgrade + " and Wterm=" + Wterm + " and Cdelete=0 and Wcid=Cid and Wmid=Mid and Cobj=Wgrade and isnull(Mission.Mdelete,0)=0  ORDER BY  Wdate DESC";
             return DbHelperSQL.Query(mysql);
         }
         /// <summary>
@@ -1209,7 +1223,7 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public DataTable ShowMyAllWorks(string Wnum)
         {
-            string mysql = "SELECT Wid,Wcid,Wmid,Wgrade,Wclass,Wterm,Wurl,Wscore,Wdate,Wvote,Wcheck,Wdscore,Ctitle,Mtitle  FROM Works,Courses,Mission Where Wnum='" + Wnum + "' and Cdelete=0 and Wcid=Cid and Wmid=Mid and Cobj=Wgrade  ORDER BY  Wid asc";
+            string mysql = "SELECT Wid,Wcid,Wmid,Wgrade,Wclass,Wterm,Wurl,Wscore,Wdate,Wvote,Wcheck,Wdscore,Ctitle,Mtitle  FROM Works,Courses,Mission Where Wnum='" + Wnum + "' and Cdelete=0 and Wcid=Cid and Wmid=Mid and Cobj=Wgrade and isnull(Mission.Mdelete,0)=0  ORDER BY  Wid asc";
             return DbHelperSQL.Query(mysql).Tables[0];
         }
         /// <summary>
@@ -2799,7 +2813,7 @@ namespace LearnSite.DAL
             StringBuilder strSql = new StringBuilder();
             strSql.Append("SELECT Wid,Wcid,Wmid,Wtype,Woffice,Wflash,Ctitle,Cobj,Cterm,Mtitle,Sname ");
             strSql.Append("FROM Works,Courses,Mission,Students ");
-            strSql.Append("Where Wcid=@Cid and Wnum=Snum and Wcid=Cid and Wmid=Mid and Cobj=@Cobj and Wscore=12 and Wcid not in ");
+            strSql.Append("Where Wcid=@Cid and Wnum=Snum and Wcid=Cid and Wmid=Mid and isnull(Mission.Mdelete,0)=0 and Cobj=@Cobj and Wscore=12 and Wcid not in ");
             strSql.Append("(select Cid from Courses ");
             strSql.Append("where Cobj=@Sgrade and Cterm=@Cterm and Cid not in ");
             strSql.Append("(select Wcid from Works where Wnum=@Wnum))");
@@ -2953,7 +2967,7 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public DataTable ShowLastWorks(int Sid,int Sgrade,int Term, int Cid)
         {
-            string mysql = "select top 8 Ctitle,Cks,Mtitle,Wurl,Wscore from Courses,Mission,Works where Wsid=" + Sid + " and Wgrade=" + Sgrade + " and Wterm=" + Term + " and Wmid=Mid and Wcid=Cid and Wcid<>" + Cid + " order by Wid desc";
+            string mysql = "select top 8 Ctitle,Cks,Mtitle,Wurl,Wscore from Courses,Mission,Works where Wsid=" + Sid + " and Wgrade=" + Sgrade + " and Wterm=" + Term + " and Wmid=Mid and Wcid=Cid and isnull(Mission.Mdelete,0)=0 and Wcid<>" + Cid + " order by Wid desc";
             return DbHelperSQL.Query(mysql).Tables[0];
         }
 

@@ -38,6 +38,11 @@
 			box-shadow: 0 14px 28px -18px rgba(51, 65, 85, 0.72);
 		}
 
+		.word-toolbar__btn--secondary {
+			background: linear-gradient(135deg, #0f766e 0%, #0f766e 100%);
+			box-shadow: 0 14px 28px -18px rgba(15, 118, 110, 0.78);
+		}
+
 		@media (max-width: 768px) {
 			.word-toolbar {
 				display: flex;

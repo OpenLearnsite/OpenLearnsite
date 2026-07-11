@@ -7,6 +7,7 @@ using System.Web.UI.WebControls;
 public partial class Student_mywork : System.Web.UI.Page
 {
     LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+    private bool useLevel;
     protected void Page_Load(object sender, EventArgs e)
     {
         if (LearnSite.Common.CookieHelp.IsStudentLogin())
@@ -33,6 +34,8 @@ public partial class Student_mywork : System.Web.UI.Page
     private void ShowWorks()
     {
         string mysnum = cook.Snum;
+        LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+        useLevel = rbll.GetRlevel(cook.Sgrade, cook.Sclass);
         LearnSite.BLL.Works ws = new LearnSite.BLL.Works();
         GridViewworks.DataSource = ws.ShowMywork(mysnum);
         GridViewworks.DataBind();
@@ -71,10 +74,35 @@ public partial class Student_mywork : System.Web.UI.Page
         theGrid.PageIndex = newPageIndex;
         ShowWorks();
     }
+    private string ScoreToGrade(int score)
+    {
+        switch (score)
+        {
+            case 12: return "G";
+            case 10: return "A";
+            case 8:  return "B";
+            case 6:  return "C";
+            case 4:  return "D";
+            case 2:  return "E";
+            case 0:  return "O";
+            default: return score.ToString();
+        }
+    }
+
     protected void GridViewworks_RowDataBound(object sender, GridViewRowEventArgs e)
     {
         if (e.Row.RowType == DataControlRowType.DataRow)
         {
+            if (useLevel)
+            {
+                object val = DataBinder.Eval(e.Row.DataItem, "Wscore");
+                if (val != null && val != DBNull.Value)
+                {
+                    int score;
+                    if (int.TryParse(val.ToString(), out score))
+                        e.Row.Cells[4].Text = ScoreToGrade(score);
+                }
+            }
             //当鼠标放上去的时候 先保存当前行的背景颜色 并给附一颜色 
             e.Row.Attributes.Add("onmouseover", "currentcolor=this.style.backgroundColor;this.style.backgroundColor='#E1E8E1',this.style.fontWeight='';");
             //当鼠标离开的时候 将背景颜色还原的以前的颜色 

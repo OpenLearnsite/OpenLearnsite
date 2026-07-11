@@ -1267,6 +1267,7 @@ CREATE TABLE [dbo].[Room] (
   [RLogin] bit DEFAULT 0 NULL,
   [Rpass] bit DEFAULT 0 NULL,
   [Rtitle] bit DEFAULT 0 NULL,
+  [Rlevel] bit DEFAULT 0 NULL,
   [ClassName] nvarchar(100) COLLATE Chinese_PRC_CI_AS  NULL,
   [Campus] nvarchar(100) COLLATE Chinese_PRC_CI_AS DEFAULT '' NULL,
   [Rinternet] bit DEFAULT 0 NULL

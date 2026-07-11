@@ -377,7 +377,7 @@ namespace LearnSite.DAL
         public LearnSite.Model.Room GetModel(int Rgrade,int Rclass)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select  top 1 Rid,Rhid,Rgrade,Rclass,Rset,Rpwd,Rlock,Rip,Rgauge,Rclassedit,Rphotoedit,Rsexedit,Rnameedit,Rcid,Ropen,Rseat,Rshare,Rpwdsee,Rgroupshare,Rreg,Rscratch,Rlogin,Rpass from Room ");
+            strSql.Append("select  top 1 Rid,Rhid,Rgrade,Rclass,Rset,Rpwd,Rlock,Rip,Rgauge,Rclassedit,Rphotoedit,Rsexedit,Rnameedit,Rcid,Ropen,Rseat,Rshare,Rpwdsee,Rgroupshare,Rreg,Rscratch,Rlogin,Rpass,Rlevel from Room ");
             strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
             SqlParameter[] parameters = {
 					new SqlParameter("@Rgrade", SqlDbType.Int,4),
@@ -583,6 +583,17 @@ namespace LearnSite.DAL
                         model.Rpass = false;
                     }
                 }
+                if (ds.Tables[0].Rows[0]["Rlevel"] != null && ds.Tables[0].Rows[0]["Rlevel"].ToString() != "")
+                {
+                    if ((ds.Tables[0].Rows[0]["Rlevel"].ToString() == "1") || (ds.Tables[0].Rows[0]["Rlevel"].ToString().ToLower() == "true"))
+                    {
+                        model.Rlevel = true;
+                    }
+                    else
+                    {
+                        model.Rlevel = false;
+                    }
+                }
                 return model;
             }
             else
@@ -688,6 +699,29 @@ namespace LearnSite.DAL
             parameters[2].Value = Rgauge;
 
             DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
+        public void UpdateMyRlevel(int Rgrade, int Rclass, bool Rlevel)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("update Room set ");
+            strSql.Append("Rlevel=@Rlevel");
+            strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
+            SqlParameter[] parameters = {
+                new SqlParameter("@Rgrade", SqlDbType.Int,4),
+                new SqlParameter("@Rclass", SqlDbType.Int,4),
+                new SqlParameter("@Rlevel", SqlDbType.Bit,1)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            parameters[2].Value = Rlevel;
+            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
+        public bool GetRlevel(int Rgrade, int Rclass)
+        {
+            string mysql = "select Rlevel from Room where Rgrade=" + Rgrade + " and Rclass=" + Rclass;
+            string findstr = DbHelperSQL.FindString(mysql);
+            if (findstr == "1" || findstr.ToLower() == "true")
+                return true;
+            return false;
         }
         /// <summary>
         /// 班级编程控制开关

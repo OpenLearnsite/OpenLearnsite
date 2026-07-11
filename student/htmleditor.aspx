@@ -70,10 +70,11 @@
 <i class="fa fa-reply" aria-hidden="true"></i><span>返回学案</span></button>
 </div>
 
-   <div id="mcontext" style="display: none; background: #D1D1D1; overflow-y: auto; overflow-x: hidden;
-        position: absolute;   height: 420px; z-index: 888;  bottom: 0px; right:0px;opacity:99%; ">
-        <div style="margin:6px; ">
-        <%=Mcontents %><br />
+   <div id="mcontext" style="display: none; background: #fffdea; overflow-y: auto; overflow-x: hidden;
+        position: absolute; width: 500px; height: 50%; z-index: 999; opacity:0.9; font-size: 16px;
+        right: 0px; bottom: 0px; padding: 2px;">
+        <div style="margin:10px;">
+        <%=Mcontents %>
         </div>
     </div>
 

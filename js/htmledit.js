@@ -90,6 +90,18 @@ var editor;
                 updatePreview(aceEditor.getValue());
             });
 
+            // 加载已有文件内容
+            if (window.__htmleditConfig && window.__htmleditConfig.htmlContent) {
+                var raw = window.atob(window.__htmleditConfig.htmlContent);
+                var bytes = new Uint8Array(raw.length);
+                for (var i = 0; i < raw.length; i++) {
+                    bytes[i] = raw.charCodeAt(i);
+                }
+                var decoded = new TextDecoder().decode(bytes);
+                aceEditor.setValue(decoded, -1);
+                aceEditor.clearSelection();
+            }
+
 var editorModal = null;
 if (typeof EditorUploadModal !== 'undefined') {
     editorModal = new EditorUploadModal({
@@ -429,55 +441,13 @@ function fontsmall() {
 	aceEditor.setFontSize(_htmleditFontsize);
 }
 
-var missionDrag = null;
+if (window.__htmleditConfig && window.__htmleditConfig.mypage) {
+	document.getElementById("html_page").value = window.__htmleditConfig.mypage;
+}
 
 function showMission() {
-	var $float = $("#missionFloat");
-	if (!$float.data('posSet')) {
-		$float.css({ display: 'block', opacity: 0 });
-		var ww = $(window).width();
-		var wh = $(window).height();
-		var fw = $float.outerWidth();
-		var fh = $float.outerHeight();
-		$float.css({ left: Math.max(0, (ww - fw) / 2) + 'px', top: Math.max(0, (wh - fh) / 2) + 'px' });
-		$float.data('posSet', true);
-	}
-	$float.stop(true).animate({ opacity: 1 }, 200);
+	$("#mcontext").slideToggle();
 }
-
-function closeMission() {
-	$("#missionFloat").fadeOut(200);
-}
-
-$(document).on('mousedown', '#missionFloatHeader', function(e) {
-	if ($(e.target).is('button')) return;
-	e.preventDefault();
-	var $float = $("#missionFloat");
-	missionDrag = {
-		sx: e.clientX,
-		sy: e.clientY,
-		ox: parseInt($float.css('left')) || 0,
-		oy: parseInt($float.css('top')) || 0
-	};
-});
-
-$(document).on('mousemove', function(e) {
-	if (!missionDrag) return;
-	var $float = $("#missionFloat");
-	var nl = missionDrag.ox + e.clientX - missionDrag.sx;
-	var nt = missionDrag.oy + e.clientY - missionDrag.sy;
-	var ww = $(window).width();
-	var wh = $(window).height();
-	var fw = $float.outerWidth();
-	var fh = $float.outerHeight();
-	nl = Math.max(0, Math.min(nl, ww - fw));
-	nt = Math.max(0, Math.min(nt, wh - fh));
-	$float.css({ left: nl + 'px', top: nt + 'px' });
-});
-
-$(document).on('mouseup', function() {
-	missionDrag = null;
-});
 
 function savehtml() {
 	var htmlcode = aceEditor.getValue();
@@ -485,8 +455,8 @@ function savehtml() {
 		var cfg = window.__htmleditConfig;
 		var sessionkey = 'htmledit_' + cfg.lid + '_' + cfg.snum;
 		localStorage.setItem(sessionkey, htmlcode);
-		var mypage = document.getElementById("html_page").value || 'index.html';
-		var urls = 'uploadhtml.ashx?id=' + cfg.lid;
+		var mypage = document.getElementById("html_page").value || cfg.mypage || 'index.html';
+		var urls = 'uploadhtml.ashx?id=' + cfg.id;
 		var formData = new FormData();
 		formData.append('codefile', window.btoa(encodeURIComponent(htmlcode)));
 		formData.append('mypage', mypage);
@@ -498,9 +468,13 @@ function savehtml() {
 			data: formData,
 			processData: false,
 			contentType: false
-		}).done(function () {
-			alert("保存成功！");
-			$(".buttonsave").css("background-color", "");
+		}).done(function (res) {
+			if (res.indexOf("失败") > -1) {
+				alert(res);
+			} else {
+				alert("保存成功！");
+				$(".buttonsave").css("background-color", "");
+			}
 		}).fail(function (res) {
 			console.log(res);
 		});
@@ -510,7 +484,7 @@ function savehtml() {
 function closePage() {
 	var cfg = window.__htmleditConfig;
 	if (cfg.lid && /^\d+$/.test(cfg.lid)) {
-		window.location.href = '../student/showmission.aspx?lid=' + cfg.lid;
+		window.location.href = '../student/program.aspx?lid=' + cfg.lid;
 	} else {
 		window.history.back();
 	}

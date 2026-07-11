@@ -163,22 +163,27 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 case "34": case "35": case "36": case "37": case "38": case "39":
                     new LearnSite.BLL.Mission().DeleteMission(lxid);
                     lbll.Delete(Lid);
+                    new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
                 case "2":
                     new LearnSite.BLL.Survey().Delete(lxid);
                     lbll.Delete(Lid);
+                    new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
                 case "3":
                     new LearnSite.BLL.TopicDiscuss().Delete(lxid);
                     lbll.Delete(Lid);
+                    new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
                 case "4":
                     new LearnSite.BLL.TxtForm().Delete(lxid);
                     lbll.Delete(Lid);
+                    new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
                 case "9":
                     new LearnSite.BLL.Consoles().Delete(lxid);
                     lbll.Delete(Lid);
+                    new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
             }
         }

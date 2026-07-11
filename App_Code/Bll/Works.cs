@@ -189,6 +189,11 @@ namespace LearnSite.BLL
 			
 			dal.Delete(Wid);
 		}
+
+        public void DeleteByLid(int Lid)
+        {
+            dal.DeleteByLid(Lid);
+        }
                 
         /// <summary>
         /// 删除一个班级的作业记录
@@ -1960,7 +1965,7 @@ namespace LearnSite.BLL
                         System.IO.File.WriteAllText(SaveFile, cf, Encoding.UTF8);
                         flen = codefile.Length;
 
-                        if (cover.ContentLength > 0)
+                        if (cover != null && cover.ContentLength > 0)
                         {
                             Wthumbnail = MyWebPath + "/" + htmlname[0] + ".ico";
                             string thumbnailpath = HttpContext.Current.Server.MapPath(Wthumbnail);
