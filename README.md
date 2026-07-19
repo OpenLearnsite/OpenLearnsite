@@ -1,7 +1,7 @@
 # LearnSite 信息技术学习平台
 
-[![Latest稳定版](https://img.shields.io/badge/Latest-v2.0.0.5.20260525085122-brightgreen?style=flat-square&logo=gitee)](https://gitee.com/nylon26/openlearnsite/releases)
-[![Dev预览版](https://img.shields.io/badge/Dev-v2.0.0.5.20260525085122-blue?style=flat-square&logo=gitee)](https://gitee.com/nylon26/openlearnsite/releases)
+[![Latest稳定版](https://img.shields.io/badge/Latest-v2.0.6.20260719000000-brightgreen?style=flat-square&logo=gitee)](https://gitee.com/nylon26/openlearnsite/releases)
+[![Dev预览版](https://img.shields.io/badge/Dev-v2.0.6.20260719000000-blue?style=flat-square&logo=gitee)](https://gitee.com/nylon26/openlearnsite/releases)
 
 ## 目录
 

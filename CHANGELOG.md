@@ -10,6 +10,7 @@
 - **数据库备份在本地 LocalDB 下失败**：`DbBackupPhysicalPath` 配置为 Docker 容器路径 `/app/backupdb`，用户在 Windows LocalDB 下运行时不复存在，而 `ModernBackup` 无回退逻辑直接报错。改为配置路径失败后依次回退 SQL Server 默认备份目录和 Web 应用 `~/backupdb` 目录（自动创建），兼容 Docker 和本地部署。
 - **km 思维导图预览不可见**：`WordProcess.kmhtml` 原注入完整 HTML 模板（含 `<head>`、Bootstrap、Angular、kityminder）到母版页容器内，导致 CSS/JS 冲突且资源相对路径解析错误。改为 iframe 嵌入 `plugins/km/view.aspx`，`kmhtml` 用 `VirtualPathUtility.ToAbsolute()` 生成绝对路径传给 `view.aspx`，避免相对路径错误。
 - **`downwork.aspx` 页面内容被截断**：容器 `max-w-4xl` 宽度不足，改为 `max-w-6xl`，使下载任务列表完整显示。
+- **Analysis 年级/班级下拉与 start.aspx 同步并修正 Squiz 为 SUM(Acredit)**：`webform/Analysis.aspx.cs` 年级/班级下拉优先使用学生 Cookie，教师回退 Session/Room，确保下拉选项与 `start.aspx` 保持一致；`Students.UpdateBestSquiz` 从 `MAX(Ascore)` 改为 `SUM(ISNULL(Acredit,0))`，弥补原单次最高分统计在学生多次测验时遗漏成绩的问题。
 
 ### 涉及文件
 - 课程总评页：`teacher/coursetotal.aspx.cs`、`App_Code/Dal/Signin.cs`
@@ -19,7 +20,10 @@
 - 数据库备份：`App_Code/Utility/DbBackup.cs`
 - km 思维导图：`App_Code/Common/WordProcess.cs`、`plugins/km/view.aspx`
 - 下载任务页：`student/downwork.aspx`
+- 数据分析页：`webform/Analysis.aspx.cs`、`App_Code/Dal/Students.cs`
 
+
+## 2026-07-08
 ### 新功能
 - **学生顶部导航新增"课堂测验"入口**：`student/Stud.master` 顶部导航栏（含桌面端和移动端菜单）中"我的作品"后增加"课堂测验"链接，指向 `student/mynewexam.aspx`，方便学生快速进入课堂测验。
 - **数据库迁移 1.9.1.8**：`Answers` 表新增 `Acredit (int)` 字段，`Exams` 表新增 `Eorder (nvarchar(50))` 字段（乱序设置），走统一迁移链路，支持新旧库升级。
@@ -43,6 +47,8 @@
 - 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
 - 升级页面：`upgrade.aspx.cs`
 
+
+## 2026-07-09
 ### 新功能
 - **分数/等级显示切换**：`teacher/start.aspx` 新增"分数/等级"复选框，勾选后学生端 `mywork.aspx` 和 `downwork.aspx` 的学分列自动切换为 ABCD 等第显示（G=12, A=10, B=8, C=6, D=4, E=2, O=0），便于教师按等级评价而非分值评价。
 
@@ -74,6 +80,8 @@
 - Word 文档学案：`student/word.aspx`、`css/theme/student/word.css`
 - 像素画学案：`student/pixel.aspx`
 
+
+## 2026-07-10
 ### 问题修复
 - **学生作品列表仍显示已删除课堂活动的作品**：`Dal/Works.cs` 中多条查询（`ShowMywork`、`ShowMyAllWork`、`ShowThisTermWorks` 等）通过 `Wmid=Mid` 连接 `Mission` 表，但未检查 `Mission.Mdelete=0`，教师软删除活动后学生仍可在 `mywork.aspx` 看到该活动的作品。全部补上 `isnull(Mission.Mdelete,0)=0` 过滤。
 - **教师删除活动时未清理学生作品**：`courseshow.aspx.cs` 的删除处理器仅删除 `ListMenu` 和关联活动内容表，未删除 `Works` 表中对应 `Wlid` 的作品记录。在每种活动类型删除后追加 `Works.DeleteByLid(Lid)` 调用。
@@ -81,6 +89,21 @@
 ### 涉及文件
 - 查询过滤：`App_Code/Dal/Works.cs`
 - 删除清理：`teacher/courseshow.aspx.cs`、`App_Code/Bll/Works.cs`、`App_Code/Dal/Works.cs`（新增 `DeleteByLid`）
+
+## 2026-07-07
+
+### 新功能
+- **资源页面支持免学分下载**：`Soft` 表新增 `Ffree (bit)` 字段，教师在添加/编辑资源时可勾选"免学分下载"；`ScoreProxy` API 检查 `Ffree` 标志，免学分资源跳过扣分直接放行；学生资源详情页显示绿色"免学分"标识；`GameProxy.aspx`、`ShowTime`、`CanDownloadResource` 等全部检查点均已覆盖。
+
+### 升级增强
+- **数据库迁移 1.9.1.7**：`Soft` 表新增 `Ffree` 字段，走统一迁移链路，通过 `dbupgrade.aspx` 一键执行。
+
+### 涉及文件
+- 资源管理：`teacher/softadd.aspx`、`teacher/softadd.aspx.cs`、`teacher/softedit.aspx`、`teacher/softedit.aspx.cs`、`teacher/softview.aspx.cs`
+- 学生资源页：`student/downfile.aspx`、`student/downfile.aspx.cs`、`student/GameProxy.aspx.cs`
+- 数据层：`App_Code/Dal/Soft.cs`、`App_Code/Model/Soft.cs`、`App_Code/Bll/BllDataTableMappers.cs`
+- 评分接口：`api/ScoreProxy.ashx`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
 
 ## 2026-07-03
 
@@ -130,6 +153,40 @@
 - 分组页面：`teacher/grouping.aspx`、`teacher/grouping.aspx.cs`
 - 数据访问层：`App_Code/Dal/Students.cs`
 - 业务逻辑层：`App_Code/Bll/Students.cs`
+
+## 2026-06-26
+
+### 升级增强
+- **代码目录命名规范化**：将 `app_code/`（小写）统一重命名为 `App_Code/`（PascalCase），消除跨平台文件大小写冲突，提升 Linux/Mac 开发环境的兼容性。
+
+### 涉及文件
+- 目录整理：`App_Code/Bll/Answers.cs`、`App_Code/Dal/Answers.cs`、`App_Code/Dal/Exams.cs`、`App_Code/Model/Answers.cs`、`App_Code/Model/Exams.cs`（删除小写版本）
+
+## 2026-06-22
+
+### 新功能
+- **学生课堂测验页面上线**：新增 `student/mynewexam.aspx` 学生测验页，支持在线答题、提交和结果查看，配套 `Answers`/`Exams` 数据模型（BLL/DAL/Model 全栈）实现完整的测验记录与评分链路。
+- **测验预览页功能增强**：`webform/preview.aspx` 新增独立样式表 `preview.css` 和增强版 `preview.js`，测验预览支持图片上传和题目乱序展示，改善教师出题时的预览体验。
+- **题库管理 UI 提升**：新增 `webform/questionbank.css` 题库管理样式表，`QuestionBankApi.ashx` 接口同步优化。
+- **打字练习实时统计**：`js/Typer.js` 新增实时字数与速度统计显示。
+
+### 升级增强
+- **学生评价页与学期总评页 UI 现代化**：`pingjia/pingjia.aspx` 与 `teacher/termscores.aspx` 完成全面的视觉重构，统一采用卡片式布局与现代化配色，优化权重设置区的交互体验和信息层级。
+- **测验数据分析页优化**：`webform/Analysis.aspx` 及后台代码重构，新增按班级和年级维度的成绩分析入口，改善教师端测验数据的可读性和导航。
+- **测验核心 JS 升级**：`webform/exam.js` 大幅扩展，完善答题交互逻辑、进度展示和提交流程；`uploadanswer.ashx` 同步补齐提交处理。
+
+### 涉及文件
+- 学生评价页：`pingjia/pingjia.aspx`、`pingjia/pingjia.aspx.cs`
+- 学期总评页：`teacher/termscores.aspx`、`teacher/termscores.aspx.cs`
+- 学生测验页：`student/mynewexam.aspx`、`student/mynewexam.aspx.cs`
+- 测验答题系统：`webform/exam.aspx`、`webform/exam.aspx.cs`、`webform/exam.js`
+- 测验预览：`webform/preview.aspx`、`webform/preview.aspx.cs`、`webform/preview.css`、`webform/preview.js`
+- 题库管理：`webform/questionbank.css`、`webform/QuestionBankApi.ashx`
+- 图片上传：`webform/upimg.ashx`
+- 测验提交：`webform/uploadanswer.ashx`
+- 数据分析：`webform/Analysis.aspx`、`webform/Analysis.aspx.cs`
+- 打字练习：`js/Typer.js`
+- 数据模型：`App_Code/Bll/Answers.cs`、`App_Code/Dal/Answers.cs`、`App_Code/Dal/Exams.cs`、`App_Code/Model/Answers.cs`、`App_Code/Model/Exams.cs`
 
 ## 2026-06-06
 

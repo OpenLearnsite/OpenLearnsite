@@ -1,7 +1,7 @@
 {
-  "version": "v2.0.0.5.20260525085122",
+  "version": "v2.0.6.20260719000000",
   "downloadUrl": "https://gitee.com/nylon26/openlearnsite/releases",
   "htmlUrl": "https://gitee.com/nylon26/openlearnsite/releases",
-  "notes": "v2.0.0.5 课程总评页 groupscores 空值保护；分组页面 ClassGroup DataBinding 异常修复。",
-  "publishedAt": "2026-05-25T08:51:22Z"
+  "notes": "v2.0.6 资源免学分下载；学生评价/学期总评UI现代化；课堂测验系统上线；Analysis成绩统计修正；学生作品过滤与清理",
+  "publishedAt": "2026-07-19T00:00:00Z"
 }
