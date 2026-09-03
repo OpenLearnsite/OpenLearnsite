@@ -174,8 +174,9 @@ img {
     word-break: break-word;
 }
 
-#Mcontent.mission-show-content img,
-.mission-show-content img {
+/* 图片宽度：教师编辑时设定了 width/style 宽度的图片按设定显示(全局规则 max-width:100% 兜底防溢出)；未设定宽度的图片保持原始尺寸。2026-09-03 修复学生端 width 属性被 !important 覆盖问题 */
+#Mcontent.mission-show-content img:not([width]):not([style*="width"]),
+.mission-show-content img:not([width]):not([style*="width"]) {
     max-width: none !important;
     width: auto !important;
     height: auto !important;
