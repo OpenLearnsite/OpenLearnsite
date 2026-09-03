@@ -1,6 +1,17 @@
 # 更新日志 (CHANGELOG)
 
-## 2026-07-09
+## 2026-09-03
+
+### 问题修复
+- **教师端名册管理"导出学生信息"点击后回滚页面且无下载**：`teacher/teachermanage.aspx` 数据管理卡片中的"导出学生信息"按钮点击后，因 `App_Code/Dal/Students.cs` 内的 `StudentsToExcel()` 在历史重构中被误置为空桩方法，导致请求仅作为普通 WebForms 回发处理并重新渲染整页，表现为页面跳至顶部且没有任何文件下载。已在 DAL 和 BLL 补充 `StudentsToExcel(int Sgrade, int Sclass)` 实现，支持仅导出当前选中班级的学生信息（按学号升序），同时恢复全校学生导出及 `TermExcel(int hid)` 历史方法以维持向下兼容；并在 `App_Code/Common/DataExcel.cs` 输出流起始处加入 `Response.Clear()`，避免残留页面输出干扰文件流下载。
+
+### 涉及文件
+- 学生数据访问与业务层：`App_Code/Dal/Students.cs`、`App_Code/Bll/Students.cs`
+- 教师端管理页面：`teacher/teachermanage.aspx`、`teacher/teachermanage.aspx.cs`
+- Excel 导出工具类：`App_Code/Common/DataExcel.cs`
+- 自动化回归测试：`Tests/TeacherRegressionTests/TeacherRegressionTests.cs`
+
+
 
 ### 问题修复
 - **课程总评页课堂表现和课堂测验分值不显示**：`teacher/coursetotal.aspx.cs` 中 `GetClassListQattitude` 按 `Qcid=Cid` 过滤签到记录，但签到表的 `Qcid` 来自 `Room.Rcid` 而非课程 `Cid`，导致汇总学生列表时课堂表现和课堂测验两列均为空。改为按 `Qgrade`/`Qclass` + `MAX(Qid)` 子查询取最新记录，不再依赖 `Qcid` 过滤。

@@ -679,7 +679,15 @@ namespace LearnSite.BLL
         {
             dal.TermExcel(hid);
         }
-                /// <summary>
+        /// <summary>
+        /// 导出指定年级班级学生表基本数据Excel
+        /// </summary>
+        public void StudentsToExcel(int Sgrade, int Sclass)
+        {
+            dal.StudentsToExcel(Sgrade, Sclass);
+        }
+
+        /// <summary>
         /// 学生表基本数据导出Excel
         /// </summary>
         public void StudentsToExcel()

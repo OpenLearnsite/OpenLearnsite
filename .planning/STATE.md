@@ -4,8 +4,8 @@ milestone: v1.2
 milestone_name: AI 整课编排与活动组合
 status: completed
 stopped_at: context exhaustion at 75% (2026-05-30)
-last_updated: "2026-05-30T00:19:47.494Z"
-last_activity: "2026-05-24 - Completed quick task 260524-d5b: 补齐学案编辑上传资源库复用能力，并修复视频插入后在课堂内容区不可见的问题"
+last_updated: "2026-09-03T15:43:00.000Z"
+last_activity: "2026-09-03 - Completed quick task 260903-exs: 修复教师端学生名册数据管理中导出学生信息功能并支持仅导出当前选中班级"
 progress:
   total_phases: 5
   completed_phases: 4

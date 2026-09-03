@@ -250,12 +250,16 @@ namespace LearnSite.Common
         {
             try
             {
-                HttpResponse resp;
-                resp = HttpContext.Current.Response;
+                if (ds == null || ds.Tables.Count == 0)
+                    return;
+
+                HttpResponse resp = HttpContext.Current.Response;
+                resp.Clear();
                 resp.Buffer = true;
                 resp.Charset = "gb2312";
                 resp.ContentEncoding = System.Text.Encoding.GetEncoding("GB2312");
-                resp.AppendHeader("Content-disposition", "attachment;filename=" + FileName + ".xls");
+                string encodedFileName = System.Web.HttpUtility.UrlEncode(FileName, System.Text.Encoding.UTF8);
+                resp.AppendHeader("Content-disposition", "attachment;filename=" + encodedFileName + ".xls");
                 resp.ContentType = "application/ms-excel";
 
                 //变量定义 
@@ -303,8 +307,11 @@ namespace LearnSite.Common
                     Is_item = null;
                 }
                 resp.Write(sfw);
-                //resp.Clear(); 
                 resp.End();
+            }
+            catch (System.Threading.ThreadAbortException)
+            {
+                // Response.End() throws ThreadAbortException by design, safely ignore
             }
             catch (Exception e)
             {

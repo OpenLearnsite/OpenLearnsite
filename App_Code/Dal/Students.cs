@@ -710,12 +710,43 @@ namespace LearnSite.DAL
             DbHelperSQL.ExecuteSql(mysql);
         }
 
+        /// <summary>
+        /// 最终成绩评定导出Excel
+        /// </summary>
         public void TermExcel(int hid)
         {
+            DateTime dt = DateTime.Now;
+            string today = dt.Year.ToString() + "-" + dt.Month.ToString() + "-" + dt.Day;
+            string FileName = "TermExcel" + today;
+            string strSql = "select Snum as 学号,(cast(Sgrade as nvarchar(20))+'.'+cast(Sclass as nvarchar(20))) as 班级,Sname as 姓名,Sscore as 作品,Sgscore as 小组,Spscore as 讨论,Stxtform as 表单,Svscore as 调查,Swscore as 网页, Squiz as 测验,Schinese as 拼音,Sfscore as 英语,Stscore as 中文,Sattitude as 表现,Sallscore as 总分折算,Sape as 评定,Stenscore as 综合 FROM Students,Room where Sgrade=Rgrade and Sclass=Rclass and Rhid=" + hid.ToString() + " order by Sgrade asc,Sclass asc,Snum asc";
+            DataSet ds = DbHelperSQL.Query(strSql);
+            Common.DataExcel.DataSetToExcel(ds, FileName);
         }
 
+        /// <summary>
+        /// 导出指定年级班级学生表基本数据Excel
+        /// </summary>
+        public void StudentsToExcel(int Sgrade, int Sclass)
+        {
+            DateTime dt = DateTime.Now;
+            string today = dt.Year.ToString() + "-" + dt.Month.ToString() + "-" + dt.Day;
+            string FileName = Sgrade.ToString() + "-" + Sclass.ToString() + "-Students-" + today;
+            string strSql = "select Snum as 学号,Syear as 入学年度, Sgrade as 年级,Sclass as 班级, Sname as 姓名,Spwd as 密码,Sex as 性别,Saddress as 家庭住址,Sphone as 联系电话,Sparents as 家长姓名,Sheadtheacher as 班主任 FROM Students where Sgrade=" + Sgrade + " and Sclass=" + Sclass + " order by Snum asc";
+            DataSet ds = DbHelperSQL.Query(strSql);
+            Common.DataExcel.DataSetToExcel(ds, FileName);
+        }
+
+        /// <summary>
+        /// 学生表基本数据导出Excel（全校）
+        /// </summary>
         public void StudentsToExcel()
         {
+            DateTime dt = DateTime.Now;
+            string today = dt.Year.ToString() + "-" + dt.Month.ToString() + "-" + dt.Day;
+            string FileName = "StudentsToExcel" + today;
+            string strSql = "select Snum as 学号,Syear as 入学年度, Sgrade as 年级,Sclass as 班级, Sname as 姓名,Spwd as 密码,Sex as 性别,Saddress as 家庭住址,Sphone as 联系电话,Sparents as 家长姓名,Sheadtheacher as 班主任 FROM Students order by Sgrade asc,Sclass asc,Snum asc";
+            DataSet ds = DbHelperSQL.Query(strSql);
+            Common.DataExcel.DataSetToExcel(ds, FileName);
         }
 
         public DataSet GetListStudents(int Sgrade, int Sclass, string sortField)

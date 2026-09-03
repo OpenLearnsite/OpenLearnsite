@@ -307,8 +307,13 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
 
     protected void BtnExcel_Click(object sender, EventArgs e)
     {
-        LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
-        stu.StudentsToExcel();
+        if (!string.IsNullOrEmpty(DDLgrade.SelectedValue) && !string.IsNullOrEmpty(DDLclass.SelectedValue))
+        {
+            int Sgrade = Int32.Parse(DDLgrade.SelectedValue);
+            int Sclass = Int32.Parse(DDLclass.SelectedValue);
+            LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
+            stu.StudentsToExcel(Sgrade, Sclass);
+        }
     }
 
     protected void BtnSpell_Click(object sender, EventArgs e)

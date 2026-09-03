@@ -1737,6 +1737,38 @@ public class TeacherRegressionTests
             yield return new object[] { page };
         }
     }
+    [Fact]
+    public void TeacherManage_ExportStudents_ShouldCallExportWithSelectedGradeAndClass()
+    {
+        var aspxPath = Path.Combine(TeacherRoot, "teachermanage.aspx");
+        var csPath = Path.Combine(TeacherRoot, "teachermanage.aspx.cs");
+        var dalPath = Path.Combine(RepoRoot, "App_Code", "Dal", "Students.cs");
+        var bllPath = Path.Combine(RepoRoot, "App_Code", "Bll", "Students.cs");
+        var dataExcelPath = Path.Combine(RepoRoot, "App_Code", "Common", "DataExcel.cs");
+
+        var aspxContent = File.ReadAllText(aspxPath);
+        var csContent = File.ReadAllText(csPath);
+        var dalContent = File.ReadAllText(dalPath);
+        var bllContent = File.ReadAllText(bllPath);
+        var dataExcelContent = File.ReadAllText(dataExcelPath);
+
+        // UI button contract
+        Assert.Contains("ID=\"BtnExcel\"", aspxContent, StringComparison.Ordinal);
+        Assert.Contains("ToolTip=\"将本班学生的基本信息导出Excel\"", aspxContent, StringComparison.Ordinal);
+
+        // Code-behind passes selected grade and class
+        Assert.Contains("stu.StudentsToExcel(Sgrade, Sclass);", csContent, StringComparison.Ordinal);
+        Assert.Contains("int Sgrade = Int32.Parse(DDLgrade.SelectedValue);", csContent, StringComparison.Ordinal);
+        Assert.Contains("int Sclass = Int32.Parse(DDLclass.SelectedValue);", csContent, StringComparison.Ordinal);
+
+        // BLL & DAL contracts
+        Assert.Contains("public void StudentsToExcel(int Sgrade, int Sclass)", bllContent, StringComparison.Ordinal);
+        Assert.Contains("public void StudentsToExcel(int Sgrade, int Sclass)", dalContent, StringComparison.Ordinal);
+        Assert.Contains("where Sgrade=\" + Sgrade + \" and Sclass=\" + Sclass", dalContent, StringComparison.Ordinal);
+
+        // Common DataExcel clears response buffer
+        Assert.Contains("resp.Clear();", dataExcelContent, StringComparison.Ordinal);
+    }
 
     private static int CountOccurrences(string content, string value)
     {

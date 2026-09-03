@@ -39,6 +39,7 @@ website/
 graphify-out/
 /backupdb
 /.antigravitycli
+/.codegraph
 
 # Added for repository size optimization
 *.map
