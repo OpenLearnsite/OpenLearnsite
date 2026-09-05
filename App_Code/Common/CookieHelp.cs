@@ -408,6 +408,48 @@ namespace LearnSite.Common
             }
         }
         /// <summary>
+        /// 修改当前已登录学生cookie中的指定项并重新写回，使个人资料修改即时生效
+        /// </summary>
+        /// <param name="itemName">要修改的cookie项名称：Sex/Sname</param>
+        /// <param name="newValue">新的值</param>
+        public static void UpdateStudentCookiesItem(string itemName, string newValue)
+        {
+            try
+            {
+                if (HttpContext.Current.Request.Cookies[stuCookieNname] == null)
+                    return;
+                Model.Cook cook = new Model.Cook();
+                if (cook.Ss != stuCookieNname)
+                    return;
+                switch (itemName)
+                {
+                    case "Sex":
+                        cook.Sex = UrlEncode(newValue);
+                        break;
+                    case "Sname":
+                        cook.Sname = UrlEncode(newValue);
+                        break;
+                    default:
+                        return;
+                }
+                HttpCookie StuCookie = new HttpCookie(stuCookieNname);
+                StuCookie.Value = cook.ToStr();
+                string str = LearnSite.Common.XmlHelp.GetStudentCookiesPeriod();
+                if (str != "0")
+                {
+                    StuCookie.Expires = StudentCookiesPeriod(str);
+                }
+                StuCookie.Path = "/";
+                StuCookie.HttpOnly = true;
+                StuCookie.Secure = HttpContext.Current.Request.IsSecureConnection;
+                HttpContext.Current.Response.AppendCookie(StuCookie);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("更新学生Cookie项失败: " + ex.Message);
+            }
+        }
+        /// <summary>
         /// 判断是否存在cookies，不存在则跳转到登录窗口
         /// </summary>
         public static void JudgeTeacherCookies()

@@ -21,8 +21,7 @@
             TINY.box.show({ iframe: urlat, boxid: 'frameless', width: 616, height: 560, fixed: false, maskopacity: 100, close: true });
         }
         function showRobot() {
-            var urlat = "../deepseek/robot.html";
-            TINY.box.show({ iframe: urlat, boxid: 'frameless', width: 616, height: 515, fixed: false, maskopacity: 100, close: true });
+            alert("功能待开发");
         }  
     </script>
     <script src="../js/ruffle.js" type="text/javascript"></script>
@@ -195,6 +194,7 @@
                         <asp:HyperLink ID="hlHonorsMobile" runat="server" NavigateUrl="~/student/myhonors.aspx" CssClass="stud-mobile-link">我的荣誉</asp:HyperLink>
                         <a href="../student/myfile.aspx" class="stud-mobile-link">在线资源</a>
                         <a onclick="showShare()" class="stud-mobile-link" style="cursor:pointer;">我的网盘</a>
+                        <a href="../student/examlist.aspx" class="stud-mobile-link">检测</a>
                         <div class="stud-mobile-sep"></div>
                         <a href="../student/myinfo.aspx?action=logout" class="stud-mobile-link" style="color:#fca5a5 !important;">退出登录</a>
                     </div>
