@@ -71,7 +71,7 @@
     <div class="dashboard-page">
         <div class="dashboard-shell">
             <header class="dashboard-header">
-                <h1 class="dashboard-title">检测管理仪表盘</h1>
+                <h1 class="dashboard-title">检测管理仪表盘<span style="font-size: 13px; color: #ef4444; margin-left: 10px; font-weight: normal;">（功能尚未全部完成，仅可使用"题库管理"——>添加题库，为学案中的添加测验的题库导入所用。）</span></h1>
                 <div class="dashboard-links">
                     <a href="examlist.aspx" class="dashboard-link">检测列表</a>
                     <a href="exammonitor.aspx" class="dashboard-link">📡 检测监控</a>

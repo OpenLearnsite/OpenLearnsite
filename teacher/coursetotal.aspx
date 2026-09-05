@@ -70,15 +70,20 @@
         </asp:RadioButtonList>
 
                 &nbsp;<asp:Button ID="ImageBtnExcel" runat="server" Text="导出 Excel"
-                OnClick="ImageBtnExcel_Click" ToolTip="将汇总表导出为Excel格式" CssClass="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 transition duration-300 shadow-md border-0" />
-&nbsp;<asp:Button ID="Btnreflash" runat="server" Text="刷新数据" OnClick="Btnreflash_Click" CssClass="px-4 py-2 bg-slate-600 text-white rounded hover:bg-slate-700 transition duration-300 shadow-md border-0" />
+                OnClick="ImageBtnExcel_Click" ToolTip="将汇总表导出为Excel格式" CssClass="px-4 py-2 text-white rounded shadow-md border-0"
+                style="height:38px; padding:0 18px; border-radius:10px; background:#059669; color:#fff; font-size:13px; font-weight:700; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 10px rgba(5,150,105,0.25);"
+                onmouseover="this.style.background='#047857'" onmouseout="this.style.background='#059669'" />
+&nbsp;<asp:Button ID="Btnreflash" runat="server" Text="刷新数据" OnClick="Btnreflash_Click" CssClass="px-4 py-2 text-white rounded shadow-md border-0"
+                style="height:38px; padding:0 18px; border-radius:10px; background:#475569; color:#fff; font-size:13px; font-weight:700; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 10px rgba(71,85,105,0.25);"
+                onmouseover="this.style.background='#334155'" onmouseout="this.style.background='#475569'" />
 
                 <br />
             </center>
             </div>
             <br />
-            <asp:Button ID="Btnreturn" runat="server" Text="关闭" SkinID="buttonSkin" Height="20px"
-                Width="80px" BackColor="#305E9C" BorderStyle="None" ForeColor="White"  CssClass="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition duration-300 shadow-md border-0" />
+            <asp:Button ID="Btnreturn" runat="server" Text="关闭" CssClass="text-white rounded shadow-md border-0"
+                style="height:38px; padding:0 22px; border-radius:10px; background:#2563eb; color:#fff; font-size:13px; font-weight:700; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 10px rgba(37,99,235,0.25);"
+                onmouseover="this.style.background='#1d4ed8'" onmouseout="this.style.background='#2563eb'" />
             <br />
             <br />
             <asp:Label ID="Labelmsg" runat="server" SkinID="LabelMsgBlack"></asp:Label>

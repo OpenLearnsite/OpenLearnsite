@@ -22,6 +22,7 @@
                     <div>
                         <h1 class="lesson-hero__title">AI 配置中心</h1>
                         <p class="lesson-hero__subtitle">管理 AI 服务提供商、系统提示词与技能配置，为课堂 AI 功能提供支撑。</p>
+                        <p class="lesson-hero__subtitle" style="color:#ef4444; font-weight:600;">目前此项功能仅在测试中，还不能广泛使用实践</p>
                     </div>
                 </div>
             </div>

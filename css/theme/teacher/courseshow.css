@@ -710,6 +710,25 @@
     margin: 0;
 }
 
+.course-edit-primary-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 42px; padding: 0 28px; border: none; border-radius: .9rem;
+    font-size: 14px; font-weight: 700; color: #fff; cursor: pointer;
+    text-align: center; text-decoration: none;
+    background: linear-gradient(135deg,#4f46e5,#4338ca);
+    box-shadow: 0 8px 20px -8px rgba(79,70,229,.55); transition: transform .15s, box-shadow .15s;
+}
+
+.course-edit-primary-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 24px -8px rgba(79,70,229,.6); }
+
+.course-edit-primary-btn.is-disabled,
+.course-edit-primary-btn[aria-disabled="true"] {
+    opacity: 0.52;
+    pointer-events: none;
+    cursor: not-allowed;
+    filter: grayscale(0.15);
+}
+
 .course-show-preview-desc {
     margin: 0.25rem 0 0;
     }
@@ -1020,9 +1039,14 @@
 }
 
 .course-show-menu-col-state {
-    flex: 0 0 6rem;
-    padding: 0.45rem 0.75rem;
+    flex: 0 0 10rem;
+    padding: 0.45rem 0.5rem;
     text-align: center;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
 }
 
 .course-show-menu-col-action {
@@ -1190,6 +1214,20 @@
     color: #166534;
     background: #ecfdf5;
     border-color: #bbf7d0;
+}
+
+/* 导航栏“活动编辑”按钮：与学案编辑同款风格，压缩为行内合适尺寸 */
+.course-show-menu-row .course-edit-primary-btn.course-show-row-edit {
+    min-width: 4.8rem;
+    min-height: 1.9rem !important;
+    padding: 0 1rem !important;
+    border-radius: 0.55rem !important;
+    font-size: 0.78rem !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
 }
 
 .course-show-state-btn.is-off {

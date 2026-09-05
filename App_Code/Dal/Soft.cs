@@ -61,7 +61,8 @@ namespace LearnSite.DAL
 					new SqlParameter("@Fopen", SqlDbType.Int,4),
                     new SqlParameter("@Fhid", SqlDbType.Int,4),
                     new SqlParameter("@Fyid", SqlDbType.Int,4),
-                    new SqlParameter("@Fup", SqlDbType.Bit,1)};
+                    new SqlParameter("@Fup", SqlDbType.Bit,1),
+                    new SqlParameter("@Ffree", SqlDbType.Bit,1)};
             parameters[0].Value = model.Ftitle;
             parameters[1].Value = model.Fcontent;
             parameters[2].Value = model.Furl;
