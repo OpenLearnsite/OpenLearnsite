@@ -32,6 +32,7 @@
     <add key="EnablePreClassCheck" value="false" />
     <add key="EnableGames" value="false" />
     <add key="EnableGroupChat" value="false" />
+    <add key="EnableStudentPanel" value="false" />
     <add key="EnableSummary" value="false" />
     <add key="EnableHonors" value="false" />
     <add key="EnableTyping" value="true" />

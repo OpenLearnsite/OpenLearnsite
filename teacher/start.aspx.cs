@@ -224,6 +224,9 @@ public partial class Teacher_start : System.Web.UI.Page
             CheckBoxRegister.Checked = false;
         }
 
+        // 初始化学生面板(操作面板)开关状态
+        CheckBoxStudentPanel.Checked = LearnSite.Common.XmlHelp.GetStudentPanel();
+
         string reat = rmodel.Rseat.Value.ToString();
         TBpwd.Text = rmodel.Rpwd;
         TBpwd.ToolTip = "班级模式：学生使用生成的班级密码登录";
@@ -313,6 +316,13 @@ public partial class Teacher_start : System.Web.UI.Page
             int Rhid = Int32.Parse(Hid);//教师编号
             int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
             int Rclass = Int32.Parse(DDLclass.SelectedValue);
+
+            // 检查当前年级是否已创建学案，避免Int32.Parse空值引发异常
+            if (string.IsNullOrEmpty(DDLCid.SelectedValue) || DDLCid.SelectedItem == null)
+            {
+                LearnSite.Common.WordProcess.Alert("本年级还没有创建学案，请先在备课页面建立。", this.Page);
+                return;
+            }
 
             // 检查确认状态
             string confirmValue = Request.Form["confirmRegistration"] ?? "";
@@ -1774,6 +1784,16 @@ public partial class Teacher_start : System.Web.UI.Page
         // 更新website.xml中的登记开关状态，供其他页面使用
         bool isRegisterEnabled = CheckBoxRegister.Checked;
         LearnSite.Common.XmlHelp.SetRegister(isRegisterEnabled.ToString().ToLower());
+    }
+
+    /// <summary>
+    /// 学生面板(操作面板)开关状态改变事件
+    /// </summary>
+    protected void CheckBoxStudentPanel_CheckedChanged(object sender, EventArgs e)
+    {
+        // 更新website.xml中的学生面板开关状态，供学生操作页面使用
+        bool isStudentPanelEnabled = CheckBoxStudentPanel.Checked;
+        LearnSite.Common.XmlHelp.SetStudentPanel(isStudentPanelEnabled.ToString().ToLower());
     }
 
     /// <summary>

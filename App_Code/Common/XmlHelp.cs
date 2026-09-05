@@ -344,6 +344,31 @@ namespace LearnSite.Common
         }
 
         /// <summary>
+        /// 获取学生面板(操作面板)开关状态，默认关闭
+        /// </summary>
+        /// <returns></returns>
+        public static bool GetStudentPanel()
+        {
+            string res = GetTypeName("EnableStudentPanel");
+            if (string.IsNullOrEmpty(res) || res.Equals("0"))
+                return false;
+            bool enabled;
+            if (bool.TryParse(res, out enabled))
+                return enabled;
+            return false;
+        }
+
+        /// <summary>
+        /// 设置学生面板(操作面板)开关
+        /// </summary>
+        /// <param name="studentPanelStr"></param>
+        /// <returns></returns>
+        public static bool SetStudentPanel(string studentPanelStr)
+        {
+            return SetValue("EnableStudentPanel", FieldStr, studentPanelStr);
+        }
+
+        /// <summary>
         /// 设置学习汇总开关
         /// </summary>
         /// <param name="summaryStr"></param>

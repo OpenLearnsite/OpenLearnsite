@@ -245,6 +245,10 @@
         <anthem:CheckBox ID="chkHonorsEnabled" runat="server" Text="荣誉榜" 
             AutoPostBack="true" OnCheckedChanged="chkHonorsEnabled_CheckedChanged" 
             ToolTip="提示：选中表示学生导航中显示荣誉榜链接，未选表示隐藏该链接！" />
+        <anthem:CheckBox ID="CheckBoxStudentPanel" runat="server" Text="学生面板" 
+            AutoPostBack="True" 
+            oncheckedchanged="CheckBoxStudentPanel_CheckedChanged" 
+            ToolTip="提示：此功能还在开发中，学生上交作用中的操作面板功能暂未开发完成，建议不要勾选" />
 
 
      </div>

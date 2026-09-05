@@ -13,6 +13,9 @@
 <script src="../markdown/lib/marked.min.js"></script>
 <script src="../webform/highlight.min.js"></script>
 <div class="prog-wrap">
+<link href="../kindeditor/themes/me/me.css" rel="stylesheet" type="text/css" />
+<script charset="utf-8" src="../kindeditor/kindeditor-min.js"></script>
+<script charset="utf-8" src="../kindeditor/lang/zh_CN.js"></script>
 <div id="showcontent" class="prog-grid">
 
     <!-- Main Mission Content -->
@@ -71,11 +74,8 @@
                 <h3 class="prog-card__title">操作面板</h3>
             </div>
             <div class="prog-card__body">
-                <link href="../kindeditor/themes/me/me.css" rel="stylesheet" type="text/css" />
-                <script charset="utf-8" src="../kindeditor/kindeditor-min.js"></script>
-                <script charset="utf-8" src="../kindeditor/lang/zh_CN.js"></script>
-
                 <div class="prog-btn-stack">
+                    <asp:Panel ID="PanelRenderToggles" runat="server" style="display:flex;flex-direction:column;gap:8px;">
                     <div class="prog-subpanel prog-toggle-card">
                         <div class="prog-toggle-row">
                             <div class="prog-toggle-copy">
@@ -106,6 +106,7 @@
                         </div>
                         <div id="revealToggleStatus" runat="server" class="prog-toggle-status">当前：关闭</div>
                     </div>
+                    </asp:Panel>
                     <input type="button" class="prog-btn-secondary" id="share" value="我的网盘" onclick="showShare()" />
                     <asp:HyperLink ID="VoteLink" runat="server" Target="_blank"
                         CssClass="prog-btn-outline" SkinID="HyperLinkPink">作品互评</asp:HyperLink>
