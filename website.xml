@@ -36,6 +36,7 @@
     <add key="EnableSummary" value="false" />
     <add key="EnableHonors" value="false" />
     <add key="EnableTyping" value="true" />
+    <add key="ArticleTypeSeconds" value="0" />
     <add key="AutoGameMode" value="true" />
     <add key="HonorDisplayScope" value="class" />
   </website>
