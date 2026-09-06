@@ -68,6 +68,7 @@
                         <li><a href="../manager/divide.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#8644;</i><span>重新分班</span></a></li>
                         <li><a href="../kcb/CourseSchedule.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128197;</i><span>课程表</span></a></li>
                         <li><a href="../manager/backup.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128190;</i><span>数据备份</span></a></li>
+                        <li><a href="../manager/export_openlearn_next.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128230;</i><span>导出新平台</span></a></li>
                         <li><a href="../manager/clearold.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128465;</i><span>数据清理</span></a></li>
                         <li><a href="../Seat/house.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128187;</i><span>机房布置</span></a></li>
                         <li><a href="../manager/copygood.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#11088;</i><span>收藏推荐</span></a></li>
