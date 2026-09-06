@@ -1023,9 +1023,10 @@ namespace LearnSite.DAL
 
         public int UpdateSfscore()
         {
+            //Pfinger按学号Psnum记录(与allfinger英雄榜一致)，不能用Psid关联，否则英文成绩统计不到
             string mysql = @"UPDATE Students SET Sfscore=ISNULL(pf.MaxPspd, 0) FROM Students
-                LEFT JOIN (SELECT Psid, MAX(Pspd) as MaxPspd FROM Pfinger GROUP BY Psid) pf
-                ON Students.Sid=pf.Psid";
+                LEFT JOIN (SELECT Psnum, MAX(Pspd) as MaxPspd FROM Pfinger GROUP BY Psnum) pf
+                ON Students.Snum=pf.Psnum";
             return DbHelperSQL.ExecuteSql(mysql);
         }
 

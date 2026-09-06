@@ -116,10 +116,10 @@ function switchProfileTab(url, tabId) {
                     var btnObj = document.getElementById(btnid);
                     if (!btnObj) return;
 
-                    btnObj.value = "系统退出";
+                    btnObj.value = "平台退出";
                     if (i < 0) {
                         btnObj.disabled = false;
-                        btnObj.value = "系统退出";
+                        btnObj.value = "平台退出";
                         return;
                     } else {
                         btnObj.disabled = true;

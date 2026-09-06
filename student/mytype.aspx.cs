@@ -40,6 +40,19 @@ public partial class Student_mytype : System.Web.UI.Page
             LearnSite.Common.CookieHelp.JudgeStudentCookies();
         }
     }
+    /// <summary>
+    /// 文章打字计时秒数，0 表示不限时（打完文章即保存）
+    /// </summary>
+    protected string GetTypeLimitSeconds()
+    {
+        string setting = LearnSite.Common.XmlHelp.GetTypeName("ArticleTypeSeconds");
+        int seconds = 0;
+        if (int.TryParse(setting, out seconds) && seconds > 0)
+        {
+            return seconds.ToString();
+        }
+        return "0";
+    }
     private void showlimittids()
     {
         int Sgrade = cook.Sgrade;

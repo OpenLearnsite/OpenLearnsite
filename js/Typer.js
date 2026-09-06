@@ -1,4 +1,4 @@
-var wenzhi = $('#Tcontent').text().replace(/\s+/g, '');
+var wenzhi = $('#Tcontent').text().replace(/\s+/g, '').replace(/[\u200B-\u200F\uFEFF\u00AD\u2060]/g, '');
 var wln = wenzhi.length;
 var typestart = 0;
 var myspeed = 0;
@@ -8,6 +8,9 @@ var check = 0;
 var oldln = 0;
 var lmm = 6; //限制一次性输入汉字的长度
 var limitmsg = "你不可以一次输入超过" + lmm + "个汉字的长句子！";
+//文章打字计时：0 表示不限时（打完即保存），>0 表示到达该秒数自动结束并保存成绩
+var typeLimitSeconds = (typeof typeLimitSeconds !== 'undefined' && parseInt(typeLimitSeconds, 10) > 0) ? parseInt(typeLimitSeconds, 10) : 0;
+var isSavingScore = 0;//防止重复保存
 
 
 // 防作弊：连续相同标点计数
@@ -129,6 +132,19 @@ function checktype(s,key) {
     var showhtml = colorword + wenzhi.substr(ln, wln - ln);
     $('#Tcontent').html(showhtml);
 }
+//倒计时显示
+function updateCountdown() {
+    var el = $('#Textcount');
+    if (!el || el.length === 0) return;
+    if (typeLimitSeconds <= 0) {
+        el.val('不限');
+        return;
+    }
+    var left = typeLimitSeconds - spendtime;
+    if (left < 0) left = 0;
+    el.val(left + '秒');
+}
+updateCountdown();
 lefttime();
 function lefttime() {
     if (typestart == 1) {
@@ -138,16 +154,29 @@ function lefttime() {
         if (rightsave > 2) {
             $('#Text6').val(speeder);
         }
+        updateCountdown();
+        //到达规定时长：自动结束打字、计算速度并保存成绩
+        if (typeLimitSeconds > 0 && spendtime >= typeLimitSeconds) {
+            if (rightsave > 0) {
+                SaveMspd();
+            }
+            return;
+        }
     }
     window.setTimeout("lefttime()", 1000);
 }
 //自动保存成绩
 function SaveMspd() {
+    if (isSavingScore == 1) {
+        return;
+    }
+    isSavingScore = 1;
     typestart = 0;
     var Ptid = $('#LTid').html();
     // 防御性检查：确保 Ptid 有效
     if (!Ptid || Ptid == "undefined" || Ptid.trim() === "") {
         $('#Labelmsg').html("页面加载未完成，请稍后重试。");
+        isSavingScore = 0;
         return;
     }
     if (check < -10) {

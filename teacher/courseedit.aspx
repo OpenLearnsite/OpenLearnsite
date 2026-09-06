@@ -527,6 +527,7 @@
                             </span>
                         </div>
                         </button>
+                        <div class="ai-panel-test-note">此功能目前只作为测试使用，需要配置左侧导航中的AI页面的api，还无法实际教学使用</div>
                         <div class="ai-panel-collapsible" id="courseedit-plan-panel-content" hidden="hidden">
                         <div class="ai-panel-body">
                             <div class="ai-panel-tip">

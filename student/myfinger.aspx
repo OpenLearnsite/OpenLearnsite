@@ -1,19 +1,6 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Stud.master" StylesheetTheme="Student"  AutoEventWireup="true" CodeFile="myfinger.aspx.cs" Inherits="Student_myfinger" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cphs" Runat="Server">
-<script language="javascript" type="text/javascript">
-function autoPlay(typ, word) {
-    var myAuto = document.getElementById('myaudio');
-    myAuto.src = "http://dict.youdao.com/dictvoice?type=" + typ + "&audio=" + word;
-    myAuto.loop = false;
-    myAuto.play().catch(function() {});
-}
-function closePlay() {
-    var myAuto = document.getElementById('myaudio');
-    myAuto.pause();
-    myAuto.load();
-}
-</script>
     <link href="../images/fingering/finger.css" rel="stylesheet" type="text/css" />
 <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 w-full max-w-full">
     <!-- Main Keyboard & Typing Area (Left) -->
@@ -24,11 +11,6 @@ function closePlay() {
         <div id="TextWord"  class="showtxt" ></div>
         <br />
         <div id="Meanword" class="meandiv text-center text-lg text-gray-700 min-h-[40px] mx-auto" >
-        </div>
-        <audio src="http://dict.youdao.com/dictvoice?type=1&audio=hello" id="myaudio" controls="controls" loop="false" hidden="true"></audio>
-        <div class="flex justify-center gap-3 mb-4">
-            <button onclick="autoPlay(0, TextWord.innerText)" class="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600 transition">🔊 美式发音</button>
-            <button onclick="autoPlay(1, TextWord.innerText)" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition">🔊 英式发音</button>
         </div>
         <span class="text-sm text-gray-500">光标放入下方输入框后，请切换为英文输入法</span>
         <br />

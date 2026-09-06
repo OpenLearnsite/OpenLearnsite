@@ -145,13 +145,21 @@ body {
 
         .lr-grid-wrap th {
             padding: 12px 10px;
-            background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
-            color: #f8fafc;
+            background: linear-gradient(135deg, #305E9C 0%, #274b80 100%);
+            color: #ffffff;
             font-size: 12px;
             font-weight: 800;
             text-align: center;
             border-right: 1px solid rgba(255,255,255,0.08);
             white-space: nowrap;
+        }
+
+        /* 表头文字强制白色，避免主题/链接样式覆盖 */
+        .lr-grid-wrap th,
+        .lr-grid-wrap th a,
+        .lr-grid-wrap th a:visited,
+        .lr-grid-wrap th span {
+            color: #ffffff !important;
         }
 
         .lr-grid-wrap td {

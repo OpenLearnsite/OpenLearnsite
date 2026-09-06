@@ -144,8 +144,8 @@
         background: #f8fbff;
     }
     .prog-upload-status.is-info {
-        background: #f8fbff;
-        border-color: #bfdbfe;
+        background: #fef2f2;
+        border-color: #fecaca;
     }
     .prog-upload-status.is-success {
         background: #f0fdf4;
@@ -175,6 +175,13 @@
         font-size: 12px;
         font-weight: 800;
         border: 1px solid rgba(191, 219, 254, 0.95);
+    }
+    /* “待提交”状态使用醒目的红底白字标签 */
+    .prog-upload-status.is-info .prog-upload-status-chip {
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+        color: #fff;
+        border-color: #dc2626;
+        box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
     }
     .prog-upload-status.is-success .prog-upload-status-chip {
         color: #166534;

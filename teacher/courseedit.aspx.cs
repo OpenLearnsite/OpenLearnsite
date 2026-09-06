@@ -86,8 +86,10 @@ public partial class Teacher_courseedit : System.Web.UI.Page
                     LearnSite.BLL.Courses coursebll = new LearnSite.BLL.Courses();
                     coursebll.UpdateCourse(course);
                     System.Threading.Thread.Sleep(500);
-                    FeedbackMessage = "更新学案内容成功！";
-                    FeedbackType = "success";
+                    //保存成功后直接跳转到学案显示页面
+                    string backUrl = "~/teacher/courseshow.aspx?cid=" + myCid;
+                    Response.Redirect(backUrl, false);
+                    return;
                 }
            }
 

@@ -324,6 +324,18 @@
             margin: 0;
         }
 
+        /* 测试说明提示条 */
+        .courseedit-plan-panel .ai-panel-test-note {
+            margin: 0.5rem 0.75rem;
+            padding: 0.5rem 0.7rem;
+            border-radius: 0.6rem;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            font-size: 0.74rem;
+            line-height: 1.5;
+        }
+
         /* Form groups */
         .courseedit-plan-panel .ai-panel-group {
             display: flex;

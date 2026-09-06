@@ -70,6 +70,7 @@
                         <h2 class="course-show-preview-title course-show-section-title">学案预览</h2>
                         <p class="course-show-preview-desc course-show-section-desc">下方内容继续沿用原有学案正文输出，只优化首屏阅读层次。</p>
                     </div>
+                    <asp:HyperLink ID="CourseEditLink" runat="server" CssClass="course-edit-primary-btn" Text="学案编辑"></asp:HyperLink>
                 </div>
                 <div id="Ccontent" class="course-show-content course-show-preview-content" runat="server"></div>
             </section>
@@ -251,6 +252,7 @@
                                         <asp:HyperLink ID="HlLtitle" runat="server" NavigateUrl="" Text='<%# Eval("Ltitle") %>' CssClass="course-show-link"></asp:HyperLink>
                                     </div>
                                     <div class="course-show-menu-col-state">
+                                        <asp:HyperLink ID="LinkBtnEdit" runat="server" NavigateUrl="#" Text="活动编辑" ToolTip="编辑该活动内容" CssClass="course-edit-primary-btn course-show-row-edit"></asp:HyperLink>
                                         <asp:LinkButton ID="LinkBtnShow" runat="server" CausesValidation="false" CommandName="P" CommandArgument='<%# Eval("Lid") %>' Text='<%# Eval("lshow") %>' ToolTip="True显示，False隐藏" CssClass="course-show-state-btn"></asp:LinkButton>
                                     </div>
                                     <div class="course-show-menu-col-action">

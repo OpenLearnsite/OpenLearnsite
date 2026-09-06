@@ -147,18 +147,12 @@ function passsecond() {
 }
 
 function voice() {
-    var audio = document.createElement("audio");
-    audio.src = '../code/magic.ogg';
-    audio.play();
 }
 
 $('#InputWord').keyup(function () {
     var iword = $(this).val();
     var il = iword.length;
     var tl = TypeWord.length;
-    if (il == 1 && typeof autoPlay === 'function') {
-        autoPlay(1, TypeWord);
-    }
     eposition = il;
     if (il > tl) {
         $(this).val(iword.substring(0, il - 1));

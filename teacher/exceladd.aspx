@@ -12,7 +12,7 @@
         <section class="content-add-hero">
             <div class="content-add-hero-content">
                 <span class="content-add-eyebrow">Add Excel Activity</span>
-                <h1 class="content-add-title">添加表格处理主题</h1>
+                <h1 class="content-add-title">添加表格处理主题<span style="font-size: 13px; color: #ef4444; margin-left: 10px; font-weight: normal;">还在测试中，暂时无法正常</span></h1>
                 <p class="content-add-subtitle">可上传 xls / xlsx 作为初始实例文件，学生提交后使用在线表格编辑器处理并保存成果。支持自定义评价量规与发布状态。</p>
             </div>
         </section>

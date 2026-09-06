@@ -17,6 +17,10 @@ public partial class Teacher_courseshow : System.Web.UI.Page
             Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "学案显示页面";
             showcourse();
             showmenu();
+            if (Request.QueryString["cid"] != null)
+            {
+                CourseEditLink.NavigateUrl = "~/teacher/courseedit.aspx?cid=" + Request.QueryString["cid"].ToString();
+            }
             if (Request.QueryString["cold"] != null)
             {
                 BtnEdit.Enabled = false;
@@ -26,6 +30,9 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 HeroEditLink.Attributes["aria-disabled"] = "true";
                 HeroEditLink.Attributes["class"] += " is-disabled";
                 HeroEditLink.Attributes.Remove("href");
+                CourseEditLink.Attributes["aria-disabled"] = "true";
+                CourseEditLink.Attributes["class"] += " is-disabled";
+                CourseEditLink.NavigateUrl = "#";
                 ReadonlyNote.Attributes.Remove("hidden");
             }
         }
@@ -382,6 +389,9 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                     break;
             }
 
+        HyperLink editLink = (HyperLink)e.Item.FindControl("LinkBtnEdit");
+        SetActivityEditUrl(editLink, ltype, lxid, lid, Cid);
+
         if (composedSummary != null)
         {
             hl.Text = "第" + composedSummary.Sort.ToString() + "环 " + hl.Text;
@@ -667,5 +677,63 @@ public partial class Teacher_courseshow : System.Web.UI.Page
         LearnSite.Common.CustomActivityMeta meta = LearnSite.Common.CustomActivityCatalog.GetMeta(category);
         img.ImageUrl = meta.IconUrl;
         lbl.Text = meta.DisplayName;
+    }
+
+    /// <summary>
+    /// 设置导航栏目中“活动编辑”按钮跳转到对应活动类型的编辑页面
+    /// </summary>
+    private void SetActivityEditUrl(HyperLink link, string ltype, string lxid, string lid, string Cid)
+    {
+        if (link == null) return;
+        string url = "#";
+        switch (ltype)
+        {
+            case "1"://练习
+            case "6"://描述/阅读
+                url = "missionedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "2"://调查
+                url = "surveysettings.aspx?cid=" + Cid + "&vid=" + lxid + "&lid=" + lid;
+                break;
+            case "3"://讨论
+                url = "topicedit.aspx?tcid=" + Cid + "&tid=" + lxid + "&lid=" + lid;
+                break;
+            case "4"://填表
+                url = "txtformedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "5"://Scratch积木编程
+                url = "programedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "8"://python代码
+            case "13"://python拼图
+            case "14"://python积木
+                url = "pythonedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "9"://测评
+                url = "consoleadd.aspx?nid=" + lxid + "&cid=" + Cid;
+                break;
+            case "10"://流程图
+                url = "graphedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "12"://网页
+                url = "htmledit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "15"://思维导图
+                url = "kitymindedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "16"://表格处理
+                url = "exceledit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "38"://网页课件
+                url = "wareedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "39"://课堂测验
+                url = "~/webform/exam.aspx?cid=" + Cid + "&eid=" + lxid + "&lid=" + lid;
+                break;
+            default://其余在线画布/自定义活动类型统一进入像素活动编辑器
+                url = "pixeledit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+        }
+        link.NavigateUrl = url;
     }
 }

@@ -8,7 +8,7 @@
     justify-content: center;
     padding: 1.5rem;
     background: rgba(15, 23, 42, 0.6);
-    backdrop-filter: blur(4px);
+    /* 不使用 backdrop-filter，避免整页(含编辑器 iframe)实时模糊在部分电脑上拖死页面 */
 }
 
 .editor-upload-modal.is-open {

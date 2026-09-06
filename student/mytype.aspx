@@ -33,7 +33,7 @@
                 <asp:Literal ID="Literal1" runat="server"></asp:Literal>
             </div>
             
-            <div style="background: linear-gradient(to right, #334155, #1e293b); color: white; padding: 20px; border-radius: 12px; display: flex; justify-content: center; align-items: center; gap: 24px; width: 100%; max-width: 520px; margin-bottom: 16px;">    
+            <div style="background: linear-gradient(to right, #334155, #1e293b); color: white; padding: 20px; border-radius: 12px; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 20px; width: 100%; max-width: 700px; margin-bottom: 16px;">    
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="color: white !important; font-weight: bold; font-size: 16px;">正确</span>
                     <input id="Text4" style="width: 64px; text-align: center; font-weight: bold; color: #34d399; background: #0f172a; border: 2px solid rgba(52,211,153,0.3); border-radius: 8px; padding: 6px;" 
@@ -48,9 +48,15 @@
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="color: white !important; font-weight: bold; font-size: 16px;">拼音</span>
-                    <input id="Textpy" style="width: 100px; text-align: center; font-family: monospace; color: #fb923c; background: #0f172a; border: 2px solid rgba(251,146,60,0.3); border-radius: 8px; padding: 6px;" 
+                    <input id="Textpy" style="width: 130px; text-align: center; font-family: 'Segoe UI', Arial, 'Microsoft YaHei', sans-serif; font-size: 17px; font-weight: 500; letter-spacing: 0.5px; color: #fb923c; background: #0f172a; border: 2px solid rgba(251,146,60,0.3); border-radius: 8px; padding: 6px;" 
                              type="text" hidefocus="hideFocus" maxlength="30" readonly="readOnly" 
                              unselectable="on" />
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="color: white !important; font-weight: bold; font-size: 16px;">倒计时</span>
+                    <input id="Textcount" style="width: 90px; text-align: center; font-weight: bold; font-family: 'Segoe UI', Arial, sans-serif; color: #fbbf24; background: #0f172a; border: 2px solid rgba(251,191,36,0.35); border-radius: 8px; padding: 6px;"
+                             type="text" hidefocus="hideFocus" maxlength="30" readonly="readOnly" 
+                             unselectable="on" name="TypeCount" value="--" />
                 </div>
             </div>
             
@@ -137,7 +143,11 @@
     </div>
 </div>
     <script src="../js/jquery-1.8.2.min.js" type="text/javascript"></script>
+    <script type="text/javascript">
+        //文章打字计时（秒）：0 表示不限时，>0 表示到达该秒数自动结束并保存成绩
+        var typeLimitSeconds = <%= GetTypeLimitSeconds() %>;
+    </script>
     <script src="../js/pydic.js" type="text/javascript"></script>
-    <script src="../js/Typer.js" type="text/javascript"></script>
+    <script src="../js/Typer.js?v=20260606" type="text/javascript"></script>
     <script src="../js/wbdic.js" type="text/javascript"></script>
 </asp:Content>

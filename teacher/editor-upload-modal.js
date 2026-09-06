@@ -427,18 +427,26 @@
         var editorType = this.config.getCurrentEditor();
         // In this project, KindEditor is the primary target for these specific insertions
         // but we can extend it to WangEditor/Vditor later if needed.
-        
-        this.captureSelection();
-        this.setMode(mode || 'file');
-        this.resetFields(mode);
-        
-        this.elements.EditorUploadModal.classList.add('is-open');
-        this.elements.EditorUploadModal.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
 
-        var focusTarget = this.elements['EditorUpload' + (mode || 'file').charAt(0).toUpperCase() + (mode || 'file').slice(1) + 'Url'];
-        if (focusTarget) {
-            setTimeout(function() { focusTarget.focus(); }, 100);
+        try {
+            this.captureSelection();
+            this.setMode(mode || 'file');
+            this.resetFields(mode || 'file');
+
+            this.elements.EditorUploadModal.classList.add('is-open');
+            this.elements.EditorUploadModal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+
+            var focusTarget = this.elements['EditorUpload' + (mode || 'file').charAt(0).toUpperCase() + (mode || 'file').slice(1) + 'Url'];
+            if (focusTarget) {
+                setTimeout(function() { focusTarget.focus(); }, 100);
+            }
+        } catch (e) {
+            // 任一环节异常都不能让遮罩卡住整页
+            this.elements.EditorUploadModal.classList.remove('is-open');
+            this.elements.EditorUploadModal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+            if (window.console && console.warn) console.warn('编辑器插入弹窗打开失败：' + (e && e.message));
         }
     };
 
@@ -1064,9 +1072,13 @@
     EditorUploadModal.prototype.captureSelection = function () {
         var editorType = this.config.getCurrentEditor();
         if (editorType === 'kindeditor' && this.config.kindEditor) {
-            this.config.kindEditor.focus();
-            if (this.config.kindEditor.cmd && this.config.kindEditor.cmd.range) {
-                this.state.selectionBookmark = this.config.kindEditor.cmd.range.createBookmark(true);
+            try {
+                this.config.kindEditor.focus();
+                if (this.config.kindEditor.cmd && this.config.kindEditor.cmd.range) {
+                    this.state.selectionBookmark = this.config.kindEditor.cmd.range.createBookmark(true);
+                }
+            } catch (e) {
+                this.state.selectionBookmark = null;
             }
         }
     };
@@ -1074,10 +1086,14 @@
     EditorUploadModal.prototype.restoreSelection = function () {
         var editorType = this.config.getCurrentEditor();
         if (editorType === 'kindeditor' && this.config.kindEditor) {
-            this.config.kindEditor.focus();
-            if (this.state.selectionBookmark && this.config.kindEditor.cmd && this.config.kindEditor.cmd.range) {
-                this.config.kindEditor.cmd.range.moveToBookmark(this.state.selectionBookmark);
-                this.config.kindEditor.select();
+            try {
+                this.config.kindEditor.focus();
+                if (this.state.selectionBookmark && this.config.kindEditor.cmd && this.config.kindEditor.cmd.range) {
+                    this.config.kindEditor.cmd.range.moveToBookmark(this.state.selectionBookmark);
+                    this.config.kindEditor.select();
+                }
+            } catch (e) {
+                this.state.selectionBookmark = null;
             }
         }
     };

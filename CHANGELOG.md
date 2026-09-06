@@ -1,5 +1,32 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-09-06
+
+### 新功能
+- **教师端新增"学生面板"开关**：`teacher/start.aspx` 增加"学生面板"复选框，用于控制学生学案操作面板中"交互式内容渲染 / Markdown 渲染 / Reveal 演示文稿"三个渲染开关的显示，默认关闭（该区域暂处开发阶段）。
+- **文章打字计时设置与学生端倒计时**：`teacher/typer.aspx` 可设置文章打字时长（秒，0 表示不限时）；学生端 `mytype.aspx` 顶部新增倒计时显示，倒计时归零后自动结算打字速度并保存成绩。
+- **学案与导航栏目编辑入口**：`teacher/courseshow.aspx` 学案预览标题旁新增"学案编辑"，导航栏目每行在发布前新增"活动编辑"，按活动类型跳转对应编辑器；`courseedit.aspx` 保存学案后直接跳转到学案展示页。
+
+### 问题修复
+- **评价页性别修改跳转且未生效**：修改性别不再跳转到组长页，并改为更新真实的学生登录 cookie，同时下拉框回显当前性别。
+- **添加学习资源越界报错**：修复 `Soft.Add` 缺少 `@Ffree` 参数导致的 `IndexOutOfRangeException`。
+- **评价总评"英文"列统计为 0**：`Students.UpdateSfscore` 改用学号关联 `Pfinger`，英文打字成绩可正确纳入统计。
+- **中文打字中零宽字符导致拼音提示失效**：`Typer.js` 初始化时过滤文章中的零宽/不可见字符，保证逐字对齐后继续显示下一字拼音并可正常结算。
+- **教师编辑器弹窗在部分电脑整页假死**：移除上传弹窗的整页背景模糊，并为弹窗打开与选区保存加入异常兜底，避免遮罩残留或页面无响应。
+- **上课时无当前学案报错**：点击"上课"但该年级没有学案时给出"本年级还没有创建学案"的友好提示，不再抛出字符串转换异常。
+
+### 升级增强
+- **学生端界面与文案优化**：学生"系统退出"更名为"平台退出"并统一按钮样式；英文指法页去除自动发音与打字提示音；拼音提示框改用更清晰的字体。
+- **教师端界面与提示优化**：学习进度表头改为蓝底白字；学习汇总页按钮底色加深；AI 配置、检测、表格处理等"测试中"功能补红色提示；学案编辑按钮统一主按钮视觉。
+
+### 涉及文件
+- 教师上课与配置：`teacher/start.aspx`、`teacher/start.aspx.cs`、`App_Code/Common/XmlHelp.cs`、`website.xml`
+- 学生操作面板与打字：`student/showmission.aspx`、`student/showmission.aspx.cs`、`css/theme/student/showmission.css`、`student/mytype.aspx`、`student/mytype.aspx.cs`、`js/Typer.js`、`teacher/typer.aspx`、`teacher/typer.aspx.cs`
+- 学生资料与输入页：`profile/mysex.aspx.cs`、`App_Code/Common/CookieHelp.cs`、`student/myinfo.aspx`、`js/myinfo.js`、`student/myfinger.aspx`、`js/Finger.js`、`student/Stud.master`、`student/examlist.aspx`
+- 学案与编辑器：`teacher/courseedit.aspx`、`teacher/courseedit.aspx.cs`、`teacher/courseshow.aspx`、`teacher/courseshow.aspx.cs`、`teacher/editor-upload-modal.js`
+- 数据访问修复：`App_Code/Dal/Soft.cs`、`App_Code/Dal/Students.cs`
+- 界面样式与提示：`css/theme/teacher/courseedit.css`、`css/theme/teacher/courseshow.css`、`css/theme/teacher/editor-upload-modal.css`、`css/theme/teacher/learnrate.css`、`css/theme/teacher/typing-admin.css`、`teacher/coursetotal.aspx`、`teacher/aiconfig.aspx`、`teacher/exceladd.aspx`、`exam/examdashboard.aspx`
+
 ## 2026-09-03
 
 ### 问题修复
