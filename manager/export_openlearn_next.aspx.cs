@@ -175,7 +175,10 @@ public partial class Manager_export_openlearn_next : System.Web.UI.Page
                     ce.Term = ParseInt(Col(r, "Cterm"));
                     ce.ClassScope = Col(r, "Cclass");
                     ce.Published = published;
+                    int pageLinksBefore = report.PageLinks, externalBefore = report.ExternalLinks;
                     ce.Html = RewriteCourseHtml(Server.HtmlDecode(Col(r, "Ccontent")), collected, report, siteRoot);
+                    ce.PageLinkCount = report.PageLinks - pageLinksBefore;
+                    ce.ExternalCount = report.ExternalLinks - externalBefore;
                     ce.ResourceCount = ce.Resources.FindAll(x => !x.Missing).Count;
                     ce.MissingCount = ce.Resources.FindAll(x => x.Missing).Count;
                     courses.Add(ce);
@@ -411,8 +414,9 @@ public partial class Manager_export_openlearn_next : System.Web.UI.Page
         try { ZipConstants.DefaultCodePage = 65001; } catch { } // 中文文件名按 UTF-8
         using (var ms = new MemoryStream())
         {
-            using (var zip = new ZipOutputStream(ms) { SetLevel = 6 })
+            using (var zip = new ZipOutputStream(ms))
             {
+                zip.SetLevel(6);
                 PutEntry(zip, "legacy-export.json", Encoding.UTF8.GetBytes(json));
                 foreach (var item in collected.Values)
                 {
