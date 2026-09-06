@@ -3,7 +3,7 @@
 ## 2026-09-06
 
 ### 新功能
-- **管理后台新增"导出到 OpenLearn-Next"导出页面**：`manager/export_openlearn_next.aspx` 用于向新平台 openlearn-next 迁移数据，一键打包班级（Room）、学生（Students，含登录密码）与未删除课程（Courses）为 `learnsite_to_openlearn_next_*.zip`（内含 `legacy-export.json` 数据清单与 `resources/` 资源目录），供新平台"旧版数据迁移"插件上传导入。课程 HTML 内引用的本站图片/文档等资源自动收集进包，并将链接改写为 `resources/...` 相对引用（导入侧再映射为新平台 `/files/legacy/...` 路径）；指向 .aspx 页面的内部链接与外站链接仅统计不迁移；支持统计预览（含重复学号、缺失资源、外链计数）、可选"仅导出已发布课程"、单文件 30MB/总量 500MB 上限保护。侧边导航"数据备份"下新增"导出新平台"入口。
+- **管理后台新增"导出到 OpenLearn-Next"导出页面**：`manager/export_openlearn_next.aspx` 用于向新平台 openlearn-next 迁移数据，一键打包班级（Room）、学生（Students，含登录密码）与未删除课程（Courses）为 `learnsite_to_openlearn_next_*.zip`（内含 `legacy-export.json` 数据清单与 `resources/` 资源目录），供新平台"旧版数据迁移"插件上传导入。课程 HTML 内引用的本站图片/文档等资源自动收集进包，并将链接改写为 `resources/...` 相对引用（导入侧再映射为新平台 `/files/legacy/...` 路径）；指向 .aspx 页面的内部链接与外站链接仅统计不迁移；支持统计预览（含重复学号、缺失资源、外链计数）、可选"仅导出已发布课程"、单文件 30MB/总量 500MB 上限保护。侧边导航"数据备份"下新增"导出新平台"入口。**跨平台兼容**：路径分隔符按运行平台规范化（Mono/Linux 与 Windows IIS 均可正常运行）、zip 条目名置位 UTF-8 EFS 标志保证中文资源路径在新平台导入端与 Windows 解压工具下不乱码、跳过含 Windows 非法字符（`< > : " | ? *`）的资源路径并在预览中列出。
 - **教师端新增"学生面板"开关**：`teacher/start.aspx` 增加"学生面板"复选框，用于控制学生学案操作面板中"交互式内容渲染 / Markdown 渲染 / Reveal 演示文稿"三个渲染开关的显示，默认关闭（该区域暂处开发阶段）。
 - **文章打字计时设置与学生端倒计时**：`teacher/typer.aspx` 可设置文章打字时长（秒，0 表示不限时）；学生端 `mytype.aspx` 顶部新增倒计时显示，倒计时归零后自动结算打字速度并保存成绩。
 - **学案与导航栏目编辑入口**：`teacher/courseshow.aspx` 学案预览标题旁新增"学案编辑"，导航栏目每行在发布前新增"活动编辑"，按活动类型跳转对应编辑器；`courseedit.aspx` 保存学案后直接跳转到学案展示页。

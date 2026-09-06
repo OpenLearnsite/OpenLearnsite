@@ -33,6 +33,9 @@ public partial class Manager_export_openlearn_next : System.Web.UI.Page
     private const long MaxTotalBytes = 500L * 1024 * 1024; // 资源总量上限 500MB
     private const int MaxFiles = 20000;
 
+    // Windows 文件名非法字符：路径含这些字符时 zip 条目在 Windows 上无法解压
+    private static readonly char[] WindowsInvalidPathChars = { '<', '>', ':', '"', '|', '?', '*' };
+
     private class ResourceItem
     {
         public string Ref;        // 改写后的相对引用 resources/xxx
@@ -56,7 +59,7 @@ public partial class Manager_export_openlearn_next : System.Web.UI.Page
     private class ExportReport
     {
         public int ClassCount, StudentCount, CourseCount, DuplicateStudentCount;
-        public int ResourceRefs, ResourceFiles, MissingRefs, PageLinks, ExternalLinks, SkippedOversize;
+        public int ResourceRefs, ResourceFiles, MissingRefs, PageLinks, ExternalLinks, SkippedOversize, UnportableRefs;
         public long TotalResourceBytes;
         public bool Truncated;
         public List<string> Warnings = new List<string>();
@@ -101,8 +104,10 @@ public partial class Manager_export_openlearn_next : System.Web.UI.Page
     private void BuildExport(bool download)
     {
         var report = new ExportReport();
-        string siteRoot = Request.PhysicalApplicationPath;
-        if (!siteRoot.EndsWith("\\")) siteRoot += "\\";
+        // 跨平台：Linux/Mono 分隔符为 '/'，Windows 为 '\'，统一规范化后再追加目录分隔符
+        string siteRoot = Path.GetFullPath(Request.PhysicalApplicationPath);
+        string sep = Path.DirectorySeparatorChar.ToString();
+        if (!siteRoot.EndsWith(sep)) siteRoot += sep;
         var collected = new Dictionary<string, ResourceItem>(StringComparer.OrdinalIgnoreCase); // ref -> item
 
         try
@@ -340,6 +345,13 @@ public partial class Manager_export_openlearn_next : System.Web.UI.Page
 
         foreach (string cand in candidates)
         {
+            // 跨平台可移植性：路径含 Windows 非法字符的文件跳过收集（zip 条目在 Windows 上无法解压）
+            if (cand.IndexOfAny(WindowsInvalidPathChars) >= 0)
+            {
+                report.UnportableRefs++;
+                AddMissingSample(report, cand + "（文件名含 Windows 非法字符，已跳过）");
+                return false;
+            }
             string phys;
             if (!TryMapPhysical(cand, siteRoot, out phys)) continue;
             string ext = Path.GetExtension(phys);
@@ -431,7 +443,8 @@ public partial class Manager_export_openlearn_next : System.Web.UI.Page
 
     private static void PutEntry(ZipOutputStream zip, string name, byte[] bytes)
     {
-        var entry = new ZipEntry(name) { DateTime = DateTime.Now };
+        // IsUnicodeText 置位 EFS 标志：JSZip/Windows/Linux 解压工具才能按 UTF-8 读取中文条目名
+        var entry = new ZipEntry(name) { DateTime = DateTime.Now, IsUnicodeText = true };
         zip.PutNextEntry(entry);
         zip.Write(bytes, 0, bytes.Length);
         zip.CloseEntry();
@@ -456,6 +469,7 @@ public partial class Manager_export_openlearn_next : System.Web.UI.Page
         sb.AppendFormat("<tr><td>外部网站链接（不迁移）</td><td>{0}</td></tr>", report.ExternalLinks);
         sb.AppendFormat("<tr><td>缺失/超限资源引用</td><td class='{1}'>{0}</td></tr>", report.MissingRefs,
             report.MissingRefs > 0 ? "warn" : "ok");
+        sb.AppendFormat("<tr><td>含 Windows 非法字符的路径（跨平台跳过）</td><td>{0}</td></tr>", report.UnportableRefs);
         sb.Append("</table>");
         if (report.MissingSamples.Count > 0)
         {
