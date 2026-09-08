@@ -229,8 +229,9 @@
                         <div class="course-show-menu-col-order">顺序</div>
                         <div class="course-show-menu-col-type">类型</div>
                         <div class="course-show-menu-col-title">导航栏目</div>
-                        <div class="course-show-menu-col-state">发布</div>
                         <div class="course-show-menu-col-action">操作</div>
+                        <div class="course-show-menu-col-state">发布</div>
+                        <div class="course-show-menu-col-del">删除</div>
                     </div>
                     <div id="MenuList" class="course-show-menu-list">
                         <asp:Repeater ID="RptListMenu" runat="server" OnItemDataBound="RptListMenu_ItemDataBound" OnItemCommand="RptListMenu_ItemCommand">
@@ -251,11 +252,13 @@
                                     <div class="course-show-menu-col-title">
                                         <asp:HyperLink ID="HlLtitle" runat="server" NavigateUrl="" Text='<%# Eval("Ltitle") %>' CssClass="course-show-link"></asp:HyperLink>
                                     </div>
-                                    <div class="course-show-menu-col-state">
+                                    <div class="course-show-menu-col-action">
                                         <asp:HyperLink ID="LinkBtnEdit" runat="server" NavigateUrl="#" Text="活动编辑" ToolTip="编辑该活动内容" CssClass="course-edit-primary-btn course-show-row-edit"></asp:HyperLink>
+                                    </div>
+                                    <div class="course-show-menu-col-state">
                                         <asp:LinkButton ID="LinkBtnShow" runat="server" CausesValidation="false" CommandName="P" CommandArgument='<%# Eval("Lid") %>' Text='<%# Eval("lshow") %>' ToolTip="True显示，False隐藏" CssClass="course-show-state-btn"></asp:LinkButton>
                                     </div>
-                                    <div class="course-show-menu-col-action">
+                                    <div class="course-show-menu-col-del">
                                         <asp:LinkButton ID="LinkBtnDel" runat="server" CausesValidation="false" CommandName="D" CommandArgument='<%# Eval("Lid") %>' Text="删除" ToolTip="请认真确定是否删除，不可恢复！" CssClass="course-show-danger-btn"></asp:LinkButton>
                                     </div>
                                     <asp:Label ID="LabelLid" runat="server" Text='<%# Eval("Lid") %>' style="display:none"></asp:Label>

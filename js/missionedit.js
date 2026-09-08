@@ -40,6 +40,9 @@ function initializeMissionEditKindEditorToolbarHooks(editor) {
   editor.clickToolbar('flv', function () {
     uploadModal.open('video');
   });
+  editor.clickToolbar('table', function () {
+    uploadModal.open('table');
+  });
 }
 
 KindEditor.ready(function (K) {
@@ -55,7 +58,6 @@ KindEditor.ready(function (K) {
       initializeEditorUploadModal();
       uploadModal.config.kindEditor = this;
       initializeMissionEditKindEditorToolbarHooks(this);
-      window.setTimeout(autoSelectInitialEditor, 0);
     }
   });
 });
@@ -212,19 +214,6 @@ function pastePlainTextToVditor() {
 }
 
 window.pastePlainTextToVditor = pastePlainTextToVditor;
-
-function autoSelectInitialEditor() {
-  var selector = document.getElementById('editorSelector');
-  var mcontent = document.getElementById(window.__missioneditConfig.mcontentId);
-  if (!selector || !mcontent) {
-    return;
-  }
-
-  if (isLikelyMarkdown(mcontent.value)) {
-    selector.value = 'vditor';
-    switchEditor('vditor');
-  }
-}
 
 function initWangEditor() {
   if (wangEditorObj) {

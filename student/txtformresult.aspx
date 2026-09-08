@@ -9,12 +9,19 @@
 <title></title>
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
     <style>
+        html, body {
+            overflow-x: hidden;
+            max-width: 100%;
+        }
         body { 
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
             background: #f8fafc;
             -webkit-font-smoothing: antialiased;
             margin: 0;
         }
+        #topper { max-width: 100%; overflow-x: hidden; }
+        #topper img, #topper table, #topper pre, #topper iframe, #topper video { max-width: 100% !important; height: auto; }
+        .txtformresult-content { overflow-wrap: break-word; word-break: break-word; }
         .topichead {
             padding: 0.75rem 1rem;
             background: linear-gradient(135deg, #f8fafc, #f1f5f9);
@@ -95,7 +102,7 @@
                                      CommandName="Agree" ImageUrl="~/images/good24.gif" ToolTip="点赞" CssClass="w-5 h-5 opacity-60 hover:opacity-100 transition cursor-pointer"></anthem:ImageButton>
                              </div>
                          </div>
-                         <div class="p-4 text-slate-700 leading-relaxed text-sm">
+                         <div class="p-4 text-slate-700 leading-relaxed text-sm txtformresult-content">
                              <%# UnEdit(HttpUtility.HtmlDecode( Eval("Rwords").ToString()))%>
                          </div>
                      </div>

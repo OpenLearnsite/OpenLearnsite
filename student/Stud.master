@@ -168,7 +168,7 @@
                         <a href="../student/mycourse.aspx" class="stud-topbar-link">我的学案</a>
                         <a href="../student/mywork.aspx" class="stud-topbar-link">我的作品</a>
                         <a href="../student/mynewexam.aspx" class="stud-topbar-link">课堂测验</a>
-                        <a href="../student/myfinger.aspx" class="stud-topbar-link">打字宝典</a>
+                        <asp:HyperLink ID="hlTyping" runat="server" NavigateUrl="~/student/myfinger.aspx" CssClass="stud-topbar-link">打字宝典</asp:HyperLink>
                         <asp:HyperLink ID="hlSummary" runat="server" NavigateUrl="~/student/summary.aspx" CssClass="stud-topbar-link">学习汇总</asp:HyperLink>
                         <asp:HyperLink ID="hlHonors" runat="server" NavigateUrl="~/student/myhonors.aspx" CssClass="stud-topbar-link">我的荣誉</asp:HyperLink>
                         <a href="../student/myfile.aspx" class="stud-topbar-link">在线资源</a>
@@ -189,7 +189,7 @@
                         <a href="../student/mycourse.aspx" class="stud-mobile-link">我的学案</a>
                         <a href="../student/mywork.aspx" class="stud-mobile-link">我的作品</a>
                         <a href="../student/mynewexam.aspx" class="stud-mobile-link">课堂测验</a>
-                        <a href="../student/myfinger.aspx" class="stud-mobile-link">打字宝典</a>
+                        <asp:HyperLink ID="hlTypingMobile" runat="server" NavigateUrl="~/student/myfinger.aspx" CssClass="stud-mobile-link">打字宝典</asp:HyperLink>
                         <asp:HyperLink ID="hlSummaryMobile" runat="server" NavigateUrl="~/student/summary.aspx" CssClass="stud-mobile-link">学习汇总</asp:HyperLink>
                         <asp:HyperLink ID="hlHonorsMobile" runat="server" NavigateUrl="~/student/myhonors.aspx" CssClass="stud-mobile-link">我的荣誉</asp:HyperLink>
                         <a href="../student/myfile.aspx" class="stud-mobile-link">在线资源</a>

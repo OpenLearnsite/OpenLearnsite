@@ -1039,8 +1039,8 @@
 }
 
 .course-show-menu-col-state {
-    flex: 0 0 10rem;
-    padding: 0.45rem 0.5rem;
+    flex: 0 0 7rem;
+    padding: 0.45rem 0.75rem;
     text-align: center;
     display: flex;
     flex-direction: row;
@@ -1050,9 +1050,23 @@
 }
 
 .course-show-menu-col-action {
+    flex: 0 0 6rem;
+    padding: 0.45rem 0.75rem;
+    text-align: center;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.course-show-menu-col-del {
     flex: 0 0 5rem;
     padding: 0.45rem 0.75rem;
     text-align: center;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
 }
 
 .course-show-menu-header {
@@ -1066,6 +1080,40 @@
     color: #64748b;
     font-size: 0.8rem;
     font-weight: 600;
+}
+
+.course-show-menu-header .course-show-menu-col-order {
+    flex: 0 0 7rem;
+    padding: 0.45rem 0.75rem;
+}
+
+.course-show-menu-header .course-show-menu-col-type {
+    flex: 0 0 13rem;
+    padding: 0.45rem 0.75rem;
+}
+
+.course-show-menu-header .course-show-menu-col-title {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.45rem 0.75rem;
+}
+
+.course-show-menu-header .course-show-menu-col-action {
+    flex: 0 0 6rem;
+    padding: 0.45rem 0.75rem;
+    text-align: center;
+}
+
+.course-show-menu-header .course-show-menu-col-state {
+    flex: 0 0 7rem;
+    padding: 0.45rem 0.75rem;
+    text-align: center;
+}
+
+.course-show-menu-header .course-show-menu-col-del {
+    flex: 0 0 5rem;
+    padding: 0.45rem 0.75rem;
+    text-align: center;
 }
 
 .course-show-drag-proxy {

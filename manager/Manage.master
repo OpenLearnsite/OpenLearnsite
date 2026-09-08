@@ -66,7 +66,6 @@
                         <li><a href="../manager/studentimport.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128229;</i><span>新生导入</span></a></li>
                         <li><a href="../manager/upgrade.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128200;</i><span>学年升班</span></a></li>
                         <li><a href="../manager/divide.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#8644;</i><span>重新分班</span></a></li>
-                        <li><a href="../kcb/CourseSchedule.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128197;</i><span>课程表</span></a></li>
                         <li><a href="../manager/backup.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128190;</i><span>数据备份</span></a></li>
                         <li><a href="../manager/clearold.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128465;</i><span>数据清理</span></a></li>
                         <li><a href="../Seat/house.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128187;</i><span>机房布置</span></a></li>

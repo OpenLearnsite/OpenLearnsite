@@ -31,22 +31,38 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
         int sclass = cook.Sclass;
         string rsnum = cook.Snum;
         int rsid = cook.Sid;
+        int Tid = Int32.Parse(LabelTid.Text);
         LearnSite.BLL.TopicReply rbll = new LearnSite.BLL.TopicReply();
         if (isTeacher())
         {
-            GVtopicDiscuss.DataSource = rbll.GetClassList(sgrade, sclass, Int32.Parse(LabelTid.Text));
+            GVtopicDiscuss.DataSource = rbll.GetClassList(sgrade, sclass, Tid);
             GVtopicDiscuss.DataBind();
             Labelreplycount.Text = "共" + GVtopicDiscuss.Rows.Count.ToString() + "贴";
             Labelreplycountbtm.Text = Labelreplycount.Text;
+            Labelnostu.Text = rbll.GetNoReplay(sgrade, sclass, Tid);
         }
         else
         {
-            GVtopicDiscuss.DataSource = rbll.GetClassList(sgrade, sclass, Int32.Parse(LabelTid.Text));
-            GVtopicDiscuss.DataBind();
-            Labelreplycount.Text = "共" + GVtopicDiscuss.Rows.Count.ToString() + "贴";
-            Labelreplycountbtm.Text = Labelreplycount.Text;
+            //学生须先发表自己的讨论，之后才能查看其他同学的回复内容
+            int myreply = rbll.ReplyCount(Tid, rsid);
+            if (myreply > 0)
+            {
+                GVtopicDiscuss.DataSource = rbll.GetClassList(sgrade, sclass, Tid);
+                GVtopicDiscuss.DataBind();
+                Labelreplycount.Text = "共" + GVtopicDiscuss.Rows.Count.ToString() + "贴";
+                Labelreplycountbtm.Text = Labelreplycount.Text;
+                Labelnostu.Text = rbll.GetNoReplay(sgrade, sclass, Tid);
+            }
+            else
+            {
+                GVtopicDiscuss.DataSource = null;
+                GVtopicDiscuss.DataBind();
+                Labelreplycount.Text = "";
+                Labelreplycountbtm.Text = "";
+                Labelnostu.Text = "";
+                PanelReplyGate.Visible = true;
+            }
         }
-        Labelnostu.Text = rbll.GetNoReplay(sgrade, sclass, Int32.Parse(LabelTid.Text));
     }
     protected void Btnword_Click(object sender, EventArgs e)
     {

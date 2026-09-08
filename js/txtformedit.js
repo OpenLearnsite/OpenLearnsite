@@ -39,6 +39,7 @@ function initializeTxtFormKindEditorToolbarHooks(kEditor) {
     kEditor.clickToolbar('insertfile', function () { return openTxtFormKindEditorModal('file'); });
     kEditor.clickToolbar('flv', function () { return openTxtFormKindEditorModal('video'); });
     kEditor.clickToolbar('freemind', function () { return openTxtFormKindEditorModal('freemind'); });
+    kEditor.clickToolbar('table', function () { return openTxtFormKindEditorModal('table'); });
 }
 
 KindEditor.ready(function (K) {

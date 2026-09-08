@@ -1,5 +1,33 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-09-09
+
+### 新功能
+- **上传空间支持上传文件夹**：教师编辑器"插入文件"弹窗新增"上传文件夹"入口，可一次选择整个文件夹上传，按原始目录结构保存到当前课程上传空间（跟随当前浏览目录），上传完成后自动刷新上传空间并显示可逐层进入的文件夹。
+- **上传弹窗新增"插入表格"面板**：把 KindEditor 的"插入表格"改为自定义面板（行列数、宽度、实时预览），不再走浏览器兼容性差的旧对话框。
+- **学生讨论需先发表再看他人回复**：`topicdiscuss.aspx` 中学生未发表讨论前不显示他人帖子，需先在回复区发表自己的观点后，才能查看全班同学的回复内容。
+- **数据库月度自动备份**：站点任意访问时检查距上次自动备份是否满一个月，到期即在后台执行一次自动备份（`BackupType=auto`），无需人工干预，Windows/IIS 与 Mono/Docker 部署通用。
+
+### 问题修复
+- **打字宝典开关未隐藏学生端导航链接**：教师上课页关闭"打字宝典"后，学生导航中的打字宝典入口仍显示。已将链接改为服务端控件并接入开关状态。
+- **学年升班刷新重复提交**：`manager/upgrade.aspx` 执行升班后刷新页面会再次提交导致重复操作。改为升级标记存 `Application` 并用跳转刷新，防止会话内与跨会话重复执行。
+- **学习进度热力表整列无数据**：`CourseRate` 用学号而非学生主键 `Sid` 去匹配停留记录，导致活动列全部无热力。修正匹配键并让首列正确显示学号。
+- **最新 Chrome 下编辑器"插入表格"整页假死**：KindEditor 旧对话框在新版浏览器假死，已将插入表格统一到稳定的自定义弹窗。
+- **missionedit 打开自动切换编辑器**：内容疑似 Markdown 时页面会自动跳到 Vditor，现固定默认为"原生编辑器 (KindEditor)"，用户仍可手动切换。
+- **文本表单结果页横向溢出**：`txtformresult.aspx` 补充宽度约束与正文折行/资源最大宽度规则，长串与宽图不再撑破全屏。
+- **管理端与教师端文案/入口调整**：学习进度表列对齐修复；管理后台左侧导航移除"课程表"入口；教师/管理员删除、备份、升班等提示文案更明确。
+
+### 升级增强
+- **上传弹窗稳定性与兼容性**：共享 `EditorUploadModal` 增加"表格"模式；插入图片/Flash/文件等继续走自定义面板，规避 KindEditor 原生对话框。
+- **讨论页阅读宽度优化**：帖子列表与讨论回复编辑区统一收窄为 80% 居中，方便课堂投影与阅读。
+
+### 涉及文件
+- 编辑器与上传：`teacher/editor-upload-modal.js`、`kindeditor/aspnet/upload_json.aspx.cs`、`js/missionedit.js`、`js/missionadd.js`、`js/courseedit.js`、`js/txtformadd.js`、`js/txtformedit.js`
+- 教师端：`teacher/courseshow.aspx`、`css/theme/teacher/courseshow.css`、`teacher/start.aspx.cs`、`App_Code/Bll/Courses.cs`
+- 学生端：`student/Stud.master`、`student/Stud.master.cs`、`student/topicdiscuss.aspx`、`student/topicdiscuss.aspx.cs`、`student/txtformresult.aspx`
+- 管理端：`manager/Manage.master`、`manager/upgrade.aspx`、`manager/upgrade.aspx.cs`、`manager/backup.aspx`、`manager/teacher.aspx.cs`、`manager/teacheredit.aspx.cs`
+- 自动备份：`App_Code/Utility/DbBackup.cs`、`Global.asax`
+
 ## 2026-09-06
 
 ### 新功能

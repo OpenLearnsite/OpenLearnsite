@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Web;
 using System.IO;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using LitJson;
 
 public partial class kindeditor_aspnet_upload_json : System.Web.UI.Page
@@ -69,6 +70,30 @@ public partial class kindeditor_aspnet_upload_json : System.Web.UI.Page
             showError("目录名不正确。");
         }
 
+        //上传文件夹：可选相对子目录 rel，限本课程空间内，自动创建目录链
+        String relPath = (Request.QueryString["rel"] ?? Request.QueryString["Rel"] ?? "").ToString();
+        relPath = relPath.Replace("\\", "/").Trim('/');
+        String relUrlPart = "";//web 相对目录部分（带尾部斜杠）
+        String relPhysical = "";//物理相对目录部分（反斜杠）
+        if (relPath != "")
+        {
+            if (!IsSafeRelPath(relPath))
+            {
+                showError("目录名不正确。");
+            }
+            relUrlPart = relPath + "/";
+            relPhysical = relPath.Replace("/", "\\") + "\\";
+            String fullDir = dirPath.TrimEnd('\\') + "\\" + relPhysical;
+            try
+            {
+                Directory.CreateDirectory(fullDir);
+            }
+            catch
+            {
+                showError("无法创建上传目录。");
+            }
+        }
+
         // 检查是否为批量上传
         if (Request.Files.Count > 1)
         {
@@ -100,11 +125,11 @@ public partial class kindeditor_aspnet_upload_json : System.Web.UI.Page
                     String newFileName = DateTime.Now.ToString("yyyyMMddHHmmss_ffff", DateTimeFormatInfo.InvariantInfo) + fileExt;
                     FilterFileName = newFileName;
                 }
-                String filePath = dirPath + FilterFileName;
+                String filePath = dirPath + relPhysical + FilterFileName;
 
                 imgFile.SaveAs(filePath);
 
-                String fileUrl = saveUrl + FilterFileName;
+                String fileUrl = saveUrl + relUrlPart + FilterFileName;
                 Hashtable hash = new Hashtable();
                 hash["error"] = 0;
                 hash["url"] = fileUrl;
@@ -148,11 +173,11 @@ public partial class kindeditor_aspnet_upload_json : System.Web.UI.Page
                 String newFileName = DateTime.Now.ToString("yyyyMMddHHmmss_ffff", DateTimeFormatInfo.InvariantInfo) + fileExt;
                 FilterFileName = newFileName;
             }
-            String filePath = dirPath + FilterFileName;
+            String filePath = dirPath + relPhysical + FilterFileName;
 
             imgFile.SaveAs(filePath);
 
-            String fileUrl = saveUrl + FilterFileName;
+            String fileUrl = saveUrl + relUrlPart + FilterFileName;
             Hashtable hash = new Hashtable();
             hash["error"] = 0;
             hash["url"] = fileUrl;
@@ -160,6 +185,35 @@ public partial class kindeditor_aspnet_upload_json : System.Web.UI.Page
             Response.Write(JsonMapper.ToJson(hash));
             Response.End();
         }
+    }
+
+    private bool IsSafeRelPath(string rel)
+    {
+        if (String.IsNullOrEmpty(rel))
+        {
+            return false;
+        }
+        string[] segs = rel.Split(new char[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
+        if (segs.Length == 0)
+        {
+            return false;
+        }
+        foreach (string seg in segs)
+        {
+            if (seg == "." || seg == "..")
+            {
+                return false;
+            }
+            if (seg.IndexOfAny(new char[] { ':', '*', '?', '"', '<', '>', '|' }) >= 0)
+            {
+                return false;
+            }
+            if (!Regex.IsMatch(seg, @"^[\w\u4e00-\u9fa5\-. ]+$"))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void showError(string message)
