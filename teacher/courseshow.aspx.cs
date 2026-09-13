@@ -173,7 +173,8 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                     new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
                 case "2":
-                    new LearnSite.BLL.Survey().Delete(lxid);
+                    new LearnSite.BLL.SurveyResponse().DeleteBySid(lxid);
+                    new LearnSite.BLL.SurveyPaper().Delete(lxid);
                     lbll.Delete(Lid);
                     new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
@@ -227,7 +228,7 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 case "2":
                     img.ImageUrl = "~/images/survey.png";
                     lbl.Text = "调查";
-                    hl.NavigateUrl = "surveysettings.aspx?cid=" + Cid + "&vid=" + lxid + "&lid=" + lid + Cold;
+                    hl.NavigateUrl = "~/webform/survey.aspx?cid=" + Cid + "&sid=" + lxid + "&lid=" + lid + Cold;
                     break;
                 case "6"://描述
                     img.ImageUrl = "~/images/description.png";
@@ -604,6 +605,16 @@ public partial class Teacher_courseshow : System.Web.UI.Page
 
     }
 
+    protected void LinkBtnAddSurvey_Click(object sender, EventArgs e)
+    {
+        if (Request.QueryString["cid"] != null)
+        {
+            string Vcid = Request.QueryString["cid"].ToString();
+            string url = "~/webform/survey.aspx?cid=" + Vcid;
+            Response.Redirect(url, true);
+        }
+    }
+
     protected void BtnApplySort_Click(object sender, EventArgs e)
     {
         int cid;
@@ -693,7 +704,7 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 url = "missionedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
                 break;
             case "2"://调查
-                url = "surveysettings.aspx?cid=" + Cid + "&vid=" + lxid + "&lid=" + lid;
+                url = "~/webform/survey.aspx?cid=" + Cid + "&sid=" + lxid + "&lid=" + lid;
                 break;
             case "3"://讨论
                 url = "topicedit.aspx?tcid=" + Cid + "&tid=" + lxid + "&lid=" + lid;

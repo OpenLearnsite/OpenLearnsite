@@ -657,15 +657,7 @@ namespace LearnSite.BLL
                                 }
                                 dtex.Dispose();
                                 break;
-                            case "2"://调查
-                                DataTable dtsf = fbll.GetClassScore(Lxid, Sgrade, Sclass);
-                                if (dtsf.Rows.Count > 0)
-                                {
-                                    dtstus.Columns.Add(Ltitlestr, typeof(string));
-                                    GetScore(dtstus, Ltitlestr, dtsf);
-                                    dtstus.Columns[Ltitlestr].ColumnName = displayTitle;
-                                }
-                                dtsf.Dispose();
+                            case "2"://调查（无评分，不计入成绩）
                                 break;
                             case "3"://讨论
                                 DataTable dttr = rbll.GetClassListScore(Sgrade, Sclass, Lxid);

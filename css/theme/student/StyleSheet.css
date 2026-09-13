@@ -409,6 +409,8 @@ td .topictext {
     line-height: 1.75;
     width: 100%;
     word-wrap: break-word;
+    overflow-wrap: anywhere;
+    word-break: break-word;
     font-size: 0.95rem;
     color: #334155;
     text-align: left !important;
@@ -1406,6 +1408,25 @@ body:not(:has(.prog-wrap)) #showcontent {
     border-radius: 8px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
     margin: 16px 0;
+}
+
+/* 小组协作填表：他人正在编辑的单元格（只读 + 视觉标记） */
+.coursecontent td.cell-locked {
+    background: #f1f5f9;
+    border-style: dashed !important;
+    cursor: not-allowed;
+    position: relative;
+}
+.coursecontent td.cell-locked::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #6366f1;
+    opacity: 0.85;
 }
 
 .coursecontent table {

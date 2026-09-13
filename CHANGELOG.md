@@ -1,5 +1,34 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-09-13
+
+### 新功能
+- **新增"课堂调查"活动类型**：教师学案页新增"添加调查"入口，调查编辑器（`webform/survey.aspx` + `survey.js`）沿用测验的 8 种题型，但不需要分值和正确答案；学生端新增作答页 `webform/surveypreview.aspx`，教师统计页 `webform/surveyanalysis.aspx` 支持单选/多选按选项统计人数与占比、判断统计正确/错误、其它题型按学生列出回答，并可按学生查看完整填写内容。
+- **调查问卷与答卷独立建表**：新增 `SurveyPaper` / `SurveyResponse` 两张表，通过迁移 `1.9.2.0` 与 `sql/learnsite.sql` 同时覆盖老库升级与全新安装；`Ltype=2` 由新调查接管，旧 `Survey` 系列表与页面保留停用。
+- **填表小组协作增强**：协作房间按"活动 + 小组"隔离，未分组学生各自独立不再互相干扰；同一单元格加入编辑锁（申请/释放、心跳续锁、超时与断线自动释放），避免同组同时填写互相覆盖。
+
+### 问题修复
+- **判断题无法选择"错误"选项**：`webform/exam.js` 的 `setQuestionCorrectAnswer` 缺少判断题分支，点击"错误"只改了数据不刷新界面；已补判断题选中态刷新，并给脚本引用加版本号避免浏览器缓存旧文件。
+- **填空题的分段/分行不显示**：`webform/preview.js` 的 `renderFillBlank` 用纯文本渲染丢失了 `<p>/<br>` 结构；改为保留原有 HTML 并在文本节点中就地替换 `___`，同时补回段落间距。
+- **学案编辑器回车换段看不出分段**：`webform/paper.css` 的全局 `* { margin: 0 }` 压掉了编辑器内 `<p>` 间距，已恢复段落与列表间距。
+- **分析页答卷下拉列出全部测验**：`webform/Analysis.aspx.cs` 改为按当前测验所属课程 `Cid` 限定答卷列表。
+- **小屏下学生信息/休闲益智区被裁切**：`student/mynum.aspx` 去掉列表卡片的 `max-height: 50vh`，`student/myfinger.aspx` 覆盖母版外层 `overflow-hidden`，保证整页可滚动。
+- **长串数字或符号不换行**：`css/theme/student/StyleSheet.css` 的 `.topictext` 增加 `overflow-wrap: anywhere` 等规则，讨论区超长串不再撑破布局。
+- **完成调查后学习进度未显示已完成**：`webform/upimg.ashx` 提交调查答卷时补写 `MenuWorks` 完成记录，使 `student/myinfo.aspx` 的"学习进度"对应活动显示为已完成。
+- **调查作答页残留评分文案与底纹**：`webform/surveypreview.js` 去除问卷标题下的"满分为NaN分"、每题后的"undefined分"，以及回显时按对错添加的绿/粉底纹。
+
+### 升级增强
+- **教师学案页显示顺序调整**：`teacher/courseshow.aspx` 调整为"添加课堂内容 → 导航栏目 → 学案预览"。
+- **填表默认不协同**：`teacher/txtformedit.aspx`、`teacher/txtformadd.aspx` 的"是否协同"默认不勾选，需要时手动开启。
+- **调查统计未填写名单风格统一**：`webform/surveyanalysis.aspx` 与 `Analysis.aspx` 一致，区分"未登录"和"登录未填写"，逐题回答默认折叠、点击展开。
+
+### 涉及文件
+- 调查功能：`webform/survey.aspx`、`webform/survey.aspx.cs`、`webform/survey.js`、`webform/surveypreview.aspx`、`webform/surveypreview.aspx.cs`、`webform/surveypreview.js`、`webform/surveyanalysis.aspx`、`webform/surveyanalysis.aspx.cs`、`webform/surveyanalysisdel.aspx`、`webform/surveyanalysisdel.aspx.cs`
+- 调查数据层：`App_Code/Model/SurveyPaper.cs`、`App_Code/Model/SurveyResponse.cs`、`App_Code/Bll/SurveyPaper.cs`、`App_Code/Bll/SurveyResponse.cs`、`App_Code/Dal/SurveyPaper.cs`、`App_Code/Dal/SurveyResponse.cs`
+- 数据库与升级：`sql/learnsite.sql`、`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Dal/ListMenu.cs`、`App_Code/Bll/Courses.cs`
+- 教师端：`teacher/courseshow.aspx`、`teacher/courseshow.aspx.cs`、`teacher/txtformedit.aspx`、`teacher/txtformadd.aspx`、`webform/upimg.ashx`
+- 学生端与脚本：`student/Scm.master.cs`、`student/mynum.aspx`、`student/myfinger.aspx`、`student/txtform.aspx.cs`、`webform/exam.aspx`、`webform/exam.js`、`webform/preview.js`、`webform/preview.css`、`webform/paper.css`、`webform/Analysis.aspx.cs`、`js/txtform.js`、`App_Code/ChatServer/ChatServer.cs`、`css/theme/student/StyleSheet.css`
+
 ## 2026-09-09
 
 ### 新功能

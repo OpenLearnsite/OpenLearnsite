@@ -64,16 +64,6 @@
                 </div>
             </section>
 
-            <section class="course-show-preview-panel course-table-panel">
-                <div class="course-show-preview-head">
-                    <div>
-                        <h2 class="course-show-preview-title course-show-section-title">学案预览</h2>
-                        <p class="course-show-preview-desc course-show-section-desc">下方内容继续沿用原有学案正文输出，只优化首屏阅读层次。</p>
-                    </div>
-                    <asp:HyperLink ID="CourseEditLink" runat="server" CssClass="course-edit-primary-btn" Text="学案编辑"></asp:HyperLink>
-                </div>
-                <div id="Ccontent" class="course-show-content course-show-preview-content" runat="server"></div>
-            </section>
             <div class="course-show-hidden" aria-hidden="true">
                 <asp:Image ID="Imagebanner" runat="server" ToolTip="横幅图片" />
                 <span id="BannerEmpty" runat="server">当前学案未设置横幅图片</span>
@@ -155,6 +145,10 @@
                     <asp:LinkButton ID="LinkButtonAddExam" runat="server" OnClick="LinkBtnAddExam_Click" CssClass="course-show-tool course-show-tool-exam" title="课堂测验">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8"></path><path d="M9 3v4"></path><path d="M15 3v4"></path><rect x="4" y="7" width="16" height="14" rx="2"></rect><path d="M8 12h8"></path><path d="M8 16h5"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">添加测验</span><span class="course-show-tool-subtitle">课堂测验 / 反馈</span></span>
+                    </asp:LinkButton>
+                    <asp:LinkButton ID="LinkButtonAddSurvey" runat="server" OnClick="LinkBtnAddSurvey_Click" CssClass="course-show-tool course-show-tool-survey" title="课堂调查">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M9 8h6"></path><path d="M9 12h6"></path><path d="M9 16h4"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">添加调查</span><span class="course-show-tool-subtitle">课堂调查 / 问卷</span></span>
                     </asp:LinkButton>
                     <asp:LinkButton ID="LinkBtnAddTxtForm" runat="server" OnClick="LinkBtnAddTxtForm_Click" CssClass="course-show-tool course-show-tool-form" title="表格填写">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8"></path><path d="M8 12h8"></path><path d="M8 16h5"></path></svg></span>
@@ -269,6 +263,17 @@
                         </asp:Repeater>
                     </div>
                 </div>
+            </section>
+
+            <section class="course-show-preview-panel course-table-panel">
+                <div class="course-show-preview-head">
+                    <div>
+                        <h2 class="course-show-preview-title course-show-section-title">学案预览</h2>
+                        <p class="course-show-preview-desc course-show-section-desc">下方内容继续沿用原有学案正文输出，只优化首屏阅读层次。</p>
+                    </div>
+                    <asp:HyperLink ID="CourseEditLink" runat="server" CssClass="course-edit-primary-btn" Text="学案编辑"></asp:HyperLink>
+                </div>
+                <div id="Ccontent" class="course-show-content course-show-preview-content" runat="server"></div>
             </section>
         </div>
     </div>

@@ -1906,3 +1906,44 @@ CREATE TABLE [dbo].[BackupLogs](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
+/****** Object:  Table [dbo].[SurveyPaper]    Script Date: 2026/09/13 ******/
+IF OBJECT_ID('dbo.SurveyPaper', 'U') IS NULL
+BEGIN
+CREATE TABLE [dbo].[SurveyPaper](
+	[Sid] [int] IDENTITY(1,1) NOT NULL,
+	[Stitle] [nvarchar](100) NULL,
+	[Sdescription] [nvarchar](500) NULL,
+	[Scid] [int] NULL,
+	[Shid] [int] NULL,
+	[Stime] [datetime] NULL,
+	[Sclose] [bit] NULL,
+	[Scount] [int] NULL,
+	[Sdata] [ntext] NULL,
+	[Sorder] [nvarchar](50) NULL,
+ CONSTRAINT [PK_SurveyPaper] PRIMARY KEY CLUSTERED 
+(
+	[Sid] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+END
+GO
+/****** Object:  Table [dbo].[SurveyResponse]    Script Date: 2026/09/13 ******/
+IF OBJECT_ID('dbo.SurveyResponse', 'U') IS NULL
+BEGIN
+CREATE TABLE [dbo].[SurveyResponse](
+	[Rid] [int] IDENTITY(1,1) NOT NULL,
+	[Sid] [int] NULL,
+	[Rsid] [int] NULL,
+	[Rsnum] [nvarchar](50) NULL,
+	[Rsname] [nvarchar](50) NULL,
+	[Rsgrade] [int] NULL,
+	[Rsclass] [int] NULL,
+	[Rtime] [datetime] NULL,
+	[Rdata] [ntext] NULL,
+ CONSTRAINT [PK_SurveyResponse] PRIMARY KEY CLUSTERED 
+(
+	[Rid] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+END
+GO

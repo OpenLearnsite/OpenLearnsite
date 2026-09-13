@@ -255,8 +255,6 @@
         .mynum-list-card {
             padding: 1.25rem;
             overflow-x: auto;
-            max-height: 50vh;
-            overflow-y: auto;
         }
         .mynum-list-head {
             display: flex;

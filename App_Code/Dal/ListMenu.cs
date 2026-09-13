@@ -626,23 +626,23 @@ namespace LearnSite.DAL
                 }
             }
 
-            string sqltwo = "select Vid,Vtitle,Vcid,Vclose from Survey ";
+            string sqltwo = "select Sid,Stitle,Scid,Sclose from SurveyPaper ";
             DataTable sdt = DbHelperSQL.Query(sqltwo).Tables[0];
             int scount = sdt.Rows.Count;
             if (scount > 0)
             {
                 for (int i = 0; i < scount; i++)
                 {
-                    int vid = Int32.Parse(sdt.Rows[i]["Vid"].ToString());
-                    string vtitle = sdt.Rows[i]["Vtitle"].ToString();
-                    int vcid = Int32.Parse(sdt.Rows[i]["Vcid"].ToString());
-                    bool vclose = bool.Parse(sdt.Rows[i]["Vclose"].ToString());
-                    lmode.Lcid = vcid;
+                    int sid = Int32.Parse(sdt.Rows[i]["Sid"].ToString());
+                    string stitle = sdt.Rows[i]["Stitle"].ToString();
+                    int scid = Int32.Parse(sdt.Rows[i]["Scid"].ToString());
+                    bool sclose = bool.Parse(sdt.Rows[i]["Sclose"].ToString());
+                    lmode.Lcid = scid;
                     lmode.Lsort = 6;
                     lmode.Ltype = 2;
-                    lmode.Lxid = vid;
-                    lmode.Lshow = !vclose;
-                    lmode.Ltitle = vtitle;
+                    lmode.Lxid = sid;
+                    lmode.Lshow = !sclose;
+                    lmode.Ltitle = stitle;
                     lbll.Add(lmode);//将所有调查都添加到导航中
                 }
             }
