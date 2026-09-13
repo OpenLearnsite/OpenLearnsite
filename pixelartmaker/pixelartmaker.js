@@ -624,7 +624,11 @@ $(function () {
 				processData: false,
 				contentType: false
 			}).done(function (res) {
-				alert("保存成功！");
+				if (res && res.indexOf('失败') >= 0) {
+					alert(res);
+				} else {
+					alert("保存成功！");
+				}
 				console.log(res)
 			});
 		}

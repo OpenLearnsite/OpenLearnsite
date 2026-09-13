@@ -16,6 +16,8 @@
 - **长串数字或符号不换行**：`css/theme/student/StyleSheet.css` 的 `.topictext` 增加 `overflow-wrap: anywhere` 等规则，讨论区超长串不再撑破布局。
 - **完成调查后学习进度未显示已完成**：`webform/upimg.ashx` 提交调查答卷时补写 `MenuWorks` 完成记录，使 `student/myinfo.aspx` 的"学习进度"对应活动显示为已完成。
 - **调查作答页残留评分文案与底纹**：`webform/surveypreview.js` 去除问卷标题下的"满分为NaN分"、每题后的"undefined分"，以及回显时按对错添加的绿/粉底纹。
+- **像素画作品保存失败**：`BLL.Works.SavePixel` 读取的表单字段名与前端不一致（前端提交 `content`，后端读 `pxl`），导致 `homework` 下不生成 `.pxl` 文件；已改为读取 `content` 并兼容旧的 `pxl`，前端按服务端返回显示真实成败。
+- **展播不显示像素画作品**：`SavePixel` 未把像素数据写入 `Works.Wcode`，而 `circleshow.aspx` 等用 `WordProcess.pixelview(Wcode)` 渲染；已在保存时写入 `Wcode`，并让 `ViewPage` 与 `student/pixel.aspx` 在 `Wcode` 为空时回退读取 `.pxl` 文件。
 
 ### 升级增强
 - **教师学案页显示顺序调整**：`teacher/courseshow.aspx` 调整为"添加课堂内容 → 导航栏目 → 学案预览"。
@@ -28,6 +30,7 @@
 - 数据库与升级：`sql/learnsite.sql`、`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Dal/ListMenu.cs`、`App_Code/Bll/Courses.cs`
 - 教师端：`teacher/courseshow.aspx`、`teacher/courseshow.aspx.cs`、`teacher/txtformedit.aspx`、`teacher/txtformadd.aspx`、`webform/upimg.ashx`
 - 学生端与脚本：`student/Scm.master.cs`、`student/mynum.aspx`、`student/myfinger.aspx`、`student/txtform.aspx.cs`、`webform/exam.aspx`、`webform/exam.js`、`webform/preview.js`、`webform/preview.css`、`webform/paper.css`、`webform/Analysis.aspx.cs`、`js/txtform.js`、`App_Code/ChatServer/ChatServer.cs`、`css/theme/student/StyleSheet.css`
+- 像素画：`App_Code/Bll/Works.cs`、`App_Code/Common/ViewPage.cs`、`student/pixel.aspx.cs`、`pixelartmaker/pixelartmaker.js`
 
 ## 2026-09-09
 

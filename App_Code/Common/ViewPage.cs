@@ -110,7 +110,21 @@ namespace LearnSite.Common
                     str = WordProcess.txtview(Wurl);
                     break;
                 case "pxl":
-                    str = WordProcess.pixelview(Wcode);
+                    string pixelcode = Wcode;
+                    // 兼容历史数据：Wcode 为空时从 .pxl 文件读取像素数据
+                    if (string.IsNullOrEmpty(pixelcode) && !string.IsNullOrEmpty(Wurl))
+                    {
+                        try
+                        {
+                            string pixelpath = HttpContext.Current.Server.MapPath(Wurl);
+                            if (System.IO.File.Exists(pixelpath))
+                            {
+                                pixelcode = System.IO.File.ReadAllText(pixelpath);
+                            }
+                        }
+                        catch { }
+                    }
+                    str = WordProcess.pixelview(pixelcode);
                     break;
                 case "py":
                     str = WordProcess.pyWcode(Wcode, Wurl);
