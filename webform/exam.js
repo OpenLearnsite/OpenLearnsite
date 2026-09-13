@@ -1406,12 +1406,26 @@ function updateOptionText(questionId, optionIndex, newText) {
     }
 }
 
-// 设置题目正确答案（单选）
+// 设置题目正确答案（单选 / 判断题）
 function setQuestionCorrectAnswer(questionId, answer) {
     const question = examData.questions.find(q => q.id === questionId);
     if (!question) return;
     question.answer = answer;
     saveExamData();
+
+    // 判断题：答案是布尔值，更新“正确/错误”选中态
+    if (question.type === 'true_false') {
+        var isTrue = (answer === true || answer === 'true');
+        var tfOptions = document.querySelectorAll('#options-container-' + questionId + ' .tf-option');
+        tfOptions.forEach(function(option, idx) {
+            var isSelected = (idx === 0) ? isTrue : !isTrue;
+            option.classList.toggle('selected', isSelected);
+            var tfRadio = option.querySelector('.tf-radio');
+            if (tfRadio) tfRadio.classList.toggle('checked', isSelected);
+        });
+        return;
+    }
+
     // 仅更新当前题目的选项样式，避免全量渲染
     var container = document.getElementById('options-container-' + questionId);
     if (container) {
@@ -1873,6 +1887,8 @@ function saveExamAsJson() {
                 const returneid = response.trim();
                 examData.eid = returneid;
                 alert(`试卷已成功保存！\n试卷ID: ${returneid}\n总题目数: ${question_count}\n总分: ${total_score}`);
+                // 点击弹窗确定后返回学案页面
+                returnurl();
             } else {
                 alert('保存失败：服务器错误 ' + xhr.status);
             }

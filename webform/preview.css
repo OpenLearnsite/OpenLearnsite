@@ -318,6 +318,19 @@ body {
     margin: 0;
 }
 
+/* 恢复题目内容里的段落间距（全局 * { margin: 0 } 会压掉 <p> 间距） */
+.question-title-preview p {
+    margin: 0 0 0.6em;
+}
+.question-title-preview p:last-child {
+    margin-bottom: 0;
+}
+.question-title-preview ul,
+.question-title-preview ol {
+    margin: 0 0 0.6em;
+    padding-left: 1.6em;
+}
+
 .question-score-right {
     flex-shrink: 0;
     font-size: 0.9rem;

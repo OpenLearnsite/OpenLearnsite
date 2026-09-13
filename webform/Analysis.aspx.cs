@@ -123,9 +123,26 @@ public partial class webform_Analysis : System.Web.UI.Page
             Classes = new List<string> { "1", "2", "3", "4", "5", "6", "7", "8" };
         }
 
-        // 初始化答卷列表
+        // 初始化答卷列表：仅显示当前学案（课程）下的测验活动
         LearnSite.BLL.Exams ebll = new LearnSite.BLL.Exams();
-        Exams = ebll.GetModelList("1=1 order by Eid desc");
+        int currentCid = 0;
+        int currentEid = 0;
+        if (!string.IsNullOrEmpty(SelectedEid) && int.TryParse(SelectedEid, out currentEid))
+        {
+            LearnSite.Model.Exams currentExam = ebll.GetModel(currentEid);
+            if (currentExam != null)
+            {
+                currentCid = currentExam.Cid;
+            }
+        }
+        if (currentCid > 0)
+        {
+            Exams = ebll.GetModelList("Cid=" + currentCid + " order by Eid desc");
+        }
+        else
+        {
+            Exams = ebll.GetModelList("1=1 order by Eid desc");
+        }
     }
     
     protected void BtnFilter_Click(object sender, EventArgs e)

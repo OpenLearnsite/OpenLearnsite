@@ -1,5 +1,65 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-09-13
+
+### 新功能
+- **新增"课堂调查"活动类型**：教师学案页新增"添加调查"入口，调查编辑器（`webform/survey.aspx` + `survey.js`）沿用测验的 8 种题型，但不需要分值和正确答案；学生端新增作答页 `webform/surveypreview.aspx`，教师统计页 `webform/surveyanalysis.aspx` 支持单选/多选按选项统计人数与占比、判断统计正确/错误、其它题型按学生列出回答，并可按学生查看完整填写内容。
+- **调查问卷与答卷独立建表**：新增 `SurveyPaper` / `SurveyResponse` 两张表，通过迁移 `1.9.2.0` 与 `sql/learnsite.sql` 同时覆盖老库升级与全新安装；`Ltype=2` 由新调查接管，旧 `Survey` 系列表与页面保留停用。
+- **填表小组协作增强**：协作房间按"活动 + 小组"隔离，未分组学生各自独立不再互相干扰；同一单元格加入编辑锁（申请/释放、心跳续锁、超时与断线自动释放），避免同组同时填写互相覆盖。
+
+### 问题修复
+- **判断题无法选择"错误"选项**：`webform/exam.js` 的 `setQuestionCorrectAnswer` 缺少判断题分支，点击"错误"只改了数据不刷新界面；已补判断题选中态刷新，并给脚本引用加版本号避免浏览器缓存旧文件。
+- **填空题的分段/分行不显示**：`webform/preview.js` 的 `renderFillBlank` 用纯文本渲染丢失了 `<p>/<br>` 结构；改为保留原有 HTML 并在文本节点中就地替换 `___`，同时补回段落间距。
+- **学案编辑器回车换段看不出分段**：`webform/paper.css` 的全局 `* { margin: 0 }` 压掉了编辑器内 `<p>` 间距，已恢复段落与列表间距。
+- **分析页答卷下拉列出全部测验**：`webform/Analysis.aspx.cs` 改为按当前测验所属课程 `Cid` 限定答卷列表。
+- **小屏下学生信息/休闲益智区被裁切**：`student/mynum.aspx` 去掉列表卡片的 `max-height: 50vh`，`student/myfinger.aspx` 覆盖母版外层 `overflow-hidden`，保证整页可滚动。
+- **长串数字或符号不换行**：`css/theme/student/StyleSheet.css` 的 `.topictext` 增加 `overflow-wrap: anywhere` 等规则，讨论区超长串不再撑破布局。
+- **完成调查后学习进度未显示已完成**：`webform/upimg.ashx` 提交调查答卷时补写 `MenuWorks` 完成记录，使 `student/myinfo.aspx` 的"学习进度"对应活动显示为已完成。
+- **调查作答页残留评分文案与底纹**：`webform/surveypreview.js` 去除问卷标题下的"满分为NaN分"、每题后的"undefined分"，以及回显时按对错添加的绿/粉底纹。
+- **像素画作品保存失败**：`BLL.Works.SavePixel` 读取的表单字段名与前端不一致（前端提交 `content`，后端读 `pxl`），导致 `homework` 下不生成 `.pxl` 文件；已改为读取 `content` 并兼容旧的 `pxl`，前端按服务端返回显示真实成败。
+- **展播不显示像素画作品**：`SavePixel` 未把像素数据写入 `Works.Wcode`，而 `circleshow.aspx` 等用 `WordProcess.pixelview(Wcode)` 渲染；已在保存时写入 `Wcode`，并让 `ViewPage` 与 `student/pixel.aspx` 在 `Wcode` 为空时回退读取 `.pxl` 文件。
+
+### 升级增强
+- **教师学案页显示顺序调整**：`teacher/courseshow.aspx` 调整为"添加课堂内容 → 导航栏目 → 学案预览"。
+- **填表默认不协同**：`teacher/txtformedit.aspx`、`teacher/txtformadd.aspx` 的"是否协同"默认不勾选，需要时手动开启。
+- **调查统计未填写名单风格统一**：`webform/surveyanalysis.aspx` 与 `Analysis.aspx` 一致，区分"未登录"和"登录未填写"，逐题回答默认折叠、点击展开。
+
+### 涉及文件
+- 调查功能：`webform/survey.aspx`、`webform/survey.aspx.cs`、`webform/survey.js`、`webform/surveypreview.aspx`、`webform/surveypreview.aspx.cs`、`webform/surveypreview.js`、`webform/surveyanalysis.aspx`、`webform/surveyanalysis.aspx.cs`、`webform/surveyanalysisdel.aspx`、`webform/surveyanalysisdel.aspx.cs`
+- 调查数据层：`App_Code/Model/SurveyPaper.cs`、`App_Code/Model/SurveyResponse.cs`、`App_Code/Bll/SurveyPaper.cs`、`App_Code/Bll/SurveyResponse.cs`、`App_Code/Dal/SurveyPaper.cs`、`App_Code/Dal/SurveyResponse.cs`
+- 数据库与升级：`sql/learnsite.sql`、`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Dal/ListMenu.cs`、`App_Code/Bll/Courses.cs`
+- 教师端：`teacher/courseshow.aspx`、`teacher/courseshow.aspx.cs`、`teacher/txtformedit.aspx`、`teacher/txtformadd.aspx`、`webform/upimg.ashx`
+- 学生端与脚本：`student/Scm.master.cs`、`student/mynum.aspx`、`student/myfinger.aspx`、`student/txtform.aspx.cs`、`webform/exam.aspx`、`webform/exam.js`、`webform/preview.js`、`webform/preview.css`、`webform/paper.css`、`webform/Analysis.aspx.cs`、`js/txtform.js`、`App_Code/ChatServer/ChatServer.cs`、`css/theme/student/StyleSheet.css`
+- 像素画：`App_Code/Bll/Works.cs`、`App_Code/Common/ViewPage.cs`、`student/pixel.aspx.cs`、`pixelartmaker/pixelartmaker.js`
+
+## 2026-09-09
+
+### 新功能
+- **上传空间支持上传文件夹**：教师编辑器"插入文件"弹窗新增"上传文件夹"入口，可一次选择整个文件夹上传，按原始目录结构保存到当前课程上传空间（跟随当前浏览目录），上传完成后自动刷新上传空间并显示可逐层进入的文件夹。
+- **上传弹窗新增"插入表格"面板**：把 KindEditor 的"插入表格"改为自定义面板（行列数、宽度、实时预览），不再走浏览器兼容性差的旧对话框。
+- **学生讨论需先发表再看他人回复**：`topicdiscuss.aspx` 中学生未发表讨论前不显示他人帖子，需先在回复区发表自己的观点后，才能查看全班同学的回复内容。
+- **数据库月度自动备份**：站点任意访问时检查距上次自动备份是否满一个月，到期即在后台执行一次自动备份（`BackupType=auto`），无需人工干预，Windows/IIS 与 Mono/Docker 部署通用。
+
+### 问题修复
+- **打字宝典开关未隐藏学生端导航链接**：教师上课页关闭"打字宝典"后，学生导航中的打字宝典入口仍显示。已将链接改为服务端控件并接入开关状态。
+- **学年升班刷新重复提交**：`manager/upgrade.aspx` 执行升班后刷新页面会再次提交导致重复操作。改为升级标记存 `Application` 并用跳转刷新，防止会话内与跨会话重复执行。
+- **学习进度热力表整列无数据**：`CourseRate` 用学号而非学生主键 `Sid` 去匹配停留记录，导致活动列全部无热力。修正匹配键并让首列正确显示学号。
+- **最新 Chrome 下编辑器"插入表格"整页假死**：KindEditor 旧对话框在新版浏览器假死，已将插入表格统一到稳定的自定义弹窗。
+- **missionedit 打开自动切换编辑器**：内容疑似 Markdown 时页面会自动跳到 Vditor，现固定默认为"原生编辑器 (KindEditor)"，用户仍可手动切换。
+- **文本表单结果页横向溢出**：`txtformresult.aspx` 补充宽度约束与正文折行/资源最大宽度规则，长串与宽图不再撑破全屏。
+- **管理端与教师端文案/入口调整**：学习进度表列对齐修复；管理后台左侧导航移除"课程表"入口；教师/管理员删除、备份、升班等提示文案更明确。
+
+### 升级增强
+- **上传弹窗稳定性与兼容性**：共享 `EditorUploadModal` 增加"表格"模式；插入图片/Flash/文件等继续走自定义面板，规避 KindEditor 原生对话框。
+- **讨论页阅读宽度优化**：帖子列表与讨论回复编辑区统一收窄为 80% 居中，方便课堂投影与阅读。
+
+### 涉及文件
+- 编辑器与上传：`teacher/editor-upload-modal.js`、`kindeditor/aspnet/upload_json.aspx.cs`、`js/missionedit.js`、`js/missionadd.js`、`js/courseedit.js`、`js/txtformadd.js`、`js/txtformedit.js`
+- 教师端：`teacher/courseshow.aspx`、`css/theme/teacher/courseshow.css`、`teacher/start.aspx.cs`、`App_Code/Bll/Courses.cs`
+- 学生端：`student/Stud.master`、`student/Stud.master.cs`、`student/topicdiscuss.aspx`、`student/topicdiscuss.aspx.cs`、`student/txtformresult.aspx`
+- 管理端：`manager/Manage.master`、`manager/upgrade.aspx`、`manager/upgrade.aspx.cs`、`manager/backup.aspx`、`manager/teacher.aspx.cs`、`manager/teacheredit.aspx.cs`
+- 自动备份：`App_Code/Utility/DbBackup.cs`、`Global.asax`
+
 ## 2026-09-06
 
 ### 新功能

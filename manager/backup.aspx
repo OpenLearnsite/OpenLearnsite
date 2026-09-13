@@ -93,7 +93,7 @@
 
             <div class="mgr-card">
                 <div class="mgr-card__head">
-                    <h2 class="mgr-card__title">备份文件列表</h2>
+                    <h2 class="mgr-card__title">备份文件列表<span style="color:#dc2626;font-weight:bold;font-size:14px;margin-left:8px;">（还原备份点需要点击下方的某个备份点右侧的蓝色小方块）</span></h2>
                     <asp:Button ID="Btnbackup" runat="server" Text="立即备份" onclick="Btnbackup_Click" CssClass="mgr-btn mgr-btn--primary" />
                 </div>
                 <div class="mgr-card__body">

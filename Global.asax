@@ -1,6 +1,9 @@
 <%@ Application Language="C#" %>
 
 <script runat="server">
+    private static readonly object AutoBackupCheckLock = new object();
+    private static DateTime _lastAutoBackupCheck = DateTime.MinValue;
+
     void Application_Start(object sender, EventArgs e)
     {
         try
@@ -41,6 +44,42 @@
         if (response.ContentType == "text/html" || string.IsNullOrEmpty(response.ContentType))
         {
             response.ContentType = "text/html";
+        }
+
+        TryMonthlyAutoBackup();
+    }
+
+    // 每月自动备份（访问触发）：以节流方式控制检查频率，到期后在后台线程执行备份，避免阻塞当前请求
+    private static void TryMonthlyAutoBackup()
+    {
+        bool shouldCheck = false;
+        lock (AutoBackupCheckLock)
+        {
+            if ((DateTime.Now - _lastAutoBackupCheck).TotalHours >= 6)
+            {
+                _lastAutoBackupCheck = DateTime.Now;
+                shouldCheck = true;
+            }
+        }
+        if (!shouldCheck)
+        {
+            return;
+        }
+        try
+        {
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    LearnSite.DBUtility.DbBackup.RunMonthlyAutoBackupIfDue(1);
+                }
+                catch
+                {
+                }
+            });
+        }
+        catch
+        {
         }
     }
 </script>

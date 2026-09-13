@@ -66,7 +66,7 @@ public partial class Manager_teacher : System.Web.UI.Page
         {
             e.Row.Cells[0].Text = Convert.ToString(GVTeacher.PageIndex * GVTeacher.PageSize + e.Row.RowIndex + 1);
             LinkButton lbtn = (LinkButton)e.Row.FindControl("LinkButtonDel");
-            lbtn.Attributes.Add("onclick", "return   confirm('您确定要删除这位老师吗？');");
+            lbtn.Attributes.Add("onclick", "return   confirm('您确定要删除这位老师吗？删除后无法查看和这位老师相关的数据，确认无重要信息方可删除。');");
         }
         if (e.Row.RowType == DataControlRowType.DataRow)
         {

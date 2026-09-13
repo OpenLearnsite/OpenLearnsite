@@ -184,6 +184,18 @@ namespace LearnSite.ChatServer
                 ClientInfo removed;
                 _clients.TryRemove(ctx.ClientId, out removed);
                 _logger.LogEvent(string.Format("[{0}] 客户端已断开 (小组:{1} 姓名:{2})", ctx.ClientId, client.Group, client.Sname));
+
+                // 协作填表：成员断开时通知同房间，便于其他人立即释放其持有的编辑锁
+                if (!string.IsNullOrEmpty(client.Group) && client.Group.StartsWith("txtform-"))
+                {
+                    try
+                    {
+                        var leaveMsg = BuildMessage("", "", client.Snum, client.Sname, "txtform-leave", client.Group, DateTime.Now.ToString());
+                        Broadcast(client.Group, leaveMsg, ctx.ClientId);
+                    }
+                    catch { }
+                }
+
                 ctx.Close();
             }
         }
@@ -202,14 +214,18 @@ namespace LearnSite.ChatServer
             var filterResult = _filter.FilterWithResult(msg.Word);
             var filteredWord = filterResult.FilteredText;
 
-            // 日志记录（记录原始内容和过滤后内容）
-            try
+            // 日志记录（仅记录有内容的聊天/协作消息；跳过锁/空消息，避免日志噪音）
+            bool shouldLog = !string.IsNullOrEmpty(msg.Word) || msg.Txtform == "chat";
+            if (shouldLog)
             {
-                _logger.LogMessage(msg.Sgroup, msg.Snum, msg.Sname, msg.Word, filteredWord, filterResult.Hits);
-            }
-            catch (Exception ex)
-            {
-                try { _logger.LogEvent(string.Format("[{0}] 聊天日志写入失败: {1}", client.Context.ClientId, ex.Message)); } catch { }
+                try
+                {
+                    _logger.LogMessage(msg.Sgroup, msg.Snum, msg.Sname, msg.Word, filteredWord, filterResult.Hits);
+                }
+                catch (Exception ex)
+                {
+                    try { _logger.LogEvent(string.Format("[{0}] 聊天日志写入失败: {1}", client.Context.ClientId, ex.Message)); } catch { }
+                }
             }
 
             // 敏感词告警推送

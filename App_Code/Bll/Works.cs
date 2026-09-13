@@ -3264,7 +3264,12 @@ namespace LearnSite.BLL
             {
                 try
                 {
-                    pxlfile = HttpContext.Current.Request.Form["pxl"];
+                    // 前端 pixelartmaker.js 以 content 字段提交像素数据（兼容旧的 pxl 字段）
+                    pxlfile = HttpContext.Current.Request.Form["content"];
+                    if (String.IsNullOrEmpty(pxlfile))
+                    {
+                        pxlfile = HttpContext.Current.Request.Form["pxl"];
+                    }
 
                     if (!String.IsNullOrEmpty(pxlfile))
                     {
@@ -3286,7 +3291,8 @@ namespace LearnSite.BLL
                 //记录到数据库
                 if (model != null)
                 {
-                    bll.UpdateWorkUp(model.Wid, Wurl, NewFileName, flen, Wdate, checkcan, Wthumbnail);//更新Wfilename, Wurl,Wlength, Wdate
+                    // 更新作品，并把像素数据写入 Wcode，供 circleshow/pixelshow 与编辑器回显
+                    bll.UpdateHtml(model.Wid, Wurl, NewFileName, flen, Wdate, checkcan, Wthumbnail, title, pxlfile);
                 }
                 else
                 {
@@ -3318,6 +3324,7 @@ namespace LearnSite.BLL
                     wmodel.Wflash = false;
                     wmodel.Werror = false;
                     wmodel.Wtitle = title;
+                    wmodel.Wcode = pxlfile;
                     wmodel.Wlid = Int32.Parse(Wlid);
 
                     bll.AddWorkUp(wmodel);//添加作品提交记录

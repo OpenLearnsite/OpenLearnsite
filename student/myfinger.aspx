@@ -2,6 +2,10 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cphs" Runat="Server">
     <link href="../images/fingering/finger.css" rel="stylesheet" type="text/css" />
+    <style>
+        /* 允许整页滚动，避免小屏下侧栏“休闲益智区”被母版外层 overflow-hidden 裁切 */
+        body.student-shell > form > div.min-h-screen { overflow: visible !important; }
+    </style>
 <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 w-full max-w-full">
     <!-- Main Keyboard & Typing Area (Left) -->
     <div class="lg:col-span-3 space-y-6 overflow-hidden min-w-0">

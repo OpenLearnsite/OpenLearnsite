@@ -43,7 +43,7 @@ public partial class Manager_teacheredit : System.Web.UI.Page
             }
             else
             {
-                Labelmsg.Text = "请输入姓名、密码和备注！";
+                Labelmsg.Text = "修改姓名或密码时，需要在备注中填写信息";
             }
         }
     }

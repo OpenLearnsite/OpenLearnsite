@@ -501,17 +501,44 @@ function renderMultipleChoice(question, questionNumber) {
 
 // 渲染填空题
 function renderFillBlank(question, questionNumber) {
-    let contentWithBlanks = question.title || '';
+    // 先做标签白名单处理（保留 <p>/<br> 等结构），再在文本节点里把 ___ 替换成输入框，
+    // 这样题目里的分段、分行都能保留显示，而不是被压成一行纯文本。
     const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = contentWithBlanks;
-    let textContent = tempDiv.textContent || tempDiv.innerText || '';
+    tempDiv.innerHTML = formatRichTextForPreview(question.title || '');
 
-    (question.blanks || []).forEach((blank, blankIndex) => {
-        const answerLength = blank.answer ? blank.answer.length : 5;
-        const inputWidth = Math.max(60, Math.min(200, answerLength * 12 + 20));
-        const inputHtml = `<input type="text" class="fill-blank-input" id="fill-blank-${question.id}-${blankIndex}" 
-                                              style="width: ${inputWidth}px;">`;
-        textContent = textContent.replace('___', inputHtml);
+    const blanks = question.blanks || [];
+    let blankIndex = 0;
+
+    const textNodes = [];
+    const walker = document.createTreeWalker(tempDiv, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+        if (node.nodeValue && node.nodeValue.indexOf('___') !== -1) {
+            textNodes.push(node);
+        }
+    }
+
+    textNodes.forEach(function (textNode) {
+        const parts = textNode.nodeValue.split('___');
+        const frag = document.createDocumentFragment();
+        parts.forEach(function (part, i) {
+            if (i > 0) {
+                const blank = blanks[blankIndex] || {};
+                const answerLength = blank.answer ? blank.answer.length : 5;
+                const inputWidth = Math.max(60, Math.min(200, answerLength * 12 + 20));
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'fill-blank-input';
+                input.id = 'fill-blank-' + question.id + '-' + blankIndex;
+                input.style.width = inputWidth + 'px';
+                frag.appendChild(input);
+                blankIndex++;
+            }
+            if (part) {
+                frag.appendChild(document.createTextNode(part));
+            }
+        });
+        textNode.parentNode.replaceChild(frag, textNode);
     });
 
     return `
@@ -519,7 +546,7 @@ function renderFillBlank(question, questionNumber) {
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
-                    <div class="question-title-preview">${textContent}</div>
+                    <div class="question-title-preview">${tempDiv.innerHTML}</div>
                 </div>
                 <div class="question-score-right">${question.score}分</div>
             </div>
@@ -806,8 +833,8 @@ function formatRichTextForPreview(htmlContent) {
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = htmlContent;
     
-    // 过滤掉不需要的HTML标签（保留必要的标签，包括表格标签）
-    const allowedTags = ['img', 'br', 'b', 'strong', 'i', 'em', 'code', 'pre', 'table', 'tr', 'td', 'th', 'thead', 'tbody', 'tfoot', 'caption'];
+    // 过滤掉不需要的HTML标签（保留必要的标签，包括段落、换行和表格标签）
+    const allowedTags = ['img', 'br', 'b', 'strong', 'i', 'em', 'code', 'pre', 'p', 'div', 'ul', 'ol', 'li', 'table', 'tr', 'td', 'th', 'thead', 'tbody', 'tfoot', 'caption'];
     const allElements = tempDiv.querySelectorAll('*');
     
     allElements.forEach(element => {

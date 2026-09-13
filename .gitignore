@@ -15,6 +15,7 @@ playwright-report/
 package-lock.json
 log/
 npm_output.log
+App_Data/
 
 # Local-only development environment
 .local-dev/

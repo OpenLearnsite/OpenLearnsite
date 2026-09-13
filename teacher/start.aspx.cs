@@ -320,7 +320,7 @@ public partial class Teacher_start : System.Web.UI.Page
             // 检查当前年级是否已创建学案，避免Int32.Parse空值引发异常
             if (string.IsNullOrEmpty(DDLCid.SelectedValue) || DDLCid.SelectedItem == null)
             {
-                LearnSite.Common.WordProcess.Alert("本年级还没有创建学案，请先在备课页面建立。", this.Page);
+                LearnSite.Common.WordProcess.Alert("本年级还没有创建学案或创建的学案所在学期与后台默认当前学期不一致，请先在备课页面建立或观察填写的学期与当前学期是否一致。", this.Page);
                 return;
             }
 
@@ -1884,6 +1884,12 @@ public partial class Teacher_start : System.Web.UI.Page
     {
         try
         {
+            // 保存打字宝典启用状态到Application对象，以便所有用户共享
+            Application["TypingEnabled"] = chkTypingEnabled.Checked;
+
+            // 同时保存到Session中，保持兼容性
+            Session["TypingEnabled"] = chkTypingEnabled.Checked;
+
             // 保存打字宝典启用状态到XML配置文件
             LearnSite.Common.XmlHelp.SetTyping(chkTypingEnabled.Checked.ToString().ToLower());
 

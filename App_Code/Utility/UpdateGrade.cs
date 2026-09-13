@@ -3569,5 +3569,46 @@ namespace LearnSite.DBUtility
                 DbHelperSQL.AddColumn("Room", "Rlevel", "bit", 0);
             }
         }
+
+        /// <summary>
+        /// 补丁 1920 — 新增调查问卷表 SurveyPaper 与调查答卷表 SurveyResponse
+        /// </summary>
+        public static void UpdateTable1920()
+        {
+            if (!DbHelperSQL.TabExists("SurveyPaper"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append(" CREATE TABLE [dbo].[SurveyPaper] (");
+                sb.Append(" [Sid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, ");
+                sb.Append(" [Stitle] NVARCHAR(100) NULL, ");
+                sb.Append(" [Sdescription] NVARCHAR(500) NULL, ");
+                sb.Append(" [Scid] INT NULL, ");
+                sb.Append(" [Shid] INT NULL, ");
+                sb.Append(" [Stime] DATETIME NULL, ");
+                sb.Append(" [Sclose] BIT NULL, ");
+                sb.Append(" [Scount] INT NULL, ");
+                sb.Append(" [Sdata] NTEXT NULL, ");
+                sb.Append(" [Sorder] NVARCHAR(50) NULL ");
+                sb.Append(" )");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+
+            if (!DbHelperSQL.TabExists("SurveyResponse"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append(" CREATE TABLE [dbo].[SurveyResponse] (");
+                sb.Append(" [Rid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, ");
+                sb.Append(" [Sid] INT NULL, ");
+                sb.Append(" [Rsid] INT NULL, ");
+                sb.Append(" [Rsnum] NVARCHAR(50) NULL, ");
+                sb.Append(" [Rsname] NVARCHAR(50) NULL, ");
+                sb.Append(" [Rsgrade] INT NULL, ");
+                sb.Append(" [Rsclass] INT NULL, ");
+                sb.Append(" [Rtime] DATETIME NULL, ");
+                sb.Append(" [Rdata] NTEXT NULL ");
+                sb.Append(" )");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+        }
     }
 }

@@ -34,7 +34,7 @@
                     <div class="mgr-prose">
                         <b>注意事项：</b>班级设置中的班级列表必须为全校完整班级列表，以防缺班而误删升上来的班级。<br /><br />
                         <b>升班效果：</b>学生表所有年级都升一年，然后在学生表中删除班级表中不存在班级的学生。如果班级未设置，则学年升班按钮失效。<br /><br />
-                        <b>意外处理：</b>处理前先进数据备份菜单中备份数据库，如果高年级的班级数缺少，则可以在班级列表中手动添加缺少的班级，不影响数据。
+                        <span style="color:#dc2626;font-weight:bold;font-size:16px;"><b>意外处理：</b>处理前先进数据备份菜单中备份数据库，如果高年级的班级数缺少，则可以在班级列表中手动添加缺少的班级，不影响数据。</span>
                     </div>
                     <div class="mgr-alert">⚠️ 注意：请学年升班后再新生导入！</div>
                 </div>
@@ -45,6 +45,7 @@
                 <div class="mgr-card__body">
                     <asp:TextBox ID="Textthisyear" runat="server" BorderStyle="None" ReadOnly="True" CssClass="mgr-input-readonly" style="width:fit-content;"></asp:TextBox>
                     <asp:Button ID="Btnupgrade" runat="server" Text="执行学年升班" onclick="Btnupgrade_Click" CssClass="mgr-btn mgr-btn--danger" style="width:fit-content;" />
+                    <span style="color:#dc2626;font-weight:bold;font-size:16px;margin-left:12px;">处理前先进数据备份菜单中备份数据库</span>
                     <div id="Loading" style="display:none;color:#dc2626;font-size:14px;">
                         <asp:Image ID="Image2" runat="server" ImageUrl="~/images/load2.gif" />
                         <input id="Textcmd" style="border:none;background:transparent;" type="text" />

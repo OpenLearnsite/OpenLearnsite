@@ -161,6 +161,6 @@
     </script>
     
     <link href="questionbank.css" rel="stylesheet">
-    <script src="exam.js"></script> 
+    <script src="exam.js?v=20260913"></script> 
 
 </asp:Content>

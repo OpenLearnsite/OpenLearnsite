@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Web;
+using System.Web.Hosting;
 using System.IO;
 using System.Collections;
 using System.Configuration;
@@ -24,7 +25,11 @@ namespace LearnSite.DBUtility
 
         private static string GetWebBackupDirectory()
         {
-            return HttpContext.Current.Server.MapPath(savedir);
+            if (HttpContext.Current != null)
+            {
+                return HttpContext.Current.Server.MapPath(savedir);
+            }
+            return HostingEnvironment.MapPath(savedir);
         }
 
         private static string GetConfiguredBackupDirectory()
@@ -844,6 +849,73 @@ namespace LearnSite.DBUtility
                         return "数据库备份失败！" + ex.Message + " | " + fallbackEx.Message;
                     }
                 }
+            }
+        }
+
+        private static readonly object AutoBackupLock = new object();
+
+        /// <summary>
+        /// 获取最近一次自动备份时间；无任何自动备份记录或查询失败时返回 null。
+        /// </summary>
+        public static DateTime? GetLastAutoBackupTime()
+        {
+            string connstr = SqlHelper.connectionString;
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(connstr))
+                {
+                    conn.Open();
+                    EnsureBackupLogsTable(conn);
+                    string sql = "SELECT MAX(BackupTime) FROM BackupLogs WHERE BackupType = @BackupType";
+                    using (SqlCommand cmd = new SqlCommand(sql, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@BackupType", "auto");
+                        object result = cmd.ExecuteScalar();
+                        if (result == null || result == DBNull.Value)
+                        {
+                            return null;
+                        }
+                        return Convert.ToDateTime(result);
+                    }
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 判断是否到了自动备份时间（距最近一次自动备份已满 months 个月）。
+        /// 无自动备份记录时视为到期（首次访问即备份一次）。
+        /// </summary>
+        public static bool IsMonthlyAutoBackupDue(int months = 1)
+        {
+            DateTime? lastAuto = GetLastAutoBackupTime();
+            if (lastAuto == null)
+            {
+                return true;
+            }
+            return lastAuto.Value.AddMonths(months) <= DateTime.Now;
+        }
+
+        /// <summary>
+        /// 若到自动备份时间则执行一次自动备份（backupType=auto），未到期返回空字符串。
+        /// 使用进程内锁 + 双检防止并发请求重复触发。
+        /// </summary>
+        public static string RunMonthlyAutoBackupIfDue(int months = 1)
+        {
+            if (!IsMonthlyAutoBackupDue(months))
+            {
+                return string.Empty;
+            }
+            lock (AutoBackupLock)
+            {
+                if (!IsMonthlyAutoBackupDue(months))
+                {
+                    return string.Empty;
+                }
+                return ModernBackup("auto");
             }
         }
 

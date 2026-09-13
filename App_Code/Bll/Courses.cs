@@ -551,7 +551,7 @@ namespace LearnSite.BLL
                         int pretime = 0;
                         for (int i = 0; i < dcount; i++)
                         {
-                            int Sid = Int32.Parse(dtstus.Rows[j][0].ToString());
+                            int Sid = Int32.Parse(dtstus.Rows[j][1].ToString());//第2列为学生主键Sid，与MenuWorks.Ksid一致，用于匹配停留记录
                             int Lid = Int32.Parse(dt.Rows[i][0].ToString());//获取对应项目ID编号
                             int nowtime = 0;
                             string workKey = Sid.ToString() + "-" + Lid.ToString();
@@ -568,7 +568,7 @@ namespace LearnSite.BLL
             }
             dtstus.Columns["Snum"].ColumnName = "学号";
             dtstus.Columns["Sname"].ColumnName = "姓名";
-            dtstus.Columns.RemoveAt(0);
+            dtstus.Columns.RemoveAt(1);//移除学生主键Sid列，保留学号作为首列
             return dtstus;
         }
 
@@ -657,15 +657,7 @@ namespace LearnSite.BLL
                                 }
                                 dtex.Dispose();
                                 break;
-                            case "2"://调查
-                                DataTable dtsf = fbll.GetClassScore(Lxid, Sgrade, Sclass);
-                                if (dtsf.Rows.Count > 0)
-                                {
-                                    dtstus.Columns.Add(Ltitlestr, typeof(string));
-                                    GetScore(dtstus, Ltitlestr, dtsf);
-                                    dtstus.Columns[Ltitlestr].ColumnName = displayTitle;
-                                }
-                                dtsf.Dispose();
+                            case "2"://调查（无评分，不计入成绩）
                                 break;
                             case "3"://讨论
                                 DataTable dttr = rbll.GetClassListScore(Sgrade, Sclass, Lxid);
