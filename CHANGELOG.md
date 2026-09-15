@@ -1,5 +1,18 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-09-15
+
+### 问题修复
+- **展播页 Python 绘画（import turtle）作品运行无反应**：`teacher/circleshow.aspx` 中，只保存了 `.py` 文件、没有写入 `Wcode` 的历史作品会回退到 Brython 模板 `plugins/python/code.htm`，其脚本因一个无效导入中断，导致"运行"按钮无响应且无法绘制 turtle。现改为读取 `.py` 文件并用 Skulpt 模板 `python.htm`/`stu.htm` 渲染，含 `import turtle` 的作品可正常运行动画；同时修复 `code.htm` 的中断导入，并为 `python.htm`/`stu.htm` 增加非 base64 历史数据的解码兜底。
+- **展播/预览页 Python 作品封面缺失时出现破图图标**：`plugins/python/python.htm` 的封面图 `#imgcover` 在对应 `.png` 不存在时由浏览器显示"缺失图片"小图标，现改为加载失败自动隐藏。
+- **作品互评"请投我一票"按钮显示不全**：`student/myevaluate.aspx` 的投票按钮带有 `SkinID="buttonSkinPink"`，皮肤注入的内联 `width:80px;height:24px;font-size:11pt` 覆盖了 Tailwind 样式导致文字被裁切；已移除该皮肤并为按钮补充 `text-sm` 与 `whitespace-nowrap`，按钮文字完整显示。
+- **测验预览单选题、多选题标题前缺少题型标记**：`webform/preview.aspx` 的单选、多选题目只在作答控件上区分，标题前没有提示。现在在标题前内联显示红色 `[单选]` / `[多选]`，即使标题为 `<p>` 等块级元素也与标题保持同一行，不额外换行。
+
+### 涉及文件
+- 测验预览：`webform/preview.js`、`webform/preview.css`
+- Python 作品预览与展播：`App_Code/Common/WordProcess.cs`、`plugins/python/python.htm`、`plugins/python/stu.htm`、`plugins/python/code.htm`
+- 作品互评：`student/myevaluate.aspx`
+
 ## 2026-09-13
 
 ### 新功能
