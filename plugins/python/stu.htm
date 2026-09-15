@@ -139,7 +139,17 @@ i {
     var cf = "#codefile#";
     var dictvalue = new Array();
     var codedict = new Array();
-    var codefile = decodeURIComponent(window.atob(cf));
+    var codefile = "";
+    try {
+        codefile = decodeURIComponent(window.atob(cf));
+    } catch (e) {
+        // 兼容未做 base64 编码的历史数据，避免解码异常导致 runit 等函数无法定义
+        try {
+            codefile = decodeURIComponent(cf);
+        } catch (e2) {
+            codefile = cf;
+        }
+    }
     var snum = "teacher";
 
     if (codefile != '') {

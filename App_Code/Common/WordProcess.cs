@@ -1844,15 +1844,22 @@ namespace LearnSite.Common
             string shtm = Common.Template.pythonstuhtm();
             string Wcode = wmodel.Wcode;
             string pyurl = wmodel.Wurl;
-            string code = Common.Template.codehtm();
 
-            if (Wcode == "")
+            if (string.IsNullOrEmpty(Wcode))
             {
+                // 历史作品可能只保存了 .py 文件而未写入 Wcode，
+                // 使用 Skulpt 模板渲染，保证含 import turtle 的作品可运行。
                 string pypath = HttpContext.Current.Server.MapPath(pyurl);
-                string strTemp = File.ReadAllText(pypath, EncodingType.GetType(pypath));
-                strTemp = Base64(HttpUtility.UrlEncode(strTemp).Replace("+", "%20"));  
-                code = code.Replace("#code#", strTemp);
-                return code;
+                if (File.Exists(pypath))
+                {
+                    string strTemp = File.ReadAllText(pypath, EncodingType.GetType(pypath));
+                    strTemp = Base64(HttpUtility.UrlEncode(strTemp).Replace("+", "%20"));
+                    string img = pyurl.Replace("py", "png").Replace("~", "..");
+                    str = shtm.Replace("#cover#", img);
+                    str = str.Replace("#codefile#", strTemp);
+                    return str;
+                }
+                return str;
             }
             else
             {
@@ -2005,16 +2012,21 @@ namespace LearnSite.Common
         {
             string str = "#没有代码";
 
-            if (Wcode == "")
+            if (string.IsNullOrEmpty(Wcode))
             {
-                string code = Common.Template.codehtm();
+                // 历史作品（如通过文件上传）可能只保存了 .py 文件而未写入 Wcode，
+                // 这里读取文件内容，并使用与在线 Python 作品相同的 Skulpt 模板渲染，
+                // 这样含 import turtle 的作品在展播页也能正常运行。
                 string pypath = HttpContext.Current.Server.MapPath(pyurl);
                 if (File.Exists(pypath))
                 {
                     string strTemp = File.ReadAllText(pypath, Encoding.UTF8);
                     strTemp = Base64(HttpUtility.UrlEncode(strTemp).Replace("+", "%20"));
-                    code = code.Replace("#code#", strTemp);
-                    return code;
+                    string shtm = Common.Template.pythonhtm();
+                    string img = pyurl.Replace("py", "png").Replace("~", "..");
+                    str = shtm.Replace("#cover#", img);
+                    str = str.Replace("#codefile#", strTemp);
+                    return str;
                 }
                 else
                     return str;
