@@ -112,8 +112,8 @@
             <asp:CheckBox ID="CheckBoxGood" runat="server" Text="推荐" CssClass="text-sm font-medium text-slate-600" />
         </div>
         <asp:Button ID="BtnVote" runat="server" onclick="BtnVote_Click" 
-            SkinID="buttonSkinPink" Text="请投我一票"
-            CssClass="px-6 py-2.5 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold rounded-xl hover:from-pink-600 hover:to-rose-600 transition duration-300 shadow-md border-0 cursor-pointer" />
+            Text="请投我一票"
+            CssClass="px-6 py-2.5 text-sm whitespace-nowrap bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold rounded-xl hover:from-pink-600 hover:to-rose-600 transition duration-300 shadow-md border-0 cursor-pointer" />
     </div>
 </div>
 </form>
