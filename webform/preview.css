@@ -318,6 +318,12 @@ body {
     margin: 0;
 }
 
+.question-type-tag {
+    color: var(--danger-color);
+    font-weight: 700;
+    margin-right: 4px;
+}
+
 /* 恢复题目内容里的段落间距（全局 * { margin: 0 } 会压掉 <p> 间距） */
 .question-title-preview p {
     margin: 0 0 0.6em;

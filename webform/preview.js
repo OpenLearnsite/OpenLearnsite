@@ -457,7 +457,7 @@ function renderSingleChoice(question, questionNumber) {
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
-                    <div class="question-title-preview">${formatRichTextForPreview(question.title)}</div>
+                    <div class="question-title-preview">${withQuestionTypeTag(formatRichTextForPreview(question.title), '[单选]')}</div>
                 </div>
                 <div class="question-score-right">${question.score}分</div>
             </div>
@@ -490,7 +490,7 @@ function renderMultipleChoice(question, questionNumber) {
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
-                    <div class="question-title-preview">${formatRichTextForPreview(question.title)}</div>
+                    <div class="question-title-preview">${withQuestionTypeTag(formatRichTextForPreview(question.title), '[多选]')}</div>
                 </div>
                 <div class="question-score-right">${question.score}分</div>
             </div>
@@ -877,6 +877,20 @@ function formatRichTextForPreview(htmlContent) {
     });
     
     return tempDiv.innerHTML;
+}
+
+// 将题型标记内联插入到题目标题内容中，避免标题为块级元素时标记独自换行
+function withQuestionTypeTag(htmlContent, tagText) {
+    const tagHtml = `<span class="question-type-tag">${tagText}</span>`;
+    if (!htmlContent) return tagHtml;
+
+    // 标题若以块级元素开头（如 <p>），把标记插入到该元素内部开头，保证与标题同一行
+    const match = htmlContent.match(/^(\s*<[a-zA-Z][^>]*>)/);
+    if (match) {
+        return match[1] + tagHtml + htmlContent.slice(match[1].length);
+    }
+
+    return tagHtml + htmlContent;
 }
 
 // 转义HTML
