@@ -9,11 +9,15 @@
 - **个人信息页等级标识遮挡头像**：`student/myinfo.aspx` 的等级标识由绝对定位叠在头像右下角改为与头像并排显示，不再遮挡相片。
 - **填空题说明文案与实际操作不一致**：测验与调查编辑器的填空题提示由“在题目内容中使用 ___ 标记空白处”改为“在题目内容中使用编辑工具“插入填空符” 标记空白处”，与工具栏按钮保持一致。
 
+### 资源更新
+- **学生评语模板更新**：`评语模板/学生评语模板.xls` 内容调整。
+
 ### 涉及文件
 - 学生端：`student/mynum.aspx`、`student/myinfo.aspx`
 - 教师端：`teacher/termscores.aspx`
 - 测验与调查：`webform/exam.js`、`webform/preview.js`、`webform/survey.js`、`webform/surveypreview.js`
 - 单元测试：`Tests/unit/exam-functions.js`、`Tests/unit/exam.test.js`
+- 评语模板：`评语模板/学生评语模板.xls`
 
 ## 2026-09-15
 
