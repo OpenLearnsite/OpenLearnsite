@@ -491,7 +491,7 @@ Inherits="Teacher_termscores" ResponseEncoding="utf-8" %>
                   <asp:BoundField DataField="Sgscore" HeaderText="小组" />
                   <asp:BoundField DataField="Spscore" HeaderText="讨论" />
                   <asp:BoundField DataField="Stxtform" HeaderText="表单" />
-                  <asp:BoundField DataField="Svscore" HeaderText="测验" />
+                  <asp:BoundField DataField="Squiz" HeaderText="测验" />
                   <asp:BoundField DataField="Schinese" HeaderText="拼音" />
                   <asp:BoundField DataField="Sfscore" HeaderText="英语" />
                   <asp:BoundField DataField="Stscore" HeaderText="中文" />
