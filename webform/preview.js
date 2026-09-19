@@ -457,7 +457,7 @@ function renderSingleChoice(question, questionNumber) {
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
-                    <div class="question-title-preview">${formatRichTextForPreview(question.title)}</div>
+                    <div class="question-title-preview">${withQuestionTypeTag(formatRichTextForPreview(question.title), '[单选]')}</div>
                 </div>
                 <div class="question-score-right">${question.score}分</div>
             </div>
@@ -490,7 +490,7 @@ function renderMultipleChoice(question, questionNumber) {
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
-                    <div class="question-title-preview">${formatRichTextForPreview(question.title)}</div>
+                    <div class="question-title-preview">${withQuestionTypeTag(formatRichTextForPreview(question.title), '[多选]')}</div>
                 </div>
                 <div class="question-score-right">${question.score}分</div>
             </div>
@@ -877,6 +877,20 @@ function formatRichTextForPreview(htmlContent) {
     });
     
     return tempDiv.innerHTML;
+}
+
+// 将题型标记内联插入到题目标题内容中，避免标题为块级元素时标记独自换行
+function withQuestionTypeTag(htmlContent, tagText) {
+    const tagHtml = `<span class="question-type-tag">${tagText}</span>`;
+    if (!htmlContent) return tagHtml;
+
+    // 标题若以块级元素开头（如 <p>），把标记插入到该元素内部开头，保证与标题同一行
+    const match = htmlContent.match(/^(\s*<[a-zA-Z][^>]*>)/);
+    if (match) {
+        return match[1] + tagHtml + htmlContent.slice(match[1].length);
+    }
+
+    return tagHtml + htmlContent;
 }
 
 // 转义HTML
@@ -2316,33 +2330,39 @@ function calculateEarnedScore(question, userAnswer, isCorrect) {
     }
     
     if (question.type === 'multiple_choice') {
-        // 多选题特殊评分逻辑：选对得分，选错扣分
+        // 多选：少选按比例给分，含错误选项不得分
         const correctAnswers = question.answer || [];
-        const userAnswers = userAnswer || [];
-        
+        const userAnswers = Array.isArray(userAnswer) ? [...new Set(userAnswer)] : [];
         if (correctAnswers.length === 0) return 0;
-        
-        // 计算每个选项的分值
-        const scorePerOption = question.score / correctAnswers.length;
-        
-        let earnedScore = 0;
-        
-        // 检查用户选择的每个选项
-        userAnswers.forEach(userChoice => {
-            if (correctAnswers.includes(userChoice)) {
-                // 选对了，加分
-                earnedScore += scorePerOption;
-            } else {
-                // 选错了，扣分
-                earnedScore -= scorePerOption;
+
+        const hasWrongChoice = userAnswers.some(choice => !correctAnswers.includes(choice));
+        if (hasWrongChoice) return 0;
+
+        if (userAnswers.length >= correctAnswers.length) return question.score;
+        return Math.round(question.score * userAnswers.length / correctAnswers.length);
+    }
+    
+    if (question.type === 'fill_blank') {
+        // 填空：按空给部分分，忽略顺序（答案互换仍算对）
+        const correctAnswers = (question.blanks || [])
+            .map(blank => (blank.answer == null ? '' : blank.answer.toString()).trim().toLowerCase());
+        if (correctAnswers.length === 0) return 0;
+
+        const userAnswers = (Array.isArray(userAnswer) ? userAnswer : [])
+            .map(answer => (answer == null ? '' : answer.toString()).trim().toLowerCase())
+            .filter(answer => answer !== '');
+
+        const remaining = [...correctAnswers];
+        let matched = 0;
+        for (const userAns of userAnswers) {
+            const index = remaining.indexOf(userAns);
+            if (index !== -1) {
+                matched++;
+                remaining.splice(index, 1);
             }
-        });
-        
-        // 检查是否有正确答案未被选择（漏选不扣分，但也不得分）
-        // 这里不需要额外处理，因为漏选的选项不会在userAnswers中
-        
-        // 确保得分不为负数
-        return Math.max(0, Math.round(earnedScore));
+        }
+
+        return Math.round(question.score * matched / correctAnswers.length);
     }
     
     if (question.type === 'table_question') {

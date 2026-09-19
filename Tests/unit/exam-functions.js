@@ -167,19 +167,39 @@ export function calculateEarnedScore(question, userAnswer, isCorrect) {
   }
 
   if (question.type === 'multiple_choice') {
+    // 多选：少选按比例给分，含错误选项不得分
     const correctAnswers = question.answer || [];
-    const userAnswers = userAnswer || [];
+    const userAnswers = Array.isArray(userAnswer) ? [...new Set(userAnswer)] : [];
     if (correctAnswers.length === 0) return 0;
-    const scorePerOption = question.score / correctAnswers.length;
-    let earnedScore = 0;
-    userAnswers.forEach(userChoice => {
-      if (correctAnswers.includes(userChoice)) {
-        earnedScore += scorePerOption;
-      } else {
-        earnedScore -= scorePerOption;
+
+    const hasWrongChoice = userAnswers.some(choice => !correctAnswers.includes(choice));
+    if (hasWrongChoice) return 0;
+
+    if (userAnswers.length >= correctAnswers.length) return question.score;
+    return Math.round(question.score * userAnswers.length / correctAnswers.length);
+  }
+
+  if (question.type === 'fill_blank') {
+    // 填空：按空给部分分，忽略顺序（答案互换仍算对）
+    const correctAnswers = (question.blanks || [])
+      .map(blank => (blank.answer == null ? '' : blank.answer.toString()).trim().toLowerCase());
+    if (correctAnswers.length === 0) return 0;
+
+    const userAnswers = (Array.isArray(userAnswer) ? userAnswer : [])
+      .map(answer => (answer == null ? '' : answer.toString()).trim().toLowerCase())
+      .filter(answer => answer !== '');
+
+    const remaining = [...correctAnswers];
+    let matched = 0;
+    for (const userAns of userAnswers) {
+      const index = remaining.indexOf(userAns);
+      if (index !== -1) {
+        matched++;
+        remaining.splice(index, 1);
       }
-    });
-    return Math.max(0, Math.round(earnedScore));
+    }
+
+    return Math.round(question.score * matched / correctAnswers.length);
   }
 
   if (question.type === 'table_question') {

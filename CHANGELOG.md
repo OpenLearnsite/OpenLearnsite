@@ -1,5 +1,33 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-09-19
+
+### 问题修复
+- **测验多选题与填空题评分规则调整**：按教学预期，多选题由“选错扣分”改为“少选按选中正确项比例给分、多选或错选不得分”；填空题由“全对才得分”改为“按空给部分分”，并忽略答题顺序，答案互换位置仍判为正确。改动覆盖教师测验编辑器与预览、学生作答与查看、调查预览共 4 份重复评分逻辑，并同步单元测试。
+- **班级学期成绩表“测验”列无数据**：`teacher/termscores.aspx` 的“测验”列误绑定到 `Svscore`（调查得分），已改为绑定真正的测验成绩 `Squiz`，与总分折算中“测验”维度的计算口径一致。
+- **学号查询页学生相片显示过淡**：主题样式使 `.stunum` 卡片默认半透明、鼠标悬停才变清晰，导致相片不悬停时发灰。`student/mynum.aspx` 已在页面内联样式覆盖为始终不透明，并去除悬停位移与阴影，相片固定清晰。
+- **个人信息页等级标识遮挡头像**：`student/myinfo.aspx` 的等级标识由绝对定位叠在头像右下角改为与头像并排显示，不再遮挡相片。
+- **填空题说明文案与实际操作不一致**：测验与调查编辑器的填空题提示由“在题目内容中使用 ___ 标记空白处”改为“在题目内容中使用编辑工具“插入填空符” 标记空白处”，与工具栏按钮保持一致。
+
+### 涉及文件
+- 学生端：`student/mynum.aspx`、`student/myinfo.aspx`
+- 教师端：`teacher/termscores.aspx`
+- 测验与调查：`webform/exam.js`、`webform/preview.js`、`webform/survey.js`、`webform/surveypreview.js`
+- 单元测试：`Tests/unit/exam-functions.js`、`Tests/unit/exam.test.js`
+
+## 2026-09-15
+
+### 问题修复
+- **展播页 Python 绘画（import turtle）作品运行无反应**：`teacher/circleshow.aspx` 中，只保存了 `.py` 文件、没有写入 `Wcode` 的历史作品会回退到 Brython 模板 `plugins/python/code.htm`，其脚本因一个无效导入中断，导致"运行"按钮无响应且无法绘制 turtle。现改为读取 `.py` 文件并用 Skulpt 模板 `python.htm`/`stu.htm` 渲染，含 `import turtle` 的作品可正常运行动画；同时修复 `code.htm` 的中断导入，并为 `python.htm`/`stu.htm` 增加非 base64 历史数据的解码兜底。
+- **展播/预览页 Python 作品封面缺失时出现破图图标**：`plugins/python/python.htm` 的封面图 `#imgcover` 在对应 `.png` 不存在时由浏览器显示"缺失图片"小图标，现改为加载失败自动隐藏。
+- **作品互评"请投我一票"按钮显示不全**：`student/myevaluate.aspx` 的投票按钮带有 `SkinID="buttonSkinPink"`，皮肤注入的内联 `width:80px;height:24px;font-size:11pt` 覆盖了 Tailwind 样式导致文字被裁切；已移除该皮肤并为按钮补充 `text-sm` 与 `whitespace-nowrap`，按钮文字完整显示。
+- **测验预览单选题、多选题标题前缺少题型标记**：`webform/preview.aspx` 的单选、多选题目只在作答控件上区分，标题前没有提示。现在在标题前内联显示红色 `[单选]` / `[多选]`，即使标题为 `<p>` 等块级元素也与标题保持同一行，不额外换行。
+
+### 涉及文件
+- 测验预览：`webform/preview.js`、`webform/preview.css`
+- Python 作品预览与展播：`App_Code/Common/WordProcess.cs`、`plugins/python/python.htm`、`plugins/python/stu.htm`、`plugins/python/code.htm`
+- 作品互评：`student/myevaluate.aspx`
+
 ## 2026-09-13
 
 ### 新功能

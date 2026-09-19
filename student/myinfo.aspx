@@ -174,9 +174,9 @@
             <!-- Student Avatar + Brief Info Card -->
             <div class="w-full bg-white border border-slate-200 rounded-xl p-4 flex flex-col items-center gap-3">
                 <!-- Avatar with rank badge -->
-                <div style="position:relative; flex-shrink:0;">
+                <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
                     <asp:Image ID="Imageface" runat="server" style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid #e0e7ff; box-shadow:0 4px 12px rgba(79,70,229,0.15);" />
-                    <div style="position:absolute; bottom:-3px; right:-3px; background:linear-gradient(135deg,#fb923c,#ec4899); color:#fff; font-size:9px; font-weight:700; padding:1px 6px; border-radius:9999px; box-shadow:0 1px 3px rgba(0,0,0,0.18); border:2px solid #fff; line-height:1.5;">
+                    <div style="background:linear-gradient(135deg,#fb923c,#ec4899); color:#fff; font-size:9px; font-weight:700; padding:2px 7px; border-radius:9999px; box-shadow:0 1px 3px rgba(0,0,0,0.18); border:2px solid #fff; line-height:1.5; text-align:center;">
                         <asp:Label ID="LabelRank" runat="server"></asp:Label>
                     </div>
                 </div>

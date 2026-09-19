@@ -288,12 +288,12 @@
             border-radius: 1.1rem;
             border: 1px solid #e2e8f0;
             background: linear-gradient(160deg, #ffffff 0%, #f8fafc 100%);
-            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            opacity: 1;
         }
         .stunum:hover {
-            transform: translateY(-1px);
-            border-color: #c7d2fe;
-            box-shadow: 0 16px 28px -24px rgba(79, 70, 229, 0.3);
+            opacity: 1;
+            transform: none;
+            box-shadow: none;
         }
         .stuimg {
             width: 54px;
@@ -302,6 +302,7 @@
             object-fit: cover;
             border: 2px solid #dbeafe;
             background: #ffffff;
+            opacity: 1;
         }
         .stulink {
             color: #1e293b;
