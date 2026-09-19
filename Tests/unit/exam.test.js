@@ -364,29 +364,66 @@ describe('calculateEarnedScore - 得分计算', () => {
     });
   });
 
-  describe('多选题 - 按比例得分，选错扣分', () => {
+  describe('多选题 - 少选按比例得分，多选/错选不得分', () => {
     const q = { type: 'multiple_choice', answer: [0, 1, 2], score: 12 };
 
     it('全部正确得满分', () => {
       expect(calculateEarnedScore(q, [0, 1, 2], true)).toBe(12);
     });
 
-    it('部分正确按比例得分', () => {
-      // 选了 [0, 1]，两个对的各得 4分 = 8分
+    it('全部正确（顺序不同）得满分', () => {
+      expect(calculateEarnedScore(q, [2, 0, 1], true)).toBe(12);
+    });
+
+    it('少选按比例得分', () => {
+      // 选了 [0, 1]，2/3 × 12 = 8
       expect(calculateEarnedScore(q, [0, 1], false)).toBe(8);
     });
 
-    it('选对一些选错一些 - 扣分后取最低0', () => {
-      // 选了 [0, 3]，一个对(+4)一个错(-4) = 0
+    it('只选一个按比例得分', () => {
+      // 选了 [0]，1/3 × 12 = 4
+      expect(calculateEarnedScore(q, [0], false)).toBe(4);
+    });
+
+    it('多选/错选一个即不得分', () => {
       expect(calculateEarnedScore(q, [0, 3], false)).toBe(0);
     });
 
-    it('全选错 - 0分（不为负）', () => {
+    it('全选错 - 0分', () => {
       expect(calculateEarnedScore(q, [3, 4, 5], false)).toBe(0);
     });
 
     it('空答案 - 0分', () => {
       expect(calculateEarnedScore(q, [], false)).toBe(0);
+    });
+  });
+
+  describe('填空题 - 按空给部分分，忽略顺序', () => {
+    const q = {
+      type: 'fill_blank',
+      blanks: [{ answer: 'TCP' }, { answer: 'IP' }],
+      score: 10,
+    };
+
+    it('全对得满分', () => {
+      expect(calculateEarnedScore(q, ['TCP', 'IP'], true)).toBe(10);
+    });
+
+    it('答案互换位置仍得满分', () => {
+      expect(calculateEarnedScore(q, ['IP', 'TCP'], true)).toBe(10);
+    });
+
+    it('大小写与前后空格不影响', () => {
+      expect(calculateEarnedScore(q, ['tcp', ' ip '], true)).toBe(10);
+    });
+
+    it('答对一空得一半分', () => {
+      expect(calculateEarnedScore(q, ['TCP', ''], false)).toBe(5);
+      expect(calculateEarnedScore(q, ['', 'IP'], false)).toBe(5);
+    });
+
+    it('全部答错得0分', () => {
+      expect(calculateEarnedScore(q, ['UDP', 'HTTP'], false)).toBe(0);
     });
   });
 
