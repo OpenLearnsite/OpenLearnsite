@@ -62,6 +62,7 @@
                     <ul>
                         <li><a href="../manager/setting.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#9881;</i><span>系统设置</span></a></li>
                         <li><a href="../manager/createroom.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#127979;</i><span>班级设置</span></a></li>
+                        <li><a href="../manager/timeslotprofiles.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128344;</i><span>作息学段</span></a></li>
                         <li><a href="../manager/teacher.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128100;</i><span>教师管理</span></a></li>
                         <li><a href="../manager/studentimport.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128229;</i><span>新生导入</span></a></li>
                         <li><a href="../manager/upgrade.aspx" class="mgr-nav-item"><i class="mgr-nav-icon">&#128200;</i><span>学年升班</span></a></li>

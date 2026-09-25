@@ -396,7 +396,7 @@ public partial class Teacher_start : System.Web.UI.Page
                     var msg = '教师：' + '" + HttpUtility.UrlDecode(tcook.Hname) + @"' + String.fromCharCode(10) +
                               '班级：' + '" + DDLgrade.SelectedValue + @"年级' + '" + DDLclass.SelectedValue + @"班' + String.fromCharCode(10) +
                               '课程：' + '" + DDLCid.SelectedItem.Text + @"' + String.fromCharCode(10) +
-                              '节次：' + '" + GetCurrentTimeSlot() + @"节' + String.fromCharCode(10) + String.fromCharCode(10) +
+                              '节次：' + '" + GetCurrentTimeSlot(Int32.Parse(DDLgrade.SelectedValue)) + @"节' + String.fromCharCode(10) + String.fromCharCode(10) +
                               '确认要登记本次上课信息吗？';
                     if(confirm(msg)) {
                         // 创建隐藏字段并设置为confirmed，然后重新提交表单
@@ -472,8 +472,8 @@ public partial class Teacher_start : System.Web.UI.Page
             //LearnSite.BLL.Survey vbll = new LearnSite.BLL.Survey();
             //vbll.SetClose(Rhid);//开始上课时，先将测验处于关闭状态
             
-            // 获取当前节次
-            string currentSlot = GetCurrentTimeSlot();
+            // 获取当前节次（按班级年级对应的学段作息）
+            string currentSlot = GetCurrentTimeSlot(Rgrade);
 
             // 检查是否已存在相同记录（现在只检查当天记录）
             if (!IsRecordExists(Rgrade, Rclass, cid, currentSlot))
@@ -1313,13 +1313,13 @@ public partial class Teacher_start : System.Web.UI.Page
                 var msg = '教师：' + '" + HttpUtility.UrlDecode(tcook.Hname) + @"' + String.fromCharCode(10) +
                           '班级：' + '" + DDLgrade.SelectedValue + @"年级' + '" + DDLclass.SelectedValue + @"班' + String.fromCharCode(10) + 
                           '课程：' + '" + DDLCid.SelectedItem.Text + @"' + String.fromCharCode(10) + 
-                          '节次：' + '" + GetCurrentTimeSlot() + @"节' + String.fromCharCode(10) + String.fromCharCode(10) + 
+                          '节次：' + '" + GetCurrentTimeSlot(Rgrade) + @"节' + String.fromCharCode(10) + String.fromCharCode(10) + 
                           '确认要登记本次上课信息吗？';
                 if(confirm(msg)) {
                     document.getElementById('" + Button1.ClientID + @"').click();
                 }
             }, 1000);";
-            string Ssession = GetCurrentTimeSlot();  // 自动获取当前节次
+            string Ssession = GetCurrentTimeSlot(Rgrade);  // 自动获取当前节次（按班级年级对应的学段作息）
             // string Ssnotes = Textbeizhu.Text.Trim();  // 备注功能已移除
             string Sstname = HttpUtility.UrlDecode(tcook.Hname); // 获取当前登录教师姓名
             LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
@@ -1357,6 +1357,12 @@ public partial class Teacher_start : System.Web.UI.Page
     {
         // 使用统一的节次判断方法
         return LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot();
+    }
+
+    private string GetCurrentTimeSlot(int grade)
+    {
+        // 按班级年级选择对应学段的作息表
+        return LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot(grade);
     }
 
     private bool IsRecordExists(int grade, int classNum, string cid, string slot)

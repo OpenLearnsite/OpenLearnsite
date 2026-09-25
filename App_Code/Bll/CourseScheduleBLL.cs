@@ -69,6 +69,11 @@ public class CourseScheduleBLL
 
     public DataTable GetScheduleByYearTermAndSubject(int year, int term, string subject, int teacherID)
     {
+        return GetScheduleByYearTermAndSubject(year, term, subject, teacherID, 0);
+    }
+
+    public DataTable GetScheduleByYearTermAndSubject(int year, int term, string subject, int teacherID, int profileID)
+    {
         try
         {
             if (year <= 0)
@@ -83,7 +88,7 @@ public class CourseScheduleBLL
             {
                 throw new ArgumentException("科目不能为空");
             }
-            return dal.GetScheduleByYearAndSubject(year, term, subject, teacherID);
+            return dal.GetScheduleByYearAndSubject(year, term, subject, teacherID, profileID);
         }
         catch (Exception ex)
         {

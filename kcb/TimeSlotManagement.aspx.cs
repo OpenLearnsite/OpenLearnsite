@@ -7,22 +7,78 @@ using System.Data.SqlClient;
 
 public partial class kcb_TimeSlotManagement : System.Web.UI.Page
 {
+    private readonly LearnSite.BLL.TimeSlotProfileBLL profileBll = new LearnSite.BLL.TimeSlotProfileBLL();
+
     protected void Page_Load(object sender, EventArgs e)
     {
+        Response.ContentEncoding = System.Text.Encoding.UTF8;
+        Response.HeaderEncoding = System.Text.Encoding.UTF8;
+
         if (!IsPostBack)
         {
-            Response.ContentEncoding = System.Text.Encoding.UTF8;
-            Response.HeaderEncoding = System.Text.Encoding.UTF8;
+            BindProfiles();
             BindTimeSlots();
         }
+    }
+
+    /// <summary>
+    /// 绑定作息表档案下拉，默认取查询参数 pid 或第一个档案
+    /// </summary>
+    private void BindProfiles()
+    {
+        DataTable dt = profileBll.GetAllProfiles();
+        ddlProfile.Items.Clear();
+        foreach (DataRow row in dt.Rows)
+        {
+            string name = string.Format("{0}（{1}-{2}年级）", row["ProfileName"], row["GradeFrom"], row["GradeTo"]);
+            ddlProfile.Items.Add(new ListItem(name, row["ProfileID"].ToString()));
+        }
+
+        if (ddlProfile.Items.Count == 0)
+        {
+            return;
+        }
+
+        int pid = 0;
+        if (Request.QueryString["pid"] != null)
+            int.TryParse(Request.QueryString["pid"], out pid);
+
+        if (pid > 0 && ddlProfile.Items.FindByValue(pid.ToString()) != null)
+            ddlProfile.SelectedValue = pid.ToString();
+        else
+            ddlProfile.SelectedIndex = 0;
+
+        UpdateProfileRangeText();
+    }
+
+    private int CurrentProfileId()
+    {
+        int pid;
+        if (ddlProfile.SelectedValue != null && int.TryParse(ddlProfile.SelectedValue, out pid))
+            return pid;
+        return 0;
+    }
+
+    private void UpdateProfileRangeText()
+    {
+        int pid = CurrentProfileId();
+        LearnSite.Model.TimeSlotProfile profile = pid > 0 ? profileBll.GetProfile(pid) : null;
+        profileRange.InnerHtml = profile == null ? "" : ("年级区间：" + profile.GradeFrom + " - " + profile.GradeTo + " 年级");
+    }
+
+    protected void ddlProfile_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        UpdateProfileRangeText();
+        BindTimeSlots();
     }
 
     private void BindTimeSlots()
     {
         try
         {
-            string sql = "SELECT SlotID, SlotName, StartTime, EndTime FROM TimeSlots ORDER BY DisplayOrder";
-            DataTable dt = DbHelperSQL.Query(sql).Tables[0];
+            int pid = CurrentProfileId();
+            string sql = "SELECT SlotID, SlotName, StartTime, EndTime FROM TimeSlots WHERE ProfileID=@ProfileID ORDER BY DisplayOrder";
+            DataTable dt = DbHelperSQL.Query(sql, new SqlParameter("@ProfileID", pid)).Tables[0];
             
             // 验证和清理时间数据，并格式化显示
             foreach (DataRow row in dt.Rows)
@@ -103,12 +159,14 @@ public partial class kcb_TimeSlotManagement : System.Web.UI.Page
     {
         try
         {
-            // 修改SQL语句，使用IDENTITY列自动生成SlotID
-            string sql = @"INSERT INTO TimeSlots (SlotName, StartTime, EndTime, DisplayOrder) 
-                          VALUES ('1', '08:00:00', '08:45:00', 
-                          (SELECT ISNULL(MAX(DisplayOrder),0)+1 FROM TimeSlots))";
-            
-            int affectedRows = DbHelperSQL.ExecuteSql(sql);
+            int pid = CurrentProfileId();
+
+            // 使用IDENTITY列自动生成SlotID，节次归属当前作息表档案
+            string sql = @"INSERT INTO TimeSlots (SlotName, StartTime, EndTime, ProfileID, DisplayOrder) 
+                          VALUES ('1', '08:00:00', '08:45:00', @ProfileID,
+                          (SELECT ISNULL(MAX(DisplayOrder),0)+1 FROM TimeSlots WHERE ProfileID=@ProfileID))";
+
+            int affectedRows = DbHelperSQL.ExecuteSql(sql, new SqlParameter("@ProfileID", pid));
             
             if (affectedRows > 0)
             {

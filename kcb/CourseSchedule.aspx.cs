@@ -71,13 +71,14 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
             
             if (!IsPostBack)
             {
-                // 确保TimeSlots表存在
+                // 确保TimeSlots表与作息档案存在
                 EnsureTimeSlotsTableExists();
                 
                 // 初始化学年下拉框
                 InitializeSchoolYears();
                 InitializeTerms();
                 InitializeTimeSlots();
+                BindProfiles();
                 BindTimeSlots();
                 LoadScheduleData();
             }
@@ -101,6 +102,11 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
                 return;
             }
 
+            // 只列出当前作息表年级区间内的班级
+            LearnSite.BLL.TimeSlotProfileBLL profileBll = new LearnSite.BLL.TimeSlotProfileBLL();
+            int pid = CurrentProfileId();
+            LearnSite.Model.TimeSlotProfile profile = pid > 0 ? profileBll.GetProfile(pid) : null;
+
             for (int i = 1; i <= 7; i++)
             {
                 DropDownList ddl = e.Item.FindControl("ddlClass" + i) as DropDownList;
@@ -117,6 +123,10 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
                     {
                         int rgrade = Convert.ToInt32(parts[0].Trim());
                         int rclass = Convert.ToInt32(parts[1].Trim());
+
+                        if (profile != null && (rgrade < profile.GradeFrom || rgrade > profile.GradeTo))
+                            continue;
+
                         string className = string.Format("{0}.{1}", rgrade, rclass);
                         string classValue = string.Format("{0}-{1}", rgrade, rclass);
                         ddl.Items.Add(new ListItem(className, classValue));
@@ -140,14 +150,102 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
                         SlotName nvarchar(100) NOT NULL,
                         StartTime time NOT NULL,
                         EndTime time NOT NULL,
+                        ProfileID int NULL,
                         DisplayOrder int NOT NULL
                     )";
                 DbHelperSQL.ExecuteSql(createTableSql);
+            }
+
+            if (!LearnSite.DBUtility.DbHelperSQL.ColumnExists("TimeSlots", "ProfileID"))
+            {
+                LearnSite.DBUtility.DbHelperSQL.AddColumn("TimeSlots", "ProfileID", "int", null);
+            }
+
+            if (!LearnSite.DBUtility.DbHelperSQL.TabExists("TimeSlotProfiles"))
+            {
+                LearnSite.DBUtility.UpdateGrade.UpdateTable1921();
             }
         }
         catch (Exception ex)
         {
             // 如果创建表也失败，记录错误但不中断程序
+        }
+    }
+
+    /// <summary>
+    /// 绑定作息表档案下拉，默认按当前教师班级年级自动选中
+    /// </summary>
+    private void BindProfiles()
+    {
+        LearnSite.BLL.TimeSlotProfileBLL profileBll = new LearnSite.BLL.TimeSlotProfileBLL();
+        DataTable dt = profileBll.GetAllProfiles();
+
+        ddlProfile.Items.Clear();
+        foreach (DataRow row in dt.Rows)
+        {
+            string itemText = string.Format("{0}（{1}-{2}年级）", row["ProfileName"], row["GradeFrom"], row["GradeTo"]);
+            ddlProfile.Items.Add(new ListItem(itemText, row["ProfileID"].ToString()));
+        }
+
+        if (ddlProfile.Items.Count == 0)
+        {
+            return;
+        }
+
+        int preferredPid = 0;
+        if (Request.QueryString["pid"] != null)
+            int.TryParse(Request.QueryString["pid"], out preferredPid);
+
+        if (preferredPid <= 0)
+        {
+            // 按当前教师班级年级自动匹配
+            try
+            {
+                LearnSite.BLL.Room roomBll = new LearnSite.BLL.Room();
+                DataTable classDt = roomBll.GetMyClassList(GetCurrentTeacherID()).Tables[0];
+                for (int i = 0; i < classDt.Rows.Count; i++)
+                {
+                    string gradeclass = classDt.Rows[i]["Rgradeclass"].ToString();
+                    string[] parts = gradeclass.Split('.');
+                    if (parts.Length >= 2)
+                    {
+                        int grade = Convert.ToInt32(parts[0].Trim());
+                        preferredPid = profileBll.ResolveProfileIdByGrade(grade);
+                        if (preferredPid > 0)
+                            break;
+                    }
+                }
+            }
+            catch
+            {
+                preferredPid = 0;
+            }
+        }
+
+        if (preferredPid > 0 && ddlProfile.Items.FindByValue(preferredPid.ToString()) != null)
+            ddlProfile.SelectedValue = preferredPid.ToString();
+        else
+            ddlProfile.SelectedIndex = 0;
+    }
+
+    private int CurrentProfileId()
+    {
+        int pid;
+        if (ddlProfile.SelectedValue != null && int.TryParse(ddlProfile.SelectedValue, out pid))
+            return pid;
+        return 0;
+    }
+
+    protected void ddlProfile_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        try
+        {
+            BindTimeSlots();
+            LoadScheduleData();
+        }
+        catch (Exception ex)
+        {
+            ShowError("切换作息表失败", ex);
         }
     }
     
@@ -269,22 +367,22 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
     }
     private void InitializeTimeSlots()
     {
-        // 检查是否已初始化节次数据
+        // 检查是否已初始化节次数据（整个 TimeSlots 表为空时，给默认档案插入两个示例节次）
         if (Convert.ToInt32(DbHelperSQL.GetSingle("SELECT COUNT(*) FROM TimeSlots")) == 0)
         {
-            // 插入默认节次数据
+            LearnSite.BLL.TimeSlotProfileBLL profileBll = new LearnSite.BLL.TimeSlotProfileBLL();
+            int pid = profileBll.GetDefaultProfileId();
+
             List<TimeSlot> defaultSlots = new List<TimeSlot>();
-            
+
             TimeSlot slot1 = new TimeSlot();
-            slot1.SlotID = 1;
             slot1.SlotName = "第一节";
             slot1.StartTime = new TimeSpan(8, 0, 0);
             slot1.EndTime = new TimeSpan(8, 40, 0);
             slot1.DisplayOrder = 1;
             defaultSlots.Add(slot1);
-            
+
             TimeSlot slot2 = new TimeSlot();
-            slot2.SlotID = 2;
             slot2.SlotName = "第二节";
             slot2.StartTime = new TimeSpan(8, 55, 0);
             slot2.EndTime = new TimeSpan(9, 35, 0);
@@ -293,13 +391,13 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
 
             foreach (TimeSlot slot in defaultSlots)
             {
-                string sql = @"INSERT INTO TimeSlots (SlotID, SlotName, StartTime, EndTime, DisplayOrder) 
-                          VALUES (@SlotID, @SlotName, @StartTime, @EndTime, @DisplayOrder)";
-                DbHelperSQL.ExecuteSql(sql, 
-                    new System.Data.SqlClient.SqlParameter("@SlotID", slot.SlotID),
+                string sql = @"INSERT INTO TimeSlots (SlotName, StartTime, EndTime, ProfileID, DisplayOrder) 
+                          VALUES (@SlotName, @StartTime, @EndTime, @ProfileID, @DisplayOrder)";
+                DbHelperSQL.ExecuteSql(sql,
                     new System.Data.SqlClient.SqlParameter("@SlotName", slot.SlotName),
                     new System.Data.SqlClient.SqlParameter("@StartTime", slot.StartTime),
                     new System.Data.SqlClient.SqlParameter("@EndTime", slot.EndTime),
+                    new System.Data.SqlClient.SqlParameter("@ProfileID", pid),
                     new System.Data.SqlClient.SqlParameter("@DisplayOrder", slot.DisplayOrder));
             }
         }
@@ -309,9 +407,10 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
     {
         try
         {
-            // 从数据库获取时间段数据
-            string sql = "SELECT SlotID, SlotName, StartTime, EndTime FROM TimeSlots ORDER BY DisplayOrder";
-            DataTable dt = DbHelperSQL.Query(sql).Tables[0];
+            // 从数据库获取当前作息档案的时间段数据
+            int pid = CurrentProfileId();
+            string sql = "SELECT SlotID, SlotName, StartTime, EndTime FROM TimeSlots WHERE ProfileID=@ProfileID ORDER BY DisplayOrder";
+            DataTable dt = DbHelperSQL.Query(sql, new System.Data.SqlClient.SqlParameter("@ProfileID", pid)).Tables[0];
             rptTimeSlots.DataSource = dt;
             rptTimeSlots.DataBind();
         }
@@ -430,34 +529,34 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
 
         try
         {
-            DataTable dt = bll.GetScheduleByYearTermAndSubject(year, term, subject, teacherID);
+            DataTable dt = bll.GetScheduleByYearTermAndSubject(year, term, subject, teacherID, CurrentProfileId());
             if (dt == null) return;
 
             foreach (DataRow row in dt.Rows)
             {
-                int timeSlot = Convert.ToInt32(row["TimeSlot"]);
+                if (row["TimeSlot"] == DBNull.Value) continue;
+
+                int slotId = Convert.ToInt32(row["TimeSlot"]);
                 int weekDay = Convert.ToInt32(row["WeekDay"]);
                 string className = row["ClassName"].ToString();
 
-                if (timeSlot >= 1 && weekDay >= 1 && weekDay <= 7)
+                if (weekDay < 1 || weekDay > 7)
+                    continue;
+
+                // 按真实 SlotID 定位行（不再用行索引假设连续）
+                RepeaterItem item = FindItemBySlotId(slotId);
+                if (item == null)
+                    continue;
+
+                DropDownList ddl = item.FindControl("ddlClass" + weekDay) as DropDownList;
+                if (ddl != null && !string.IsNullOrEmpty(className))
                 {
-                    if (timeSlot - 1 < rptTimeSlots.Items.Count)
+                    try
                     {
-                        RepeaterItem item = rptTimeSlots.Items[timeSlot - 1];
-                        if (item != null)
-                        {
-                            DropDownList ddl = item.FindControl("ddlClass" + weekDay) as DropDownList;
-                            if (ddl != null && !string.IsNullOrEmpty(className))
-                            {
-                                try
-                                {
-                                    ddl.SelectedValue = className;
-                                }
-                                catch
-                                {
-                                }
-                            }
-                        }
+                        ddl.SelectedValue = className;
+                    }
+                    catch
+                    {
                     }
                 }
             }
@@ -479,6 +578,24 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
         return tcook.Hid;
     }
 
+    /// <summary>
+    /// 按真实 SlotID 查找 Repeater 行
+    /// </summary>
+    private RepeaterItem FindItemBySlotId(int slotId)
+    {
+        foreach (RepeaterItem item in rptTimeSlots.Items)
+        {
+            HiddenField hf = item.FindControl("HiddenSlotId") as HiddenField;
+            if (hf != null)
+            {
+                int id;
+                if (int.TryParse(hf.Value, out id) && id == slotId)
+                    return item;
+            }
+        }
+        return null;
+    }
+
     protected void btnSave_Click(object sender, EventArgs e)
     {
         try
@@ -487,10 +604,17 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
             int year = Convert.ToInt32(ddlYear.SelectedValue);
             int term = Convert.ToInt32(ddlTerm.SelectedValue);
             int teacherID = GetCurrentTeacherID();
+            int profileID = CurrentProfileId();
 
             foreach (RepeaterItem item in rptTimeSlots.Items)
             {
-                int timeSlot = item.ItemIndex + 1;
+                HiddenField hf = item.FindControl("HiddenSlotId") as HiddenField;
+                int timeSlot;
+                if (hf == null || !int.TryParse(hf.Value, out timeSlot))
+                {
+                    continue;
+                }
+
                 for (int weekDay = 1; weekDay <= 7; weekDay++)
                 {
                     DropDownList ddl = item.FindControl("ddlClass" + weekDay) as DropDownList;
@@ -504,6 +628,7 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
                         schedule.ClassName = ddl.SelectedValue;
                         schedule.Subject = ddlSubject.SelectedValue;
                         schedule.TeacherID = teacherID;
+                        schedule.ProfileID = profileID;
                         schedules.Add(schedule);
                     }
                 }
@@ -650,7 +775,8 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
                 targetTerm = 1;
             }
             
-            DataTable dtSource = bll.GetScheduleByYearTermAndSubject(currentYear, currentTerm, ddlSubject.SelectedValue, teacherID);
+            int profileID = CurrentProfileId();
+            DataTable dtSource = bll.GetScheduleByYearTermAndSubject(currentYear, currentTerm, ddlSubject.SelectedValue, teacherID, profileID);
             
             if (dtSource == null || dtSource.Rows.Count == 0)
             {
@@ -674,6 +800,7 @@ public partial class kcb_CourseSchedule : System.Web.UI.Page
                 schedule.ClassName = row["ClassName"].ToString();
                 schedule.Subject = row["Subject"].ToString();
                 schedule.TeacherID = teacherID;
+                schedule.ProfileID = profileID;
                 schedules.Add(schedule);
             }
             

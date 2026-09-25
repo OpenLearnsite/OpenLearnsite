@@ -226,7 +226,8 @@ CREATE TABLE [dbo].[CourseSchedule] (
   [ClassName] nvarchar(50) COLLATE Chinese_PRC_CI_AS  NULL,
   [Subject] nvarchar(50) COLLATE Chinese_PRC_CI_AS  NULL,
   [CreateTime] datetime  NULL,
-  [TeacherID] int DEFAULT 0 NOT NULL
+  [TeacherID] int DEFAULT 0 NOT NULL,
+  [ProfileID] int  NULL
 )  
 ON [PRIMARY]
 GO
@@ -1879,6 +1880,29 @@ GO
 
 
 -- ----------------------------
+-- Table structure for TimeSlotProfiles
+-- ----------------------------
+CREATE TABLE [dbo].[TimeSlotProfiles] (
+  [ProfileID] int  IDENTITY(1,1) NOT NULL,
+  [ProfileName] nvarchar(50) COLLATE Chinese_PRC_CI_AS  NOT NULL,
+  [GradeFrom] int DEFAULT 1 NOT NULL,
+  [GradeTo] int DEFAULT 12 NOT NULL,
+  [DisplayOrder] int DEFAULT 0 NOT NULL
+)  
+ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[TimeSlotProfiles] SET (LOCK_ESCALATION = TABLE)
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [dbo].[TimeSlotProfiles])
+BEGIN
+  INSERT INTO [dbo].[TimeSlotProfiles] ([ProfileName],[GradeFrom],[GradeTo],[DisplayOrder]) VALUES (N'默认作息',1,12,0)
+END
+GO
+
+
+-- ----------------------------
 -- Table structure for TimeSlots
 -- ----------------------------
 CREATE TABLE [dbo].[TimeSlots] (
@@ -1886,6 +1910,7 @@ CREATE TABLE [dbo].[TimeSlots] (
   [SlotName] nvarchar(100) COLLATE Chinese_PRC_CI_AS  NOT NULL,
   [StartTime] time(7)  NOT NULL,
   [EndTime] time(7)  NOT NULL,
+  [ProfileID] int  NULL,
   [DisplayOrder] int  NOT NULL
 )  
 ON [PRIMARY]
