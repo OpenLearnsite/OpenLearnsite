@@ -576,6 +576,15 @@ namespace LearnSite.DAL
 
         public void TotalSgscore(string gstudnets, int Cobj, int Cterm)
         {
+            if (string.IsNullOrEmpty(gstudnets)) return;
+            string[] snums = gstudnets.Split(new char[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string snum in snums)
+            {
+                string safeSnum = snum.Trim().Replace("'", "''");
+                if (safeSnum == "") continue;
+                string strSql = "UPDATE Students SET Sgscore = ISNULL((SELECT SUM(Gscore) FROM GroupWork WHERE Ggrade=" + Cobj + " AND Gterm=" + Cterm + " AND Gstudents LIKE '%" + safeSnum + "%'), 0) WHERE Snum='" + safeSnum + "'";
+                DbHelperSQL.ExecuteSql(strSql);
+            }
         }
 
         public void ThisTeamGroupScores(int Rhid)
@@ -1228,18 +1237,18 @@ namespace LearnSite.DAL
 
         public bool IsLeader(string Snum)
         {
-            string strSql = "select Sleader from Students where Snum='" + Snum + "'";
+            string strSql = "select Sleader from Students where Snum='" + Snum.Replace("'", "''") + "'";
             object obj = DbHelperSQL.GetSingle(strSql);
-            if (obj == null) return false;
-            return obj.ToString() == "1";
+            if (obj == null || obj == DBNull.Value) return false;
+            return Convert.ToInt32(obj) == 1;
         }
 
         public bool IsLeaderSid(int Sid)
         {
             string strSql = "select Sleader from Students where Sid=" + Sid;
             object obj = DbHelperSQL.GetSingle(strSql);
-            if (obj == null) return false;
-            return obj.ToString() == "1";
+            if (obj == null || obj == DBNull.Value) return false;
+            return Convert.ToInt32(obj) == 1;
         }
 
         public string GetSgtitle(int Sgroup)
@@ -1255,9 +1264,22 @@ namespace LearnSite.DAL
             return DbHelperSQL.ExecuteSql(sql);
         }
 
+        public int UpdateGroupSgtitle(int Sgroup, string Sgtitle)
+        {
+            string sql = "UPDATE Students SET Sgtitle='" + Sgtitle.Replace("'", "''") + "' WHERE Sgroup=" + Sgroup;
+            return DbHelperSQL.ExecuteSql(sql);
+        }
+
         public string GroupSnum(string Snum)
         {
-            return "";
+            string strSql = "SELECT Snum FROM Students WHERE Sgroup > 0 AND Sgroup = (SELECT Sgroup FROM Students WHERE Snum='" + Snum.Replace("'", "''") + "') ORDER BY Sleader DESC, Snum";
+            DataTable dt = DbHelperSQL.Query(strSql).Tables[0];
+            var snums = new System.Collections.Generic.List<string>();
+            foreach (DataRow row in dt.Rows)
+            {
+                snums.Add(row["Snum"].ToString());
+            }
+            return string.Join(",", snums.ToArray());
         }
 
         public int GetSgrade(string Snum)

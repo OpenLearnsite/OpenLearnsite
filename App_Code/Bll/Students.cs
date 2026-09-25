@@ -1139,6 +1139,17 @@ namespace LearnSite.BLL
         {
             return dal.UpdateSgtitle(Sid, Sgtitle);
         }
+
+        /// <summary>
+        /// 按小组号更新整组的小组名称
+        /// </summary>
+        /// <param name="Sgroup"></param>
+        /// <param name="Sgtitle"></param>
+        /// <returns></returns>
+        public int UpdateGroupSgtitle(int Sgroup, string Sgtitle)
+        {
+            return dal.UpdateGroupSgtitle(Sgroup, Sgtitle);
+        }
         /// <summary>
         /// 根据学号获取同组成员的所有学号
         /// </summary>
