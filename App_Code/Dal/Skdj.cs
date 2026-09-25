@@ -17,6 +17,19 @@ namespace LearnSite.DAL
             return DbHelperSQL.Query(sql);
         }
 
+        /// <summary>
+        /// 只获取指定教师（Sstid）的上课登记记录
+        /// </summary>
+        public DataSet GetListByTeacher(int Sstid)
+        {
+            string sql = "SELECT * FROM Skdj WHERE Sstid=@Sstid";
+            SqlParameter[] parameters = {
+                new SqlParameter("@Sstid", SqlDbType.Int)
+            };
+            parameters[0].Value = Sstid;
+            return DbHelperSQL.Query(sql, parameters);
+        }
+
         public int addskdj(int Sstid, DateTime Ssdate, int Ssgrade, int Ssclass, string Ssctitle, int Ssyear, int Ssmonth, int Ssday, string Ssweek, string Ssession, string Ssnotes, string Sstname)
         {
             StringBuilder strSql = new StringBuilder();
@@ -255,7 +268,7 @@ public DataTable GetTodayRecords()
 /// 导出上课登记表到Excel
 /// </summary>
 /// <param name="currentYearOnly">是否只导出当前年份</param>
-public void SkdjExcel(bool currentYearOnly)
+public void SkdjExcel(bool currentYearOnly, int Sstid)
 {
     DateTime dt = DateTime.Now;
     string today = dt.Year.ToString() + "-" + dt.Month.ToString() + "-" + dt.Day;
@@ -267,22 +280,33 @@ public void SkdjExcel(bool currentYearOnly)
     strSql.Append("SELECT Ssyear AS 年份, Ssmonth AS 月, Ssday AS 日, Ssweek AS 星期, ");
     strSql.Append("Ssgrade AS 年级, Ssclass AS 班级, Ssctitle AS 上课内容, Sstname AS 上课教师, Ssnotes AS 备注 ");
     strSql.Append("FROM Skdj ");
+    strSql.Append("WHERE Sstid = @Sstid ");
 
     if (currentYearOnly)
     {
-        strSql.Append("WHERE Ssyear = @Ssyear ");
+        strSql.Append("AND Ssyear = @Ssyear ");
     }
 
     strSql.Append("ORDER BY Ssyear ASC, Ssmonth ASC, Ssday ASC");
 
-    SqlParameter[] parameters = null;
+    SqlParameter[] parameters;
     if (currentYearOnly)
     {
         parameters = new SqlParameter[]
         {
+            new SqlParameter("@Sstid", SqlDbType.Int),
             new SqlParameter("@Ssyear", SqlDbType.Int)
         };
-        parameters[0].Value = dt.Year;
+        parameters[0].Value = Sstid;
+        parameters[1].Value = dt.Year;
+    }
+    else
+    {
+        parameters = new SqlParameter[]
+        {
+            new SqlParameter("@Sstid", SqlDbType.Int)
+        };
+        parameters[0].Value = Sstid;
     }
 
     DataSet ds = DbHelperSQL.Query(strSql.ToString(), parameters);
