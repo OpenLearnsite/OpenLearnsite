@@ -1399,14 +1399,60 @@ namespace LearnSite.DAL
             return DbHelperSQL.Query(strSql).Tables[0];
         }
 
+        /// <summary>
+        /// 聊天页右侧的本小组成员列表，Snum 列返回 "stu"+学号，Avatar 列为头像地址
+        /// </summary>
         public DataTable Teamer(int Sgrade, int Sclass, int Sgroup, string Snum, string Sname, string Sex)
         {
-            return null;
+            string mysql = "select Snum,Sname,Sex from Students where Sgroup<>0 and Sgroup=" + Sgroup + " and Sgrade=" + Sgrade + " and Sclass=" + Sclass + " order by Sscore desc";
+            if (Snum.IndexOf('s') > -1)
+            {
+                mysql = "select Snum,Sname,Sex from Students where Sleader=1 and Sgroup<>0 and Sgrade=" + Sgrade + " and Sclass=" + Sclass + " order by Sscore desc";
+            }
+
+            DataTable dt = DbHelperSQL.Query(mysql).Tables[0];
+            dt.Columns.Add("Avatar", typeof(System.String));
+            int dcount = dt.Rows.Count;
+            if (dcount > 0)
+            {
+                for (int i = 0; i < dcount; i++)
+                {
+                    string snuma = dt.Rows[i][0].ToString();
+                    string sex = dt.Rows[i][2].ToString();
+                    string imgurl = LearnSite.Common.Photo.GetStudentPhotoUrl(snuma, sex).Replace("~", "..");
+                    dt.Rows[i][0] = "stu" + snuma;
+                    dt.Rows[i][3] = imgurl;
+                }
+            }
+            else
+            {
+                DataRow dw = dt.NewRow();
+                dw[0] = "stu" + Snum;
+                dw[1] = Sname;
+                dw[2] = Sex;
+                dw[3] = LearnSite.Common.Photo.GetStudentPhotoUrl(Snum, Sex).Replace("~", "..");
+                dt.Rows.Add(dw);
+            }
+
+            return dt;
         }
 
+        /// <summary>
+        /// 聊天表情图标
+        /// </summary>
         public DataTable Emo()
         {
-            return null;
+            DataTable dt = new DataTable();
+            dt.Columns.Add("Emo", typeof(string));
+            for (int i = 1; i < 61; i++)
+            {
+                string num = i.ToString("D2");
+                string emourl = "../code/imgchat/emo/emo_" + num + ".gif";
+                DataRow row = dt.NewRow();
+                row[0] = emourl;
+                dt.Rows.Add(row);
+            }
+            return dt;
         }
 
         public string GroupTeam(int Sgrade, int Sclass, int Sgroup)

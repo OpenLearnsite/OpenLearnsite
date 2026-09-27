@@ -53,7 +53,9 @@ public class chatpoll : IHttpHandler, System.Web.SessionState.IRequiresSessionSt
             LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
             LearnSite.BLL.Students dbll = new LearnSite.BLL.Students();
             int sgroup = dbll.GetSgroup(cook.Sid);
-            var result = LearnSite.Common.chathistory.GetMessagesSince(since, sgroup.ToString(), max);
+            //与 chat.aspx 使用同一套隔离键，保证轮询拉取的是本班本节课本组的消息
+            string scope = LearnSite.Common.chathistory.BuildScope(cook.Sgrade, cook.Sclass, sgroup);
+            var result = LearnSite.Common.chathistory.GetMessagesSince(since, scope, max);
             context.Response.Write(JsonConvert.SerializeObject(result));
         }
         catch

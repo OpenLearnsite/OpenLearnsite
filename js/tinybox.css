@@ -1,7 +1,11 @@
 
 #testdiv {width:600px; margin:0px auto; border:1px solid #ccc; padding:20px 25px 12px; background:#fff}
 
-.tbox {position:absolute; display:none; padding:14px 17px; z-index:900}
+/* tinybox.js 把 j.style.left 设为 innerWidth/2（盒子左边缘落在窗口中心），
+   必须配合 translateX(-50%) 才能居中；缺少时弹窗右半边会被挤出屏幕，
+   导致右侧成员/附件栏与底部按钮被裁切、关闭按钮跑到屏幕外。
+   同时去掉外层 padding，让 616×560 的 iframe 不再额外撑出 34×28 的占位。 */
+.tbox {position:absolute; display:none; padding:0; z-index:900; transform:translateX(-50%);}
 .tbox.dragging {opacity: 0.6;}
 .tinner {position: relative; padding:15px; -moz-border-radius:5px; border-radius:12px; background:#fff url(images/preload.gif) no-repeat 50% 50%; border: 1px solid rgba(99,102,241,0.25); box-shadow: 0 8px 32px rgba(15,23,42,0.18), 0 0 0 1px rgba(255,255,255,0.6) inset;}
 .tmask {position:absolute; display:none; top:0px; left:0px; height:100%; width:100%; background:#333; z-index:800}

@@ -1,5 +1,33 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-09-28
+
+### 新功能
+- **AI 知识库（学案绑定 + 教师管理）**：教师可在学案编辑页为课程手动指定知识库，或留空按「年级+标题」自动匹配；新增教师「知识库」管理页支持 zip/md 批量上传、列表与删除。学生端 AI 助手按当前学案注入对应知识库内容，回答更贴合本节课堂。
+- **学生 AI 对话记录与自动管控**：对话按「学生+日期」落库（`AIChatLog`），并按敏感词、刷屏、重复、乱输入等规则自动计算越界分（`AIChatGuard`）。教师新增「对话审查」页，可按全部/按日/违规筛选、查看详情并批量断开或恢复；另新增规则设置页，可调整提醒/断开阈值、敏感词与白名单。
+- **小组聊天每课隔离与教师管控**：聊天记录按「年级-班级-组号-学案」隔离，教师切换学案点「上课」或清空本课后自动通知已打开窗口刷新，避免上一节内容串到本节；上课页新增「清空本课聊天记录」，聊天管理页新增按组清空与禁言/解禁、全部解除、清空全部记录。
+- **数据收集表（quickform 式）**：把测验「JSON 定义 + JSON 作答 + 服务端聚合大屏」的范式抽成通用能力，教师可在学案下新建多张收集表、上传学生 H5 与汇总大屏模板；学生经 `/student/qf.aspx?qid=` 填表提交（同一学生重复提交为修改不新增），教师大屏 `/teacher/qfdash.aspx` 无模板时用内置表格视图并 10 秒自刷新，支持 CSV 导出。
+- **学生端 AI 助手开关**：教师上课页新增「AI 助手」复选框，控制学生页面右下角机器人入口的显隐，配置持久化到 `website.xml` 的 `EnableAIChat`，缺省为开。
+
+### 问题修复
+- **AI 对话管控误判**：修复把数字当成「散落字母噪声」导致正常表述（如「超过18岁」）被记风险分的问题，删除低阈值 `stray-letters-lite` 规则并新增代码/学科标记豁免；修复刷屏时间窗不滑动导致学生当天累计超限后每条消息都被判刷屏的问题；乱输入命中时显示真实类型而非兜底的「无效短消息」。
+- **小组聊天窗口界面**：修复表情面板双击后变白、第二次选不中表情，成员栏与表情栏为空，附件栏缺本组附件，成员上下线状态不更新等问题；修正 tinybox 浮层水平居中与聊天窗口媒体查询断点；工具栏图标改用相对路径并加版本参数破缓存。
+- **协作填表页版式**：补回 `student/txtform.aspx` 缺失的样式引用，`student/txtformresult.aspx` 帖子列表由表格改为卡片并补充 `box-sizing`、`overflow-x`，避免操作面板掉到页面下方与横向溢出。
+- **学案编辑页知识库下拉**：补齐知识库下拉与绑定保存逻辑，避免上游代码覆盖后该下拉为空。
+
+### 升级增强
+- **数据库迁移 1.9.3.0 / 1.9.3.1 / 1.9.3.2**：依次新增 `QfTask`+`QfData`（数据收集表）、`CourseKB`（学案-知识库绑定）、`AIChatLog`+`AIChatGuard`（AI 对话记录与管控）；均用 `TabExists`/`IndexExists` 幂等，`upgrade.aspx` 自动补建，同时覆盖老库升级与全新安装。
+- **教师端入口补充**：左侧导航新增「知识库」「数据收集」两个入口；学案列表行与学案内容页补充「数据收集表」入口，便于直接进入收集表管理页与汇总大屏。
+
+### 涉及文件
+- AI 知识库：`App_Code/Common/KbHelper.cs`、`App_Code/Model|Dal|Bll/CourseKB.cs`、`teacher/kbmanage.aspx(.cs)`、`teacher/courseedit.aspx(.cs)`
+- AI 对话记录与管控：`App_Code/Common/AIChatGuardHelper.cs`、`App_Code/Model|Dal|Bll/AIChatLog.cs`、`AIChatGuard.cs`、`student/aichat.ashx`、`js/aichat.js`、`teacher/aichatlog.aspx(.cs)`、`teacher/aichatguard.aspx(.cs)`、`css/theme/teacher/aiconfig.css`
+- 小组聊天：`App_Code/Common/chathistory.cs`、`App_Code/ChatServer/ChatServer.cs`、`App_Code/Dal/Students.cs`、`student/chat.aspx(.cs)`、`chatpoll.ashx`、`savechat.ashx`、`code/imgchat/chat.js`、`css/theme/student/chat.css`、`js/tinybox.css`、`teacher/chatmanage.aspx(.cs)`
+- 数据收集表：`App_Code/Model|Dal|Bll/QfTask.cs`、`QfData.cs`、`App_Code/Common/QfTemplateHelper.cs`、`student/qf.aspx(.cs)`、`qfc.ashx`、`teacher/qfmanage.aspx(.cs)`、`qfdash.aspx(.cs)`、`js/qf-client.js`
+- 学生端：`student/Scm.master(.cs)`、`student/Stud.master`、`student/txtform.aspx`、`txtformresult.aspx`
+- 教师端与配置：`teacher/Teach.master`、`teacher/start.aspx(.cs)`、`teacher/course.aspx`、`teacher/courseshow.aspx(.cs)`、`teacher/aiconfig.aspx`、`App_Code/Common/XmlHelp.cs`
+- 数据库与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`database/upgrade_*.sql`
+
 ## 2026-09-25
 
 ### 新功能

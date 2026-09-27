@@ -25,6 +25,7 @@ public partial class Student_Scm : System.Web.UI.MasterPage
             SiteTitle = LearnSite.Common.XmlHelp.SiteTitle();
             LiteralSiteTitle1.Text = SiteTitle;
             LiteralSiteTitle2.Text = SiteTitle;
+            
             // 初始化学生学习状态上报信息
             if (cook.IsExist())
             {
@@ -37,6 +38,32 @@ public partial class Student_Scm : System.Web.UI.MasterPage
         if (!IsPostBack)
         {
             ShowListMenu();
+        }
+        // 小组讨论开关开启时才显示右下角"小组在线聊天"浮窗（与 Stud.master 逻辑一致）
+        bool groupChatEnabled = false;
+        if (Application["GroupChatEnabled"] != null)
+        {
+            groupChatEnabled = Convert.ToBoolean(Application["GroupChatEnabled"]);
+        }
+        else if (Session["GroupChatEnabled"] != null)
+        {
+            groupChatEnabled = Convert.ToBoolean(Session["GroupChatEnabled"]);
+        }
+        else
+        {
+            string groupChatSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableGroupChat");
+            if (!string.IsNullOrEmpty(groupChatSetting))
+            {
+                groupChatEnabled = Convert.ToBoolean(groupChatSetting);
+            }
+        }
+        // 用 FindControl 取控件，而不是直接引用 markup 自动生成的 divGroupChat 字段：
+        // 同目录若存在重复的母版副本（同样声明 CodeFile="Scm.master.cs"），本文件会被二次编译，
+        // 与那份旧 markup 合并时没有该字段，直接引用会报 CS0103。
+        System.Web.UI.Control chatIcon = FindControl("divGroupChat");
+        if (chatIcon != null)
+        {
+            chatIcon.Visible = groupChatEnabled;
         }
     }
 

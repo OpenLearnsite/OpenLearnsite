@@ -664,6 +664,156 @@ body {
   }
 }
 
+/* 提示词 / 技能 弹窗底部按钮：与「AI 提供商」弹窗统一为同一套主次按钮 */
+.ai-config #skillModal .ai-modal-footer,
+.ai-config #customSkillModal .ai-modal-footer {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.ai-config #skillModal button.ai-modal-action,
+.ai-config #customSkillModal button.ai-modal-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 0.75rem 1.25rem;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  appearance: none;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.ai-config #skillModal button.ai-modal-action:hover:not(:disabled),
+.ai-config #customSkillModal button.ai-modal-action:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.ai-config #skillModal button.ai-modal-action:focus,
+.ai-config #skillModal button.ai-modal-action:focus-visible,
+.ai-config #customSkillModal button.ai-modal-action:focus,
+.ai-config #customSkillModal button.ai-modal-action:focus-visible {
+  outline: none;
+}
+
+.ai-config #skillModal button.ai-modal-action--secondary,
+.ai-config #customSkillModal button.ai-modal-action--secondary {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+}
+
+.ai-config #skillModal button.ai-modal-action--secondary:hover:not(:disabled),
+.ai-config #customSkillModal button.ai-modal-action--secondary:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.ai-config #skillModal button.ai-modal-action--secondary:focus,
+.ai-config #skillModal button.ai-modal-action--secondary:focus-visible,
+.ai-config #customSkillModal button.ai-modal-action--secondary:focus,
+.ai-config #customSkillModal button.ai-modal-action--secondary:focus-visible {
+  border-color: #94a3b8;
+  background: #ffffff;
+  color: #475569;
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.18);
+}
+
+.ai-config #skillModal button.ai-modal-action--primary,
+.ai-config #skillModal button.ai-modal-action--primary:visited {
+  border: 1px solid #2563eb;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.22);
+}
+
+.ai-config #skillModal button.ai-modal-action--primary:hover:not(:disabled) {
+  border-color: #1d4ed8;
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 28px rgba(29, 78, 216, 0.26);
+}
+
+.ai-config #skillModal button.ai-modal-action--primary:focus,
+.ai-config #skillModal button.ai-modal-action--primary:focus-visible {
+  border-color: #1d4ed8;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18), 0 10px 22px rgba(37, 99, 235, 0.22);
+}
+
+.ai-config #skillModal button.ai-modal-action--primary:active:not(:disabled) {
+  border-color: #1e3a8a;
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(30, 64, 175, 0.24);
+}
+
+.ai-config #customSkillModal button.ai-modal-action--purple,
+.ai-config #customSkillModal button.ai-modal-action--purple:visited {
+  border: 1px solid #7c3aed;
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(124, 58, 237, 0.22);
+}
+
+.ai-config #customSkillModal button.ai-modal-action--purple:hover:not(:disabled) {
+  border-color: #6d28d9;
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 28px rgba(109, 40, 217, 0.26);
+}
+
+.ai-config #customSkillModal button.ai-modal-action--purple:focus,
+.ai-config #customSkillModal button.ai-modal-action--purple:focus-visible {
+  border-color: #6d28d9;
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18), 0 10px 22px rgba(124, 58, 237, 0.22);
+}
+
+.ai-config #customSkillModal button.ai-modal-action--purple:active:not(:disabled) {
+  border-color: #5b21b6;
+  background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(91, 33, 182, 0.24);
+}
+
+.ai-config #skillModal button.ai-modal-action:disabled,
+.ai-config #customSkillModal button.ai-modal-action:disabled {
+  transform: none;
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+@media (min-width: 640px) {
+  .ai-config #skillModal .ai-modal-footer,
+  .ai-config #customSkillModal .ai-modal-footer {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .ai-config #skillModal button.ai-modal-action,
+  .ai-config #customSkillModal button.ai-modal-action {
+    width: auto;
+  }
+}
+
 @media (max-width: 768px) {
   .ai-config {
     padding: 16px;
@@ -738,6 +888,12 @@ body {
   font-size: 14px;
   line-height: 1.8;
   color: rgba(239, 246, 255, 0.88);
+}
+
+/* 功能测试提示：深色横幅上的红色警示文案 */
+.ai-config .lesson-hero__subtitle.ai-hero-warning {
+  color: #ff4d4f;
+  font-weight: 700;
 }
 
 .ai-config .lesson-card {

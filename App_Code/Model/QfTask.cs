@@ -1,0 +1,87 @@
+using System;
+
+namespace LearnSite.Model
+{
+    /// <summary>
+    /// QfTask:数据收集表任务实体类（一个学案可有多个收集表）
+    /// </summary>
+    [Serializable]
+    public class QfTask
+    {
+        public QfTask()
+        {}
+
+        #region Model
+        private int _qid;
+        private string _qtitle;
+        private int _qcid;
+        private string _qschema;
+        private int _qowner;
+        private int _qpublish;
+        private DateTime _qdate;
+
+        /// <summary>
+        /// 收集表ID（自增，对外即 qid）
+        /// </summary>
+        public int Qid
+        {
+            set { _qid = value; }
+            get { return _qid; }
+        }
+
+        /// <summary>
+        /// 收集表标题
+        /// </summary>
+        public string Qtitle
+        {
+            set { _qtitle = value; }
+            get { return _qtitle; }
+        }
+
+        /// <summary>
+        /// 绑定学案ID（0 表示未绑定，可独立使用）
+        /// </summary>
+        public int Qcid
+        {
+            set { _qcid = value; }
+            get { return _qcid; }
+        }
+
+        /// <summary>
+        /// 字段声明文本（每行“键|显示名”），为空表示按提交数据自动推断
+        /// </summary>
+        public string Qschema
+        {
+            set { _qschema = value; }
+            get { return _qschema; }
+        }
+
+        /// <summary>
+        /// 创建老师 Hid（越权校验用）
+        /// </summary>
+        public int Qowner
+        {
+            set { _qowner = value; }
+            get { return _qowner; }
+        }
+
+        /// <summary>
+        /// 收集状态：0=开放收集 1=停止收集
+        /// </summary>
+        public int Qpublish
+        {
+            set { _qpublish = value; }
+            get { return _qpublish; }
+        }
+
+        /// <summary>
+        /// 创建时间
+        /// </summary>
+        public DateTime Qdate
+        {
+            set { _qdate = value; }
+            get { return _qdate; }
+        }
+        #endregion Model
+    }
+}

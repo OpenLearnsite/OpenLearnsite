@@ -21,6 +21,33 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
             {
                 HandleDelWord(eventArg);
             }
+            else if (eventTarget == "ClearScope" && !string.IsNullOrEmpty(eventArg))
+            {
+                int removed = LearnSite.Common.chathistory.ClearByPrefix(eventArg);
+                LitScopeMsg.Text = string.Format("<div class=\"chat-msg chat-msg--info\">已清空该小组聊天记录，共 {0} 条。</div>", removed);
+            }
+            else if (eventTarget == "MuteScope" && !string.IsNullOrEmpty(eventArg))
+            {
+                LearnSite.Common.chathistory.MuteScope(eventArg);
+                BroadcastMuteNotice(eventArg, true);
+                LitScopeMsg.Text = "<div class=\"chat-msg chat-msg--info\">已禁言该小组，该组学生暂时不能发言。</div>";
+            }
+            else if (eventTarget == "UnmuteScope" && !string.IsNullOrEmpty(eventArg))
+            {
+                LearnSite.Common.chathistory.UnmuteScope(eventArg);
+                BroadcastMuteNotice(eventArg, false);
+                LitScopeMsg.Text = "<div class=\"chat-msg chat-msg--info\">已解除该小组禁言。</div>";
+            }
+            else if (eventTarget == "ClearAllChat")
+            {
+                int removed = LearnSite.Common.chathistory.ClearAll();
+                LitScopeMsg.Text = string.Format("<div class=\"chat-msg chat-msg--info\">已清空全部小组聊天记录，共 {0} 条，并解除全部禁言。</div>", removed);
+            }
+
+            //自定义 __doPostBack 不会进入下面的 !IsPostBack 分支，这里补齐状态与列表刷新
+            RefreshAll();
+            RefreshWordList();
+            RefreshScopeList();
         }
 
         if (!IsPostBack)
@@ -29,7 +56,93 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
             SensitiveAlertStore.MarkAllRead();
             RefreshAll();
             RefreshWordList();
+            RefreshScopeList();
         }
+    }
+
+    /// <summary>
+    /// 禁言/解禁后向该小组在线成员推送提示
+    /// </summary>
+    private void BroadcastMuteNotice(string scope, bool muted)
+    {
+        var server = ChatServerManager.Instance;
+        if (server != null)
+        {
+            server.BroadcastMuteNotice(scope, muted);
+        }
+    }
+
+    /// <summary>
+    /// 渲染当前内存中的小组聊天分组列表，供老师按组清空或禁言
+    /// </summary>
+    private void RefreshScopeList()
+    {
+        var scopes = LearnSite.Common.chathistory.GetScopeSummaries();
+        if (scopes.Count == 0)
+        {
+            LitScopeList.Text = "<div class=\"chat-history-empty\">当前没有小组聊天记录。学生打开聊天窗口并发言后，这里会按班级、小组、学案分别列出。</div>";
+            return;
+        }
+
+        scopes.Sort(delegate(LearnSite.Common.chathistory.ChatScopeSummary a, LearnSite.Common.chathistory.ChatScopeSummary b)
+        {
+            return string.Compare(a.scope, b.scope, StringComparison.Ordinal);
+        });
+
+        var html = new System.Text.StringBuilder();
+        html.Append("<table class=\"chat-history-table\"><thead><tr>");
+        html.Append("<th>年级</th><th>班级</th><th>小组</th><th>本次课（学案）</th><th>记录数</th><th>状态</th><th>操作</th>");
+        html.Append("</tr></thead><tbody>");
+
+        foreach (var item in scopes)
+        {
+            string scopeArg = System.Web.HttpUtility.HtmlEncode(item.scope);
+            string lessonText = System.Web.HttpUtility.HtmlEncode(item.lesson);
+            if (!string.IsNullOrEmpty(item.lessonTitle))
+            {
+                lessonText = lessonText + "：" + System.Web.HttpUtility.HtmlEncode(item.lessonTitle);
+            }
+
+            html.Append("<tr>");
+            html.AppendFormat("<td>{0}</td>", System.Web.HttpUtility.HtmlEncode(item.grade));
+            html.AppendFormat("<td>{0}</td>", System.Web.HttpUtility.HtmlEncode(item.classno));
+            html.AppendFormat("<td>第 {0} 组</td>", System.Web.HttpUtility.HtmlEncode(item.group));
+            html.AppendFormat("<td>{0}</td>", lessonText);
+            html.AppendFormat("<td>{0}</td>", item.count);
+            html.AppendFormat("<td>{0}</td>", item.muted
+                ? "<span style=\"color:#dc2626;font-weight:700;\">已禁言</span>"
+                : "<span style=\"color:#059669;\">正常</span>");
+
+            html.Append("<td>");
+            html.AppendFormat("<button type=\"button\" class=\"btn-sm btn-sm--slate\" onclick=\"clearScope('{0}');return false;\">清空</button> ", scopeArg);
+            if (item.muted)
+            {
+                html.AppendFormat("<button type=\"button\" class=\"btn-sm btn-sm--green\" onclick=\"unmuteScope('{0}');return false;\">解除禁言</button>", scopeArg);
+            }
+            else
+            {
+                html.AppendFormat("<button type=\"button\" class=\"btn-sm btn-sm--blue\" onclick=\"muteScope('{0}');return false;\">禁言</button>", scopeArg);
+            }
+            html.Append("</td>");
+
+            html.Append("</tr>");
+        }
+
+        html.Append("</tbody></table>");
+        LitScopeList.Text = html.ToString();
+    }
+
+    protected void BtnRefreshScopes_Click(object sender, EventArgs e)
+    {
+        RefreshScopeList();
+        LitScopeMsg.Text = "<div class=\"chat-msg chat-msg--info\">分组列表已刷新。</div>";
+    }
+
+    protected void BtnUnmuteAll_Click(object sender, EventArgs e)
+    {
+        LearnSite.Common.chathistory.UnmuteAll();
+        RefreshScopeList();
+        LitScopeMsg.Text = "<div class=\"chat-msg chat-msg--info\">已解除全部小组禁言。已打开的聊天窗口需刷新后才能看到状态恢复提示。</div>";
     }
 
     private void RefreshAll()

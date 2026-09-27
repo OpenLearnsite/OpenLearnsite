@@ -1,0 +1,1 @@
+<%@ Page Title="" Language="C#" AutoEventWireup="true" CodeFile="qf.aspx.cs" Inherits="Student_qf" ResponseEncoding="utf-8" %>

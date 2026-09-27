@@ -272,6 +272,7 @@
                         <p class="course-show-preview-desc course-show-section-desc">下方内容继续沿用原有学案正文输出，只优化首屏阅读层次。</p>
                     </div>
                     <asp:HyperLink ID="CourseEditLink" runat="server" CssClass="course-edit-primary-btn" Text="学案编辑"></asp:HyperLink>
+                    <asp:HyperLink ID="CourseQfLink" runat="server" CssClass="course-edit-primary-btn" Text="数据收集表" ToolTip="管理本学案的数据收集表与汇总大屏"></asp:HyperLink>
                 </div>
                 <div id="Ccontent" class="course-show-content course-show-preview-content" runat="server"></div>
             </section>

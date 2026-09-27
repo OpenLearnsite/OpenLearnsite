@@ -334,6 +334,31 @@ namespace LearnSite.Common
         }
 
         /// <summary>
+        /// 设置学生端 AI 助手开关
+        /// </summary>
+        /// <param name="aiChatStr"></param>
+        /// <returns></returns>
+        public static bool SetAIChat(string aiChatStr)
+        {
+            return SetValue("EnableAIChat", FieldStr, aiChatStr);
+        }
+
+        /// <summary>
+        /// 获取学生端 AI 助手开关状态，默认开启（兼容旧版本没有该配置的情况）
+        /// </summary>
+        /// <returns></returns>
+        public static bool GetAIChat()
+        {
+            string res = GetTypeName("EnableAIChat");
+            if (string.IsNullOrEmpty(res))
+                return true;
+            bool enabled;
+            if (bool.TryParse(res, out enabled))
+                return enabled;
+            return true;
+        }
+
+        /// <summary>
         /// 设置登记开关
         /// </summary>
         /// <param name="registerStr"></param>

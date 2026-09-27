@@ -22,7 +22,7 @@
                     <div>
                         <h1 class="lesson-hero__title">AI 配置中心</h1>
                         <p class="lesson-hero__subtitle">管理 AI 服务提供商、系统提示词与技能配置，为课堂 AI 功能提供支撑。</p>
-                        <p class="lesson-hero__subtitle" style="color:#ef4444; font-weight:600;">目前此项功能仅在测试中，还不能广泛使用实践</p>
+                        <p class="lesson-hero__subtitle ai-hero-warning">目前此项功能仅在测试中，还不能广泛使用实践</p>
                     </div>
                 </div>
             </div>
@@ -231,11 +231,11 @@
                         </label>
                     </div>
 
-                    <div class="flex gap-3 justify-end mt-8 pt-6 border-t border-gray-100">
-                        <button type="button" onclick="closeSkillModal()" class="w-full sm:w-auto bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 text-gray-700 font-semibold py-2.5 px-6 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-200 focus:ring-offset-1">
+                    <div class="ai-modal-footer">
+                        <button type="button" onclick="closeSkillModal()" class="ai-modal-action ai-modal-action--secondary">
                             取消
                         </button>
-                        <button type="button" onclick="saveSkill(event)" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white border-0 border-transparent font-semibold py-2.5 px-8 rounded-lg shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-1">
+                        <button type="button" onclick="saveSkill(event)" class="ai-modal-action ai-modal-action--primary">
                             保存
                         </button>
                     </div>
@@ -305,11 +305,11 @@
                     </label>
                 </div>
 
-                <div class="flex gap-3 justify-end pt-6 border-t border-gray-100">
-                    <button type="button" onclick="closeCustomSkillModal()" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-2.5 px-6 rounded-lg transition-all duration-200">
+                <div class="ai-modal-footer">
+                    <button type="button" onclick="closeCustomSkillModal()" class="ai-modal-action ai-modal-action--secondary">
                         取消
                     </button>
-                    <button type="button" onclick="saveCustomSkill(event)" class="bg-purple-600 hover:bg-purple-700 text-white border-0 font-semibold py-2.5 px-8 rounded-lg shadow-sm transition-all duration-200">
+                    <button type="button" onclick="saveCustomSkill(event)" class="ai-modal-action ai-modal-action--purple">
                         保存
                     </button>
                 </div>

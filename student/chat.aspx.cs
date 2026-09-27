@@ -12,6 +12,10 @@ public partial class student_chat : System.Web.UI.Page
     protected string Snum = "";
     protected string Sgtitle = "";
     protected int Sgroup = 0;
+    /// <summary>
+    /// 小组聊天的隔离键：c{年级}-{班级}-g{组号}-{课次段}，按当前上课学案隔离，避免跨班跨课互相串聊
+    /// </summary>
+    protected string ChatScope = "";
     protected string serverIp = "";
     protected string ChatTransportMode = "websocket";
     protected string ChatPollUrl = "chatpoll.ashx";
@@ -50,6 +54,11 @@ public partial class student_chat : System.Web.UI.Page
         LearnSite.BLL.Students dbll = new LearnSite.BLL.Students();
         Sgroup = dbll.GetSgroup(cook.Sid);
         Sgtitle = dbll.GetMySgtitle(cook.Sid);//根据自己的组号获取小组名称
+        if (Sgtitle == "" && Sgroup > 0)
+        {
+            Sgtitle = "第" + Sgroup + "组";//未设置小组名称时给出默认名称，避免成员栏标题空白
+        }
+        ChatScope = LearnSite.Common.chathistory.BuildScope(cook.Sgrade, cook.Sclass, Sgroup);
         Rpteam.DataSource = dbll.Teamer(cook.Sgrade, cook.Sclass,Sgroup, Snum, Sname, Sex);
         Rpteam.DataBind();
 
@@ -60,7 +69,7 @@ public partial class student_chat : System.Web.UI.Page
         Rpfile.DataSource = df.Dw;
         Rpfile.DataBind();
 
-        History = LearnSite.Common.chathistory.get();
+        History = LearnSite.Common.chathistory.get(ChatScope);//只加载本班本节课本组的记录
         if (History != "")
         {
             History = HttpUtility.UrlEncode(History).Replace("+", "%20");

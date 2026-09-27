@@ -241,6 +241,34 @@
             </div>
         </div>
 
+        <!-- Group chat scope management card -->
+        <div class="chat-card chat-card--log">
+            <div class="chat-card__head">
+                <h2 class="chat-card__title">小组聊天记录清理与禁言</h2>
+                <button type="button" class="chat-refresh" onclick="clearAllChat();return false;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                    清空全部记录
+                </button>
+            </div>
+            <div class="chat-card__body">
+                <div class="chat-history-note">
+                    聊天记录按“班级 + 小组 + 学案”隔离：学案不同即互不可见，老师换学案点“上课”后自动进入新的聊天分组；
+                    项目化课程同一个学案会连着上多节课，记录自然跨课保留。上课页还提供“清空本课聊天记录”，可随时清掉本次课。
+                </div>
+                <div class="chat-history-note" style="color:#b45309;">
+                    注意：聊天记录与禁言状态都保存在站点进程内存中，重启网站进程后会清空，禁言也会失效。
+                </div>
+                <div class="word-save-bar">
+                    <asp:Button ID="BtnRefreshScopes" runat="server" Text="刷新分组列表" OnClick="BtnRefreshScopes_Click" CssClass="btn-sm btn-sm--blue" />
+                    <asp:Button ID="BtnUnmuteAll" runat="server" Text="全部解除禁言" OnClick="BtnUnmuteAll_Click" CssClass="btn-sm btn-sm--slate" />
+                </div>
+                <asp:Literal ID="LitScopeMsg" runat="server" />
+                <div class="chat-history-table-wrap">
+                    <asp:Literal ID="LitScopeList" runat="server"></asp:Literal>
+                </div>
+            </div>
+        </div>
+
         <!-- Sensitive word management card -->
         <div class="chat-card chat-card--log">
             <div class="chat-card__head">
@@ -373,6 +401,26 @@ function addWord() {
 function delWord(word) {
     if (!confirm('确定要删除敏感词 "' + word + '" 吗？')) return;
     __doPostBack('DelWord', word);
+}
+
+// ── 小组聊天记录清理与禁言 ──
+function clearScope(scope) {
+    if (!confirm('确定清空该小组的聊天记录吗？清空后不可恢复。')) return;
+    __doPostBack('ClearScope', scope);
+}
+
+function muteScope(scope) {
+    if (!confirm('确定禁言该小组吗？禁言期间该组学生将无法发言。')) return;
+    __doPostBack('MuteScope', scope);
+}
+
+function unmuteScope(scope) {
+    __doPostBack('UnmuteScope', scope);
+}
+
+function clearAllChat() {
+    if (!confirm('确定清空全部小组聊天记录吗？所有班级、所有小组的记录都会被清空，且不可恢复。')) return;
+    __doPostBack('ClearAllChat', '');
 }
 </script>
 </asp:Content>
