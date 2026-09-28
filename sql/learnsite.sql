@@ -1813,6 +1813,7 @@ CREATE TABLE [dbo].[CourseSchedule](
 	[Subject] [nvarchar](50) NULL,
 	[CreateTime] [datetime] NULL,
 	[TeacherID] [int] DEFAULT ((0)) NOT NULL,
+	[ProfileID] [int] NULL,
 PRIMARY KEY CLUSTERED 
 (
 	[ScheduleID] ASC
@@ -1878,12 +1879,35 @@ CREATE TABLE [dbo].[TimeSlots](
 	[SlotName] [nvarchar](100) NOT NULL,
 	[StartTime] [time] NOT NULL,
 	[EndTime] [time] NOT NULL,
+	[ProfileID] [int] NULL,
 	[DisplayOrder] [int] NOT NULL,
 PRIMARY KEY CLUSTERED 
 (
 	[SlotID] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY]
+GO
+/****** Object:  Table [dbo].[TimeSlotProfiles]    Script Date: 2026/04/27 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[TimeSlotProfiles](
+	[ProfileID] [int] IDENTITY(1,1) NOT NULL,
+	[ProfileName] [nvarchar](50) NOT NULL,
+	[GradeFrom] [int] NOT NULL DEFAULT ((1)),
+	[GradeTo] [int] NOT NULL DEFAULT ((12)),
+	[DisplayOrder] [int] NOT NULL DEFAULT ((0)),
+PRIMARY KEY CLUSTERED 
+(
+	[ProfileID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+IF NOT EXISTS (SELECT 1 FROM [dbo].[TimeSlotProfiles])
+BEGIN
+	INSERT INTO [dbo].[TimeSlotProfiles] ([ProfileName],[GradeFrom],[GradeTo],[DisplayOrder]) VALUES (N'默认作息',1,12,0)
+END
 GO
 /****** Object:  Table [dbo].[BackupLogs]    Script Date: 2026/04/30 ******/
 SET ANSI_NULLS ON

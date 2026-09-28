@@ -480,6 +480,7 @@
                     <div>
                         <h2 class="course-edit-section-title">内容编辑</h2>
                         <p class="course-edit-section-desc">支持 KindEditor、WangEditor 和 Vditor 三种模式切换。</p>
+                        <p class="course-edit-section-desc" style="color:#dc2626;font-weight:700;">若某些按钮点击后页面卡住，可以按F12开发者工具，出现后或关闭后可以正常使用，具体问题还在解决。</p>
                     </div>
                     <div>
                         <label class="course-edit-label">编辑器</label>

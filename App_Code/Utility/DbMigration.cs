@@ -149,6 +149,7 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.1.8", Description = "Answers 表添加 Acredit 字段，Exams 表添加 Eorder 字段",   Apply = UpdateGrade.UpdateTable1918 },
             new MigrationEntry { Version = "1.9.1.9", Description = "Room 表添加分数/等级切换字段 Rlevel",                     Apply = UpdateGrade.UpdateTable1919 },
             new MigrationEntry { Version = "1.9.2.0", Description = "新增调查问卷表 SurveyPaper 与调查答卷表 SurveyResponse", Apply = UpdateGrade.UpdateTable1920 },
+            new MigrationEntry { Version = "1.9.2.1", Description = "新增作息表档案 TimeSlotProfiles 并支持按学段/年级区间分套作息", Apply = UpdateGrade.UpdateTable1921 },
         };
 
         // ---------------------------------------------------------------

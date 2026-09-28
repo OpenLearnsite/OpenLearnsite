@@ -180,7 +180,7 @@ public class LabLoginApi : IHttpHandler
         string Qname = model.Sname;
         int Qsyear = model.Syear.Value;
         int Qterm = LearnSite.Common.XmlHelp.GetIntTerm();
-        string Qsession = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot();
+        string Qsession = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot(Qgrade);
         
         LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
         
@@ -350,8 +350,8 @@ public class LabLoginApi : IHttpHandler
             int weekDay = (int)DateTime.Now.DayOfWeek;
             if (weekDay == 0) weekDay = 7; // 周日转换为7
 
-            // 获取当前节次（使用统一的节次判断方法）
-            string timeSlot = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot();
+            // 获取当前节次（使用统一的节次判断方法，按年级对应的学段作息）
+            string timeSlot = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot(grade);
             int slotNumber = 0;
             if (!string.IsNullOrEmpty(timeSlot) && timeSlot != "其他")
             {

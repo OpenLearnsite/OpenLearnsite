@@ -3309,6 +3309,62 @@ namespace LearnSite.DBUtility
             }
         }
 
+        /// <summary>
+        /// 补丁 1921 — 作息表档案（学段）与年级区间，支持小学/初中/高中不同作息
+        /// </summary>
+        public static void UpdateTable1921()
+        {
+            // 1) 作息表档案
+            if (!DbHelperSQL.TabExists("TimeSlotProfiles"))
+            {
+                StringBuilder str = new StringBuilder();
+                str.Append(" CREATE TABLE [dbo].[TimeSlotProfiles] (");
+                str.Append(" [ProfileID] INT IDENTITY(1,1) PRIMARY KEY, ");
+                str.Append(" [ProfileName] NVARCHAR(50) NOT NULL, ");
+                str.Append(" [GradeFrom] INT NOT NULL DEFAULT 1, ");
+                str.Append(" [GradeTo] INT NOT NULL DEFAULT 12, ");
+                str.Append(" [DisplayOrder] INT NOT NULL DEFAULT 0 ");
+                str.Append(" )");
+                DbHelperSQL.ExecuteSql(str.ToString());
+            }
+
+            // 2) TimeSlots 增加 ProfileID
+            if (DbHelperSQL.TabExists("TimeSlots") && !DbHelperSQL.ColumnExists("TimeSlots", "ProfileID"))
+            {
+                DbHelperSQL.AddColumn("TimeSlots", "ProfileID", "int", null);
+            }
+
+            // 3) CourseSchedule 增加 ProfileID
+            if (DbHelperSQL.TabExists("CourseSchedule") && !DbHelperSQL.ColumnExists("CourseSchedule", "ProfileID"))
+            {
+                DbHelperSQL.AddColumn("CourseSchedule", "ProfileID", "int", null);
+            }
+
+            // 4) 保证至少一个默认档案，并回填现有数据，保持升级后行为不变
+            object profileCountObj = DbHelperSQL.GetSingle("SELECT COUNT(1) FROM TimeSlotProfiles");
+            int profileCount = profileCountObj != null ? Convert.ToInt32(profileCountObj) : 0;
+            if (profileCount == 0)
+            {
+                DbHelperSQL.ExecuteSql("INSERT INTO TimeSlotProfiles (ProfileName, GradeFrom, GradeTo, DisplayOrder) VALUES (N'默认作息', 1, 12, 0)");
+            }
+
+            object defaultProfileObj = DbHelperSQL.GetSingle("SELECT TOP 1 ProfileID FROM TimeSlotProfiles ORDER BY DisplayOrder, ProfileID");
+            if (defaultProfileObj != null && defaultProfileObj != DBNull.Value)
+            {
+                int defaultProfileId = Convert.ToInt32(defaultProfileObj);
+
+                if (DbHelperSQL.TabExists("TimeSlots"))
+                {
+                    DbHelperSQL.ExecuteSql("UPDATE TimeSlots SET ProfileID=" + defaultProfileId + " WHERE ProfileID IS NULL");
+                }
+
+                if (DbHelperSQL.TabExists("CourseSchedule"))
+                {
+                    DbHelperSQL.ExecuteSql("UPDATE CourseSchedule SET ProfileID=" + defaultProfileId + " WHERE ProfileID IS NULL");
+                }
+            }
+        }
+
         public static void UpdateTable1825()
         {
             string QuizTable = "Quiz";
@@ -3502,6 +3558,9 @@ namespace LearnSite.DBUtility
 
         public static void InitTimeSlots()
         {
+            // 确保作息表档案存在
+            UpdateTable1921();
+
             if (!DbHelperSQL.TabExists("TimeSlots"))
             {
                 StringBuilder sb = new StringBuilder();
@@ -3510,10 +3569,19 @@ namespace LearnSite.DBUtility
                 sb.Append("[SlotName] NVARCHAR(50) NOT NULL,");
                 sb.Append("[StartTime] NVARCHAR(10) NOT NULL,");
                 sb.Append("[EndTime] NVARCHAR(10) NOT NULL,");
+                sb.Append("[ProfileID] INT NULL,");
                 sb.Append("[DisplayOrder] INT NOT NULL DEFAULT 0");
                 sb.Append(")");
                 DbHelperSQL.ExecuteSql(sb.ToString());
             }
+
+            if (!DbHelperSQL.ColumnExists("TimeSlots", "ProfileID"))
+            {
+                DbHelperSQL.AddColumn("TimeSlots", "ProfileID", "int", null);
+            }
+
+            object defaultProfileObj = DbHelperSQL.GetSingle("SELECT TOP 1 ProfileID FROM TimeSlotProfiles ORDER BY DisplayOrder, ProfileID");
+            int defaultProfileId = (defaultProfileObj != null && defaultProfileObj != DBNull.Value) ? Convert.ToInt32(defaultProfileObj) : 0;
 
             object countObj = DbHelperSQL.GetSingle("SELECT COUNT(1) FROM TimeSlots");
             int count = countObj != null ? Convert.ToInt32(countObj) : 0;
@@ -3527,10 +3595,15 @@ namespace LearnSite.DBUtility
                 for (int i = 0; i < slotNames.Length; i++)
                 {
                     string sql = string.Format(
-                        "INSERT INTO TimeSlots (SlotName, StartTime, EndTime, DisplayOrder) VALUES ('{0}', '{1}:00', '{2}:00', {3})",
-                        slotNames[i], startTimes[i], endTimes[i], i + 1);
+                        "INSERT INTO TimeSlots (SlotName, StartTime, EndTime, ProfileID, DisplayOrder) VALUES ('{0}', '{1}:00', '{2}:00', {3}, {4})",
+                        slotNames[i], startTimes[i], endTimes[i], defaultProfileId, i + 1);
                     DbHelperSQL.ExecuteSql(sql);
                 }
+            }
+
+            if (defaultProfileId > 0)
+            {
+                DbHelperSQL.ExecuteSql("UPDATE TimeSlots SET ProfileID=" + defaultProfileId + " WHERE ProfileID IS NULL");
             }
         }
 

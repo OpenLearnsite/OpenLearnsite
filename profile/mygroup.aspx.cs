@@ -143,7 +143,7 @@ public partial class Profile_mygroup : System.Web.UI.Page
     {
         string inputmsg = TextBox1.Text.Trim();
         int wcount = inputmsg.Length;
-        if (wcount > 2 && wcount < 9)
+        if (wcount > 1 && wcount < 7)
         {
             int mysid = cook.Sid;
             LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();

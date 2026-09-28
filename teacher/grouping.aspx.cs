@@ -132,10 +132,10 @@ public partial class Teacher_grouping : System.Web.UI.Page
         string Sid = GVGroups.DataKeys[GVGroups.EditIndex][0].ToString();
         string Sgtitle = ((TextBox)(GVGroups.Rows[e.RowIndex].FindControl("TBoxSgtitle"))).Text.Trim();
         int tcount = Sgtitle.Length;
-        if (tcount > 2 && tcount < 9)
+        if (tcount > 1 && tcount < 7)
         {
             LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
-            sbll.UpdateSgtitle(Int32.Parse(Sid), Sgtitle);
+            sbll.UpdateGroupSgtitle(Int32.Parse(Sid), Sgtitle);
             GVGroups.EditIndex = -1;
             showGroups(); ;
         }

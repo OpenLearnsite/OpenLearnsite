@@ -1082,8 +1082,8 @@ namespace LearnSite.DAL
                     Model.Courses courseModel = cbll.GetModel(cid);
                     string ctitle = courseModel != null ? courseModel.Ctitle : "";
 
-                    // 获取当前时间对应的课时（节次）
-                    string csession = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot();
+                    // 获取当前时间对应的课时（节次，按班级年级对应的学段作息）
+                    string csession = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot(Rgrade);
 
                     // 查询今天已签到但Qcid=0的学生，并批量更新
                     // 注意：只更新今天还没有课程信息的签到记录（Qcid=0且Qtitle和Qsession为空）

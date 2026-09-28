@@ -160,10 +160,14 @@
                     <asp:ListItem Text="1期" Value="1" />
                     <asp:ListItem Text="2期" Value="2" />
                 </asp:DropDownList>
+                    &nbsp;&nbsp;
+                    作息表：<asp:DropDownList ID="ddlProfile" runat="server" AutoPostBack="true"
+                        OnSelectedIndexChanged="ddlProfile_SelectedIndexChanged" Width="150px" style="padding: 4px 4px; font-size: 11pt;"></asp:DropDownList>
+                    &nbsp;&nbsp;
                     <asp:Button ID="btnCopySchedule" runat="server" Text="复制课表" OnClick="btnCopySchedule_Click" CssClass="btn btn-add-year" />
                     &nbsp;&nbsp;
                     科目：<asp:DropDownList ID="ddlSubject" runat="server" Width="100px" style="padding: 4px 4px; font-size: 11pt;" AutoPostBack="true" OnSelectedIndexChanged="ddlSubject_SelectedIndexChanged">
-                        <asp:ListItem Text="信息技术" Value="信息技术" />
+                        <asp:ListItem Text="信息科技" Value="信息科技" />
                         <asp:ListItem Text="人工智能" Value="人工智能" />
                         <asp:ListItem Text="机器人" Value="机器人" />
                         <asp:ListItem Text="社团" Value="社团" />
@@ -193,7 +197,7 @@
             <asp:Repeater ID="rptTimeSlots" runat="server" OnItemDataBound="rptTimeSlots_ItemDataBound"> 
                 <ItemTemplate> 
                     <tr> 
-                        <td><%# Eval("SlotName") %></td>
+                        <td><asp:HiddenField ID="HiddenSlotId" runat="server" Value='<%# Eval("SlotID") %>' /><%# Eval("SlotName") %></td>
                         <td class="time-column"><%# GetTimeSlotText(Convert.ToInt32(Eval("SlotID"))) %></td> 
                         <td><asp:DropDownList ID="ddlClass1" runat="server" CssClass="class-select"></asp:DropDownList></td>
                         <td><asp:DropDownList ID="ddlClass2" runat="server" CssClass="class-select"></asp:DropDownList></td>

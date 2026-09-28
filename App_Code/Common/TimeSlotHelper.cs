@@ -12,11 +12,37 @@ namespace LearnSite.Common
     public static class TimeSlotHelper
     {
         /// <summary>
-        /// 获取当前节次
-        /// 使用TimeSlots表作为统一数据源
+        /// 获取当前节次（全局默认档案）
         /// </summary>
         /// <returns>节次名称（如"1"、"2"等），无法判断则返回"其他"</returns>
         public static string GetCurrentTimeSlot()
+        {
+            return GetCurrentTimeSlotByProfile(0);
+        }
+
+        /// <summary>
+        /// 按班级年级获取当前节次（不同学段作息不同时使用）
+        /// </summary>
+        /// <param name="grade">年级</param>
+        public static string GetCurrentTimeSlot(int grade)
+        {
+            int profileId = 0;
+            try
+            {
+                LearnSite.BLL.TimeSlotProfileBLL profileBll = new LearnSite.BLL.TimeSlotProfileBLL();
+                profileId = profileBll.ResolveProfileIdByGrade(grade);
+            }
+            catch
+            {
+                profileId = 0;
+            }
+            return GetCurrentTimeSlotByProfile(profileId);
+        }
+
+        /// <summary>
+        /// 在指定作息档案内获取当前节次；profileId<=0 时使用全局默认档案
+        /// </summary>
+        private static string GetCurrentTimeSlotByProfile(int profileId)
         {
             try
             {
@@ -24,23 +50,18 @@ namespace LearnSite.Common
                 TimeSpan currentTime = now.TimeOfDay;
 
                 // 从TimeSlots表获取当前时间段的节次信息，考虑提前15分钟进入下一节课
-                // TimeSlots是全局的时间段配置，不限制教师或班级
+                string profileFilter = profileId > 0 ? " AND ProfileID=@ProfileID" : "";
+
                 string sql = @"
                     SELECT TOP 1 CAST(SlotID AS VARCHAR(10)) as SlotName
                     FROM TimeSlots
                     WHERE StartTime IS NOT NULL
                       AND EndTime IS NOT NULL
                       AND DATEADD(MINUTE, -15, StartTime) <= @CurrentTime
-                      AND EndTime >= @CurrentTime
+                      AND EndTime >= @CurrentTime" + profileFilter + @"
                     ORDER BY DisplayOrder";
 
-                SqlParameter[] parameters = new SqlParameter[]
-                {
-                    new SqlParameter("@CurrentTime", SqlDbType.Time)
-                };
-                parameters[0].Value = currentTime;
-
-                object result = DbHelperSQL.GetSingle(sql, parameters);
+                object result = DbHelperSQL.GetSingle(sql, BuildParams(currentTime, profileId));
 
                 if (result != null)
                 {
@@ -52,10 +73,10 @@ namespace LearnSite.Common
                     SELECT TOP 1 CAST(SlotID AS VARCHAR(10)) as SlotName
                     FROM TimeSlots
                     WHERE StartTime IS NOT NULL
-                      AND DATEADD(MINUTE, -15, StartTime) <= @CurrentTime
+                      AND DATEADD(MINUTE, -15, StartTime) <= @CurrentTime" + profileFilter + @"
                     ORDER BY DisplayOrder DESC";
 
-                result = DbHelperSQL.GetSingle(sql, parameters);
+                result = DbHelperSQL.GetSingle(sql, BuildParams(currentTime, profileId));
                 if (result != null)
                 {
                     return result.ToString();
@@ -70,6 +91,23 @@ namespace LearnSite.Common
                 // LogHelper.WriteLog("获取当前节次出错：" + ex.Message);
                 return GetDefaultTimeSlot(DateTime.Now.TimeOfDay);
             }
+        }
+
+        private static SqlParameter[] BuildParams(TimeSpan currentTime, int profileId)
+        {
+            if (profileId > 0)
+            {
+                return new SqlParameter[]
+                {
+                    new SqlParameter("@CurrentTime", SqlDbType.Time) { Value = currentTime },
+                    new SqlParameter("@ProfileID", SqlDbType.Int) { Value = profileId }
+                };
+            }
+
+            return new SqlParameter[]
+            {
+                new SqlParameter("@CurrentTime", SqlDbType.Time) { Value = currentTime }
+            };
         }
 
         /// <summary>

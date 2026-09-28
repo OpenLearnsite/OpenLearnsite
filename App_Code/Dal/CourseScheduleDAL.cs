@@ -125,6 +125,11 @@ public class CourseScheduleDAL
 
     public DataTable GetScheduleByYearAndSubject(int year, int term, string subject, int teacherID)
     {
+        return GetScheduleByYearAndSubject(year, term, subject, teacherID, 0);
+    }
+
+    public DataTable GetScheduleByYearAndSubject(int year, int term, string subject, int teacherID, int profileID)
+    {
         DataTable dt = new DataTable();
         using (SqlConnection conn = new SqlConnection(connectionString))
         {
@@ -139,6 +144,7 @@ public class CourseScheduleDAL
                         cs.ClassName AS ClassName,
                         cs.Subject AS Subject,
                         cs.TeacherID AS TeacherID,
+                        cs.ProfileID AS ProfileID,
                         PARSENAME(REPLACE(cs.ClassName, '-', '.'), 2) AS Grade,
                         PARSENAME(REPLACE(cs.ClassName, '-', '.'), 1) AS ClassID
                     FROM CourseSchedule cs
@@ -146,6 +152,7 @@ public class CourseScheduleDAL
                       AND cs.Term = @term
                       AND cs.Subject = @subject
                       AND (cs.TeacherID = @teacherID OR @teacherID = 0)
+                      AND (@profileID = 0 OR cs.ProfileID = @profileID)
                     ORDER BY cs.WeekDay, cs.TimeSlot";
 
                 using (SqlCommand cmd = new SqlCommand(sql, conn))
@@ -154,6 +161,7 @@ public class CourseScheduleDAL
                     cmd.Parameters.AddWithValue("@term", term);
                     cmd.Parameters.AddWithValue("@subject", subject);
                     cmd.Parameters.AddWithValue("@teacherID", teacherID);
+                    cmd.Parameters.AddWithValue("@profileID", profileID);
                     using (SqlDataAdapter da = new SqlDataAdapter(cmd))
                     {
                         da.Fill(dt);
@@ -205,8 +213,9 @@ public class CourseScheduleDAL
                 {
                     string subject = schedules.Count > 0 ? schedules[0].Subject : "";
                     int teacherID = schedules.Count > 0 ? schedules[0].TeacherID : 0;
+                    int profileID = schedules.Count > 0 ? schedules[0].ProfileID : 0;
 
-                    string deleteSql = "DELETE FROM CourseSchedule WHERE SchoolYear = @year AND Term = @term AND Subject = @subject AND TeacherID = @teacherID";
+                    string deleteSql = "DELETE FROM CourseSchedule WHERE SchoolYear = @year AND Term = @term AND Subject = @subject AND TeacherID = @teacherID AND ISNULL(ProfileID, 0) = @profileID";
 
                     using (SqlCommand cmdDelete = new SqlCommand(deleteSql, conn, trans))
                     {
@@ -214,12 +223,13 @@ public class CourseScheduleDAL
                         cmdDelete.Parameters.AddWithValue("@term", term);
                         cmdDelete.Parameters.AddWithValue("@subject", subject);
                         cmdDelete.Parameters.AddWithValue("@teacherID", teacherID);
+                        cmdDelete.Parameters.AddWithValue("@profileID", profileID);
                         cmdDelete.ExecuteNonQuery();
                     }
 
                     string insertSql = @"INSERT INTO CourseSchedule
-                                         (SchoolYear, Term, WeekDay, TimeSlot, ClassName, Subject, TeacherID, CreateTime)
-                                         VALUES (@schoolYear, @term, @weekDay, @timeSlot, @className, @subject, @teacherID, GETDATE())";
+                                         (SchoolYear, Term, WeekDay, TimeSlot, ClassName, Subject, TeacherID, ProfileID, CreateTime)
+                                         VALUES (@schoolYear, @term, @weekDay, @timeSlot, @className, @subject, @teacherID, @profileID, GETDATE())";
 
                     foreach (CourseScheduleModel schedule in schedules)
                     {
@@ -232,6 +242,7 @@ public class CourseScheduleDAL
                             cmdInsert.Parameters.AddWithValue("@className", schedule.ClassName);
                             cmdInsert.Parameters.AddWithValue("@subject", schedule.Subject ?? (object)DBNull.Value);
                             cmdInsert.Parameters.AddWithValue("@teacherID", schedule.TeacherID);
+                            cmdInsert.Parameters.AddWithValue("@profileID", schedule.ProfileID);
                             cmdInsert.ExecuteNonQuery();
                         }
                     }

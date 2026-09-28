@@ -9,6 +9,29 @@
   - 问题修复：测验多选/填空评分规则、像素画与 Python 绘画作品保存展播、学期成绩表测验列取值、学号查询相片过淡、作品互评投票按钮显示不全、管理导出页跨平台兼容等。
 - 详细条目见下方 2026-07-02 至 2026-09-19 各日期段落，完整发布说明见 `docs/releases/RELEASE_NOTES_2026-09-28.md`。
 
+## 2026-09-25
+
+### 新功能
+- **学段作息表档案（小学/初中/高中）**：新增 `TimeSlotProfiles` 表并在 `TimeSlots`、`CourseSchedule` 上增加 `ProfileID`，用可配置的年级区间把班级映射到对应学段的作息表。管理员在新增的「系统设置 - 作息学段」（`manager/timeslotprofiles.aspx`）设置各学段对应哪些年级；教师在「课表管理 - 作息时间」按学段维护每节课时间。当前节次判定、上课登记、签到、教师“当前/下一节课”均按班级/学生年级自动选用对应学段作息，解决小初高作息不同却只能共用一套时间的问题。
+
+### 问题修复
+- **小组合作组长面板不可见、无法给组员评分**：`Students.Sleader` 为 `bit` 类型，而 `IsLeader`/`IsLeaderSid` 用 `obj.ToString()=="1"` 判断导致恒为 false，组长看不到“小组合作区”；同时 `showmission` 评分表把学生 `Sid` 误当组号查询。现修正组长判定与组号查询，并补齐 `GroupSnum`、`TotalSgscore`，使小组作品得分可正确计入组员总分，且修正了小组名称按组号更新的问题。
+- **学案编辑学期/课节下拉框已选值不可见**：母版页对 `main select` 强制 `padding-right:2.4rem`，紧凑下拉框被挤压后已选值被裁掉。已覆盖该右内边距并固定宽度不收缩。
+- **上课登记表显示全部教师记录**：`teacher/skdjshow.aspx` 现按当前登录教师的 `Sstid` 过滤列表与导出，只显示本人任教记录。
+- **PPTist 在线演示文稿不显示且无外部滚动条**：内嵌片段使用相对资源路径，在 `circleshow` 等页面会解析到错误目录导致 JS/CSS 404；且 PPTist 全局样式把 `html/body` 设为 `overflow:hidden` 锁死页面滚动。已改为绝对路径并恢复外层垂直滚动。
+
+### 升级增强
+- **数据库迁移 1.9.2.1**：创建 `TimeSlotProfiles`、补 `TimeSlots.ProfileID`、`CourseSchedule.ProfileID`，并自动创建“默认作息(1-12)”、回填现有课表与节次，升级后行为与升级前一致；`sql/learnsite.sql`、`sql/learnsite_xg.sql` 同步覆盖全新安装。
+
+### 涉及文件
+- 分组协作：`App_Code/Dal/Students.cs`、`App_Code/Bll/Students.cs`、`student/showmission.aspx.cs`、`profile/mygroup.aspx.cs`、`teacher/grouping.aspx.cs`
+- 作息与课表：`App_Code/Model/TimeSlotProfile.cs`、`App_Code/Dal/TimeSlotProfileDAL.cs`、`App_Code/Bll/TimeSlotProfileBLL.cs`、`App_Code/Model/CourseScheduleModel.cs`、`App_Code/Dal/CourseScheduleDAL.cs`、`App_Code/Bll/CourseScheduleBLL.cs`、`App_Code/Common/TimeSlotHelper.cs`、`kcb/CourseSchedule.aspx(.cs)`、`kcb/TimeSlotManagement.aspx(.cs)`、`manager/timeslotprofiles.aspx(.cs)`、`manager/Manage.master`
+- 教师端：`App_Code/Dal/Skdj.cs`、`App_Code/Bll/Skdj.cs`、`teacher/skdjshow.aspx.cs`、`teacher/courseedit.aspx`、`css/theme/teacher/courseedit.css`、`teacher/missionadd.aspx`、`teacher/missionedit.aspx`、`teacher/start.aspx.cs`
+- 学生端与接口：`student/register.aspx.cs`、`api/LabLoginApi.ashx`、`App_Code/Dal/Room.cs`、`App_Code/Dal/Courses.cs`
+- 数据库与升级：`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
+- 插件资源：`plugins/PPTist/ppt.html`
+
+
 ## 2026-09-19
 
 ### 问题修复

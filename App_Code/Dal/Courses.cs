@@ -1082,7 +1082,7 @@ namespace LearnSite.DAL
                        PARSENAME(REPLACE(cs.ClassName, '-', '.'), 2) as Grade,
                        PARSENAME(REPLACE(cs.ClassName, '-', '.'), 1) as Class
                 FROM CourseSchedule cs
-                INNER JOIN TimeSlots t ON t.SlotID = cs.TimeSlot
+                INNER JOIN TimeSlots t ON t.SlotID = cs.TimeSlot AND (cs.ProfileID IS NULL OR t.ProfileID = cs.ProfileID)
                 INNER JOIN Room r ON PARSENAME(REPLACE(cs.ClassName, '-', '.'), 2) = r.Rgrade
                                     AND PARSENAME(REPLACE(cs.ClassName, '-', '.'), 1) = r.Rclass
                 WHERE cs.SchoolYear = @Year
@@ -1137,7 +1137,7 @@ namespace LearnSite.DAL
                        PARSENAME(REPLACE(cs.ClassName, '-', '.'), 2) as Grade,
                        PARSENAME(REPLACE(cs.ClassName, '-', '.'), 1) as Class
                 FROM CourseSchedule cs
-                INNER JOIN TimeSlots t ON t.SlotID = cs.TimeSlot
+                INNER JOIN TimeSlots t ON t.SlotID = cs.TimeSlot AND (cs.ProfileID IS NULL OR t.ProfileID = cs.ProfileID)
                 INNER JOIN Room r ON PARSENAME(REPLACE(cs.ClassName, '-', '.'), 2) = r.Rgrade
                                     AND PARSENAME(REPLACE(cs.ClassName, '-', '.'), 1) = r.Rclass
                 WHERE cs.SchoolYear = @Year

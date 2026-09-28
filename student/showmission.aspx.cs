@@ -523,9 +523,12 @@ public partial class Student_showmission : System.Web.UI.Page
     {
         if (LabelMid.Text != "")
         {
-            int aaSid = cook.Sid;
+            LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
+            int aaSgroup = sbll.GetSgroup(cook.Sid);
+            if (aaSgroup <= 0)
+                aaSgroup = cook.Sgroup;
             LearnSite.BLL.Works wbll = new LearnSite.BLL.Works();
-            GVgwork.DataSource = wbll.GetGroupWorks(aaSid, Int32.Parse(LabelMid.Text));
+            GVgwork.DataSource = wbll.GetGroupWorks(aaSgroup, Int32.Parse(LabelMid.Text));
             GVgwork.DataBind();
         }
     }
