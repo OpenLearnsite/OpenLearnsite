@@ -5,6 +5,7 @@
  *   <script src="/js/qf-client.js" data-qf="5"></script>
  *   QF.post({ q1: "答案" }, function (err, res) { ... });   // 同一学生重复提交 = 修改
  *   QF.load(function (err, res) { ... });                   // res.mine 为上次提交，可回填表单
+ *   QF.graded                                              // true = 已被老师批阅，不能再提交（QF.post 直接报错）
  *
  * qid 来源优先级：window.QF_ID（由 /student/qf.aspx 注入）> script 的 data-qf > URL 的 ?qid=
  */
@@ -39,6 +40,20 @@
     // ---- 接口地址与学生身份（服务端注入） ----
     QF.api = window.QF_API || "/student/qfc.ashx";
     QF.me = (window.QF_ME === undefined) ? null : window.QF_ME;
+    // 教师端「详细收集页」预览某个学生时由服务端注入；学生端恒为 0
+    QF.sid = parseInt(window.QF_SID, 10) || 0;
+    if (!QF.sid) {
+        // 兜底：模板把自己的脚本放在注入脚本之前时，window.QF_SID 还没定义，改从 iframe 的 ?sid= 取
+        var sidMatched = /[?&]sid=(\d+)/.exec(window.location.search || "");
+        if (sidMatched) {
+            QF.sid = parseInt(sidMatched[1], 10) || 0;
+        }
+    }
+
+    // ---- 批阅锁定 ----
+    // 老师已在「详细收集页」给这份提交打了数据分：学生不能再改（服务端同样会拒绝）。
+    QF.graded = window.QF_GRADED === true;
+    QF.gradedMsg = window.QF_GRADED_MSG || "此文件已被老师批阅，无法重新提交。";
 
     function buildUrl(extra) {
         var url = QF.api + (QF.api.indexOf("?") >= 0 ? "&" : "?") + "qid=" + encodeURIComponent(QF.id);
@@ -111,10 +126,18 @@
             }
             return;
         }
+        // 已批阅：不再发请求，直接把后端的拒绝结果告诉调用方
+        if (QF.graded) {
+            if (typeof cb === "function") {
+                cb(new Error(QF.gradedMsg), { success: false, code: "graded", msg: QF.gradedMsg });
+            }
+            return;
+        }
         request("POST", buildUrl(""), { action: "submit", data: data || {} }, cb);
     };
 
-    /** 读取自己上次提交（回填表单用）。cb(err, res)，res.mine 为空表示还没提交过。 */
+    /** 读取上次提交（回填表单用）。cb(err, res)，res.mine 为空表示还没提交过。
+     *  带 QF_SID 时读的是该学生的提交（仅教师端详细收集页会用到）。 */
     QF.load = function (cb) {
         if (!QF.id) {
             if (typeof cb === "function") {
@@ -122,7 +145,23 @@
             }
             return;
         }
-        request("GET", buildUrl("scope=mine"), null, cb);
+        var extra = "scope=mine";
+        // 教师预览时服务端已把 sid 挂在 QF.api 上，这里不能再拼一次（重复参数会让服务端解析失败）
+        if (QF.sid && QF.api.indexOf("sid=") < 0) {
+            extra += "&sid=" + encodeURIComponent(QF.sid);
+        }
+        request("GET", buildUrl(extra), null, function (err, res) {
+            // 以服务端为准刷新批阅状态：页面打开后老师才打分的情况也能挡住提交
+            if (res && typeof res.graded !== "undefined") {
+                QF.graded = !!res.graded;
+                if (res.gradedMsg) {
+                    QF.gradedMsg = res.gradedMsg;
+                }
+            }
+            if (typeof cb === "function") {
+                cb(err, res);
+            }
+        });
     };
 
     /** 学生收集页地址（发给学生用） */

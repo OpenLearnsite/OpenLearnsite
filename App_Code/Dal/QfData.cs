@@ -62,9 +62,11 @@ namespace LearnSite.DAL
 
             StringBuilder ins = new StringBuilder();
             ins.Append("insert into QfData(");
-            ins.Append("Qid,Dsid,Dsnum,Dsname,Dgrade,Dclass,Dgroup,Ddata,Dtime,Dip)");
+            // Dscore 显式写 -1（未打分）：不能依赖列默认值，历史库里这一列曾是 default 0，
+            // 而 0 现在等于 F，会让新提交一进来就显示成 F 分。
+            ins.Append("Qid,Dsid,Dsnum,Dsname,Dgrade,Dclass,Dgroup,Ddata,Dtime,Dip,Dscore)");
             ins.Append(" values (");
-            ins.Append("@Qid,@Dsid,@Dsnum,@Dsname,@Dgrade,@Dclass,@Dgroup,@Ddata,@Dtime,@Dip)");
+            ins.Append("@Qid,@Dsid,@Dsnum,@Dsname,@Dgrade,@Dclass,@Dgroup,@Ddata,@Dtime,@Dip,-1)");
             ins.Append(";select @@IDENTITY");
             SqlParameter[] insParams = {
                     new SqlParameter("@Qid", SqlDbType.Int, 4),
@@ -117,7 +119,7 @@ namespace LearnSite.DAL
         public LearnSite.Model.QfData GetModelByQidSid(int Qid, int Dsid)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select top 1 Did,Qid,Dsid,Dsnum,Dsname,Dgrade,Dclass,Dgroup,Ddata,Dtime,Dip from QfData ");
+            strSql.Append("select top 1 Did,Qid,Dsid,Dsnum,Dsname,Dgrade,Dclass,Dgroup,Ddata,Dtime,Dip,Dscore from QfData ");
             strSql.Append(" where Qid=@Qid and Dsid=@Dsid");
             SqlParameter[] parameters = {
                     new SqlParameter("@Qid", SqlDbType.Int, 4),
@@ -139,7 +141,7 @@ namespace LearnSite.DAL
         public DataSet GetListByQid(int Qid, int grade, int classNum)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select Did,Qid,Dsid,Dsnum,Dsname,Dgrade,Dclass,Dgroup,Ddata,Dtime,Dip from QfData ");
+            strSql.Append("select Did,Qid,Dsid,Dsnum,Dsname,Dgrade,Dclass,Dgroup,Ddata,Dtime,Dip,Dscore from QfData ");
             strSql.Append(" where Qid=@Qid");
             if (grade > 0)
                 strSql.Append(" and Dgrade=@Dgrade");
@@ -173,6 +175,22 @@ namespace LearnSite.DAL
             return Convert.ToInt32(obj);
         }
 
+        /// <summary>某收集表里已打数据分（Dscore 不为 -1）的提交条数</summary>
+        public int CountScoredByQid(int Qid)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("select count(1) from QfData where Qid=@Qid and Dscore>=0");
+            SqlParameter[] parameters = {
+                    new SqlParameter("@Qid", SqlDbType.Int, 4)
+            };
+            parameters[0].Value = Qid;
+
+            object obj = DbHelperSQL.GetSingle(strSql.ToString(), parameters);
+            if (obj == null)
+                return 0;
+            return Convert.ToInt32(obj);
+        }
+
         public bool Delete(int Did)
         {
             StringBuilder strSql = new StringBuilder();
@@ -182,6 +200,42 @@ namespace LearnSite.DAL
                     new SqlParameter("@Did", SqlDbType.Int, 4)
             };
             parameters[0].Value = Did;
+
+            int rows = DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+            return rows > 0;
+        }
+
+        /// <summary>
+        /// 只更新某条提交的数据内容（Ddata），供教师在管理页行内修正
+        /// </summary>
+        public bool UpdateDdata(int Did, string Ddata)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("update QfData set Ddata=@Ddata ");
+            strSql.Append(" where Did=@Did");
+            SqlParameter[] parameters = {
+                    new SqlParameter("@Ddata", SqlDbType.NVarChar, -1),
+                    new SqlParameter("@Did", SqlDbType.Int, 4)};
+            parameters[0].Value = Ddata ?? "";
+            parameters[1].Value = Did;
+
+            int rows = DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+            return rows > 0;
+        }
+
+        /// <summary>
+        /// 只更新某条提交的数据分（Dscore），供老师在详细收集页打分
+        /// </summary>
+        public bool UpdateScore(int Did, int Dscore)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("update QfData set Dscore=@Dscore ");
+            strSql.Append(" where Did=@Did");
+            SqlParameter[] parameters = {
+                    new SqlParameter("@Dscore", SqlDbType.Int, 4),
+                    new SqlParameter("@Did", SqlDbType.Int, 4)};
+            parameters[0].Value = Dscore;
+            parameters[1].Value = Did;
 
             int rows = DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
             return rows > 0;
@@ -235,6 +289,8 @@ namespace LearnSite.DAL
                 }
                 if (row["Dip"] != null)
                     model.Dip = row["Dip"].ToString();
+                if (row["Dscore"] != null && row["Dscore"].ToString() != "")
+                    model.Dscore = int.Parse(row["Dscore"].ToString());
             }
             return model;
         }

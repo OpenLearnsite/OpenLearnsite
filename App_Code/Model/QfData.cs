@@ -23,6 +23,7 @@ namespace LearnSite.Model
         private string _ddata;
         private DateTime _dtime;
         private string _dip;
+        private int _dscore;
 
         /// <summary>
         /// 记录ID
@@ -121,6 +122,16 @@ namespace LearnSite.Model
         {
             set { _dip = value; }
             get { return _dip; }
+        }
+
+        /// <summary>
+        /// 数据分：老师在该收集表上给学生打的等级分（-1 表示未打分；
+        /// 10/8/6/4/2/0 分别对应 A/B/C/D/E/F，满分 10 分）
+        /// </summary>
+        public int Dscore
+        {
+            set { _dscore = value; }
+            get { return _dscore; }
         }
         #endregion Model
     }

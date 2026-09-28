@@ -3757,6 +3757,43 @@ namespace LearnSite.DBUtility
         }
 
         /// <summary>
+        /// 补丁 1933 — QfData 增加数据分字段 Dscore
+        /// （-1 表示未打分；10/8/6/4/2/0 分别对应 A/B/C/D/E/F，满分 10 分）
+        /// </summary>
+        public static void UpdateTable1933()
+        {
+            if (!DbHelperSQL.ColumnExists("QfData", "Dscore"))
+            {
+                // 不用 AddColumn(...,-1)：那个重载里的 -1 是“不加 default”的哨兵，NOT NULL 列会建失败
+                DbHelperSQL.ExecuteSql("alter table QfData add Dscore int not null default -1");
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1934 — 修正 QfData.Dscore 的默认值与历史 0 分。
+        /// 该列早先用 default 0 建过，0 现在等于 F（最低等级），
+        /// 于是「未打分」的新提交显示成 F，加列时也已把当时的旧提交全部回填成 0。
+        /// 这里把默认约束改成 -1，并把被回填出来的 0 分统一改成 -1（未打分）。
+        /// </summary>
+        public static void UpdateTable1934()
+        {
+            if (!DbHelperSQL.ColumnExists("QfData", "Dscore"))
+                return;
+
+            // 默认约束名由系统生成，需要先查出来再删；一列最多一个默认约束
+            DbHelperSQL.ExecuteSql(
+                "declare @df sysname;" +
+                "select @df=dc.name from sys.default_constraints dc" +
+                " join sys.columns c on c.default_object_id=dc.object_id" +
+                " where dc.parent_object_id=object_id('QfData') and c.name='Dscore';" +
+                "if @df is not null exec('alter table QfData drop constraint '+@df);" +
+                "alter table QfData add default -1 for Dscore;");
+
+            // 历史 0 分来自建列时的 default 0 回填，不是老师真的打了 F
+            DbHelperSQL.ExecuteSql("update QfData set Dscore=-1 where Dscore=0");
+        }
+
+        /// <summary>
         /// 补丁 1932 — 新增学生AI对话记录表 AIChatLog（按学生+天一天一条）与管控状态表 AIChatGuard（按学生一条）
         /// </summary>
         public static void UpdateTable1932()

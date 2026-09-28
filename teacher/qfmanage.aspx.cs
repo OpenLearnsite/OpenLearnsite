@@ -9,7 +9,7 @@ using System.Web.UI.WebControls;
 
 /// <summary>
 /// 数据收集表管理页：?cid=x 列出学案下的收集表，?qid=5 管理单个收集表
-/// （标题/字段/开放状态、上传学生收集页与大屏模板、查看与清理提交数据、导出 CSV）。
+/// （标题/字段/开放状态、上传学生收集页与大屏模板）。
 /// 只允许收集表的创建老师操作。
 /// </summary>
 public partial class Teacher_qfmanage : System.Web.UI.Page
@@ -34,11 +34,10 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
             if (!string.IsNullOrEmpty(msg))
                 ShowFeedback(msg, false);
 
-            if (qid > 0 && ExportIfRequested(qid))
-                return;
-
             if (HandleGetAction())
                 return;
+
+            InitFilter();
         }
 
         if (qid > 0)
@@ -63,32 +62,83 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         }
         else
         {
-            if (!IsPostBack)
+            // 年级/学期下拉是 AutoPostBack 的，切换后要重新列表（服务端控件自带 ViewState，取当前选中值即可）
+            if (!IsPostBack || IsFilterPostback())
                 BindListPanel();
         }
     }
 
     #region  列表模式
 
+    /// <summary>首次进入；年级沿用该教师上次选过的（与「学案」页面同一份 Session 约定），默认学期取后台当前学期</summary>
+    private void InitFilter()
+    {
+        LearnSite.BLL.Room room = new LearnSite.BLL.Room();
+        DDLgrade.DataSource = room.GetAllCourseGrade();
+        DDLgrade.DataTextField = "Rgrade";
+        DDLgrade.DataValueField = "Rgrade";
+        DDLgrade.DataBind();
+
+        // 年级沿用该教师上次选过的（与 teacher/course.aspx 用同一个 Session 键，两个页面保持一致）
+        string hidKey = new LearnSite.Model.TeaCook().Hid + "grade";
+        if (Session[hidKey] != null)
+        {
+            ListItem item = DDLgrade.Items.FindByValue(Session[hidKey].ToString());
+            if (item != null)
+                DDLgrade.SelectedValue = item.Value;
+        }
+
+        string term = LearnSite.Common.XmlHelp.GetTerm();
+        ListItem termItem = DDLterm.Items.FindByValue(term);
+        if (termItem != null)
+            DDLterm.SelectedValue = termItem.Value;
+    }
+
+    /// <summary>本次回发是不是在切换年级/学期下拉</summary>
+    private bool IsFilterPostback()
+    {
+        string target = Request.Form["__EVENTTARGET"];
+        return target == DDLgrade.UniqueID || target == DDLterm.UniqueID;
+    }
+
+    protected void DDLgrade_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        Session[new LearnSite.Model.TeaCook().Hid + "grade"] = DDLgrade.SelectedValue;
+    }
+
+    protected void DDLterm_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        // 学期只影响筛选，不改后台默认学期设置（与「学案」页面的说明一致）
+    }
+
     private void BindListPanel()
     {
         PanelList.Visible = true;
 
         int cid = GetInt("cid");
-        DataSet ds = cid > 0 ? taskBll.GetListByCid(cid) : taskBll.GetListByOwner(currentHid);
+        FilterRow.Visible = cid <= 0;
+
+        DataSet ds;
+        if (cid > 0)
+            ds = taskBll.GetListByCid(cid);
+        else
+            ds = taskBll.GetListByGradeTerm(currentHid, ToInt(DDLgrade.SelectedValue), ToInt(DDLterm.SelectedValue));
+
         DataTable dt = ds == null ? null : ds.Tables[0];
 
         BtnNew.Visible = true;
 
         if (dt == null || dt.Rows.Count == 0)
         {
-            LitList.Text = "<div class=\"qf-empty\">还没有收集表，点右上角「新建收集表」开始。</div>";
+            LitList.Text = "<div class=\"qf-empty\">该年级/学期下的学案还没有收集表，点右上角「新建收集表」开始。</div>";
             return;
         }
 
+        bool hasCourse = dt.Columns.Contains("Ctitle");
+
         StringBuilder sb = new StringBuilder();
         sb.Append("<table class=\"qf-table\"><thead><tr>");
-        sb.Append("<th>标题</th><th>qid</th><th>绑定学案</th><th>提交数</th><th>状态</th><th>操作</th>");
+        sb.Append("<th>标题</th><th>qid</th><th>绑定学案</th><th>提交数</th><th>批阅数</th><th>状态</th><th>操作</th>");
         sb.Append("</tr></thead><tbody>");
 
         foreach (DataRow row in dt.Rows)
@@ -102,11 +152,18 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
             sb.Append("<td>").Append(qid).Append("</td>");
             sb.Append("<td>");
             if (rowCid > 0)
-                sb.Append("<a href=\"qfmanage.aspx?cid=").Append(rowCid).Append("\" title=\"只看这个学案的收集表\">").Append(rowCid).Append("</a>");
+            {
+                string ctitle = hasCourse && row["Ctitle"] != DBNull.Value ? row["Ctitle"].ToString() : "";
+                sb.Append("<a href=\"qfmanage.aspx?cid=").Append(rowCid).Append("\" title=\"只看这个学案的收集表\">")
+                  .Append(string.IsNullOrEmpty(ctitle) ? rowCid.ToString() : Html(ctitle)).Append("</a>");
+                if (hasCourse)
+                    sb.Append("<span class=\"qf-term\">").Append(CourseGradeTerm(row)).Append("</span>");
+            }
             else
                 sb.Append("未绑定");
             sb.Append("</td>");
             sb.Append("<td>").Append(dataBll.CountByQid(qid)).Append("</td>");
+            sb.Append("<td>").Append(dataBll.CountScoredByQid(qid)).Append("</td>");
             sb.Append("<td>").Append(closed
                 ? "<span class=\"qf-chip qf-chip--off\">已停止收集</span>"
                 : "<span class=\"qf-chip\">开放收集</span>").Append("</td>");
@@ -114,6 +171,8 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
             sb.Append("<a href=\"qfmanage.aspx?qid=").Append(qid).Append("\">管理</a>");
             sb.Append("<a href=\"qfdash.aspx?qid=").Append(qid).Append("\" target=\"_blank\">大屏</a>");
             sb.Append("<a href=\"").Append(ResolveUrl("~/student/qf.aspx")).Append("?qid=").Append(qid).Append("\" target=\"_blank\">学生页</a>");
+            // 批阅：进详细收集页逐个看学生填的内容并打数据分
+            sb.Append("<a href=\"qfdetail.aspx?qid=").Append(qid).Append("\" target=\"_blank\">批阅</a>");
             if (rowCid > 0)
                 sb.Append("<a href=\"courseedit.aspx?cid=").Append(rowCid).Append("\">学案</a>");
             sb.Append("<a href=\"qfmanage.aspx?delqid=").Append(qid)
@@ -138,7 +197,7 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         }
         else
         {
-            ShowFeedback("新建失败，请重试。", true);
+            ShowFeedback("新建失败，请到相应的学案内的数据收集表中去新建", true);
             BindListPanel();
         }
     }
@@ -158,61 +217,16 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         ChkClosed.Checked = task.Qpublish == 1;
         LitClientJs.Text = Html(ResolveUrl("~/js/qf-client.js"));
 
-        LitH5State.Text = LearnSite.Common.QfTemplateHelper.H5Exists(task.Qid)
-            ? "已上传（" + Html(LearnSite.Common.QfTemplateHelper.H5SavedAt(task.Qid)) + "）"
+        LitH5State.Text = LearnSite.Common.QfTemplateHelper.H5Exists(task.Qid, task.Qcid)
+            ? "已上传（" + Html(LearnSite.Common.QfTemplateHelper.H5SavedAt(task.Qid, task.Qcid)) + "）"
             : "尚未上传：学生打开 <code>/student/qf.aspx?qid=" + task.Qid + "</code> 会看到提示页。";
-        LitTplState.Text = LearnSite.Common.QfTemplateHelper.DashExists(task.Qid)
-            ? "已上传（" + Html(LearnSite.Common.QfTemplateHelper.DashSavedAt(task.Qid)) + "）：大屏将渲染该模板。"
+        LitTplState.Text = LearnSite.Common.QfTemplateHelper.DashExists(task.Qid, task.Qcid)
+            ? "已上传（" + Html(LearnSite.Common.QfTemplateHelper.DashSavedAt(task.Qid, task.Qcid)) + "）：大屏将渲染该模板。"
             : "尚未上传：大屏使用内置表格视图（可直接用 AI 生成的 HTML 作为模板）。";
 
-        HLcsv.NavigateUrl = "qfmanage.aspx?qid=" + task.Qid + "&export=csv";
-        HLdash.NavigateUrl = ResolveUrl("~/teacher/qfdash.aspx") + "?qid=" + task.Qid;
-        HLstudent.NavigateUrl = ResolveUrl("~/student/qf.aspx") + "?qid=" + task.Qid;
+        LitClientJs.Text = Html(ResolveUrl("~/js/qf-client.js"));
 
-        BindDataTable(task);
         BindAccessInfo(task);
-    }
-
-    private void BindDataTable(LearnSite.Model.QfTask task)
-    {
-        DataTable dt = dataBll.GetListByQid(task.Qid, 0, 0).Tables[0];
-        List<KeyValuePair<string, string>> fields = LearnSite.BLL.QfData.ResolveFields(task.Qschema, dt);
-
-        LitCount.Text = "共 <b>" + dt.Rows.Count + "</b> 条提交";
-
-        if (dt.Rows.Count == 0)
-        {
-            LitData.Text = "<div class=\"qf-empty\">暂时还没有学生提交。</div>";
-            return;
-        }
-
-        StringBuilder sb = new StringBuilder();
-        sb.Append("<table class=\"qf-table\"><thead><tr>");
-        sb.Append("<th>学号</th><th>姓名</th><th>班级</th><th>小组</th><th>提交时间</th>");
-        foreach (KeyValuePair<string, string> f in fields)
-            sb.Append("<th>").Append(Html(f.Value)).Append("</th>");
-        sb.Append("<th>操作</th></tr></thead><tbody>");
-
-        foreach (DataRow row in dt.Rows)
-        {
-            int did = ToInt(row["Did"]);
-            string ddata = Str(row["Ddata"]);
-
-            sb.Append("<tr>");
-            sb.Append("<td>").Append(Html(row["Dsnum"])).Append("</td>");
-            sb.Append("<td>").Append(Html(row["Dsname"])).Append("</td>");
-            sb.Append("<td>").Append(ToInt(row["Dclass"])).Append("</td>");
-            sb.Append("<td>").Append(ToInt(row["Dgroup"])).Append("</td>");
-            sb.Append("<td class=\"nowrap\">").Append(Html(row["Dtime"])).Append("</td>");
-            foreach (KeyValuePair<string, string> f in fields)
-                sb.Append("<td>").Append(Html(LearnSite.BLL.QfData.PickValue(ddata, f.Key))).Append("</td>");
-            sb.Append("<td class=\"nowrap\"><a href=\"qfmanage.aspx?qid=").Append(task.Qid).Append("&deldid=").Append(did)
-              .Append("\" onclick=\"return confirm('确定删除这条提交吗？');\">删除</a></td>");
-            sb.Append("</tr>");
-        }
-
-        sb.Append("</tbody></table>");
-        LitData.Text = sb.ToString();
     }
 
     private void BindAccessInfo(LearnSite.Model.QfTask task)
@@ -238,8 +252,10 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         sb.Append("{\"action\":\"submit\",\"data\":{\"q1\":\"我的答案\"}}");
         sb.Append("</span></p>");
 
-        sb.Append("<p class=\"qf-note\">大屏模板里读 <code>window.QF_DATA</code>：<code>{ qid, title, cid, publish, count, fields:[{key,label}], rows:[{snum,sname,grade,cls,group,time,data}] }</code>。");
-        sb.Append("模板可放 <code>&lt;!--QF_DATA--&gt;</code> 标记指定注入位置，不放就插到 <code>&lt;/head&gt;</code> 前。</p>");
+        sb.Append("<p class=\"qf-note\"><span class=\"qf-red\">学生收集页生成提示词如下（同时上传交互式网页）：创建完页面后，不要写死提交地址：引入 <code>&lt;script src=\"/js/qf-client.js\"&gt;&lt;/script&gt;</code>，提交调用 <code>QF.post(表单数据对象)</code>，打开时 <code>QF.load(function(e,r){ 用 r &amp;&amp; r.mine &amp;&amp; r.mine.data 回填表单 })</code>，学生信息用 <code>window.QF_ME</code>（含 sname/snum/grade/cls/group，不要让学生自己填姓名学号）。</span></p>");
+
+        sb.Append("<p class=\"qf-note\"><span class=\"qf-red\">大屏模板页面生成提示词如下（同时上传交互式网页）：单独做一个数据看板，大屏模板里读 <code>window.QF_DATA</code>：<code>{ qid, title, cid, publish, count, fields:[{key,label}], rows:[{snum,sname,grade,cls,group,time,data}] }</code>。");
+        sb.Append("模板可放 <code>&lt;!--QF_DATA--&gt;</code> 标记指定注入位置，不放就插到 <code>&lt;/head&gt;</code> 前。</span></p>");
 
         LitAccess.Text = sb.ToString();
     }
@@ -268,13 +284,13 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         {
             ShowFeedback(err, true);
         }
-        else if (LearnSite.Common.QfTemplateHelper.SaveH5(currentTask.Qid, html))
+        else if (LearnSite.Common.QfTemplateHelper.SaveH5(currentTask.Qid, currentTask.Qcid, html))
         {
             ShowFeedback("学生收集页已保存。", false);
         }
         else
         {
-            ShowFeedback("保存失败，请检查 App_Data 目录是否可写。", true);
+            ShowFeedback("保存失败，请检查学案空间 store 目录（未绑定学案时为 App_Data）是否可写。", true);
         }
 
         BindEdit();
@@ -282,7 +298,7 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
 
     protected void BtnDelH5_Click(object sender, EventArgs e)
     {
-        LearnSite.Common.QfTemplateHelper.DeleteH5(currentTask.Qid);
+        LearnSite.Common.QfTemplateHelper.DeleteH5(currentTask.Qid, currentTask.Qcid);
         ShowFeedback("学生收集页已删除。", false);
         BindEdit();
     }
@@ -295,13 +311,13 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         {
             ShowFeedback(err, true);
         }
-        else if (LearnSite.Common.QfTemplateHelper.SaveDash(currentTask.Qid, html))
+        else if (LearnSite.Common.QfTemplateHelper.SaveDash(currentTask.Qid, currentTask.Qcid, html))
         {
             ShowFeedback("大屏模板已保存。", false);
         }
         else
         {
-            ShowFeedback("保存失败，请检查 App_Data 目录是否可写。", true);
+            ShowFeedback("保存失败，请检查学案空间 store 目录（未绑定学案时为 App_Data）是否可写。", true);
         }
 
         BindEdit();
@@ -309,15 +325,8 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
 
     protected void BtnDelTpl_Click(object sender, EventArgs e)
     {
-        LearnSite.Common.QfTemplateHelper.DeleteDash(currentTask.Qid);
+        LearnSite.Common.QfTemplateHelper.DeleteDash(currentTask.Qid, currentTask.Qcid);
         ShowFeedback("大屏模板已删除，大屏回到内置表格视图。", false);
-        BindEdit();
-    }
-
-    protected void BtnClear_Click(object sender, EventArgs e)
-    {
-        dataBll.ClearByQid(currentTask.Qid);
-        ShowFeedback("本收集表的学生提交已清空。", false);
         BindEdit();
     }
 
@@ -325,7 +334,7 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
 
     #region  GET 动作（删除类，走链接，带 confirm）
 
-    /// <summary>处理 delqid / deldid / delh5 / deltpl，返回 true 表示已重定向</summary>
+    /// <summary>处理 delqid / delh5 / deltpl，返回 true 表示已重定向</summary>
     private bool HandleGetAction()
     {
         int delQid = GetInt("delqid");
@@ -339,7 +348,7 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
             }
 
             dataBll.ClearByQid(delQid);
-            LearnSite.Common.QfTemplateHelper.DeleteAll(delQid);
+            LearnSite.Common.QfTemplateHelper.DeleteAll(delQid, task.Qcid);
             taskBll.Delete(delQid);
 
             string query = task.Qcid > 0 ? "cid=" + task.Qcid : "";
@@ -355,24 +364,16 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         if (current == null || !taskBll.IsOwner(qid, currentHid))
             return false;
 
-        int delDid = GetInt("deldid");
-        if (delDid > 0)
-        {
-            dataBll.Delete(delDid);
-            RedirectTo("已删除该条提交。", "qid=" + qid);
-            return true;
-        }
-
         if ("1".Equals(Request.QueryString["delh5"]))
         {
-            LearnSite.Common.QfTemplateHelper.DeleteH5(qid);
+            LearnSite.Common.QfTemplateHelper.DeleteH5(qid, current.Qcid);
             RedirectTo("学生收集页已删除。", "qid=" + qid);
             return true;
         }
 
         if ("1".Equals(Request.QueryString["deltpl"]))
         {
-            LearnSite.Common.QfTemplateHelper.DeleteDash(qid);
+            LearnSite.Common.QfTemplateHelper.DeleteDash(qid, current.Qcid);
             RedirectTo("大屏模板已删除。", "qid=" + qid);
             return true;
         }
@@ -381,66 +382,6 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
     }
 
     #endregion  GET 动作
-
-    #region  CSV 导出
-
-    private bool ExportIfRequested(int qid)
-    {
-        if (!"csv".Equals(Request.QueryString["export"], StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        LearnSite.Model.QfTask task = taskBll.GetModel(qid);
-        if (task == null || !taskBll.IsOwner(qid, currentHid))
-        {
-            ShowFeedback("无权导出该收集表。", true);
-            BindListPanel();
-            return true;
-        }
-
-        DataTable dt = dataBll.GetListByQid(qid, 0, 0).Tables[0];
-        List<KeyValuePair<string, string>> fields = LearnSite.BLL.QfData.ResolveFields(task.Qschema, dt);
-
-        StringBuilder csv = new StringBuilder();
-        csv.Append("学号,姓名,年级,班级,小组,提交时间");
-        foreach (KeyValuePair<string, string> f in fields)
-            csv.Append(',').Append(CsvCell(f.Value));
-        csv.Append("\r\n");
-
-        foreach (DataRow row in dt.Rows)
-        {
-            string ddata = Str(row["Ddata"]);
-            csv.Append(CsvCell(Str(row["Dsnum"]))).Append(',')
-               .Append(CsvCell(Str(row["Dsname"]))).Append(',')
-               .Append(ToInt(row["Dgrade"])).Append(',')
-               .Append(ToInt(row["Dclass"])).Append(',')
-               .Append(ToInt(row["Dgroup"])).Append(',')
-               .Append(CsvCell(Str(row["Dtime"])));
-            foreach (KeyValuePair<string, string> f in fields)
-                csv.Append(',').Append(CsvCell(LearnSite.BLL.QfData.PickValue(ddata, f.Key)));
-            csv.Append("\r\n");
-        }
-
-        Response.Clear();
-        Response.ContentType = "text/csv";
-        Response.ContentEncoding = Encoding.UTF8;
-        Response.Charset = "utf-8";
-        Response.AddHeader("Content-Disposition", "attachment; filename=qf_" + qid + ".csv");
-        Response.Write("\uFEFF" + csv.ToString());
-        Response.End();
-        return true;
-    }
-
-    private static string CsvCell(string value)
-    {
-        string text = value ?? "";
-        if (text.IndexOf('"') >= 0)
-            text = text.Replace("\"", "\"\"");
-        if (text.IndexOf(',') >= 0 || text.IndexOf('"') >= 0 || text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0)
-            text = "\"" + text + "\"";
-        return text;
-    }
-
-    #endregion  CSV 导出
 
     #region  小工具
 
@@ -511,17 +452,27 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         return int.TryParse(Request.QueryString[name], out parsed) ? parsed : 0;
     }
 
+    /// <summary>收集表所属学案的「3年级·第一学期」；学案没填年级/学期时返回空串</summary>
+    private static string CourseGradeTerm(DataRow row)
+    {
+        string text = "";
+        if (row["Cobj"] != DBNull.Value)
+            text += ToInt(row["Cobj"]) + "年级";
+        if (row["Cterm"] != DBNull.Value)
+        {
+            if (text.Length > 0)
+                text += "·";
+            text += ToInt(row["Cterm"]) == 2 ? "第二学期" : "第一学期";
+        }
+        return text;
+    }
+
     private static int ToInt(object value)
     {
         if (value == null)
             return 0;
         int parsed;
         return int.TryParse(value.ToString(), out parsed) ? parsed : 0;
-    }
-
-    private static string Str(object value)
-    {
-        return value == null ? "" : value.ToString();
     }
 
     private static string Html(object value)

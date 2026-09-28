@@ -18,6 +18,9 @@ public class qfc : IHttpHandler
     /// <summary>单次提交 JSON 的长度上限（字符）</summary>
     private const int MaxDataChars = 256 * 1024;
 
+    /// <summary>已被老师批阅（打过数据分）的提交不允许学生再改时给出的提示</summary>
+    private const string GradedMessage = "此文件已被老师批阅，无法重新提交。";
+
     public void ProcessRequest(HttpContext context)
     {
         context.Response.ContentEncoding = Encoding.UTF8;
@@ -108,11 +111,21 @@ public class qfc : IHttpHandler
         string snum = context.Server.UrlDecode(cook.Snum ?? "");
         string sname = context.Server.UrlDecode(cook.Sname ?? "");
 
+        LearnSite.BLL.QfData dataBll = new LearnSite.BLL.QfData();
+
+        // 老师已在「详细收集页」给这份提交打了数据分（Dscore>=0）：锁定，学生不能再改
+        LearnSite.Model.QfData exist = dataBll.GetModelByQidSid(task.Qid, sid);
+        if (exist != null && exist.Dscore >= 0)
+        {
+            WriteJson(context, new { success = false, code = "graded", msg = GradedMessage });
+            return;
+        }
+
         int did = 0;
         bool updated;
         try
         {
-            updated = new LearnSite.BLL.QfData().Submit(task.Qid, sid, snum, sname, cook.Sgrade, cook.Sclass, cook.Sgroup,
+            updated = dataBll.Submit(task.Qid, sid, snum, sname, cook.Sgrade, cook.Sclass, cook.Sgroup,
                 obj.ToString(Formatting.None), context.Request.UserHostAddress, out did);
         }
         catch (Exception ex)
@@ -193,7 +206,7 @@ public class qfc : IHttpHandler
     {
         if (!LearnSite.Common.CookieHelp.IsStudentLogin())
         {
-            WriteJson(context, new { success = false, code = "unauthorized", msg = "请先登录学生账号" });
+            ReadForTeacherPreview(context, task);
             return;
         }
 
@@ -215,6 +228,9 @@ public class qfc : IHttpHandler
         {
             success = true,
             task = TaskJson(task),
+            // 已批阅（Dscore>=0）时学生收集页要显示提示并禁止再提交
+            graded = mine != null && mine.Dscore >= 0,
+            gradedMsg = GradedMessage,
             me = new
             {
                 sid = cook.Sid,
@@ -224,6 +240,67 @@ public class qfc : IHttpHandler
                 cls = cook.Sclass,
                 group = cook.Sgroup
             },
+            mine = mineObj
+        });
+    }
+
+    /// <summary>
+    /// 老师按 sid 读某个学生的提交：教师端「详细收集页」用它把学生填的内容回填到收集页模板里。
+    /// 只允许收集表的创建老师读，且必须显式传 sid。
+    /// </summary>
+    private void ReadForTeacherPreview(HttpContext context, LearnSite.Model.QfTask task)
+    {
+        if (!LearnSite.Common.CookieHelp.IsTeacherLogin())
+        {
+            WriteJson(context, new { success = false, code = "unauthorized", msg = "请先登录学生账号" });
+            return;
+        }
+
+        int sid = ParsePositiveInt(context.Request["sid"]);
+        if (sid <= 0)
+        {
+            WriteJson(context, new { success = false, code = "bad_request", msg = "缺少学生 id" });
+            return;
+        }
+
+        int hid = new LearnSite.Model.TeaCook().Hid;
+        if (!new LearnSite.BLL.QfTask().IsOwner(task.Qid, hid))
+        {
+            WriteJson(context, new { success = false, code = "forbidden", msg = "该收集表不属于当前教师" });
+            return;
+        }
+
+        LearnSite.Model.QfData submission = new LearnSite.BLL.QfData().GetModelByQidSid(task.Qid, sid);
+
+        object mineObj = null;
+        object meObj = null;
+        if (submission != null)
+        {
+            mineObj = new
+            {
+                did = submission.Did,
+                time = submission.Dtime.ToString("yyyy-MM-dd HH:mm:ss"),
+                data = LearnSite.BLL.QfData.UnwrapData(submission.Ddata)
+            };
+            meObj = new
+            {
+                sid = submission.Dsid,
+                snum = submission.Dsnum ?? "",
+                sname = submission.Dsname ?? "",
+                grade = submission.Dgrade,
+                cls = submission.Dclass,
+                group = submission.Dgroup
+            };
+        }
+
+        WriteJson(context, new
+        {
+            success = true,
+            preview = true,
+            task = TaskJson(task),
+            graded = submission != null && submission.Dscore >= 0,
+            gradedMsg = GradedMessage,
+            me = meObj,
             mine = mineObj
         });
     }

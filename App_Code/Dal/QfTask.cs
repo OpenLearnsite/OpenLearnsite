@@ -111,11 +111,45 @@ namespace LearnSite.DAL
         {
             StringBuilder strSql = new StringBuilder();
             strSql.Append("select Qid,Qtitle,Qcid,Qschema,Qowner,Qpublish,Qdate from QfTask ");
-            strSql.Append(" where Qcid=@Qcid order by Qid asc");
+            strSql.Append(" where Qcid=@Qcid order by Qid desc");
             SqlParameter[] parameters = {
                     new SqlParameter("@Qcid", SqlDbType.Int, 4)
             };
             parameters[0].Value = Qcid;
+
+            return DbHelperSQL.Query(strSql.ToString(), parameters);
+        }
+
+        /// <summary>
+        /// 已有收集表的学案编号（teacher/course.aspx 学案列表用它判断「数据收集表」按钮要不要置灰）。
+        /// 不按创建老师过滤：收集表管理页 ?cid= 列出的是该学案下所有收集表。
+        /// </summary>
+        public DataSet GetBoundCourseIds()
+        {
+            return DbHelperSQL.Query("select distinct Qcid from QfTask where Qcid>0");
+        }
+
+        /// <summary>
+        /// 按「教师 + 年级 + 学期」列出收集表：收集表本身没有年级/学期，
+        /// 由它绑定的学案推导（QfTask.Qcid → Courses.Cobj / Courses.Cterm）；
+        /// 未绑定学案的收集表（Qcid=0）没有年级/学期，任何筛选下都一并列出。
+        /// </summary>
+        public DataSet GetListByGradeTerm(int Qowner, int Cobj, int Cterm)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("select t.Qid,t.Qtitle,t.Qcid,t.Qschema,t.Qowner,t.Qpublish,t.Qdate,");
+            strSql.Append(" isnull(c.Ctitle,'') as Ctitle,c.Cobj,c.Cterm");
+            strSql.Append(" from QfTask t left join Courses c on t.Qcid=c.Cid");
+            strSql.Append(" where t.Qowner=@Qowner and (t.Qcid=0 or (c.Cobj=@Cobj and c.Cterm=@Cterm))");
+            strSql.Append(" order by t.Qid desc");
+            SqlParameter[] parameters = {
+                    new SqlParameter("@Qowner", SqlDbType.Int, 4),
+                    new SqlParameter("@Cobj", SqlDbType.Int, 4),
+                    new SqlParameter("@Cterm", SqlDbType.Int, 4)
+            };
+            parameters[0].Value = Qowner;
+            parameters[1].Value = Cobj;
+            parameters[2].Value = Cterm;
 
             return DbHelperSQL.Query(strSql.ToString(), parameters);
         }

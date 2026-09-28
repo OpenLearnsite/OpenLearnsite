@@ -674,10 +674,15 @@ namespace LearnSite.DAL
             mySql.Append(" where Snum=qt.Qnum and Sgrade=@Sgrade ");
             DbHelperSQL.ExecuteSql(mySql.ToString(), parameters);
 
+            // 调查（H5）：累加数据收集表里老师给的数据分（teacher/qfdetail.aspx 打分，-1 表示未打分不计入）。
+            // 收集表本身没有学期，只累加「绑定在本年级本学案学期」的收集表，未绑定收集表的分不参与。
             StringBuilder mySqlv = new StringBuilder();
-            mySqlv.Append("update Students set Svscore=sv.sqe from( SELECT Fnum, ISNULL(SUM(Fscore),0)as sqe FROM SurveyFeedback ");
-            mySqlv.Append(" where Fvtype=1 and Fyear=@Syear and Fgrade=@Sgrade and Fterm=@Cterm group by Fnum )as sv ");
-            mySqlv.Append(" where Snum=sv.Fnum and Sgrade=@Sgrade ");
+            mySqlv.Append("update Students set Svscore=qv.sqe from( SELECT Dsid, ISNULL(SUM(Dscore),0)as sqe FROM QfData ");
+            mySqlv.Append(" where Dscore>=0 and Qid in ( ");
+            mySqlv.Append("select Qid from QfTask where Qcid in ( ");
+            mySqlv.Append("select Cid from Courses where Cterm=@Cterm and Cobj=@Sgrade");
+            mySqlv.Append(" )) group by Dsid )as qv ");
+            mySqlv.Append(" where Sid=qv.Dsid and Sgrade=@Sgrade ");
             DbHelperSQL.ExecuteSql(mySqlv.ToString(), parameters);
 
             StringBuilder mySqlp = new StringBuilder();
@@ -727,7 +732,7 @@ namespace LearnSite.DAL
             DateTime dt = DateTime.Now;
             string today = dt.Year.ToString() + "-" + dt.Month.ToString() + "-" + dt.Day;
             string FileName = "TermExcel" + today;
-            string strSql = "select Snum as 学号,(cast(Sgrade as nvarchar(20))+'.'+cast(Sclass as nvarchar(20))) as 班级,Sname as 姓名,Sscore as 作品,Sgscore as 小组,Spscore as 讨论,Stxtform as 表单,Svscore as 调查,Swscore as 网页, Squiz as 测验,Schinese as 拼音,Sfscore as 英语,Stscore as 中文,Sattitude as 表现,Sallscore as 总分折算,Sape as 评定,Stenscore as 综合 FROM Students,Room where Sgrade=Rgrade and Sclass=Rclass and Rhid=" + hid.ToString() + " order by Sgrade asc,Sclass asc,Snum asc";
+            string strSql = "select Snum as 学号,(cast(Sgrade as nvarchar(20))+'.'+cast(Sclass as nvarchar(20))) as 班级,Sname as 姓名,Sscore as 作品,Sgscore as 小组,Spscore as 讨论,Stxtform as 表单,Svscore as H5,Swscore as 网页, Squiz as 测验,Schinese as 拼音,Sfscore as 英语,Stscore as 中文,Sattitude as 表现,Sallscore as 总分折算,Sape as 评定,Stenscore as 综合 FROM Students,Room where Sgrade=Rgrade and Sclass=Rclass and Rhid=" + hid.ToString() + " order by Sgrade asc,Sclass asc,Snum asc";
             DataSet ds = DbHelperSQL.Query(strSql);
             Common.DataExcel.DataSetToExcel(ds, FileName);
         }

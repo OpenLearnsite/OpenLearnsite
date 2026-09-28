@@ -6,7 +6,8 @@ using System.Web;
 using Newtonsoft.Json;
 
 /// <summary>
-/// 收集数据汇总大屏：有上传模板（App_Data/qftpl/{qid}/template.html）就渲染模板并把数据以
+/// 收集数据汇总大屏：有上传模板（绑定学案时在 ~/store/{学案id}/qftpl{收集表id}.html，
+/// 未绑定时在 App_Data/qftpl/{qid}/template.html）就渲染模板并把数据以
 /// window.QF_DATA 注入；没模板就用内置表格视图（10 秒自动刷新）。
 /// 只允许收集表的创建老师查看。
 /// </summary>
@@ -83,9 +84,9 @@ public partial class Teacher_qfdash : System.Web.UI.Page
             + ";window.QF_DATA=" + qfData + ";</script>";
 
         string html;
-        if (LearnSite.Common.QfTemplateHelper.DashExists(qid))
+        if (LearnSite.Common.QfTemplateHelper.DashExists(qid, task.Qcid))
         {
-            html = LearnSite.Common.QfTemplateHelper.InjectScript(LearnSite.Common.QfTemplateHelper.ReadDash(qid), inject);
+            html = LearnSite.Common.QfTemplateHelper.InjectScript(LearnSite.Common.QfTemplateHelper.ReadDash(qid, task.Qcid), inject);
             if (string.IsNullOrEmpty(html))
                 html = BuildDefaultView(task, managePage, studentPage, inject);
         }

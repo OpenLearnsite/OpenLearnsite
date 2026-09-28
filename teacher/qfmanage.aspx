@@ -3,9 +3,10 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
 <style>
     .qf-page { padding: 22px; }
-    .qf-head { margin-bottom: 18px; }
+    .qf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
     .qf-head h1 { margin: 0 0 8px; font-size: 24px; color: #0f172a; }
     .qf-sub { margin: 0; color: #64748b; font-size: 14px; line-height: 1.7; }
+    .qf-help { flex: 0 0 auto; white-space: nowrap; }
     .qf-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; margin-bottom: 18px; }
     .qf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #f1f5f9; }
     .qf-card-title { font-size: 15px; font-weight: 700; color: #0f172a; }
@@ -38,12 +39,24 @@
     .qf-table a { color: #2563eb; text-decoration: none; margin-right: 10px; }
     .qf-table a:hover { text-decoration: underline; }
     .qf-empty { padding: 26px; text-align: center; color: #94a3b8; font-size: 13px; }
+    .qf-json { display: inline-block; max-width: 460px; max-height: 168px; overflow: auto; vertical-align: top; text-align: left; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 6px; padding: 6px 8px; font-family: Consolas, 'Courier New', monospace; font-size: 12px; line-height: 1.6; color: #0f172a; white-space: pre; }
+    .qf-editrow td { background: #f8fafc; }
+    .qf-editrow .qf-field { margin-bottom: 10px; }
+    .qf-filter { display: inline-flex; align-items: center; gap: 8px; }
+    .qf-filter-label { font-size: 13px; color: #475569; }
+    .qf-select { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; color: #0f172a; background: #fff; }
+    .qf-term { margin-left: 6px; color: #94a3b8; font-size: 12px; }
+    .qf-red { color: #dc2626; }
+    .qf-red code { color: inherit; }
 </style>
 
 <div class="qf-page">
     <div class="qf-head">
-        <h1>数据收集表</h1>
-        <p class="qf-sub">给 H5 学案建一个收集表，学生提交的数据整包入库；同一学生重复提交为修改，不会新增记录。大屏可用 AI 生成的 HTML 模板展示。</p>
+        <div>
+            <h1>数据收集表</h1>
+            <p class="qf-sub">给 H5 学案建一个收集表，学生提交的数据整包入库；同一学生重复提交为修改，不会新增记录。大屏可用 AI 生成的 HTML 模板展示。</p>
+        </div>
+        <asp:HyperLink ID="HLHelp" runat="server" NavigateUrl="~/help/qfmanage.html" Target="_blank" CssClass="qf-btn qf-help" Text="使用帮助" ToolTip="打开数据收集表操作说明" />
     </div>
 
     <asp:Literal ID="LitFeedback" runat="server" />
@@ -52,7 +65,16 @@
         <div class="qf-card">
             <div class="qf-card-head">
                 <span class="qf-card-title">收集表列表</span>
-                <asp:Button ID="BtnNew" runat="server" Text="新建收集表" CssClass="qf-btn qf-btn--primary" OnClick="BtnNew_Click" />
+                <span class="qf-filter" id="FilterRow" runat="server">
+                    <span class="qf-filter-label">年级</span>
+                    <asp:DropDownList ID="DDLgrade" runat="server" AutoPostBack="True" OnSelectedIndexChanged="DDLgrade_SelectedIndexChanged" CssClass="qf-select" ToolTip="按学案的年级筛选收集表" />
+                    <span class="qf-filter-label">学期</span>
+                    <asp:DropDownList ID="DDLterm" runat="server" AutoPostBack="True" OnSelectedIndexChanged="DDLterm_SelectedIndexChanged" CssClass="qf-select" ToolTip="按学案的学期筛选收集表">
+                        <asp:ListItem Value="1">第一学期</asp:ListItem>
+                        <asp:ListItem Value="2">第二学期</asp:ListItem>
+                    </asp:DropDownList>
+                    <asp:Button ID="BtnNew" runat="server" Text="新建收集表" CssClass="qf-btn qf-btn--primary" OnClick="BtnNew_Click" />
+                </span>
             </div>
             <div class="qf-card-body">
                 <asp:Literal ID="LitList" runat="server" />
@@ -113,22 +135,6 @@
                         <span class="qf-code">&lt;script src="<asp:Literal ID="LitClientJs" runat="server" />" data-qf="<asp:Literal ID="LitQidAttr" runat="server" />"&gt;&lt;/script&gt;</span>
                     </p>
                 </div>
-            </div>
-        </div>
-
-        <div class="qf-card">
-            <div class="qf-card-head">
-                <span class="qf-card-title">学生提交数据</span>
-                <span class="qf-inline">
-                    <asp:Literal ID="LitCount" runat="server" />
-                    <asp:Button ID="BtnClear" runat="server" Text="清空本表数据" CssClass="qf-btn qf-btn--danger" OnClick="BtnClear_Click" OnClientClick="return confirm('确定清空本收集表的全部学生提交吗？清空后不可恢复。');" />
-                    <asp:HyperLink ID="HLcsv" runat="server" CssClass="qf-btn" Text="导出 CSV" />
-                    <asp:HyperLink ID="HLdash" runat="server" CssClass="qf-btn" Text="打开汇总大屏" Target="_blank" />
-                    <asp:HyperLink ID="HLstudent" runat="server" CssClass="qf-btn" Text="打开学生收集页" Target="_blank" />
-                </span>
-            </div>
-            <div class="qf-card-body">
-                <asp:Literal ID="LitData" runat="server" />
             </div>
         </div>
 

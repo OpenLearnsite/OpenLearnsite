@@ -52,7 +52,8 @@ namespace LearnSite.Store
                         {
                             _progressLog.Add("✓ 已从压缩包中提取 Course.xml");
                             msg = -2;
-                            int newCid = ImportXml(savePath, cobj, Hid); //从当前文件夹读取 xml文件，将学案导入到数据库中（自动修改学案内容的链接地址）
+                            Dictionary<int, int> qfIdMap = new Dictionary<int, int>();
+                            int newCid = ImportXml(savePath, cobj, Hid, out qfIdMap); //从当前文件夹读取 xml文件，将学案导入到数据库中（自动修改学案内容的链接地址）
                             if (newCid != -1)    //再创建新Cid文件夹，再学案包再解压到新Cid文件夹中。
                             {
                                 _progressLog.Add("✓ 学案数据已导入数据库，新学案编号: " + newCid);
@@ -66,6 +67,9 @@ namespace LearnSite.Store
                                 // 仍用UnpackFiles提取剩余非图片文件
                                 LearnSite.Store.SharpZip.UnpackFiles(saveFile, newCidPath);
                                 DelOtherFiles(newCidPath);//递归调用自己，直接删除目录及子目录下后缀为asp|aspx|exe的非法文件
+
+                                // 收集表模板文件在包里的名字带的是旧 Qid，这里改成新 Qid（必须在文件解压之后）
+                                RenameQfTemplates(newCidPath, qfIdMap);
 
                                 _progressLog.Add("✓ 导入完成！");
                                 msg = newCid;//导入成功则返回学案自动编号
@@ -203,8 +207,9 @@ namespace LearnSite.Store
             return copied;
         }
 
-        private static int ImportXml(string xmlPath, int cobj, int Hid)
+        private static int ImportXml(string xmlPath, int cobj, int Hid, out Dictionary<int, int> qfIdMap)
         {
+            qfIdMap = new Dictionary<int, int>();
             int newCid = -1;
             string xmlFile = Common.Flatform.Checkbdir(xmlPath) + "Course.xml";
             if (File.Exists(xmlFile))
@@ -222,6 +227,8 @@ namespace LearnSite.Store
                 DataTable dtConsole = new DataTable();
                 DataTable dtProblem = new DataTable();
                 DataTable dtJudgeArg = new DataTable();
+                DataTable dtQfTask = new DataTable();
+                DataTable dtCourseKB = new DataTable();
 
                 ds.ReadXml(xmlFile);//读取xml文件到ds
                 if (ds.Tables.Contains("Course"))
@@ -248,6 +255,10 @@ namespace LearnSite.Store
                     dtProblem = ds.Tables["Problem"];//获得测评试题表
                 if (ds.Tables.Contains("JudgeArg"))
                     dtJudgeArg = ds.Tables["JudgeArg"];//获得自动批改表
+                if (ds.Tables.Contains("QfTask"))
+                    dtQfTask = ds.Tables["QfTask"];//获得数据收集表（老包没有此节点，留空即可）
+                if (ds.Tables.Contains("CourseKB"))
+                    dtCourseKB = ds.Tables["CourseKB"];//获得学案-知识库绑定（老包没有此节点，留空即可）
 
                 
                 if (dtCourse != null && dtMission != null)
@@ -264,6 +275,12 @@ namespace LearnSite.Store
                         CreateTxtForm(dtTxtForm, newCid);
                     if (dtConsole != null)
                         CreateConsole(dtConsole, dtProblem, newCid, Hid);//循环解决两张表编号关联
+
+                    //数据收集表：新 Qid 由库里自增生成，映射交给 PackageUpload 改模板文件名
+                    ImportQfTask(dtQfTask, newCid, Hid, qfIdMap);
+
+                    //学案-知识库绑定：绑定到新学案编号
+                    ImportCourseKB(dtCourseKB, newCid);
 
                     //要重建导航内编号
                     LearnSite.BLL.ListMenu lbll = new BLL.ListMenu();
@@ -284,10 +301,110 @@ namespace LearnSite.Store
                 dtConsole.Dispose();
                 dtProblem.Dispose();
                 dtJudgeArg.Dispose();
+                dtQfTask.Dispose();
+                dtCourseKB.Dispose();
 
                 //File.Delete(xmlFile);
             }
             return newCid;
+        }
+
+        /// <summary>
+        /// 导入数据收集表：Qid 由新库自增生成，Qcid 换成新学案编号，Qowner 换成当前导入教师，
+        /// 收集状态重置为开放（0）。旧 Qid → 新 Qid 的映射回传给调用方，用于给模板文件改名。
+        /// 只导入收集表定义，不导入学生提交数据。
+        /// </summary>
+        private static void ImportQfTask(DataTable qdt, int Cid, int Hid, Dictionary<int, int> map)
+        {
+            if (qdt == null || qdt.Rows.Count == 0)
+                return;
+
+            LearnSite.BLL.QfTask bll = new LearnSite.BLL.QfTask();
+            int ok = 0;
+            for (int i = 0; i < qdt.Rows.Count; i++)
+            {
+                DataRow row = qdt.Rows[i];
+                LearnSite.Model.QfTask model = new LearnSite.Model.QfTask();
+                model.Qtitle = row["Qtitle"] == DBNull.Value ? "未命名收集表" : row["Qtitle"].ToString();
+                model.Qcid = Cid;
+                model.Qschema = row["Qschema"] == DBNull.Value ? "" : row["Qschema"].ToString();
+                model.Qowner = Hid;
+                model.Qpublish = 0;
+                model.Qdate = DateTime.Now;
+
+                int oldQid = row["Qid"] == DBNull.Value ? 0 : Convert.ToInt32(row["Qid"]);
+                int newQid = bll.Add(model);
+                if (newQid > 0)
+                {
+                    ok++;
+                    if (oldQid > 0)
+                        map[oldQid] = newQid;
+                }
+            }
+            _progressLog.Add("✓ 已导入 " + ok + " 个数据收集表");
+        }
+
+        /// <summary>
+        /// 收集表模板文件在包里的名字带的是旧 Qid（store/{学案}/qf{旧Qid}.html、qftpl{旧Qid}.html），
+        /// 而导入后收集表拿到的是新 Qid，这里把文件名改成新 Qid，运行时才找得到模板。
+        /// 必须在压缩包剩余文件解压到新学案目录之后调用。
+        /// </summary>
+        private static void RenameQfTemplates(string storeDir, Dictionary<int, int> map)
+        {
+            if (map == null || map.Count == 0 || string.IsNullOrEmpty(storeDir) || !Directory.Exists(storeDir))
+                return;
+
+            int renamed = 0;
+            foreach (KeyValuePair<int, int> pair in map)
+            {
+                if (pair.Key == pair.Value)
+                    continue;
+                if (RenameOneFile(storeDir,
+                    LearnSite.Common.QfTemplateHelper.StoreH5FileName(pair.Key),
+                    LearnSite.Common.QfTemplateHelper.StoreH5FileName(pair.Value)))
+                    renamed++;
+                if (RenameOneFile(storeDir,
+                    LearnSite.Common.QfTemplateHelper.StoreDashFileName(pair.Key),
+                    LearnSite.Common.QfTemplateHelper.StoreDashFileName(pair.Value)))
+                    renamed++;
+            }
+            if (renamed > 0)
+                _progressLog.Add("✓ 已为新收集表改名 " + renamed + " 个模板文件");
+        }
+
+        /// <summary>同目录改名；源文件不存在或目标已存在时返回 false</summary>
+        private static bool RenameOneFile(string dir, string oldName, string newName)
+        {
+            string src = Path.Combine(dir, oldName);
+            string dst = Path.Combine(dir, newName);
+            if (oldName == newName || !File.Exists(src) || File.Exists(dst))
+                return false;
+            File.Move(src, dst);
+            return true;
+        }
+
+        /// <summary>
+        /// 导入学案-知识库绑定：Cid 换成新学案编号。原本按学案一对一保存，
+        /// 这里用 SaveBinding 语义，重复绑定只保留最后一条。
+        /// </summary>
+        private static void ImportCourseKB(DataTable kdt, int Cid)
+        {
+            if (kdt == null || kdt.Rows.Count == 0)
+                return;
+
+            LearnSite.BLL.CourseKB bll = new LearnSite.BLL.CourseKB();
+            int ok = 0;
+            for (int i = 0; i < kdt.Rows.Count; i++)
+            {
+                DataRow row = kdt.Rows[i];
+                string kbPath = row["KbPath"] == DBNull.Value ? "" : row["KbPath"].ToString();
+                if (string.IsNullOrEmpty(kbPath))
+                    continue;
+                if (bll.SaveBinding(Cid, kbPath))
+                    ok++;
+            }
+            if (ok > 0)
+                _progressLog.Add("✓ 已导入 " + ok + " 条学案知识库绑定");
         }
 
         /// <summary>
@@ -362,7 +479,7 @@ namespace LearnSite.Store
             }
         }
         /// <summary>
-        /// 从旧版学案导入Survey调查测验
+        /// 从旧版学案导入Survey调查测验（Vtype=1 测验、Vtype=0 调查都导入）
         /// </summary>
         private static void CreateSurveyImport(DataTable sdt, DataTable qdt, DataTable idt, int Cid, int Hid)
         {
@@ -371,29 +488,28 @@ namespace LearnSite.Store
             for (int i = 0; i < sCount; i++)
             {
                 LearnSite.Model.Survey model = surveyBll.GetModel(sdt, i);
-                if (model.Vtype == 1) // 仅导入测验类型（Vtype=1）
+                int oldCid = model.Vcid ?? 0;
+                int oldVid = model.Vid;
+                model.Vcid = Cid;
+                model.Vhid = Hid;
+                model.Vdate = DateTime.Now;
+                if (!model.Vtype.HasValue)
+                    model.Vtype = 0;//老数据可能没写 Vtype，按调查处理
+                int newVid = surveyBll.Add(model);
+
+                if (qdt != null && newVid > 0)
                 {
-                    int oldCid = model.Vcid ?? 0;
-                    int oldVid = model.Vid;
-                    model.Vcid = Cid;
-                    model.Vhid = Hid;
-                    model.Vdate = DateTime.Now;
-                    int newVid = surveyBll.Add(model);
-
-                    if (qdt != null && newVid > 0)
+                    DataView qdv = new DataView(qdt);
+                    if (qdv.Table.Columns.Contains("Qvid"))
                     {
-                        DataView qdv = new DataView(qdt);
-                        if (qdv.Table.Columns.Contains("Qvid"))
-                        {
-                            qdv.RowFilter = "Qvid=" + oldVid.ToString();
-                            CreateSurveyQuestion(qdv.ToTable(), newVid, Cid, idt, oldCid);
-                        }
+                        qdv.RowFilter = "Qvid=" + oldVid.ToString();
+                        CreateSurveyQuestion(qdv.ToTable(), newVid, Cid, idt, oldCid);
                     }
-
-                    // 更新题目总数和总分
-                    surveyBll.Updatevtotal(newVid);
-                    surveyBll.Updatevscore(newVid);
                 }
+
+                // 更新题目总数和总分
+                surveyBll.Updatevtotal(newVid);
+                surveyBll.Updatevscore(newVid);
             }
         }
 

@@ -46,6 +46,22 @@ namespace LearnSite.BLL
             return dal.GetListByOwner(Qowner);
         }
 
+        /// <summary>
+        /// 按「教师 + 年级 + 学期」列出收集表（年级/学期由收集表绑定的学案推导）
+        /// </summary>
+        public DataSet GetListByGradeTerm(int Qowner, int Cobj, int Cterm)
+        {
+            return dal.GetListByGradeTerm(Qowner, Cobj, Cterm);
+        }
+
+        /// <summary>
+        /// 已有收集表的学案编号（学案列表用来判断「数据收集表」按钮要不要置灰）
+        /// </summary>
+        public DataSet GetBoundCourseIds()
+        {
+            return dal.GetBoundCourseIds();
+        }
+
         public bool IsOwner(int Qid, int Qowner)
         {
             return dal.Exists(Qid, Qowner);

@@ -34,6 +34,12 @@ namespace LearnSite.BLL
             return dal.CountByQid(Qid);
         }
 
+        /// <summary>某收集表里已打数据分的提交条数（用于列表里的「批阅数」）</summary>
+        public int CountScoredByQid(int Qid)
+        {
+            return dal.CountScoredByQid(Qid);
+        }
+
         public bool Delete(int Did)
         {
             return dal.Delete(Did);
@@ -42,6 +48,54 @@ namespace LearnSite.BLL
         public bool ClearByQid(int Qid)
         {
             return dal.ClearByQid(Qid);
+        }
+
+        /// <summary>
+        /// 只更新某条提交的数据内容（Ddata）。返回 false 表示该条已不存在。
+        /// </summary>
+        public bool UpdateDdata(int Did, string Ddata)
+        {
+            if (Did <= 0)
+                return false;
+            return dal.UpdateDdata(Did, Ddata ?? "");
+        }
+
+        /// <summary>
+        /// 数据分是否合法：-1 未打分；0/2/4/6/8/10 对应 F/E/D/C/B/A（满分 10 分）
+        /// </summary>
+        public static bool IsValidScore(int score)
+        {
+            return score == -1 || score == 0 || score == 2 || score == 4 || score == 6 || score == 8 || score == 10;
+        }
+
+        /// <summary>
+        /// 数据分的等级字母（10=A、8=B、6=C、4=D、2=E、0=F）；-1 未打分返回空串
+        /// </summary>
+        public static string ScoreGrade(int score)
+        {
+            switch (score)
+            {
+                case 10: return "A";
+                case 8: return "B";
+                case 6: return "C";
+                case 4: return "D";
+                case 2: return "E";
+                case 0: return "F";
+                default: return "";
+            }
+        }
+
+        /// <summary>
+        /// 更新某条提交的数据分（-1 未打分 / 0,2,4,6,8,10 对应 F..A）。
+        /// 返回 false 表示取值非法或该条已不存在。
+        /// </summary>
+        public bool UpdateScore(int Did, int Dscore)
+        {
+            if (Did <= 0)
+                return false;
+            if (!IsValidScore(Dscore))
+                return false;
+            return dal.UpdateScore(Did, Dscore);
         }
 
         /// <summary>
