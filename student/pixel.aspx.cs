@@ -69,6 +69,19 @@ public partial class Student_pixel : System.Web.UI.Page
                 {
                     string pixurl = wmodel.Wurl;
                     PixFile = wmodel.Wcode;
+                    // 兼容历史数据：Wcode 为空时从 .pxl 文件读取像素数据
+                    if (string.IsNullOrEmpty(PixFile) && !string.IsNullOrEmpty(pixurl))
+                    {
+                        try
+                        {
+                            string pixelpath = Server.MapPath(pixurl);
+                            if (System.IO.File.Exists(pixelpath))
+                            {
+                                PixFile = System.IO.File.ReadAllText(pixelpath);
+                            }
+                        }
+                        catch { }
+                    }
                 }
 
                 this.Page.Title = HttpUtility.UrlDecode(Sname) + " " + Snum + " " + model.Mtitle;

@@ -65,10 +65,13 @@
 <i class="fa fa-reply" aria-hidden="true"></i><span>返回学案</span></button>
 </div>
 
-   <div id="mcontext" style="display: none; background: #D1D1D1; overflow-y: auto; overflow-x: hidden;
-        position: absolute;   height: 420px; z-index: 999;  bottom: 0px; right:0px;opacity:99%; ">
-        <div style="margin:6px; ">
-        <%=Mcontents %><br />
+
+    <!-- 学案滑动窗口 -->
+    <div id="mcontext" style="display: none; background: #fffdea; overflow-y: auto; overflow-x: hidden;
+         position: absolute; width: 500px; height: 50%; z-index: 999; opacity:0.9; font-size: 16px;
+         right: 0px; bottom: 0px; padding: 2px;">
+        <div style="margin:10px;">
+            <%=Mcontents %>
         </div>
     </div>
 
@@ -80,7 +83,11 @@
     </div>
     <script type="text/javascript">
         window.__htmleditConfig = {
-            snum: "<%=Snum %>"
+            snum: "<%=Snum %>",
+            lid: "<%=Lid %>",
+            id: "<%=Id %>",
+            mypage: "<%=MyPage %>",
+            htmlContent: "<%=HtmlContent %>"
         };
     </script>
     <script type="text/javascript" src="../js/htmledit.js"></script>

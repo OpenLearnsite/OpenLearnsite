@@ -16,7 +16,7 @@ public partial class Manager_upgrade : System.Web.UI.Page
 
             Textthisyear.Text = DateTime.Now.ToLongDateString();
         }
-        if (Session["Upgraded"] != null)
+        if (Application["Upgraded"] != null)
         {
             Btnupgrade.Enabled = false;
             Labelmsg.Text = "您已经执行过学年升级操作了，注意请不要重复操作！";
@@ -50,8 +50,8 @@ public partial class Manager_upgrade : System.Web.UI.Page
                     rbll.UpdateRhidNone();//清除班级选择
                     LearnSite.BLL.Courses bll = new LearnSite.BLL.Courses();
                     bll.HideCourse();//将所有发布的学案收回，处于未发布状态
-                    LearnSite.Common.WordProcess.Alert("请给任课老师重新选择新学期任教班级!", this.Page);
-                    Session["Upgraded"] = "Done";
+                    Application["Upgraded"] = "Done";
+                    LearnSite.Common.WordProcess.AlertJump("请给任课老师重新选择新学期任教班级!", Request.RawUrl, this.Page);
                 }
                 else
                 {

@@ -85,6 +85,7 @@
 		<h1 > 
 		Pixel Art Maker 像素画 <input type="color" id="colorPicker"/>
 		<span class="pixel-toolbar">
+			<button type="button" onclick="showMission()" class="pixel-toolbar__btn pixel-toolbar__btn--secondary"><i class="fa fa-book" aria-hidden="true"></i><span>查看学案</span></button>
 			<button id="savebtn" class="pixel-toolbar__btn" type="button"><i class="fa fa-save" aria-hidden="true"></i><span>保存作品</span></button>
 			<button id="playbtn" class="pixel-toolbar__btn pixel-toolbar__btn--secondary" type="button"><i class="fa fa-play" aria-hidden="true"></i><span>播放预览</span></button>
 			<button id="returnbtn" class="pixel-toolbar__btn pixel-toolbar__btn--neutral" type="button"><i class="fa fa-reply" aria-hidden="true"></i><span>返回学案</span></button>
@@ -105,10 +106,20 @@
 		<div id="minus" title="删除当前帧">-</div>
 	</div>
 		<div id="fm1" class="frame"></div>
-</div>
+  </div>
 </div>
 
 <audio id="myaudio" src="../pixelartmaker/music.mp3" autoplay="autoplay" hidden="true" ></audio>	
+
+    <!-- 学案滑动窗口 -->
+    <div id="mcontext" style="display: none; background: #fffdea; overflow-y: auto; overflow-x: hidden;
+         position: fixed; width: 500px; height: 50%; z-index: 9999; opacity:0.9; font-size: 16px;
+         right: 0px; bottom: 0px; padding: 2px;">
+        <div style="margin:10px;">
+            <h4><%=Titles %></h4>
+            <%=Mcontents %>
+        </div>
+    </div>
 
 <script type="text/javascript" >
     var id = "<%=Id %>";
@@ -118,6 +129,10 @@
         if (confirm('是否离开当前活动页面？请先保存作品。') == true) {
             window.location.href = "<%=Fpage %>"
         }
+    }
+
+    function showMission() {
+        $("#mcontext").slideToggle();
     }
 </script>
 <script src='../pixelartmaker/lz-string-1.4.4.js' type="text/javascript" ></script>

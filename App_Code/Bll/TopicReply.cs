@@ -52,16 +52,14 @@ namespace LearnSite.BLL
         /// <summary>
         /// 给本班所有回复评分+2
         /// </summary>
-        /// <param name="Rid"></param>
         public int UpdateAllscore(int Rtid, int Rgrade, int Rclass, int Ryear)
         {
             return dal.UpdateAllscore(Rtid, Rgrade, Rclass, Ryear);
         }
         /// <summary>
-        /// 给本班所有回复评分+2
+        /// 给本班所有回复评分-2（最低0分）
         /// </summary>
-        /// <param name="Rid"></param>
-        public int UpdateAllscore6(int Rtid, int Rgrade, int Rclass, int Ryear)
+        public int LessAllscore(int Rtid, int Rgrade, int Rclass, int Ryear)
         {
             return dal.UpdateAllscore6(Rtid, Rgrade, Rclass, Ryear);
         }

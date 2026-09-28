@@ -679,7 +679,15 @@ namespace LearnSite.BLL
         {
             dal.TermExcel(hid);
         }
-                /// <summary>
+        /// <summary>
+        /// 导出指定年级班级学生表基本数据Excel
+        /// </summary>
+        public void StudentsToExcel(int Sgrade, int Sclass)
+        {
+            dal.StudentsToExcel(Sgrade, Sclass);
+        }
+
+        /// <summary>
         /// 学生表基本数据导出Excel
         /// </summary>
         public void StudentsToExcel()
@@ -988,7 +996,29 @@ namespace LearnSite.BLL
         public void ChangeSleader(int Sid)
         {
             dal.ChangeSleader(Sid);
-        }       
+        }
+        /// <summary>
+        /// 获取下一个可用组号
+        /// </summary>
+        public int GetNextGroupNumber(int Sgrade, int Sclass)
+        {
+            return dal.GetNextGroupNumber(Sgrade, Sclass);
+        }
+        /// <summary>
+        /// 创建组成员，同时设置组号和组长标记
+        /// </summary>
+        public void CreateGroupMember(int Sid, int Sgroup, bool isLeader)
+        {
+            dal.CreateGroupMember(Sid, Sgroup, isLeader);
+        }
+        /// <summary>
+        /// 自动判断创建小组或切换组长身份：
+        /// Sleader=1时卸任，Sgroup>0时升任组长，Sgroup=0时创建新组
+        /// </summary>
+        public void CreateOrToggleGroupLeader(int Sid, int Sgrade, int Sclass)
+        {
+            dal.CreateOrToggleGroupLeader(Sid, Sgrade, Sclass);
+        }
         /// <summary>
         /// 获取班级所有小组队长信息
         /// </summary>

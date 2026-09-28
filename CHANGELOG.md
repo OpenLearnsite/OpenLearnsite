@@ -1,5 +1,392 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-09-28 (v2.0.0.7)
+
+### 版本发布
+- **v2.0.0.7 发布**：将 dev 分支全部更新合入 master 发布线（上一发布线版本为 v2.0.0.5，本次发布同时覆盖 dev 线 v2.0.6 及之后的所有更新）。
+- 本次版本包含 2026-07-02 至 2026-09-19 的全部更新，重点内容：
+  - 新功能：课堂调查活动、上传空间文件夹上传与插入表格面板、导出到 OpenLearn-Next 数据迁移导出、打字计时设置与学生端倒计时自动结算、课堂测验系统、资源免学分下载、分数/等级显示切换。
+  - 问题修复：测验多选/填空评分规则、像素画与 Python 绘画作品保存展播、学期成绩表测验列取值、学号查询相片过淡、作品互评投票按钮显示不全、管理导出页跨平台兼容等。
+- 详细条目见下方 2026-07-02 至 2026-09-19 各日期段落，完整发布说明见 `docs/releases/RELEASE_NOTES_2026-09-28.md`。
+
+## 2026-09-19
+
+### 问题修复
+- **测验多选题与填空题评分规则调整**：按教学预期，多选题由“选错扣分”改为“少选按选中正确项比例给分、多选或错选不得分”；填空题由“全对才得分”改为“按空给部分分”，并忽略答题顺序，答案互换位置仍判为正确。改动覆盖教师测验编辑器与预览、学生作答与查看、调查预览共 4 份重复评分逻辑，并同步单元测试。
+- **班级学期成绩表“测验”列无数据**：`teacher/termscores.aspx` 的“测验”列误绑定到 `Svscore`（调查得分），已改为绑定真正的测验成绩 `Squiz`，与总分折算中“测验”维度的计算口径一致。
+- **学号查询页学生相片显示过淡**：主题样式使 `.stunum` 卡片默认半透明、鼠标悬停才变清晰，导致相片不悬停时发灰。`student/mynum.aspx` 已在页面内联样式覆盖为始终不透明，并去除悬停位移与阴影，相片固定清晰。
+- **个人信息页等级标识遮挡头像**：`student/myinfo.aspx` 的等级标识由绝对定位叠在头像右下角改为与头像并排显示，不再遮挡相片。
+- **填空题说明文案与实际操作不一致**：测验与调查编辑器的填空题提示由“在题目内容中使用 ___ 标记空白处”改为“在题目内容中使用编辑工具“插入填空符” 标记空白处”，与工具栏按钮保持一致。
+
+### 资源更新
+- **学生评语模板更新**：`评语模板/学生评语模板.xls` 内容调整。
+
+### 涉及文件
+- 学生端：`student/mynum.aspx`、`student/myinfo.aspx`
+- 教师端：`teacher/termscores.aspx`
+- 测验与调查：`webform/exam.js`、`webform/preview.js`、`webform/survey.js`、`webform/surveypreview.js`
+- 单元测试：`Tests/unit/exam-functions.js`、`Tests/unit/exam.test.js`
+- 评语模板：`评语模板/学生评语模板.xls`
+
+## 2026-09-15
+
+### 问题修复
+- **展播页 Python 绘画（import turtle）作品运行无反应**：`teacher/circleshow.aspx` 中，只保存了 `.py` 文件、没有写入 `Wcode` 的历史作品会回退到 Brython 模板 `plugins/python/code.htm`，其脚本因一个无效导入中断，导致"运行"按钮无响应且无法绘制 turtle。现改为读取 `.py` 文件并用 Skulpt 模板 `python.htm`/`stu.htm` 渲染，含 `import turtle` 的作品可正常运行动画；同时修复 `code.htm` 的中断导入，并为 `python.htm`/`stu.htm` 增加非 base64 历史数据的解码兜底。
+- **展播/预览页 Python 作品封面缺失时出现破图图标**：`plugins/python/python.htm` 的封面图 `#imgcover` 在对应 `.png` 不存在时由浏览器显示"缺失图片"小图标，现改为加载失败自动隐藏。
+- **作品互评"请投我一票"按钮显示不全**：`student/myevaluate.aspx` 的投票按钮带有 `SkinID="buttonSkinPink"`，皮肤注入的内联 `width:80px;height:24px;font-size:11pt` 覆盖了 Tailwind 样式导致文字被裁切；已移除该皮肤并为按钮补充 `text-sm` 与 `whitespace-nowrap`，按钮文字完整显示。
+- **测验预览单选题、多选题标题前缺少题型标记**：`webform/preview.aspx` 的单选、多选题目只在作答控件上区分，标题前没有提示。现在在标题前内联显示红色 `[单选]` / `[多选]`，即使标题为 `<p>` 等块级元素也与标题保持同一行，不额外换行。
+
+### 涉及文件
+- 测验预览：`webform/preview.js`、`webform/preview.css`
+- Python 作品预览与展播：`App_Code/Common/WordProcess.cs`、`plugins/python/python.htm`、`plugins/python/stu.htm`、`plugins/python/code.htm`
+- 作品互评：`student/myevaluate.aspx`
+
+## 2026-09-13
+
+### 新功能
+- **新增"课堂调查"活动类型**：教师学案页新增"添加调查"入口，调查编辑器（`webform/survey.aspx` + `survey.js`）沿用测验的 8 种题型，但不需要分值和正确答案；学生端新增作答页 `webform/surveypreview.aspx`，教师统计页 `webform/surveyanalysis.aspx` 支持单选/多选按选项统计人数与占比、判断统计正确/错误、其它题型按学生列出回答，并可按学生查看完整填写内容。
+- **调查问卷与答卷独立建表**：新增 `SurveyPaper` / `SurveyResponse` 两张表，通过迁移 `1.9.2.0` 与 `sql/learnsite.sql` 同时覆盖老库升级与全新安装；`Ltype=2` 由新调查接管，旧 `Survey` 系列表与页面保留停用。
+- **填表小组协作增强**：协作房间按"活动 + 小组"隔离，未分组学生各自独立不再互相干扰；同一单元格加入编辑锁（申请/释放、心跳续锁、超时与断线自动释放），避免同组同时填写互相覆盖。
+
+### 问题修复
+- **判断题无法选择"错误"选项**：`webform/exam.js` 的 `setQuestionCorrectAnswer` 缺少判断题分支，点击"错误"只改了数据不刷新界面；已补判断题选中态刷新，并给脚本引用加版本号避免浏览器缓存旧文件。
+- **填空题的分段/分行不显示**：`webform/preview.js` 的 `renderFillBlank` 用纯文本渲染丢失了 `<p>/<br>` 结构；改为保留原有 HTML 并在文本节点中就地替换 `___`，同时补回段落间距。
+- **学案编辑器回车换段看不出分段**：`webform/paper.css` 的全局 `* { margin: 0 }` 压掉了编辑器内 `<p>` 间距，已恢复段落与列表间距。
+- **分析页答卷下拉列出全部测验**：`webform/Analysis.aspx.cs` 改为按当前测验所属课程 `Cid` 限定答卷列表。
+- **小屏下学生信息/休闲益智区被裁切**：`student/mynum.aspx` 去掉列表卡片的 `max-height: 50vh`，`student/myfinger.aspx` 覆盖母版外层 `overflow-hidden`，保证整页可滚动。
+- **长串数字或符号不换行**：`css/theme/student/StyleSheet.css` 的 `.topictext` 增加 `overflow-wrap: anywhere` 等规则，讨论区超长串不再撑破布局。
+- **完成调查后学习进度未显示已完成**：`webform/upimg.ashx` 提交调查答卷时补写 `MenuWorks` 完成记录，使 `student/myinfo.aspx` 的"学习进度"对应活动显示为已完成。
+- **调查作答页残留评分文案与底纹**：`webform/surveypreview.js` 去除问卷标题下的"满分为NaN分"、每题后的"undefined分"，以及回显时按对错添加的绿/粉底纹。
+- **像素画作品保存失败**：`BLL.Works.SavePixel` 读取的表单字段名与前端不一致（前端提交 `content`，后端读 `pxl`），导致 `homework` 下不生成 `.pxl` 文件；已改为读取 `content` 并兼容旧的 `pxl`，前端按服务端返回显示真实成败。
+- **展播不显示像素画作品**：`SavePixel` 未把像素数据写入 `Works.Wcode`，而 `circleshow.aspx` 等用 `WordProcess.pixelview(Wcode)` 渲染；已在保存时写入 `Wcode`，并让 `ViewPage` 与 `student/pixel.aspx` 在 `Wcode` 为空时回退读取 `.pxl` 文件。
+
+### 升级增强
+- **教师学案页显示顺序调整**：`teacher/courseshow.aspx` 调整为"添加课堂内容 → 导航栏目 → 学案预览"。
+- **填表默认不协同**：`teacher/txtformedit.aspx`、`teacher/txtformadd.aspx` 的"是否协同"默认不勾选，需要时手动开启。
+- **调查统计未填写名单风格统一**：`webform/surveyanalysis.aspx` 与 `Analysis.aspx` 一致，区分"未登录"和"登录未填写"，逐题回答默认折叠、点击展开。
+
+### 涉及文件
+- 调查功能：`webform/survey.aspx`、`webform/survey.aspx.cs`、`webform/survey.js`、`webform/surveypreview.aspx`、`webform/surveypreview.aspx.cs`、`webform/surveypreview.js`、`webform/surveyanalysis.aspx`、`webform/surveyanalysis.aspx.cs`、`webform/surveyanalysisdel.aspx`、`webform/surveyanalysisdel.aspx.cs`
+- 调查数据层：`App_Code/Model/SurveyPaper.cs`、`App_Code/Model/SurveyResponse.cs`、`App_Code/Bll/SurveyPaper.cs`、`App_Code/Bll/SurveyResponse.cs`、`App_Code/Dal/SurveyPaper.cs`、`App_Code/Dal/SurveyResponse.cs`
+- 数据库与升级：`sql/learnsite.sql`、`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Dal/ListMenu.cs`、`App_Code/Bll/Courses.cs`
+- 教师端：`teacher/courseshow.aspx`、`teacher/courseshow.aspx.cs`、`teacher/txtformedit.aspx`、`teacher/txtformadd.aspx`、`webform/upimg.ashx`
+- 学生端与脚本：`student/Scm.master.cs`、`student/mynum.aspx`、`student/myfinger.aspx`、`student/txtform.aspx.cs`、`webform/exam.aspx`、`webform/exam.js`、`webform/preview.js`、`webform/preview.css`、`webform/paper.css`、`webform/Analysis.aspx.cs`、`js/txtform.js`、`App_Code/ChatServer/ChatServer.cs`、`css/theme/student/StyleSheet.css`
+- 像素画：`App_Code/Bll/Works.cs`、`App_Code/Common/ViewPage.cs`、`student/pixel.aspx.cs`、`pixelartmaker/pixelartmaker.js`
+
+## 2026-09-09
+
+### 新功能
+- **上传空间支持上传文件夹**：教师编辑器"插入文件"弹窗新增"上传文件夹"入口，可一次选择整个文件夹上传，按原始目录结构保存到当前课程上传空间（跟随当前浏览目录），上传完成后自动刷新上传空间并显示可逐层进入的文件夹。
+- **上传弹窗新增"插入表格"面板**：把 KindEditor 的"插入表格"改为自定义面板（行列数、宽度、实时预览），不再走浏览器兼容性差的旧对话框。
+- **学生讨论需先发表再看他人回复**：`topicdiscuss.aspx` 中学生未发表讨论前不显示他人帖子，需先在回复区发表自己的观点后，才能查看全班同学的回复内容。
+- **数据库月度自动备份**：站点任意访问时检查距上次自动备份是否满一个月，到期即在后台执行一次自动备份（`BackupType=auto`），无需人工干预，Windows/IIS 与 Mono/Docker 部署通用。
+
+### 问题修复
+- **打字宝典开关未隐藏学生端导航链接**：教师上课页关闭"打字宝典"后，学生导航中的打字宝典入口仍显示。已将链接改为服务端控件并接入开关状态。
+- **学年升班刷新重复提交**：`manager/upgrade.aspx` 执行升班后刷新页面会再次提交导致重复操作。改为升级标记存 `Application` 并用跳转刷新，防止会话内与跨会话重复执行。
+- **学习进度热力表整列无数据**：`CourseRate` 用学号而非学生主键 `Sid` 去匹配停留记录，导致活动列全部无热力。修正匹配键并让首列正确显示学号。
+- **最新 Chrome 下编辑器"插入表格"整页假死**：KindEditor 旧对话框在新版浏览器假死，已将插入表格统一到稳定的自定义弹窗。
+- **missionedit 打开自动切换编辑器**：内容疑似 Markdown 时页面会自动跳到 Vditor，现固定默认为"原生编辑器 (KindEditor)"，用户仍可手动切换。
+- **文本表单结果页横向溢出**：`txtformresult.aspx` 补充宽度约束与正文折行/资源最大宽度规则，长串与宽图不再撑破全屏。
+- **管理端与教师端文案/入口调整**：学习进度表列对齐修复；管理后台左侧导航移除"课程表"入口；教师/管理员删除、备份、升班等提示文案更明确。
+
+### 升级增强
+- **上传弹窗稳定性与兼容性**：共享 `EditorUploadModal` 增加"表格"模式；插入图片/Flash/文件等继续走自定义面板，规避 KindEditor 原生对话框。
+- **讨论页阅读宽度优化**：帖子列表与讨论回复编辑区统一收窄为 80% 居中，方便课堂投影与阅读。
+
+### 涉及文件
+- 编辑器与上传：`teacher/editor-upload-modal.js`、`kindeditor/aspnet/upload_json.aspx.cs`、`js/missionedit.js`、`js/missionadd.js`、`js/courseedit.js`、`js/txtformadd.js`、`js/txtformedit.js`
+- 教师端：`teacher/courseshow.aspx`、`css/theme/teacher/courseshow.css`、`teacher/start.aspx.cs`、`App_Code/Bll/Courses.cs`
+- 学生端：`student/Stud.master`、`student/Stud.master.cs`、`student/topicdiscuss.aspx`、`student/topicdiscuss.aspx.cs`、`student/txtformresult.aspx`
+- 管理端：`manager/Manage.master`、`manager/upgrade.aspx`、`manager/upgrade.aspx.cs`、`manager/backup.aspx`、`manager/teacher.aspx.cs`、`manager/teacheredit.aspx.cs`
+- 自动备份：`App_Code/Utility/DbBackup.cs`、`Global.asax`
+
+## 2026-09-06
+
+### 新功能
+- **管理后台新增"导出到 OpenLearn-Next"导出页面**：`manager/export_openlearn_next.aspx` 用于向新平台 openlearn-next 迁移数据，一键打包班级（Room）、学生（Students，含登录密码）与未删除课程（Courses）为 `learnsite_to_openlearn_next_*.zip`（内含 `legacy-export.json` 数据清单与 `resources/` 资源目录），供新平台"旧版数据迁移"插件上传导入。课程 HTML 内引用的本站图片/文档等资源自动收集进包，并将链接改写为 `resources/...` 相对引用（导入侧再映射为新平台 `/files/legacy/...` 路径）；指向 .aspx 页面的内部链接与外站链接仅统计不迁移；支持统计预览（含重复学号、缺失资源、外链计数）、可选"仅导出已发布课程"、单文件 30MB/总量 500MB 上限保护。侧边导航"数据备份"下新增"导出新平台"入口。**跨平台兼容**：路径分隔符按运行平台规范化（Mono/Linux 与 Windows IIS 均可正常运行）、zip 条目名置位 UTF-8 EFS 标志保证中文资源路径在新平台导入端与 Windows 解压工具下不乱码、跳过含 Windows 非法字符（`< > : " | ? *`）的资源路径并在预览中列出。
+- **教师端新增"学生面板"开关**：`teacher/start.aspx` 增加"学生面板"复选框，用于控制学生学案操作面板中"交互式内容渲染 / Markdown 渲染 / Reveal 演示文稿"三个渲染开关的显示，默认关闭（该区域暂处开发阶段）。
+- **文章打字计时设置与学生端倒计时**：`teacher/typer.aspx` 可设置文章打字时长（秒，0 表示不限时）；学生端 `mytype.aspx` 顶部新增倒计时显示，倒计时归零后自动结算打字速度并保存成绩。
+- **学案与导航栏目编辑入口**：`teacher/courseshow.aspx` 学案预览标题旁新增"学案编辑"，导航栏目每行在发布前新增"活动编辑"，按活动类型跳转对应编辑器；`courseedit.aspx` 保存学案后直接跳转到学案展示页。
+
+### 问题修复
+- **评价页性别修改跳转且未生效**：修改性别不再跳转到组长页，并改为更新真实的学生登录 cookie，同时下拉框回显当前性别。
+- **添加学习资源越界报错**：修复 `Soft.Add` 缺少 `@Ffree` 参数导致的 `IndexOutOfRangeException`。
+- **评价总评"英文"列统计为 0**：`Students.UpdateSfscore` 改用学号关联 `Pfinger`，英文打字成绩可正确纳入统计。
+- **中文打字中零宽字符导致拼音提示失效**：`Typer.js` 初始化时过滤文章中的零宽/不可见字符，保证逐字对齐后继续显示下一字拼音并可正常结算。
+- **教师编辑器弹窗在部分电脑整页假死**：移除上传弹窗的整页背景模糊，并为弹窗打开与选区保存加入异常兜底，避免遮罩残留或页面无响应。
+- **上课时无当前学案报错**：点击"上课"但该年级没有学案时给出"本年级还没有创建学案"的友好提示，不再抛出字符串转换异常。
+
+### 升级增强
+- **学生端界面与文案优化**：学生"系统退出"更名为"平台退出"并统一按钮样式；英文指法页去除自动发音与打字提示音；拼音提示框改用更清晰的字体。
+- **教师端界面与提示优化**：学习进度表头改为蓝底白字；学习汇总页按钮底色加深；AI 配置、检测、表格处理等"测试中"功能补红色提示；学案编辑按钮统一主按钮视觉。
+
+### 涉及文件
+- 数据迁移导出：`manager/export_openlearn_next.aspx`、`manager/export_openlearn_next.aspx.cs`、`manager/Manage.master`
+- 教师上课与配置：`teacher/start.aspx`、`teacher/start.aspx.cs`、`App_Code/Common/XmlHelp.cs`、`website.xml`
+- 学生操作面板与打字：`student/showmission.aspx`、`student/showmission.aspx.cs`、`css/theme/student/showmission.css`、`student/mytype.aspx`、`student/mytype.aspx.cs`、`js/Typer.js`、`teacher/typer.aspx`、`teacher/typer.aspx.cs`
+- 学生资料与输入页：`profile/mysex.aspx.cs`、`App_Code/Common/CookieHelp.cs`、`student/myinfo.aspx`、`js/myinfo.js`、`student/myfinger.aspx`、`js/Finger.js`、`student/Stud.master`、`student/examlist.aspx`
+- 学案与编辑器：`teacher/courseedit.aspx`、`teacher/courseedit.aspx.cs`、`teacher/courseshow.aspx`、`teacher/courseshow.aspx.cs`、`teacher/editor-upload-modal.js`
+- 数据访问修复：`App_Code/Dal/Soft.cs`、`App_Code/Dal/Students.cs`
+- 界面样式与提示：`css/theme/teacher/courseedit.css`、`css/theme/teacher/courseshow.css`、`css/theme/teacher/editor-upload-modal.css`、`css/theme/teacher/learnrate.css`、`css/theme/teacher/typing-admin.css`、`teacher/coursetotal.aspx`、`teacher/aiconfig.aspx`、`teacher/exceladd.aspx`、`exam/examdashboard.aspx`
+
+## 2026-09-03
+
+### 问题修复
+- **教师端名册管理"导出学生信息"点击后回滚页面且无下载**：`teacher/teachermanage.aspx` 数据管理卡片中的"导出学生信息"按钮点击后，因 `App_Code/Dal/Students.cs` 内的 `StudentsToExcel()` 在历史重构中被误置为空桩方法，导致请求仅作为普通 WebForms 回发处理并重新渲染整页，表现为页面跳至顶部且没有任何文件下载。已在 DAL 和 BLL 补充 `StudentsToExcel(int Sgrade, int Sclass)` 实现，支持仅导出当前选中班级的学生信息（按学号升序），同时恢复全校学生导出及 `TermExcel(int hid)` 历史方法以维持向下兼容；并在 `App_Code/Common/DataExcel.cs` 输出流起始处加入 `Response.Clear()`，避免残留页面输出干扰文件流下载。
+- **学生端学案展示图片宽度被样式强制覆盖**：`css/theme/student/StyleSheet.css` 中原 `.mission-show-content img` 设置了 `width: auto !important` 和 `max-width: none !important`，导致教师在编辑器中为图片设定的 `width` 属性或行内样式被强制覆盖。通过 `:not([width]):not([style*="width"])` 选择器排除显式设定宽度的图片，使教师指定的图片宽度正常生效，未指定宽度的图片保持原始尺寸且受全局规则防溢出兜底，并更新 `student/Scm.master` 的样式版本号 `ver=622` 刷新客户端缓存。
+
+### 涉及文件
+- 学生数据访问与业务层：`App_Code/Dal/Students.cs`、`App_Code/Bll/Students.cs`
+- 教师端管理页面：`teacher/teachermanage.aspx`、`teacher/teachermanage.aspx.cs`
+- Excel 导出工具类：`App_Code/Common/DataExcel.cs`
+- 自动化回归测试：`Tests/TeacherRegressionTests/TeacherRegressionTests.cs`
+- 学生端样式与母版页：`css/theme/student/StyleSheet.css`、`student/Scm.master`
+
+
+
+### 问题修复
+- **课程总评页课堂表现和课堂测验分值不显示**：`teacher/coursetotal.aspx.cs` 中 `GetClassListQattitude` 按 `Qcid=Cid` 过滤签到记录，但签到表的 `Qcid` 来自 `Room.Rcid` 而非课程 `Cid`，导致汇总学生列表时课堂表现和课堂测验两列均为空。改为按 `Qgrade`/`Qclass` + `MAX(Qid)` 子查询取最新记录，不再依赖 `Qcid` 过滤。
+- **`mynewexam.aspx` 编译指向错误**：ASPX 头部的 `CodeFile` 和 `Inherits` 仍引用旧的 `myexam.aspx.cs` / `Student_myexam`，与真实文件名 `mynewexam.aspx.cs` / `Student_mynewexam` 不一致，导致页面编译时找不到正确的 code-behind。修正为匹配实际文件名。
+- **`pingjia.aspx` 导出 Excel 下载的是页面本身**：原实现使用 `GridView.RenderControl` + `StringWriter` 生成 Excel 内容，但在母版页环境下渲染受母版页生命周期干扰，且 `CompleteRequest()` 后母版页继续输出 HTML，浏览器收到的响应混杂 Excel 内容 + 母版页 HTML。改为直接 `Response.Write` 构建 HTML 表格 + `Response.End()` 提前终止请求，避免母版页输出污染。同时将表头从英文数据库字段名映射为中文，列顺序与页面 GridView 保持一致。
+- **`manager/upgrade.aspx` 学年升班执行后学生未升级**：`App_Code/Dal/Students.cs` 的 `Upgrade()` 方法体为空，升班操作走完流程返回成功但数据库无变化。补上 `UPDATE Sgrade = Sgrade + 1` 和清理毕业学生的 `DELETE` 逻辑。
+- **数据库备份在本地 LocalDB 下失败**：`DbBackupPhysicalPath` 配置为 Docker 容器路径 `/app/backupdb`，用户在 Windows LocalDB 下运行时不复存在，而 `ModernBackup` 无回退逻辑直接报错。改为配置路径失败后依次回退 SQL Server 默认备份目录和 Web 应用 `~/backupdb` 目录（自动创建），兼容 Docker 和本地部署。
+- **km 思维导图预览不可见**：`WordProcess.kmhtml` 原注入完整 HTML 模板（含 `<head>`、Bootstrap、Angular、kityminder）到母版页容器内，导致 CSS/JS 冲突且资源相对路径解析错误。改为 iframe 嵌入 `plugins/km/view.aspx`，`kmhtml` 用 `VirtualPathUtility.ToAbsolute()` 生成绝对路径传给 `view.aspx`，避免相对路径错误。
+- **`downwork.aspx` 页面内容被截断**：容器 `max-w-4xl` 宽度不足，改为 `max-w-6xl`，使下载任务列表完整显示。
+- **Analysis 年级/班级下拉与 start.aspx 同步并修正 Squiz 为 SUM(Acredit)**：`webform/Analysis.aspx.cs` 年级/班级下拉优先使用学生 Cookie，教师回退 Session/Room，确保下拉选项与 `start.aspx` 保持一致；`Students.UpdateBestSquiz` 从 `MAX(Ascore)` 改为 `SUM(ISNULL(Acredit,0))`，弥补原单次最高分统计在学生多次测验时遗漏成绩的问题。
+
+### 涉及文件
+- 课程总评页：`teacher/coursetotal.aspx.cs`、`App_Code/Dal/Signin.cs`
+- 学生测验页：`student/mynewexam.aspx`
+- 学生评价页：`pingjia/pingjia.aspx.cs`
+- 学年升班：`manager/upgrade.aspx.cs`、`App_Code/Dal/Students.cs`
+- 数据库备份：`App_Code/Utility/DbBackup.cs`
+- km 思维导图：`App_Code/Common/WordProcess.cs`、`plugins/km/view.aspx`
+- 下载任务页：`student/downwork.aspx`
+- 数据分析页：`webform/Analysis.aspx.cs`、`App_Code/Dal/Students.cs`
+
+
+## 2026-07-08
+### 新功能
+- **学生顶部导航新增"课堂测验"入口**：`student/Stud.master` 顶部导航栏（含桌面端和移动端菜单）中"我的作品"后增加"课堂测验"链接，指向 `student/mynewexam.aspx`，方便学生快速进入课堂测验。
+- **数据库迁移 1.9.1.8**：`Answers` 表新增 `Acredit (int)` 字段，`Exams` 表新增 `Eorder (nvarchar(50))` 字段（乱序设置），走统一迁移链路，支持新旧库升级。
+
+### 问题修复
+- **登录页 Debug 信息泄露班级密码**：`index.aspx.cs` 在班级密码模式下密码错误时，移除原 Debug 输出（含班级密码明文、学生学号等），改为通用提示语"请联系任课老师查看上课页面中设置的上课班级登录密码"，避免安全风险。
+- **"探讨反思"编辑/添加页按钮样式被内联样式覆盖**：`lessons/thinkadd.aspx`、`lessons/thinkedit.aspx` 的保存/添加和返回按钮同时存在 `BackColor=WhiteSmoke` 等旧内联样式和 Tailwind 类 `bg-blue-500`，内联样式优先级更高导致按钮显示为灰色。移除冲突内联属性，统一使用 Tailwind 蓝色主题。
+- **"探讨反思"弹窗内容宽度溢出、不可拖动**：`js/course.js` 中 `tshow` 弹窗宽度从 560px 增至 860px；`lessons/thinkshow.aspx`、`thinkadd.aspx`、`thinkedit.aspx` 固定 `width:780px` 改为 `max-width:820px`，编辑器宽度改为 `100%`，消除水平滚动条。
+- **Pixel Art Maker 页面中文乱码**：`pixelartmaker/index.html` 缺少 `<meta charset="utf-8"/>` 声明，浏览器以错误编码渲染导致中文显示为乱码，补齐编码声明。
+- **编程活动开关指令状态文字无颜色区分**：`student/program.aspx.cs` 中"编程未开始！"显示为红色、"编程已开始！"显示为绿色，便于教师和学生快速识别活动状态。开始创作时未开始的提示改为引导教师操作的说明。
+
+### 升级增强
+- **数据库迁移版本检测同步至 1.9.1.8**：`UpdateGrade.cs` 的 `GetTargetVersion()` 返回 `"1918"`，`GetCurrentVersion()` 和 `TableCheck()` 增加对 `Exams.Eorder`、`Answers.Acredit` 字段的检测，`upgrade.aspx.cs` 旧版升级路径中补上 `UpdateTable1918()` 调用，确保版本对比区域正确显示最新版本号。
+
+### 涉及文件
+- 登录安全：`index.aspx.cs`
+- 学生导航：`student/Stud.master`
+- 编程活动页：`student/program.aspx.cs`
+- Pixel Art：`pixelartmaker/index.html`
+- 探讨反思：`lessons/thinkshow.aspx`、`lessons/thinkadd.aspx`、`lessons/thinkedit.aspx`、`js/course.js`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
+- 升级页面：`upgrade.aspx.cs`
+
+
+## 2026-07-09
+### 新功能
+- **分数/等级显示切换**：`teacher/start.aspx` 新增"分数/等级"复选框，勾选后学生端 `mywork.aspx` 和 `downwork.aspx` 的学分列自动切换为 ABCD 等第显示（G=12, A=10, B=8, C=6, D=4, E=2, O=0），便于教师按等级评价而非分值评价。
+
+### 问题修复
+- **`downwork.aspx` 等级切换条件永远不满足**：`Works.GetModel(int Wid)` 从未解析数据库中的 `Wclass` 列，导致 `wmodel.Wclass` 始终为 null，`downwork.aspx.cs` 的等级判断条件 `wmodel.Wclass.HasValue` 恒为 false，即使班级已开启分数/等级模式仍显示数值。补全 `Wclass` 列解析。
+
+### 升级增强
+- **数据库迁移 1.9.1.9**：`Room` 表新增 `Rlevel (bit)` 字段（分数/等级切换），走统一迁移链路，支持新旧库升级；`sql/learnsite.sql` 及 `sql/learnsite_xg.sql` 同步更新建表脚本。
+
+### 涉及文件
+- 分数/等级切换：`teacher/start.aspx`、`teacher/start.aspx.cs`、`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Model/Room.cs`
+- 学生端学分等级显示：`student/mywork.aspx.cs`、`student/downwork.aspx.cs`
+- Wclass 解析修复：`App_Code/Dal/Works.cs`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
+- 升级页面：`upgrade.aspx.cs`
+
+### 问题修复
+- **网页编辑器保存始终显示成功但文件未写入**：`htmledit.js` 的 `savehtml()` 传 `cfg.lid`（纯数字）到 `uploadhtml.ashx`，`SaveHtml()` 内部 `id.Split('-')` 期望 `Cid-Mid-Lid` 格式，导致索引越界异常被静默吞掉。改为传 `cfg.id`（Cid-Mid-Lid 格式），同时 `.done()` 检查响应内容中是否含"失败"文字，不再无条件显示"保存成功"。
+- **网页编辑器打开已有文件显示空白**：`htmledit.aspx.cs` 从未读取 `html` 参数中的文件路径，ace 编辑器初始化为空。改为解码 `html` 参数、读取 `website/{snum}/{filename}` 文件内容并以 base64 传给前端，`htmledit.js` 解码后填入编辑器。
+- **网页类型活动学案面板显示不全**：`htmleditor.aspx` 的 `#mcontext` 缺少 `width` 且使用固定 `height:420px`，内容宽于面板或过长时被截断。改为 `width:500px; height:50%`，暖白背景，与 mxgraph 样式一致。
+- **`cover` 空引用风险**：`App_Code/Bll/Works.cs` 中 `cover.ContentLength` 未判空，JS 传空字符串时可能抛 NRE。添加 `cover != null` 检查。
+
+### 新功能
+- **Word 文档/像素画活动新增"查看学案"按钮**：`student/word.aspx` 和 `student/pixel.aspx` 工具栏添加"查看学案"按钮（书图标、青绿色），点击后右下角滑出学案内容面板，与 mxgraph 风格一致。`word.css` 新增 `--secondary` 样式。
+
+### 涉及文件
+- 网页编辑器修复：`student/htmledit.aspx`、`student/htmledit.aspx.cs`、`js/htmledit.js`、`App_Code/Bll/Works.cs`
+- 网页类型学案面板：`student/htmleditor.aspx`
+- Word 文档学案：`student/word.aspx`、`css/theme/student/word.css`
+- 像素画学案：`student/pixel.aspx`
+
+
+## 2026-07-10
+### 问题修复
+- **学生作品列表仍显示已删除课堂活动的作品**：`Dal/Works.cs` 中多条查询（`ShowMywork`、`ShowMyAllWork`、`ShowThisTermWorks` 等）通过 `Wmid=Mid` 连接 `Mission` 表，但未检查 `Mission.Mdelete=0`，教师软删除活动后学生仍可在 `mywork.aspx` 看到该活动的作品。全部补上 `isnull(Mission.Mdelete,0)=0` 过滤。
+- **教师删除活动时未清理学生作品**：`courseshow.aspx.cs` 的删除处理器仅删除 `ListMenu` 和关联活动内容表，未删除 `Works` 表中对应 `Wlid` 的作品记录。在每种活动类型删除后追加 `Works.DeleteByLid(Lid)` 调用。
+
+### 涉及文件
+- 查询过滤：`App_Code/Dal/Works.cs`
+- 删除清理：`teacher/courseshow.aspx.cs`、`App_Code/Bll/Works.cs`、`App_Code/Dal/Works.cs`（新增 `DeleteByLid`）
+
+## 2026-07-07
+
+### 新功能
+- **资源页面支持免学分下载**：`Soft` 表新增 `Ffree (bit)` 字段，教师在添加/编辑资源时可勾选"免学分下载"；`ScoreProxy` API 检查 `Ffree` 标志，免学分资源跳过扣分直接放行；学生资源详情页显示绿色"免学分"标识；`GameProxy.aspx`、`ShowTime`、`CanDownloadResource` 等全部检查点均已覆盖。
+
+### 升级增强
+- **数据库迁移 1.9.1.7**：`Soft` 表新增 `Ffree` 字段，走统一迁移链路，通过 `dbupgrade.aspx` 一键执行。
+
+### 涉及文件
+- 资源管理：`teacher/softadd.aspx`、`teacher/softadd.aspx.cs`、`teacher/softedit.aspx`、`teacher/softedit.aspx.cs`、`teacher/softview.aspx.cs`
+- 学生资源页：`student/downfile.aspx`、`student/downfile.aspx.cs`、`student/GameProxy.aspx.cs`
+- 数据层：`App_Code/Dal/Soft.cs`、`App_Code/Model/Soft.cs`、`App_Code/Bll/BllDataTableMappers.cs`
+- 评分接口：`api/ScoreProxy.ashx`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
+
+## 2026-07-03
+
+### 问题修复
+- **教师端学生名册页 .NET 4.8 编译兼容**：`teacher/teachermanage.aspx.cs` 中 `LinkButton` 空值检查使用了 C# 6 的 `?.` null 条件运算符（`lbtn?.Text ?? ""`），在 .NET Framework 4.8 下编译报 CS1525。改为三元表达式 `lbtn != null ? lbtn.Text : ""`，回归经典语法以兼容目标框架。
+- **编辑学生信息保存后小组/组长信息丢失**：`teacher/studentedit.aspx.cs` 的 `BtnsEdit_Click` 原逻辑新建空白 `Students` 对象仅填写表单可见字段后调用 `Update()`，导致 `Sgroup`、`Sleader` 等不可见字段被 NULL 覆盖。改为从数据库读取现有记录再覆盖可编辑字段，保留小组归属和组长身份。
+
+### 涉及文件
+- 学生名册页：`teacher/teachermanage.aspx.cs`
+- 学生编辑页：`teacher/studentedit.aspx.cs`
+
+## 2026-07-02
+
+### 新功能
+- **学生名册分组按钮自动创建新小组**：`teacher/teachermanage.aspx` 学生列表中，点击无小组学生的「分组」按钮现在会自动分配新组号并将其设为组长，小组 ID 立即显示在按钮后方；已有小组的学生点击「分组」仍为升任组长，已是组长的点击「组长」按钮卸任。配合 `CreateOrToggleGroupLeader` 方法根据学生当前 Sgroup/Sleader 状态自动判断三种场景（卸任/升任/新建），替代了原来仅翻转 Sleader 而忽略 Sgroup=0 的简单逻辑。
+- **资源分类与添加页 CSS 美化**：`teacher/softcategory.aspx` 和 `teacher/softadd.aspx` 页面样式统一采用 indigo 紫色系设计，Hero 区增加 SVG 纹理叠加和三层渐变背景，卡片圆角 14px 细边框微阴影，表单聚焦时紫色光晕反馈，补齐 `cate-inline-btn` 等缺失样式类，补上页面 CSS 链接引用。
+
+### 问题修复
+- **课表页时间列显示与作息时间修改不一致**：`kcb/CourseSchedule.aspx` 时间列使用 `Container.ItemIndex + 1` 作为 SlotID 查询 TimeSlots 表，但 Repeater 按 DisplayOrder 排序而行索引与自增 SlotID 在删增节次后不再对应，导致课表页显示错误的时间或回退默认值。改为传入 `Eval("SlotID")` 真实主键值，保证与 `kcb/TimeSlotManagement.aspx` 中修改的时间一致。
+- **上课时间修改页表格样式溢出**：`kcb/TimeSlotManagement.aspx` 中 `.grid-view` 重复定义、`td { white-space: nowrap }` 阻止换行、容器 `max-width: 600px` 过窄，导致表格内容超出容器宽度。合并样式定义、移除 td 的 nowrap 约束，表格自动适配容器并居中显示。
+- **课表页首次加载不恢复已保存班级**：`kcb/CourseSchedule.aspx` 的 `Page_Load` 在初始化学年/学期/节次并绑定 Repeater 后未调用 `LoadScheduleData()`，导致已保存的班级选择在刷新或重新打开页面后不显示（仅在下拉框切换事件中才回填）。在 `BindTimeSlots()` 后补上 `LoadScheduleData()` 调用，确保首次加载即恢复已保存的课表数据。
+- **学生端小组显示空白及组长越权加入其他小组**：`App_Code/Dal/Students.cs` 中 `GroupTeam`、`GroupMember`、`FreeMember`、`GetSgtitle`、`GetMySgtitle`、`UpdateSgtitle` 六个方法均为空壳返回 `""` 或 `0`，导致学生 myinfo 侧边栏看不到本组成员、mygroup 页面成员列为空、小组名无法修改。补齐全部六处 SQL 实现，并在 `profile/mygroup.aspx.cs` 增加组长/已入组学生禁止加入其他小组的前置检查。
+- **访问资源页综合评分接口列名错误导致服务器错误**：`App_Code/Bll/StudentScoreService.cs` 中 `GetExamScore` 使用错误的列名 `Enum`/`Edate`/`Escore` 查询 `Examresult` 表，实际表名为 `ExamResult`、列名为 `StudentId`/`SubmitTime`/`TotalScore`；`GetSignInScore` 未对聚合结果做 `ISNULL` 和 DBNull 防护；`api/ScoreProxy.ashx` 的 `HasDeductedScore` 缺少建表前置调用。修复三处后访问资源功能恢复正常。
+- **访问资源页 alert/confirm 替换为自定义 Modal**：`student/downfile.aspx` 中 23 处 `alert()` 和 1 处 `confirm()` 全部替换为自定义 Modal 弹窗（支持 info/warn/error 三种类型图标、确认/取消双按钮），遮罩层点击可关闭、带弹性入场动画。
+- **添加学生时参数化查询逐个报参数缺失**：`App_Code/Dal/Students.cs` 的 `Add()` 和 `Update()` 方法中所有 `SqlParameter.Value` 直接赋 `model.XX`，`int?` 属性为 null 时被底层跳过导致 `@Squiz`→`@Sape`→`@Swscore`…逐个报 "not supplied"。统一改为 `(object)model.XX ?? DBNull.Value` 根治，同时在 `teacher/studentadd.aspx.cs` 补上遗漏的 `Squiz=0` 赋值。
+- **"不提交活动"完成后 MenuWorks 记录写入失败导致学案留在未学**：`student/description.aspx` 的 `Btnread_Click` 创建 `MenuWorks` 对象时未设置 `Kaid` 字段（默认为 `null`），而 `App_Code/Dal/MenuWorks.cs` 的 `Add()`/`Update()` 方法同样存在 `int?` 参数直接赋 null 被跳过的问题，导致 SQL 报 `@Kaid` 参数缺失、完成记录未写入、`getoldCids()` 无法查询到对应 Cid，学案始终显示在「未学」列表中。与 Students 表问题同源，`MenuWorks.Add()` 和 `Update()` 共 15 处参数赋值统一加上 `?? DBNull.Value` 防护。
+
+### 涉及文件
+- 课表页：`kcb/CourseSchedule.aspx.cs`
+- 作息时间页：`kcb/TimeSlotManagement.aspx`
+- 学生名册页：`teacher/teachermanage.aspx.cs`
+- 资源分类页：`teacher/softcategory.aspx`、`css/theme/teacher/softcategory.css`
+- 添加资源页：`teacher/softadd.aspx`、`css/theme/teacher/softadd.css`
+- 学生小组页：`profile/mygroup.aspx.cs`
+- 资源详情页：`student/downfile.aspx`
+- 综合评分服务：`App_Code/Bll/StudentScoreService.cs`
+- 评分代理接口：`api/ScoreProxy.ashx`
+- 数据访问层：`App_Code/Dal/Students.cs`、`App_Code/Dal/MenuWorks.cs`
+- 学生添加页：`teacher/studentadd.aspx.cs`
+
+## 2026-07-01
+
+### 新功能
+- **分组页手动新建小组**：`teacher/grouping.aspx` 未分组学生卡片头部新增「+ 新建小组」按钮，勾选学生后点击即可手动创建新小组（首名选中者自动成为组长），无需依赖自动分组便可建立小组结构。新建的小组立即出现在下方小组列表，后续可继续通过各组「参加」按钮添加成员，解决了无预建小组时 GridView 为空、参加按钮不渲染的 UX 死锁问题。
+
+### 涉及文件
+- 分组页面：`teacher/grouping.aspx`、`teacher/grouping.aspx.cs`
+- 数据访问层：`App_Code/Dal/Students.cs`
+- 业务逻辑层：`App_Code/Bll/Students.cs`
+
+## 2026-06-26
+
+### 升级增强
+- **代码目录命名规范化**：将 `app_code/`（小写）统一重命名为 `App_Code/`（PascalCase），消除跨平台文件大小写冲突，提升 Linux/Mac 开发环境的兼容性。
+
+### 涉及文件
+- 目录整理：`App_Code/Bll/Answers.cs`、`App_Code/Dal/Answers.cs`、`App_Code/Dal/Exams.cs`、`App_Code/Model/Answers.cs`、`App_Code/Model/Exams.cs`（删除小写版本）
+
+## 2026-06-22
+
+### 新功能
+- **学生课堂测验页面上线**：新增 `student/mynewexam.aspx` 学生测验页，支持在线答题、提交和结果查看，配套 `Answers`/`Exams` 数据模型（BLL/DAL/Model 全栈）实现完整的测验记录与评分链路。
+- **测验预览页功能增强**：`webform/preview.aspx` 新增独立样式表 `preview.css` 和增强版 `preview.js`，测验预览支持图片上传和题目乱序展示，改善教师出题时的预览体验。
+- **题库管理 UI 提升**：新增 `webform/questionbank.css` 题库管理样式表，`QuestionBankApi.ashx` 接口同步优化。
+- **打字练习实时统计**：`js/Typer.js` 新增实时字数与速度统计显示。
+
+### 升级增强
+- **学生评价页与学期总评页 UI 现代化**：`pingjia/pingjia.aspx` 与 `teacher/termscores.aspx` 完成全面的视觉重构，统一采用卡片式布局与现代化配色，优化权重设置区的交互体验和信息层级。
+- **测验数据分析页优化**：`webform/Analysis.aspx` 及后台代码重构，新增按班级和年级维度的成绩分析入口，改善教师端测验数据的可读性和导航。
+- **测验核心 JS 升级**：`webform/exam.js` 大幅扩展，完善答题交互逻辑、进度展示和提交流程；`uploadanswer.ashx` 同步补齐提交处理。
+
+### 涉及文件
+- 学生评价页：`pingjia/pingjia.aspx`、`pingjia/pingjia.aspx.cs`
+- 学期总评页：`teacher/termscores.aspx`、`teacher/termscores.aspx.cs`
+- 学生测验页：`student/mynewexam.aspx`、`student/mynewexam.aspx.cs`
+- 测验答题系统：`webform/exam.aspx`、`webform/exam.aspx.cs`、`webform/exam.js`
+- 测验预览：`webform/preview.aspx`、`webform/preview.aspx.cs`、`webform/preview.css`、`webform/preview.js`
+- 题库管理：`webform/questionbank.css`、`webform/QuestionBankApi.ashx`
+- 图片上传：`webform/upimg.ashx`
+- 测验提交：`webform/uploadanswer.ashx`
+- 数据分析：`webform/Analysis.aspx`、`webform/Analysis.aspx.cs`
+- 打字练习：`js/Typer.js`
+- 数据模型：`App_Code/Bll/Answers.cs`、`App_Code/Dal/Answers.cs`、`App_Code/Dal/Exams.cs`、`App_Code/Model/Answers.cs`、`App_Code/Model/Exams.cs`
+
+## 2026-06-06
+
+### 新功能
+- **markdown 在线创作页补齐"查看学案"入口**：`student/markdown.aspx` 工具栏新增"查看学案"按钮，点击后弹出与 `htmledit` / `coding` / `pythonblock` / `mxgraph` 等其它在线创作页一致的可拖动浮动窗，标题栏显示活动名称、正文显示教师在 Mission.Mcontent 填写的任务说明，学生无需返回学案列表即可对照任务要求进行 Markdown 写作。
+
+### 问题修复
+- **"添加测验"与"不提交活动"完成后学案仍显示在"未学"**：`student/mycourse.aspx.cs` 的 `getoldCids()` 在聚合"该学生已学过的学案 Cid 集合"时只查了 `Works / SurveyFeedback / TopicReply / TxtFormBack / Solves` 五张表，遗漏了 `MenuWorks`；`webform/uploadanswer.ashx`（添加测验）与 `student/description.aspx` 的"确定"按钮（不提交活动）都会写入 `MenuWorks`，因此这两类完成记录不会进入已完成集合，对应学案停留在"未学学案"列表，影响学生自我评估。对齐 `student/myinfo.aspx.cs` 的写法，把 `MenuWorks.readCids` 一并纳入聚合，刷新页面后这两类学案即可正确迁移到"已学学案"。
+- **添加学生入学年份下拉为空导致提交抛 `FormatException`**：`App_Code/Dal/Students.cs` 的 `GetYear(int Sgrade)` 此前是空壳实现 `return "";`，导致 `teacher/studentadd.aspx` 的 `SetSyear()` 往 `DDLyear` 插入 Text/Value 都为空的 `ListItem`：下拉框看不到任何选项，点"添加学生"时 `Int32.Parse(DDLyear.SelectedValue)` 对空串抛 `FormatException`。补齐为按 `Sgrade` 查 Students 表第一条 `Syear`，与 2 参数版 `GetYear(int, int)` 查询模式保持一致；`DDLyear / DDLgrade / DDLclass` 三项 `Enabled = false` 仍按产品策略保留。
+
+### 涉及文件
+- 学生学案列表页：`student/mycourse.aspx.cs`
+- 学生 markdown 在线创作页：`student/markdown.aspx`、`student/markdown.aspx.cs`
+- 添加学生页：`teacher/studentadd.aspx`（仅作为受影响入口列出，源代码未改动）
+- 数据访问层：`App_Code/Dal/Students.cs`
+- 学生端回归测试：`Tests/TeacherRegressionTests/TeacherRegressionTests.cs`
+- 公共逻辑回归测试：`Tests/CommonLogicTests/CommonLogicTests.cs`
+
+## 2026-05-30
+
+### 问题修复
+- **自动分组按钮样式不可见**：`teacher/grouping.aspx` 中自动分组按钮使用了 `bg-blue-500` 等 Tailwind CSS 工具类，但项目未加载 Tailwind 样式文件，导致按钮前景色与背景色相近几乎不可见。改为使用 `.grp-auto-btn` 实际存在的 CSS 类。
+- **自动分组 NullReferenceException 及分组逻辑空桩**：`Students.NoGroupStudents()` 返回 null 导致 DataList 绑定时抛出 `NullReferenceException`，同时 `AutoSleader()` 方法为空桩导致自动分组功能完全不可用。实现完整的未分组学生查询 SQL 及基于积分排序的自动分组算法（最高分者任组长，其余学生均匀分配至各组）。
+- **分组页红旗图标水平居中**：`teacher/grouping.aspx` 中小组列表第一列"小组名称"的 `ItemStyle.HorizontalAlign` 原为 `Left`，红旗图标靠左显示与表头不对齐，改为 `Center` 使图标与组名在列内水平居中。
+- **学生名册组长按钮琥珀色高亮区分**：`teacher/teachermanage.aspx.cs` 中分组管理列的组长/分组按钮使用相同的内联样式，教师无法一眼区分组长与普通成员。组长按钮现通过 `Style` 属性直接覆写为琥珀色系（金黄底色 + 深棕文字），与普通灰色分组按钮形成明确视觉差异。
+- **修改表单按钮样式不可见**：`teacher/txtformedit.aspx` 中"修改表单"按钮使用了 `bg-blue-500` 等 Tailwind CSS 工具类，项目未加载 Tailwind 样式文件导致前景色与背景色接近。改为复用已有 `admin-form-btn--primary` 样式类（紫底白字），与同页面其他按钮视觉统一。
+- **主题讨论点赞不即时更新与积分规则修复**：`student/topicdiscuss.aspx` 中 Anthem 控件与 UpdatePanel 冲突导致点赞、教师加减分操作后页面需手动刷新才可见变化。移除 UpdatePanel 让 Anthem 原生 AJAX 生效，点赞和加减分操作即时反映到页面；同时修正积分规则——发表讨论得 2 分，点赞不再额外加分（DAL `UpdateAgree` 移除 `Rscore=Rscore+1`）；左上角"统一加分"按钮由两个 `++` 改为 `+`（全部+2）和 `-`（全部-2，最低0分）。
+- **网页编辑页按钮无响应**：`student/htmledit.aspx` 中"查看学案""保存作品""返回学案"三个按钮点击无反应，原因是 `htmledit.js` 缺少 `showMission`、`savehtml`、`closePage` 等函数定义（这些函数仅存在于 `htmleditor.js` 但在本页面未加载）。补齐缺失函数，恢复按钮功能。
+- **查看学案改为可拖动浮动窗口**：将学案展示从底部面板改为居中浮动窗口弹出，支持标题栏拖动（限制在视口内），移除遮罩层使编辑器在窗口打开时仍可正常操作，仅通过 × 关闭按钮关闭窗口。
+- **img 标签插入格式修正**：html 快捷插入的 `<img>` 标签从无效的 `></img>` 闭合改为自闭合 `/>`。
+- **聊天服务 ProcessMessage 静默吞异常导致教师端无法获取消息**：`ChatServer.ProcessMessage` 外层 `catch {}` 将日志写入失败（如 Windows IIS 文件权限不足）的异常静默吞掉，导致消息虽通过 WebSocket 广播给学生、却未写入日志文件，教师端聊天记录管理和消息日志均显示为空。移除空 catch，日志写入失败时记录到事件日志并继续广播，确保消息送达不受影响。
+- **HTTPS 轮询模式学生消息不进入教师聊天记录管理**：学生通过 HTTPS 访问时使用轮询模式（`savechat.ashx`），消息仅存于内存 `chathistory`，不经 `ChatLogger` 写入文件日志，导致教师端完全看不到轮询模式下的聊天记录。在 `savechat.ashx` 中新增 `LogToChatServer` 方法，同步将消息写入 ChatServer 日志文件（复用同一敏感词过滤器），确保任意传输模式下教师端均可查询到学生消息。
+- **聊天日志查询服务 BOM 首行无法解析**：`ChatLogQueryService.TryParseLine` 的正则 `^\[` 无法匹配以 UTF-8 BOM（`U+FEFF`）开头的日志文件首行，导致每日第一条聊天记录在教师端历史查询中丢失。解析前使用 `TrimStart('﻿')` 去除 BOM 字符。
+- **聊天日志代理历史查询路径硬编码**：`ChatLogProxy.ashx` 的 `HandleHistory` 始终使用 `Server.MapPath("~/log/chat")`，若 ChatServer 以不同日志目录启动则查询结果为空。改为优先使用 `server.LogDir`（ChatServer 实际日志目录），fallback 至默认路径。
+
+### 涉及文件
+- 分组页面：`teacher/grouping.aspx`、`css/theme/teacher/grouping.css`
+- 数据访问层：`App_Code/Dal/Students.cs`
+- 学生名册页：`teacher/teachermanage.aspx.cs`
+- 表单编辑页：`teacher/txtformedit.aspx`
+- 主题讨论页：`student/topicdiscuss.aspx`、`student/topicdiscuss.aspx.cs`
+- 数据访问层：`App_Code/Dal/TopicReply.cs`、`App_Code/Bll/TopicReply.cs`
+- 网页编辑页：`student/htmledit.aspx`、`student/htmledit.aspx.cs`、`js/htmledit.js`
+- 聊天服务：`App_Code/ChatServer/ChatServer.cs`、`App_Code/ChatServer/ChatLogQueryService.cs`
+- 聊天消息保存：`student/savechat.ashx`
+- 教师聊天管理：`teacher/ChatLogProxy.ashx`
+
+## 2026-05-27
+
+### 问题修复
+- **聊天记录查询 Windows 文件共享冲突**：`ChatLogQueryService.Query()` 使用 `File.ReadLines` 延迟迭代长期持有文件句柄，在 Windows 强制文件锁下与 `ChatLogger` 写入操作并发时抛出 `IOException`，导致教师端全班聊天记录查询失败。改为 `ReadAllLinesWithRetry` 一次性读入内存后立即释放句柄，读取失败时重试 3 次后优雅降级为空结果。
+- **学生班级秘密登录 Rlogin 列名无效**：`Students.isRlogin()` 的 SQL 直接在 `Students` 表过滤 `Rlogin=1`，但该列实际存在于 `Room` 表而非 `Students` 表，导致学生使用班级秘密登录时抛出 `SqlException: 列名 'Rlogin' 无效`。修正为 JOIN `Room` 表通过 `Sgrade/Sclass` 关联后再判断 `Room.Rlogin` 的值。
+
+### 涉及文件
+- 聊天记录查询：`App_Code/ChatServer/ChatLogQueryService.cs`
+- 学生登录验证：`App_Code/Dal/Students.cs`
+
 ## 2026-05-25 (v2.0.0.5)
 
 ### 问题修复

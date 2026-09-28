@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using System.Drawing;
 using LearnSite.BLL;
 
 public partial class Student_downfile : System.Web.UI.Page
@@ -132,6 +133,15 @@ public partial class Student_downfile : System.Web.UI.Page
                 case "游戏":
                 case "课程":
                     {
+                        // 免学分资源直接放行
+                        if (IsFreeResource())
+                        {
+                            LBtnfile.Visible = false;
+                            HLurl.Visible = true;
+                            Labelmsg.Text = "该资源免学分，可直接访问！";
+                            break;
+                        }
+
                         // 使用保存的原始Fopen值
                         int requiredScore = ViewState["FopenValue"] != null ? Convert.ToInt32(ViewState["FopenValue"]) : 0;
 
@@ -271,28 +281,38 @@ public partial class Student_downfile : System.Web.UI.Page
                 HLurl.Text = "访问资源";
 
                 ViewState["FopenValue"] = smodel.Fopen ?? 0;
+                ViewState["FfreeValue"] = smodel.Ffree;
 
-                // 根据评分方式显示不同的内容
-                int fopenValue = smodel.Fopen ?? 0;
-                if (fopenValue >= 10000)
+                // 免学分下载标识
+                if (smodel.Ffree)
                 {
-                    // 综合评分制
-                    Labelopen.Text = "综合" + (fopenValue - 10000).ToString() + "分";
+                    Labelopen.Text = "免学分";
+                    Labelopen.ForeColor = System.Drawing.Color.Green;
                 }
                 else
                 {
-                    // 原学分制
-                    string grade = "";
-                    switch (fopenValue)
+                    // 根据评分方式显示不同的内容
+                    int fopenValue = smodel.Fopen ?? 0;
+                    if (fopenValue >= 10000)
                     {
-                        case 10: grade = "A"; break;
-                        case 8: grade = "B"; break;
-                        case 6: grade = "C"; break;
-                        case 4: grade = "D"; break;
-                        case 2: grade = "E"; break;
-                        default: grade = fopenValue.ToString(); break;
+                        // 综合评分制
+                        Labelopen.Text = "综合" + (fopenValue - 10000).ToString() + "分";
                     }
-                    Labelopen.Text = "学分" + grade;
+                    else
+                    {
+                        // 原学分制
+                        string grade = "";
+                        switch (fopenValue)
+                        {
+                            case 10: grade = "A"; break;
+                            case 8: grade = "B"; break;
+                            case 6: grade = "C"; break;
+                            case 4: grade = "D"; break;
+                            case 2: grade = "E"; break;
+                            default: grade = fopenValue.ToString(); break;
+                        }
+                        Labelopen.Text = "学分" + grade;
+                    }
                 }
 
                 string processedContent = LearnSite.Common.LinkEncryption.ProcessContentLinks(HttpUtility.HtmlDecode(smodel.Fcontent), Fidstr);
@@ -352,6 +372,9 @@ public partial class Student_downfile : System.Web.UI.Page
                 return st.IsDownCan();
             case "游戏":
             case "课程":
+                // 免学分资源直接放行
+                if (IsFreeResource())
+                    return true;
                 // 使用保存的原始Fopen值
                 int requiredScore = ViewState["FopenValue"] != null ? Convert.ToInt32(ViewState["FopenValue"]) : 0;
 
@@ -372,6 +395,18 @@ public partial class Student_downfile : System.Web.UI.Page
             default:
                 return false;
         }
+    }
+
+    /// <summary>
+    /// 检查当前资源是否免学分（优先从 ViewState 读取）
+    /// </summary>
+    private bool IsFreeResource()
+    {
+        if (ViewState["FfreeValue"] != null)
+        {
+            return (bool)ViewState["FfreeValue"];
+        }
+        return false;
     }
     protected void GVSoft_RowDataBound(object sender, GridViewRowEventArgs e)
     {

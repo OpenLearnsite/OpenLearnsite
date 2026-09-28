@@ -45,9 +45,9 @@ namespace LearnSite.DAL
 		{
             StringBuilder strSql = new StringBuilder();
             strSql.Append("insert into Soft(");
-            strSql.Append("Ftitle,Fcontent,Furl,Fhit,Fdate,Ffiletype,Fclass,Fhide,Fopen,Fhid,Fyid,Fup)");
+            strSql.Append("Ftitle,Fcontent,Furl,Fhit,Fdate,Ffiletype,Fclass,Fhide,Fopen,Fhid,Fyid,Fup,Ffree)");
             strSql.Append(" values (");
-            strSql.Append("@Ftitle,@Fcontent,@Furl,@Fhit,@Fdate,@Ffiletype,@Fclass,@Fhide,@Fopen,@Fhid,@Fyid,@Fup)");
+            strSql.Append("@Ftitle,@Fcontent,@Furl,@Fhit,@Fdate,@Ffiletype,@Fclass,@Fhide,@Fopen,@Fhid,@Fyid,@Fup,@Ffree)");
             strSql.Append(";select @@IDENTITY");
             SqlParameter[] parameters = {
 					new SqlParameter("@Ftitle", SqlDbType.NVarChar,50),
@@ -61,7 +61,8 @@ namespace LearnSite.DAL
 					new SqlParameter("@Fopen", SqlDbType.Int,4),
                     new SqlParameter("@Fhid", SqlDbType.Int,4),
                     new SqlParameter("@Fyid", SqlDbType.Int,4),
-                    new SqlParameter("@Fup", SqlDbType.Bit,1)};
+                    new SqlParameter("@Fup", SqlDbType.Bit,1),
+                    new SqlParameter("@Ffree", SqlDbType.Bit,1)};
             parameters[0].Value = model.Ftitle;
             parameters[1].Value = model.Fcontent;
             parameters[2].Value = model.Furl;
@@ -74,6 +75,7 @@ namespace LearnSite.DAL
             parameters[9].Value = model.Fhid;
             parameters[10].Value = model.Fyid;
             parameters[11].Value = model.Fup;
+            parameters[12].Value = model.Ffree;
 
             object obj = DbHelperSQL.GetSingle(strSql.ToString(), parameters);
             if (obj == null)
@@ -103,7 +105,8 @@ namespace LearnSite.DAL
             strSql.Append("Fopen=@Fopen,");
             strSql.Append("Fhid=@Fhid,");
             strSql.Append("Fyid=@Fyid,");
-            strSql.Append("Fup=@Fup");
+            strSql.Append("Fup=@Fup,");
+            strSql.Append("Ffree=@Ffree");
             strSql.Append(" where Fid=@Fid");
             SqlParameter[] parameters = {
 					new SqlParameter("@Fid", SqlDbType.Int,4),
@@ -118,7 +121,8 @@ namespace LearnSite.DAL
 					new SqlParameter("@Fopen", SqlDbType.Int,4),
                     new SqlParameter("@Fhid", SqlDbType.Int,4),
                     new SqlParameter("@Fyid", SqlDbType.Int,4),
-                    new SqlParameter("@Fup", SqlDbType.Bit,1)};
+                    new SqlParameter("@Fup", SqlDbType.Bit,1),
+                    new SqlParameter("@Ffree", SqlDbType.Bit,1)};
             parameters[0].Value = model.Fid;
             parameters[1].Value = model.Ftitle;
             parameters[2].Value = model.Fcontent;
@@ -132,6 +136,7 @@ namespace LearnSite.DAL
             parameters[10].Value = model.Fhid;
             parameters[11].Value = model.Fyid;
             parameters[12].Value = model.Fup;
+            parameters[13].Value = model.Ffree;
 
             int rows = DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
             if (rows > 0)
@@ -174,7 +179,7 @@ namespace LearnSite.DAL
 		public LearnSite.Model.Soft GetModel(int Fid)
 		{
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select  top 1 Fid,Ftitle,Fcontent,Furl,Fhit,Fdate,Ffiletype,Fclass,Fhide,Fopen,Fhid,Fyid from Soft ");
+            strSql.Append("select  top 1 Fid,Ftitle,Fcontent,Furl,Fhit,Fdate,Ffiletype,Fclass,Fhide,Fopen,Fhid,Fyid,Ffree from Soft ");
             strSql.Append(" where Fid=@Fid");
             SqlParameter[] parameters = {
 					new SqlParameter("@Fid", SqlDbType.Int,4)
@@ -225,6 +230,10 @@ namespace LearnSite.DAL
                 {
                     model.Fyid = int.Parse(ds.Tables[0].Rows[0]["Fyid"].ToString());
                 }
+                if (ds.Tables[0].Rows[0].Table.Columns.Contains("Ffree") && ds.Tables[0].Rows[0]["Ffree"].ToString() != "")
+                {
+                    model.Ffree = ds.Tables[0].Rows[0]["Ffree"].ToString() == "1" || ds.Tables[0].Rows[0]["Ffree"].ToString().ToLower() == "true";
+                }
                 return model;
             }
             else
@@ -239,7 +248,7 @@ namespace LearnSite.DAL
 		public DataSet GetList(string strWhere)
 		{
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select Fid,Ftitle,Fcontent,Furl,Fhit,Fdate,Ffiletype,Fclass,Fhide,Fopen,Fhid,Fyid ");
+            strSql.Append("select Fid,Ftitle,Fcontent,Furl,Fhit,Fdate,Ffiletype,Fclass,Fhide,Fopen,Fhid,Fyid,Ffree ");
             strSql.Append(" FROM Soft ");
             if (strWhere.Trim() != "")
             {
@@ -254,7 +263,7 @@ namespace LearnSite.DAL
         public DataSet GetSoftList(string strWhere)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select Fid,Ftitle,Furl,Fhit,CONVERT(nvarchar(10), Fdate, 120) as Fdate,Ffiletype,Fclass,Fhide,Fopen,Fhid,Fyid ");
+            strSql.Append("select Fid,Ftitle,Furl,Fhit,CONVERT(nvarchar(10), Fdate, 120) as Fdate,Ffiletype,Fclass,Fhide,Fopen,Fhid,Fyid,Ffree ");
             strSql.Append(" FROM Soft ");
             if (strWhere.Trim() != "")
             {

@@ -168,6 +168,14 @@ namespace LearnSite.BLL
 		#endregion  BasicMethod
 		#region  ExtensionMethod
 
+        /// <summary>
+        /// 显示我的所有测验记录
+        /// </summary>
+        public DataTable ShowMyExams(string Snum)
+        {
+            return dal.ShowMyExams(Snum);
+        }
+
 		#endregion  ExtensionMethod
 	}
 }

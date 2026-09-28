@@ -81,6 +81,9 @@ var kindEditorObj;
                         editor.clickToolbar('freemind', function () {
                             return openCourseEditKindEditorModal('freemind');
                         });
+                        editor.clickToolbar('table', function () {
+                            return openCourseEditKindEditorModal('table');
+                        });
                     }
 
                     KindEditor.ready(function (K) {

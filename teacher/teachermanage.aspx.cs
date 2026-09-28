@@ -55,22 +55,40 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
         if (mbtn == null)
             return;
 
+        LinkButton lbtn = (LinkButton)e.Item.FindControl("LinkBtnQuit");
+        string sgroupText = lbtn != null ? lbtn.Text : "";
+
         if (sleader == "true")
         {
             mbtn.Text = "组长";
             mbtn.OnClientClick = "if(confirm('您确定撤销" + snum + "学号的组长任命吗?'))return true;else return false; ";
             mbtn.ToolTip = "点击卸任这位组长职位";
-            mbtn.CssClass = "stu-mini-btn";
+            mbtn.Style["background"] = "#fef3c7";
+            mbtn.Style["border-color"] = "#fcd34d";
+            mbtn.Style["color"] = "#b45309";
+            mbtn.Attributes["onmouseover"] = "this.style.background='#fde68a'";
+            mbtn.Attributes["onmouseout"] = "this.style.background='#fef3c7'";
         }
         else
         {
             mbtn.Text = "分组";
-            mbtn.OnClientClick = "if(confirm('您确定任命" + snum + "学号的同学为组长吗?'))return true;else return false; ";
-            mbtn.ToolTip = "点击任命这位同学为组长";
-            mbtn.CssClass = "stu-mini-btn";
+            mbtn.Attributes["onmouseover"] = "this.style.background='#f1f5f9'";
+            mbtn.Attributes["onmouseout"] = "this.style.background='#fff'";
 
-            LinkButton lbtn = (LinkButton)e.Item.FindControl("LinkBtnQuit");
-            if (lbtn != null && lbtn.Text != "")
+            if (!string.IsNullOrEmpty(sgroupText) && sgroupText != "0")
+            {
+                // 已有小组，升任组长
+                mbtn.OnClientClick = "if(confirm('您确定任命" + snum + "学号的同学为组长吗?'))return true;else return false; ";
+                mbtn.ToolTip = "点击任命这位同学为组长";
+            }
+            else
+            {
+                // 无小组，创建新小组并设为组长
+                mbtn.OnClientClick = "if(confirm('您确定将" + snum + "学号的同学创建为新小组组长吗?'))return true;else return false; ";
+                mbtn.ToolTip = "点击创建新小组并任命为组长";
+            }
+
+            if (lbtn != null && !string.IsNullOrEmpty(sgroupText) && sgroupText != "0")
             {
                 lbtn.OnClientClick = "if(confirm('您确定将" + snum + "学号的同学退组吗?'))return true;else return false; ";
                 lbtn.ToolTip = "点击将这位同学退组";
@@ -91,7 +109,9 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
         }
         else if (e.CommandName == "ChangeGroup")
         {
-            bll.ChangeSleader(mySid);
+            int sgrade = Int32.Parse(DDLgrade.SelectedValue);
+            int sclass = Int32.Parse(DDLclass.SelectedValue);
+            bll.CreateOrToggleGroupLeader(mySid, sgrade, sclass);
             System.Threading.Thread.Sleep(300);
             ShowStudents();
         }
@@ -287,8 +307,13 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
 
     protected void BtnExcel_Click(object sender, EventArgs e)
     {
-        LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
-        stu.StudentsToExcel();
+        if (!string.IsNullOrEmpty(DDLgrade.SelectedValue) && !string.IsNullOrEmpty(DDLclass.SelectedValue))
+        {
+            int Sgrade = Int32.Parse(DDLgrade.SelectedValue);
+            int Sclass = Int32.Parse(DDLclass.SelectedValue);
+            LearnSite.BLL.Students stu = new LearnSite.BLL.Students();
+            stu.StudentsToExcel(Sgrade, Sclass);
+        }
     }
 
     protected void BtnSpell_Click(object sender, EventArgs e)

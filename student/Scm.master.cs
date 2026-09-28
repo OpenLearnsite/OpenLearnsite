@@ -161,7 +161,7 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                             break;
                         case "2":
                             ma.ImageUrl = "~/images/survey.png";
-                            ma.NavigateUrl = "~/student/myexam.aspx?lid=" + Lid;
+                            ma.NavigateUrl = "~/webform/surveypreview.aspx?lid=" + Lid;
                             break;
                         case "3":
                             ma.ImageUrl = "~/images/topic.png";

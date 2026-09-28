@@ -103,6 +103,23 @@
                 </div>
             </section>
 
+            <section class="typing-admin-panel">
+                <div class="typing-admin-toolbar">
+                    <div>
+                        <h2 class="typing-admin-section-title">文章打字计时设置</h2>
+                        <p class="typing-admin-section-desc">设置学生文章打字练习的自动结束时长，学生打字到达规定秒数后自动结束并保存成绩。</p>
+                    </div>
+                    <div class="typing-admin-inline-controls">
+                        <span>文章打字时长</span>
+                        <asp:TextBox ID="TxtTypeSeconds" runat="server" CssClass="typing-admin-number-input" Text="0" Width="70px" MaxLength="4"
+                            ToolTip="单位为秒；填 0 表示不限制时间（学生打完文章即自动保存成绩）"></asp:TextBox>
+                        <span>秒</span>
+                        <asp:Button ID="BtnSaveTypeSeconds" runat="server" Text="保存设置"
+                            OnClick="BtnSaveTypeSeconds_Click" CssClass="typing-admin-btn typing-admin-btn--primary" />
+                    </div>
+                </div>
+            </section>
+
             <section class="typing-admin-feedback">
                 <asp:Label ID="labelmsg" runat="server" SkinID="LabelMsgRed" Width="160px"></asp:Label>
             </section>

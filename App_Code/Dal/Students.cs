@@ -28,7 +28,7 @@ namespace LearnSite.DAL
 
         public bool isRlogin(string Snum)
         {
-            string strSql = "select count(1) from Students where Snum='" + Snum + "' and Rlogin=1";
+            string strSql = "select count(1) from Students,Room where Students.Snum='" + Snum + "' and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass and Room.Rlogin=1";
             object obj = DbHelperSQL.GetSingle(strSql);
             return obj != null && int.Parse(obj.ToString()) > 0;
         }
@@ -141,29 +141,29 @@ namespace LearnSite.DAL
                 new SqlParameter("@Svote", SqlDbType.Int,4),
                 new SqlParameter("@Sgscore", SqlDbType.Int,4)
             };
-            parameters[0].Value = model.Snum;
-            parameters[1].Value = model.Syear;
-            parameters[2].Value = model.Sgrade;
-            parameters[3].Value = model.Sclass;
-            parameters[4].Value = model.Sname;
-            parameters[5].Value = model.Spwd;
-            parameters[6].Value = model.Sex;
-            parameters[7].Value = model.Saddress;
-            parameters[8].Value = model.Sphone;
-            parameters[9].Value = model.Sparents;
-            parameters[10].Value = model.Sheadtheacher;
-            parameters[11].Value = model.Sscore;
-            parameters[12].Value = model.Squiz;
-            parameters[13].Value = model.Sattitude;
-            parameters[14].Value = model.Sape;
-            parameters[15].Value = model.Swscore;
-            parameters[16].Value = model.Stscore;
-            parameters[17].Value = model.Sallscore;
-            parameters[18].Value = model.Spscore;
-            parameters[19].Value = model.Sgroup;
-            parameters[20].Value = model.Sleader;
-            parameters[21].Value = model.Svote;
-            parameters[22].Value = model.Sgscore;
+            parameters[0].Value = (object)model.Snum ?? DBNull.Value;
+            parameters[1].Value = (object)model.Syear ?? DBNull.Value;
+            parameters[2].Value = (object)model.Sgrade ?? DBNull.Value;
+            parameters[3].Value = (object)model.Sclass ?? DBNull.Value;
+            parameters[4].Value = (object)model.Sname ?? DBNull.Value;
+            parameters[5].Value = (object)model.Spwd ?? DBNull.Value;
+            parameters[6].Value = (object)model.Sex ?? DBNull.Value;
+            parameters[7].Value = (object)model.Saddress ?? DBNull.Value;
+            parameters[8].Value = (object)model.Sphone ?? DBNull.Value;
+            parameters[9].Value = (object)model.Sparents ?? DBNull.Value;
+            parameters[10].Value = (object)model.Sheadtheacher ?? DBNull.Value;
+            parameters[11].Value = (object)model.Sscore ?? DBNull.Value;
+            parameters[12].Value = (object)model.Squiz ?? DBNull.Value;
+            parameters[13].Value = (object)model.Sattitude ?? DBNull.Value;
+            parameters[14].Value = (object)model.Sape ?? DBNull.Value;
+            parameters[15].Value = (object)model.Swscore ?? DBNull.Value;
+            parameters[16].Value = (object)model.Stscore ?? DBNull.Value;
+            parameters[17].Value = (object)model.Sallscore ?? DBNull.Value;
+            parameters[18].Value = (object)model.Spscore ?? DBNull.Value;
+            parameters[19].Value = (object)model.Sgroup ?? DBNull.Value;
+            parameters[20].Value = (object)model.Sleader ?? DBNull.Value;
+            parameters[21].Value = (object)model.Svote ?? DBNull.Value;
+            parameters[22].Value = (object)model.Sgscore ?? DBNull.Value;
             object obj = DbHelperSQL.GetSingle(strSql.ToString(), parameters);
             if (obj == null) return 0;
             return int.Parse(obj.ToString());
@@ -258,30 +258,30 @@ namespace LearnSite.DAL
                 new SqlParameter("@Svote", SqlDbType.Int,4),
                 new SqlParameter("@Sgscore", SqlDbType.Int,4)
             };
-            parameters[0].Value = model.Sid;
-            parameters[1].Value = model.Snum;
-            parameters[2].Value = model.Syear;
-            parameters[3].Value = model.Sgrade;
-            parameters[4].Value = model.Sclass;
-            parameters[5].Value = model.Sname;
-            parameters[6].Value = model.Spwd;
-            parameters[7].Value = model.Sex;
-            parameters[8].Value = model.Saddress;
-            parameters[9].Value = model.Sphone;
-            parameters[10].Value = model.Sparents;
-            parameters[11].Value = model.Sheadtheacher;
-            parameters[12].Value = model.Sscore;
-            parameters[13].Value = model.Squiz;
-            parameters[14].Value = model.Sattitude;
-            parameters[15].Value = model.Sape;
-            parameters[16].Value = model.Swscore;
-            parameters[17].Value = model.Stscore;
-            parameters[18].Value = model.Sallscore;
-            parameters[19].Value = model.Spscore;
-            parameters[20].Value = model.Sgroup;
-            parameters[21].Value = model.Sleader;
-            parameters[22].Value = model.Svote;
-            parameters[23].Value = model.Sgscore;
+            parameters[0].Value = (object)model.Sid ?? DBNull.Value;
+            parameters[1].Value = (object)model.Snum ?? DBNull.Value;
+            parameters[2].Value = (object)model.Syear ?? DBNull.Value;
+            parameters[3].Value = (object)model.Sgrade ?? DBNull.Value;
+            parameters[4].Value = (object)model.Sclass ?? DBNull.Value;
+            parameters[5].Value = (object)model.Sname ?? DBNull.Value;
+            parameters[6].Value = (object)model.Spwd ?? DBNull.Value;
+            parameters[7].Value = (object)model.Sex ?? DBNull.Value;
+            parameters[8].Value = (object)model.Saddress ?? DBNull.Value;
+            parameters[9].Value = (object)model.Sphone ?? DBNull.Value;
+            parameters[10].Value = (object)model.Sparents ?? DBNull.Value;
+            parameters[11].Value = (object)model.Sheadtheacher ?? DBNull.Value;
+            parameters[12].Value = (object)model.Sscore ?? DBNull.Value;
+            parameters[13].Value = (object)model.Squiz ?? DBNull.Value;
+            parameters[14].Value = (object)model.Sattitude ?? DBNull.Value;
+            parameters[15].Value = (object)model.Sape ?? DBNull.Value;
+            parameters[16].Value = (object)model.Swscore ?? DBNull.Value;
+            parameters[17].Value = (object)model.Stscore ?? DBNull.Value;
+            parameters[18].Value = (object)model.Sallscore ?? DBNull.Value;
+            parameters[19].Value = (object)model.Spscore ?? DBNull.Value;
+            parameters[20].Value = (object)model.Sgroup ?? DBNull.Value;
+            parameters[21].Value = (object)model.Sleader ?? DBNull.Value;
+            parameters[22].Value = (object)model.Svote ?? DBNull.Value;
+            parameters[23].Value = (object)model.Sgscore ?? DBNull.Value;
             DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
         }
 
@@ -710,12 +710,43 @@ namespace LearnSite.DAL
             DbHelperSQL.ExecuteSql(mysql);
         }
 
+        /// <summary>
+        /// 最终成绩评定导出Excel
+        /// </summary>
         public void TermExcel(int hid)
         {
+            DateTime dt = DateTime.Now;
+            string today = dt.Year.ToString() + "-" + dt.Month.ToString() + "-" + dt.Day;
+            string FileName = "TermExcel" + today;
+            string strSql = "select Snum as 学号,(cast(Sgrade as nvarchar(20))+'.'+cast(Sclass as nvarchar(20))) as 班级,Sname as 姓名,Sscore as 作品,Sgscore as 小组,Spscore as 讨论,Stxtform as 表单,Svscore as 调查,Swscore as 网页, Squiz as 测验,Schinese as 拼音,Sfscore as 英语,Stscore as 中文,Sattitude as 表现,Sallscore as 总分折算,Sape as 评定,Stenscore as 综合 FROM Students,Room where Sgrade=Rgrade and Sclass=Rclass and Rhid=" + hid.ToString() + " order by Sgrade asc,Sclass asc,Snum asc";
+            DataSet ds = DbHelperSQL.Query(strSql);
+            Common.DataExcel.DataSetToExcel(ds, FileName);
         }
 
+        /// <summary>
+        /// 导出指定年级班级学生表基本数据Excel
+        /// </summary>
+        public void StudentsToExcel(int Sgrade, int Sclass)
+        {
+            DateTime dt = DateTime.Now;
+            string today = dt.Year.ToString() + "-" + dt.Month.ToString() + "-" + dt.Day;
+            string FileName = Sgrade.ToString() + "-" + Sclass.ToString() + "-Students-" + today;
+            string strSql = "select Snum as 学号,Syear as 入学年度, Sgrade as 年级,Sclass as 班级, Sname as 姓名,Spwd as 密码,Sex as 性别,Saddress as 家庭住址,Sphone as 联系电话,Sparents as 家长姓名,Sheadtheacher as 班主任 FROM Students where Sgrade=" + Sgrade + " and Sclass=" + Sclass + " order by Snum asc";
+            DataSet ds = DbHelperSQL.Query(strSql);
+            Common.DataExcel.DataSetToExcel(ds, FileName);
+        }
+
+        /// <summary>
+        /// 学生表基本数据导出Excel（全校）
+        /// </summary>
         public void StudentsToExcel()
         {
+            DateTime dt = DateTime.Now;
+            string today = dt.Year.ToString() + "-" + dt.Month.ToString() + "-" + dt.Day;
+            string FileName = "StudentsToExcel" + today;
+            string strSql = "select Snum as 学号,Syear as 入学年度, Sgrade as 年级,Sclass as 班级, Sname as 姓名,Spwd as 密码,Sex as 性别,Saddress as 家庭住址,Sphone as 联系电话,Sparents as 家长姓名,Sheadtheacher as 班主任 FROM Students order by Sgrade asc,Sclass asc,Snum asc";
+            DataSet ds = DbHelperSQL.Query(strSql);
+            Common.DataExcel.DataSetToExcel(ds, FileName);
         }
 
         public DataSet GetListStudents(int Sgrade, int Sclass, string sortField)
@@ -763,11 +794,21 @@ namespace LearnSite.DAL
 
         public void Upgrade()
         {
+            string mysql = "UPDATE Students SET Sgrade = Sgrade + 1";
+            DbHelperSQL.ExecuteSql(mysql);
+
+            mysql = "DELETE FROM Students WHERE NOT EXISTS (SELECT 1 FROM Room WHERE Rgrade = Sgrade AND Rclass = Sclass)";
+            DbHelperSQL.ExecuteSql(mysql);
         }
 
         public string GetYear(int Sgrade)
         {
-            return "";
+            // studentadd.aspx 的入学年份下拉只取 Sgrade 一级即可；空实现会让学生添加页
+            // 的 DDLyear 为空、提交时 Int32.Parse("") 抛 FormatException。
+            string strSql = "select top 1 Syear from Students where Sgrade=" + Sgrade;
+            object obj = DbHelperSQL.GetSingle(strSql);
+            if (obj == null) return "";
+            return obj.ToString();
         }
 
         public int GetYear(int Sgrade, int Sclass)
@@ -818,10 +859,10 @@ namespace LearnSite.DAL
 
         public void UpdateBestSquiz()
         {
-            string mysql = @"UPDATE Students SET Squiz = ISNULL(quizScores.MaxScore, 0)
+            string mysql = @"UPDATE Students SET Squiz = ISNULL(quizScores.TotalCredit, 0)
                              FROM Students
                              LEFT JOIN (
-                                 SELECT Asid, MAX(Ascore) as MaxScore
+                                 SELECT Asid, SUM(ISNULL(Acredit, 0)) as TotalCredit
                                  FROM Answers
                                  GROUP BY Asid
                              ) quizScores ON Students.Sid = quizScores.Asid";
@@ -982,9 +1023,10 @@ namespace LearnSite.DAL
 
         public int UpdateSfscore()
         {
+            //Pfinger按学号Psnum记录(与allfinger英雄榜一致)，不能用Psid关联，否则英文成绩统计不到
             string mysql = @"UPDATE Students SET Sfscore=ISNULL(pf.MaxPspd, 0) FROM Students
-                LEFT JOIN (SELECT Psid, MAX(Pspd) as MaxPspd FROM Pfinger GROUP BY Psid) pf
-                ON Students.Sid=pf.Psid";
+                LEFT JOIN (SELECT Psnum, MAX(Pspd) as MaxPspd FROM Pfinger GROUP BY Psnum) pf
+                ON Students.Snum=pf.Psnum";
             return DbHelperSQL.ExecuteSql(mysql);
         }
 
@@ -1039,12 +1081,83 @@ namespace LearnSite.DAL
 
         public void AutoSleader(int Sgrade, int Sclass, int Leadnum, int groupmax)
         {
+            string clearSql = "UPDATE Students SET Sgroup=0, Sleader=0 WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass;
+            DbHelperSQL.ExecuteSql(clearSql);
+
+            string getStudentsSql = "SELECT Sid FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " ORDER BY Sscore DESC, Snum";
+            DataTable students = DbHelperSQL.Query(getStudentsSql).Tables[0];
+            if (students.Rows.Count == 0) return;
+
+            int groupCount = Math.Min(Leadnum, students.Rows.Count);
+            int[] groupMemberCounts = new int[groupCount];
+
+            for (int i = 0; i < groupCount; i++)
+            {
+                int sid = Convert.ToInt32(students.Rows[i]["Sid"]);
+                DbHelperSQL.ExecuteSql("UPDATE Students SET Sgroup=" + (i + 1) + ", Sleader=1 WHERE Sid=" + sid);
+                groupMemberCounts[i] = 1;
+            }
+
+            for (int i = groupCount; i < students.Rows.Count; i++)
+            {
+                int minIdx = 0;
+                for (int g = 1; g < groupCount; g++)
+                    if (groupMemberCounts[g] < groupMemberCounts[minIdx]) minIdx = g;
+                if (groupMemberCounts[minIdx] >= groupmax) break;
+
+                int sid = Convert.ToInt32(students.Rows[i]["Sid"]);
+                DbHelperSQL.ExecuteSql("UPDATE Students SET Sgroup=" + (minIdx + 1) + " WHERE Sid=" + sid);
+                groupMemberCounts[minIdx]++;
+            }
         }
 
         public void ChangeSleader(int Sid)
         {
             string strSql = "update Students set Sleader=1-Sleader where Sid=" + Sid;
             DbHelperSQL.ExecuteSql(strSql);
+        }
+
+        public int GetNextGroupNumber(int Sgrade, int Sclass)
+        {
+            string sql = "SELECT ISNULL(MAX(Sgroup), 0) + 1 FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass;
+            object obj = DbHelperSQL.GetSingle(sql);
+            return obj == null ? 1 : Convert.ToInt32(obj);
+        }
+
+        public void CreateGroupMember(int Sid, int Sgroup, bool isLeader)
+        {
+            int leader = isLeader ? 1 : 0;
+            string sql = "UPDATE Students SET Sgroup=" + Sgroup + ", Sleader=" + leader + " WHERE Sid=" + Sid;
+            DbHelperSQL.ExecuteSql(sql);
+        }
+
+        public void CreateOrToggleGroupLeader(int Sid, int Sgrade, int Sclass)
+        {
+            string getSql = "SELECT Sgroup, Sleader FROM Students WHERE Sid=" + Sid;
+            DataTable dt = DbHelperSQL.Query(getSql).Tables[0];
+            if (dt.Rows.Count == 0) return;
+
+            int sgroup = dt.Rows[0]["Sgroup"] == DBNull.Value ? 0 : Convert.ToInt32(dt.Rows[0]["Sgroup"]);
+            int sleader = dt.Rows[0]["Sleader"] == DBNull.Value ? 0 : Convert.ToInt32(dt.Rows[0]["Sleader"]);
+
+            if (sleader == 1)
+            {
+                // 卸任组长，保留小组
+                DbHelperSQL.ExecuteSql("UPDATE Students SET Sleader=0 WHERE Sid=" + Sid);
+            }
+            else if (sgroup > 0)
+            {
+                // 已有小组，升任组长
+                DbHelperSQL.ExecuteSql("UPDATE Students SET Sleader=1 WHERE Sid=" + Sid);
+            }
+            else
+            {
+                // 无小组，创建新小组并设为组长
+                string maxSql = "SELECT ISNULL(MAX(Sgroup), 0) + 1 FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass;
+                object obj = DbHelperSQL.GetSingle(maxSql);
+                int nextGroup = obj == null ? 1 : Convert.ToInt32(obj);
+                DbHelperSQL.ExecuteSql("UPDATE Students SET Sgroup=" + nextGroup + ", Sleader=1 WHERE Sid=" + Sid);
+            }
         }
 
         public DataSet ClassGroup(int Sgrade, int Sclass)
@@ -1055,12 +1168,24 @@ namespace LearnSite.DAL
 
         public string GroupMember(int Sgrade, int Sclass, int Sgroup)
         {
-            return "";
+            string sql = "SELECT Sname FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND Sgroup=" + Sgroup + " AND Sleader=0 ORDER BY Snum";
+            DataTable dt = DbHelperSQL.Query(sql).Tables[0];
+            if (dt.Rows.Count == 0) return "";
+            var names = new System.Collections.Generic.List<string>();
+            foreach (DataRow row in dt.Rows)
+                names.Add(row["Sname"].ToString());
+            return string.Join(" ", names.ToArray());
         }
 
         public string FreeMember(int Sgrade, int Sclass)
         {
-            return "";
+            string sql = "SELECT Sname FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND Sgroup=0 ORDER BY Snum";
+            DataTable dt = DbHelperSQL.Query(sql).Tables[0];
+            if (dt.Rows.Count == 0) return "";
+            var names = new System.Collections.Generic.List<string>();
+            foreach (DataRow row in dt.Rows)
+                names.Add(row["Sname"].ToString());
+            return string.Join(" ", names.ToArray());
         }
 
         public int AddThisGroup(string Snum, int Sgroup)
@@ -1119,12 +1244,15 @@ namespace LearnSite.DAL
 
         public string GetSgtitle(int Sgroup)
         {
-            return "";
+            string sql = "SELECT TOP 1 ISNULL(Sgtitle, '') FROM Students WHERE Sgroup=" + Sgroup + " AND Sgtitle IS NOT NULL AND Sgtitle != ''";
+            object obj = DbHelperSQL.GetSingle(sql);
+            return obj == null ? "" : obj.ToString();
         }
 
         public int UpdateSgtitle(int Sid, string Sgtitle)
         {
-            return 0;
+            string sql = "UPDATE Students SET Sgtitle='" + Sgtitle.Replace("'", "''") + "' WHERE Sid=" + Sid;
+            return DbHelperSQL.ExecuteSql(sql);
         }
 
         public string GroupSnum(string Snum)
@@ -1184,7 +1312,17 @@ namespace LearnSite.DAL
 
         public string GetMySgtitle(int Sid)
         {
-            return "";
+            // 先查学生所在组的 Sgroup
+            string getSgroupSql = "SELECT Sgroup FROM Students WHERE Sid=" + Sid;
+            object sgroupObj = DbHelperSQL.GetSingle(getSgroupSql);
+            if (sgroupObj == null || sgroupObj == DBNull.Value) return "";
+            int sgroup = Convert.ToInt32(sgroupObj);
+            if (sgroup == 0) return "";
+
+            // 查该组的 Sgtitle（优先组长设置的名称）
+            string getTitleSql = "SELECT TOP 1 ISNULL(Sgtitle, '') FROM Students WHERE Sgroup=" + sgroup + " AND Sgtitle IS NOT NULL AND Sgtitle != ''";
+            object titleObj = DbHelperSQL.GetSingle(getTitleSql);
+            return titleObj == null ? "" : titleObj.ToString();
         }
 
         public string GetLeaderByGroup(int Sgroup)
@@ -1234,7 +1372,9 @@ namespace LearnSite.DAL
 
         public DataTable NoGroupStudents(int Sgrade, int Sclass, string sort)
         {
-            return null;
+            string orderBy = sort == "1" ? "Snum" : "Sscore DESC, Snum";
+            string strSql = "SELECT Sid, Snum, Sname, Sscore FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND (Sgroup IS NULL OR Sgroup=0) ORDER BY " + orderBy;
+            return DbHelperSQL.Query(strSql).Tables[0];
         }
 
         public DataTable Teamer(int Sgrade, int Sclass, int Sgroup, string Snum, string Sname, string Sex)
@@ -1249,7 +1389,18 @@ namespace LearnSite.DAL
 
         public string GroupTeam(int Sgrade, int Sclass, int Sgroup)
         {
-            return "";
+            if (Sgroup == 0) return "";
+            string sql = "SELECT Sname, Sleader FROM Students WHERE Sgrade=" + Sgrade + " AND Sclass=" + Sclass + " AND Sgroup=" + Sgroup + " ORDER BY Sleader DESC, Snum";
+            DataTable dt = DbHelperSQL.Query(sql).Tables[0];
+            if (dt.Rows.Count == 0) return "";
+            var names = new System.Collections.Generic.List<string>();
+            foreach (DataRow row in dt.Rows)
+            {
+                string name = row["Sname"].ToString();
+                bool isLeader = row["Sleader"] != DBNull.Value && Convert.ToInt32(row["Sleader"]) == 1;
+                names.Add(isLeader ? name + "（组长）" : name);
+            }
+            return string.Join(" ", names.ToArray());
         }
 
         public string GroupSnums(int Sgrade, int Sclass, int Sgroup)

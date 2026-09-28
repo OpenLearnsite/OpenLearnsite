@@ -1479,6 +1479,49 @@ public class TeacherRegressionTests
     }
 
     [Fact]
+    public void ActivityPlanCompletion_MyCourseUnlearnedFilter_ShouldAggregateMenuWorksLikeMyInfo()
+    {
+        var myCourse = File.ReadAllText(Path.Combine(RepoRoot, "student", "mycourse.aspx.cs"));
+        var myInfo = File.ReadAllText(Path.Combine(RepoRoot, "student", "myinfo.aspx.cs"));
+
+        // mycourse 与 myinfo 必须使用同一套"已完成学案"聚合源，否则添加测验/不提交活动
+        // 完成以后对应学案会一直停留在"未学学案"里。
+        Assert.Contains("string wcids = wbll.ShowStuDoneWorkCids(mysnum, Cterm, Cgrade);", myCourse, StringComparison.Ordinal);
+        Assert.Contains("string fcids = fbll.ShowStuFeedbackCids(mysnum, Cterm, Cgrade);", myCourse, StringComparison.Ordinal);
+        Assert.Contains("LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();", myCourse, StringComparison.Ordinal);
+        Assert.Contains("string kcids = kbll.readCids(Int32.Parse(mySid));", myCourse, StringComparison.Ordinal);
+        Assert.Contains("if (kcids != \"\")", myCourse, StringComparison.Ordinal);
+        Assert.Contains("allcids = allcids + kcids;", myCourse, StringComparison.Ordinal);
+        Assert.Contains("LabelCids.Text = LearnSite.Common.WordProcess.SimpleWordsNew(allcids);", myCourse, StringComparison.Ordinal);
+        Assert.DoesNotContain("AICompletion", myCourse, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void MarkdownEditor_ShouldExposeMissionViewEntryPointAndFloatingPanel()
+    {
+        var markdownPage = File.ReadAllText(Path.Combine(RepoRoot, "student", "markdown.aspx"));
+        var markdownCodeBehind = File.ReadAllText(Path.Combine(RepoRoot, "student", "markdown.aspx.cs"));
+
+        // 与 htmledit/coding/pythonblock 等其它在线创作页一致：markdown 页必须有"查看学案"
+        // 入口以及承载 Mcontents 的浮动窗组件。
+        Assert.Contains("onclick=\"showMission()\"", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("title=\"查看学案\"", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("id=\"missionFloat\"", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("id=\"missionFloatHeader\"", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("id=\"missionFloatBody\"", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("<%=Mtitle %>", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("<%=Mcontents %>", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("function showMission()", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("function closeMission()", markdownPage, StringComparison.Ordinal);
+        Assert.Contains("onclick=\"closeMission()\"", markdownPage, StringComparison.Ordinal);
+
+        // 代码后端必须把 Mtitle/Mcontents 从 Mission 实体读出来，供浮动窗使用。
+        Assert.Contains("protected string Mtitle = \" \";", markdownCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("Mtitle = model.Mtitle;", markdownCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("Mcontents = HttpUtility.HtmlDecode(model.Mcontent);", markdownCodeBehind, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ComposedRuntime_StudentBoundary_ShouldStayOnExistingMenuDrivenRuntimePages()
     {
         var studentMenu = File.ReadAllText(Path.Combine(RepoRoot, "student", "Scm.master.cs"));
@@ -1693,6 +1736,38 @@ public class TeacherRegressionTests
         {
             yield return new object[] { page };
         }
+    }
+    [Fact]
+    public void TeacherManage_ExportStudents_ShouldCallExportWithSelectedGradeAndClass()
+    {
+        var aspxPath = Path.Combine(TeacherRoot, "teachermanage.aspx");
+        var csPath = Path.Combine(TeacherRoot, "teachermanage.aspx.cs");
+        var dalPath = Path.Combine(RepoRoot, "App_Code", "Dal", "Students.cs");
+        var bllPath = Path.Combine(RepoRoot, "App_Code", "Bll", "Students.cs");
+        var dataExcelPath = Path.Combine(RepoRoot, "App_Code", "Common", "DataExcel.cs");
+
+        var aspxContent = File.ReadAllText(aspxPath);
+        var csContent = File.ReadAllText(csPath);
+        var dalContent = File.ReadAllText(dalPath);
+        var bllContent = File.ReadAllText(bllPath);
+        var dataExcelContent = File.ReadAllText(dataExcelPath);
+
+        // UI button contract
+        Assert.Contains("ID=\"BtnExcel\"", aspxContent, StringComparison.Ordinal);
+        Assert.Contains("ToolTip=\"将本班学生的基本信息导出Excel\"", aspxContent, StringComparison.Ordinal);
+
+        // Code-behind passes selected grade and class
+        Assert.Contains("stu.StudentsToExcel(Sgrade, Sclass);", csContent, StringComparison.Ordinal);
+        Assert.Contains("int Sgrade = Int32.Parse(DDLgrade.SelectedValue);", csContent, StringComparison.Ordinal);
+        Assert.Contains("int Sclass = Int32.Parse(DDLclass.SelectedValue);", csContent, StringComparison.Ordinal);
+
+        // BLL & DAL contracts
+        Assert.Contains("public void StudentsToExcel(int Sgrade, int Sclass)", bllContent, StringComparison.Ordinal);
+        Assert.Contains("public void StudentsToExcel(int Sgrade, int Sclass)", dalContent, StringComparison.Ordinal);
+        Assert.Contains("where Sgrade=\" + Sgrade + \" and Sclass=\" + Sclass", dalContent, StringComparison.Ordinal);
+
+        // Common DataExcel clears response buffer
+        Assert.Contains("resp.Clear();", dataExcelContent, StringComparison.Ordinal);
     }
 
     private static int CountOccurrences(string content, string value)

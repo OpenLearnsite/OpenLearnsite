@@ -31,7 +31,7 @@ public class Teacher_ChatLogProxy : IHttpHandler
         switch (action)
         {
             case "history":
-                HandleHistory(context, n);
+                HandleHistory(context, n, server);
                 break;
 
             case "alerts":
@@ -85,7 +85,7 @@ public class Teacher_ChatLogProxy : IHttpHandler
         }
     }
 
-    private static void HandleHistory(HttpContext context, int n)
+    private static void HandleHistory(HttpContext context, int n, ChatServer server)
     {
         context.Response.ContentType = "application/json; charset=utf-8";
 
@@ -111,7 +111,7 @@ public class Teacher_ChatLogProxy : IHttpHandler
 
         string keyword = NormalizeFilter(context.Request["keyword"], 40);
         string group = NormalizeFilter(context.Request["group"], 20);
-        string logDir = context.Server.MapPath("~/log/chat");
+        string logDir = server != null ? server.LogDir : context.Server.MapPath("~/log/chat");
         var service = new ChatLogQueryService(logDir);
         var history = service.Query(date, keyword, group, n)
             .Select(item => new
@@ -145,12 +145,11 @@ public class Teacher_ChatLogProxy : IHttpHandler
 
     private static bool IsTeacherAuthorized(HttpContext context)
     {
-        HttpCookie teaCookie = context.Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname];
-        if (teaCookie == null)
-            return false;
-
         try
         {
+            if (context.Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] == null)
+                return false;
+
             LearnSite.Model.TeaCook teaCook = new LearnSite.Model.TeaCook();
             return teaCook != null && teaCook.Ss == LearnSite.Common.CookieHelp.teaCookieNname && teaCook.IsExist();
         }

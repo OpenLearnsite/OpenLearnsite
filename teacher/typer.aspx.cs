@@ -16,6 +16,7 @@ public partial class Teacher_typer : System.Web.UI.Page
             if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
             {
                 ListTypeArticle();
+                LoadTypeSecondsSetting();
             }
             ButtonClearFinger.Attributes["OnClick"] = "return confirm('您确定删除英文指法成绩吗？');";
             ButtonClearType.Attributes["OnClick"] = "return confirm('您确定删除中文指法成绩吗？');";
@@ -134,5 +135,44 @@ public partial class Teacher_typer : System.Web.UI.Page
     {
         string url = "~/teacher/typerset.aspx";
         Response.Redirect(url, false);
+    }
+
+    /// <summary>
+    /// 读取文章打字计时设置
+    /// </summary>
+    private void LoadTypeSecondsSetting()
+    {
+        string setting = LearnSite.Common.XmlHelp.GetTypeName("ArticleTypeSeconds");
+        int seconds = 0;
+        if (int.TryParse(setting, out seconds) && seconds > 0)
+        {
+            TxtTypeSeconds.Text = seconds.ToString();
+        }
+        else
+        {
+            TxtTypeSeconds.Text = "0";
+        }
+    }
+
+    /// <summary>
+    /// 保存文章打字计时设置
+    /// </summary>
+    protected void BtnSaveTypeSeconds_Click(object sender, EventArgs e)
+    {
+        int seconds = 0;
+        if (!int.TryParse(TxtTypeSeconds.Text.Trim(), out seconds) || seconds < 0)
+        {
+            labelmsg.Text = "请输入合法的秒数（0 表示不限时）！";
+            return;
+        }
+        if (seconds > 3600)
+        {
+            labelmsg.Text = "设置的时间不能超过3600秒！";
+            return;
+        }
+        bool ok = LearnSite.Common.XmlHelp.SetTypeName("ArticleTypeSeconds", seconds.ToString());
+        labelmsg.Text = ok
+            ? "文章打字计时设置已保存：" + seconds + " 秒！"
+            : "保存失败，请确认website.xml可写！";
     }
 }

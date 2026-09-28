@@ -197,6 +197,10 @@
             Text="作品互评" AutoPostBack="True" 
             oncheckedchanged="CheckBoxRgauge_CheckedChanged" 
             ToolTip="提示：作品互评控制，选中表示开启" />
+     <anthem:CheckBox ID="CheckBoxRlevel" runat="server" 
+            Text="分数/等级" AutoPostBack="True" 
+            oncheckedchanged="CheckBoxRlevel_CheckedChanged" 
+            ToolTip="提示：学生页面的学分分值和学分等级的切换，选中显示ABCD等第" />
         <anthem:CheckBox ID="CheckBoxip" runat="server" 
             Text="固定IP登录" AutoPostBack="True" 
             oncheckedchanged="CheckBoxip_CheckedChanged" 
@@ -241,6 +245,10 @@
         <anthem:CheckBox ID="chkHonorsEnabled" runat="server" Text="荣誉榜" 
             AutoPostBack="true" OnCheckedChanged="chkHonorsEnabled_CheckedChanged" 
             ToolTip="提示：选中表示学生导航中显示荣誉榜链接，未选表示隐藏该链接！" />
+        <anthem:CheckBox ID="CheckBoxStudentPanel" runat="server" Text="学生面板" 
+            AutoPostBack="True" 
+            oncheckedchanged="CheckBoxStudentPanel_CheckedChanged" 
+            ToolTip="提示：此功能还在开发中，学生上交作用中的操作面板功能暂未开发完成，建议不要勾选" />
 
 
      </div>

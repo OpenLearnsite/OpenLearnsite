@@ -20,6 +20,7 @@ namespace LearnSite.Model
 		private int? _escore=0;
 		private int? _ecount=0;
 		private string _edata;
+		private string _eorder;
 		/// <summary>
 		/// 
 		/// </summary>
@@ -99,6 +100,14 @@ namespace LearnSite.Model
 		{
 			set{ _edata=value;}
 			get{return _edata;}
+		}
+		/// <summary>
+		/// 乱序设置：json格式 {"sq":true,"so":true}  sq=题目乱序 so=选项乱序
+		/// </summary>
+		public string Eorder
+		{
+			set{ _eorder=value;}
+			get{return _eorder;}
 		}
 		#endregion Model
 

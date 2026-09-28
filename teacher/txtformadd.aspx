@@ -28,7 +28,7 @@
                         <span class="content-add-label">表单设置</span>
                         <div class="content-add-checks">
                             <asp:CheckBox ID="CheckPublish" runat="server" Text="是否发布" Checked="True" />
-                            <asp:CheckBox ID="CheckCollabo" runat="server" Text="是否协同" Checked="True" />
+                            <asp:CheckBox ID="CheckCollabo" runat="server" Text="是否协同" />
                         </div>
                     </div>
                 </div>

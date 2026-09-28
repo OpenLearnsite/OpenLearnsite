@@ -10,6 +10,11 @@
     <script src="summernote-zh-CN.min.js"></script>   
     <script src="highlight.min.js"></script>    
     <link href="paper.css" rel="stylesheet">
+    <style>
+        .shuffle-checkboxes { display: flex; gap: 0.5rem; padding: 0.5rem 0.75rem; border-top: 1px solid #e2e8f0; }
+        .shuffle-cb-label { display: flex; align-items: center; gap: 0.3rem; font-size: 12px; color: #475569; cursor: pointer; }
+        .shuffle-cb-label input { margin: 0; }
+    </style>
 
     <div class="container exam-editor-page">
         <div class="exam-editor-shell">
@@ -49,6 +54,10 @@
                             <span class="btn-icon">💾</span>
                             <span class="btn-text">保存作品</span>
                         </button>
+                        <div class="shuffle-checkboxes">
+                            <label class="shuffle-cb-label"><input type="checkbox" id="shuffleQuestionsCb"> 题目乱序</label>
+                            <label class="shuffle-cb-label"><input type="checkbox" id="shuffleOptionsCb"> 选项乱序</label>
+                        </div>
                         <button type="button" class="floating-btn floating-btn-bank" id="importFromBankBtn" title="从题库导入">
                             <span class="btn-icon">📚</span>
                             <span class="btn-text">题库导入</span>
@@ -146,8 +155,12 @@
     <input id="HiddenCid" type="hidden" value="<%=Cid %>" />
     <input id="HiddenEid" type="hidden" value="<%=Eid %>" />
     <input id="HiddenExamjson" type="hidden" value="<%=Examjson %>" />
+    <input id="HiddenEorder" type="hidden" value="" />
+    <script type="text/javascript">
+        var EorderSettingRaw = <%= string.IsNullOrEmpty(EorderValue) ? "null" : EorderValue %>;
+    </script>
     
     <link href="questionbank.css" rel="stylesheet">
-    <script src="exam.js"></script> 
+    <script src="exam.js?v=20260913"></script> 
 
 </asp:Content>

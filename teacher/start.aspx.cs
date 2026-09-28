@@ -152,6 +152,7 @@ public partial class Teacher_start : System.Web.UI.Page
         CheckBoxip.Checked = rmodel.Rlock;
         CheckBoxOpen.Checked = rmodel.Ropen;
         CheckBoxRgauge.Checked = rmodel.Rgauge;
+        CheckBoxRlevel.Checked = rmodel.Rlevel;
         CheckBoxPwd.Checked = rmodel.Rpwdsee;
         CheckBoxShare.Checked = rmodel.Rshare;
         CheckBoxGroupShare.Checked = rmodel.Rgroupshare;
@@ -222,6 +223,9 @@ public partial class Teacher_start : System.Web.UI.Page
             // 默认不启用登记
             CheckBoxRegister.Checked = false;
         }
+
+        // 初始化学生面板(操作面板)开关状态
+        CheckBoxStudentPanel.Checked = LearnSite.Common.XmlHelp.GetStudentPanel();
 
         string reat = rmodel.Rseat.Value.ToString();
         TBpwd.Text = rmodel.Rpwd;
@@ -312,6 +316,13 @@ public partial class Teacher_start : System.Web.UI.Page
             int Rhid = Int32.Parse(Hid);//教师编号
             int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
             int Rclass = Int32.Parse(DDLclass.SelectedValue);
+
+            // 检查当前年级是否已创建学案，避免Int32.Parse空值引发异常
+            if (string.IsNullOrEmpty(DDLCid.SelectedValue) || DDLCid.SelectedItem == null)
+            {
+                LearnSite.Common.WordProcess.Alert("本年级还没有创建学案或创建的学案所在学期与后台默认当前学期不一致，请先在备课页面建立或观察填写的学期与当前学期是否一致。", this.Page);
+                return;
+            }
 
             // 检查确认状态
             string confirmValue = Request.Form["confirmRegistration"] ?? "";
@@ -981,6 +992,14 @@ public partial class Teacher_start : System.Web.UI.Page
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
         rbll.UpdateMyRgauge(Rgrade, Rclass, isgauge);//选择班级上课时，默认将互评自动设置为关，方便适当使用
+    }
+    protected void CheckBoxRlevel_CheckedChanged(object sender, EventArgs e)
+    {
+        LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+        bool islevel = CheckBoxRlevel.Checked;
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        rbll.UpdateMyRlevel(Rgrade, Rclass, islevel);
     }
     protected void CheckBoxPwd_CheckedChanged(object sender, EventArgs e)
     {
@@ -1749,6 +1768,9 @@ public partial class Teacher_start : System.Web.UI.Page
     /// </summary>
     protected void CheckBoxGroupChat_CheckedChanged(object sender, EventArgs e)
     {
+        // 保存小组讨论启用状态到Application和Session，以便所有学生页面实时获取
+        Application["GroupChatEnabled"] = CheckBoxGroupChat.Checked;
+        Session["GroupChatEnabled"] = CheckBoxGroupChat.Checked;
         // 更新website.xml中的小组讨论开关状态
         bool isGroupChatEnabled = CheckBoxGroupChat.Checked;
         LearnSite.Common.XmlHelp.SetGroupChat(isGroupChatEnabled.ToString().ToLower());
@@ -1762,6 +1784,16 @@ public partial class Teacher_start : System.Web.UI.Page
         // 更新website.xml中的登记开关状态，供其他页面使用
         bool isRegisterEnabled = CheckBoxRegister.Checked;
         LearnSite.Common.XmlHelp.SetRegister(isRegisterEnabled.ToString().ToLower());
+    }
+
+    /// <summary>
+    /// 学生面板(操作面板)开关状态改变事件
+    /// </summary>
+    protected void CheckBoxStudentPanel_CheckedChanged(object sender, EventArgs e)
+    {
+        // 更新website.xml中的学生面板开关状态，供学生操作页面使用
+        bool isStudentPanelEnabled = CheckBoxStudentPanel.Checked;
+        LearnSite.Common.XmlHelp.SetStudentPanel(isStudentPanelEnabled.ToString().ToLower());
     }
 
     /// <summary>
@@ -1852,6 +1884,12 @@ public partial class Teacher_start : System.Web.UI.Page
     {
         try
         {
+            // 保存打字宝典启用状态到Application对象，以便所有用户共享
+            Application["TypingEnabled"] = chkTypingEnabled.Checked;
+
+            // 同时保存到Session中，保持兼容性
+            Session["TypingEnabled"] = chkTypingEnabled.Checked;
+
             // 保存打字宝典启用状态到XML配置文件
             LearnSite.Common.XmlHelp.SetTyping(chkTypingEnabled.Checked.ToString().ToLower());
 

@@ -34,9 +34,9 @@ namespace LearnSite.Model
         private bool _rscratch;
         private bool _rlogin;
         private bool _rpass;
+        private bool _rlevel;
 
 		/// <summary>
-		/// 
 		/// </summary>
 		public int Rid
 		{
@@ -231,6 +231,14 @@ namespace LearnSite.Model
         {
             set { _rpass = value; }
             get { return _rpass; }
+        }
+        /// <summary>
+        /// 分数/等级切换
+        /// </summary>
+        public bool Rlevel
+        {
+            set { _rlevel = value; }
+            get { return _rlevel; }
         }
 		#endregion Model
 

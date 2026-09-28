@@ -227,6 +227,33 @@
     border-radius: 4px;
 }
 
+.bank-question-text table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 0.875rem;
+    background: white;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.bank-question-text th,
+.bank-question-text td {
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    text-align: center;
+}
+
+.bank-question-text th {
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 600;
+}
+
+.bank-question-text tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
 .bank-question-options {
     margin-top: 8px;
     padding-left: 16px;

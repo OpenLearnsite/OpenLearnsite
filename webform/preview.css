@@ -318,6 +318,25 @@ body {
     margin: 0;
 }
 
+.question-type-tag {
+    color: var(--danger-color);
+    font-weight: 700;
+    margin-right: 4px;
+}
+
+/* 恢复题目内容里的段落间距（全局 * { margin: 0 } 会压掉 <p> 间距） */
+.question-title-preview p {
+    margin: 0 0 0.6em;
+}
+.question-title-preview p:last-child {
+    margin-bottom: 0;
+}
+.question-title-preview ul,
+.question-title-preview ol {
+    margin: 0 0 0.6em;
+    padding-left: 1.6em;
+}
+
 .question-score-right {
     flex-shrink: 0;
     font-size: 0.9rem;
@@ -875,6 +894,40 @@ body {
 .empty-icon {
     font-size: 4rem;
     margin-bottom: 20px;
+}
+
+/* 题目内容中的表格样式 */
+.preview-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    font-size: 0.9rem;
+}
+
+.preview-table th,
+.preview-table td {
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.preview-table th {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    color: #92400e;
+    font-weight: 600;
+}
+
+.preview-table tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+.preview-table tbody tr:hover {
+    background: #f1f5f9;
 }
 
 .empty-state p {

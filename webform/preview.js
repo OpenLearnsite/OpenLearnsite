@@ -20,6 +20,20 @@ if (typeof StudentAnswersRaw !== 'undefined' && StudentAnswersRaw !== null) {
 }
 const jsonData = decodeURIComponent(atob(Examjson));
 
+// 读取乱序设置
+var eorderSettingRaw = (typeof EorderSettingRaw !== 'undefined' && EorderSettingRaw !== null) ? EorderSettingRaw : null;
+var eorderSetting = {};
+if (eorderSettingRaw) {
+    try { eorderSetting = typeof eorderSettingRaw === 'string' ? JSON.parse(eorderSettingRaw) : eorderSettingRaw; } catch(e) {}
+}
+var shuffleQuestions = eorderSetting.sq === true;
+var shuffleOptions = eorderSetting.so === true;
+// 学生已完成答题时恢复原始顺序显示
+if (done === '1') {
+    shuffleQuestions = false;
+    shuffleOptions = false;
+}
+
 let examData = {
     eid: eid,
     cid: cid,
@@ -50,9 +64,32 @@ if (typeof StudentInfoRaw !== 'undefined' && StudentInfoRaw !== null) {
 document.addEventListener('DOMContentLoaded', function() {
     loadExamData();
     syncAssessmentCopy();
+    
+    // 同步教师乱序复选框状态
+    var sqCb = document.getElementById('previewShuffleQuestionsCb');
+    var soCb = document.getElementById('previewShuffleOptionsCb');
+    if (sqCb) sqCb.checked = shuffleQuestions;
+    if (soCb) soCb.checked = shuffleOptions;
+    
     renderExam();
     setupEventListeners();
     initCodeHighlighting();
+    
+    // 教师端切换乱序时重新渲染并保存
+    if (sqCb) {
+        sqCb.addEventListener('change', function() {
+            shuffleQuestions = this.checked;
+            renderExam();
+            saveEorderSetting();
+        });
+    }
+    if (soCb) {
+        soCb.addEventListener('change', function() {
+            shuffleOptions = this.checked;
+            renderExam();
+            saveEorderSetting();
+        });
+    }
     
     // 如果已答题，设置学生答案并检查订正状态
     if (done === '1') {
@@ -292,19 +329,70 @@ function renderExam() {
         return;
     }
 
+    // 应用乱序设置
+    if (shuffleOptions) {
+        examData.questions.forEach(function(q) {
+            if ((q.type === 'single_choice' || q.type === 'multiple_choice') && Array.isArray(q.options)) {
+                var indices = q.options.map(function(_, i) { return i; });
+                // Fisher-Yates shuffle
+                for (var si = indices.length - 1; si > 0; si--) {
+                    var sj = Math.floor(Math.random() * (si + 1));
+                    var tmp = indices[si]; indices[si] = indices[sj]; indices[sj] = tmp;
+                }
+                q._shuffledOptionIndices = indices;
+            }
+        });
+    }
+
+    // 题目乱序：同类型放一起（不混排）
+    if (shuffleQuestions) {
+        // 按类型分组
+        var groups = {};
+        examData.questions.forEach(function(q, idx) {
+            if (!groups[q.type]) groups[q.type] = [];
+            groups[q.type].push(idx);
+        });
+        // 每组内Fisher-Yates shuffle
+        var typeKeys = Object.keys(groups);
+        typeKeys.forEach(function(t) {
+            var arr = groups[t];
+            for (var si = arr.length - 1; si > 0; si--) {
+                var sj = Math.floor(Math.random() * (si + 1));
+                var tmp = arr[si]; arr[si] = arr[sj]; arr[sj] = tmp;
+            }
+        });
+        // 按类型顺序拼接（保持类型之间的相对顺序）
+        var squestionOrder = [];
+        typeKeys.forEach(function(t) { squestionOrder = squestionOrder.concat(groups[t]); });
+        examData._shuffledQuestionOrder = squestionOrder;
+    }
+
     questionsContainer.style.display = 'block';
     emptyState.style.display = 'none';
 
+    var questionOrder = examData._shuffledQuestionOrder || null;
+    var questions = examData.questions;
+
     let html = '';
-    examData.questions.forEach((question, index) => {
-        html += renderQuestion(question, index);
-    });
+    if (questionOrder) {
+        questionOrder.forEach(function(origIdx, displayIdx) {
+            html += renderQuestion(questions[origIdx], displayIdx);
+        });
+    } else {
+        questions.forEach((question, index) => {
+            html += renderQuestion(question, index);
+        });
+    }
 
     questionsContainer.innerHTML = html;
 
     // 初始化交互式题型
     setTimeout(() => {
         initMatchingQuestions();
+        // 渲染完成后恢复自动保存的答案
+        restoreLocalAnswers();
+        // 添加自动保存事件监听（每次渲染后重新绑定）
+        setupAutoSave();
     }, 100);
 }
 
@@ -348,13 +436,15 @@ function renderQuestion(question, index) {
 // 渲染单选题
 function renderSingleChoice(question, questionNumber) {
     let optionsHtml = '';
-    question.options.forEach((option, optIndex) => {
+    var optIndices = question._shuffledOptionIndices || question.options.map(function(_, i) { return i; });
+    optIndices.forEach(function(origIdx, displayPos) {
+        const option = question.options[origIdx];
         const optionData = parseOptionData(option);
         optionsHtml += `
             <div class="preview-option">
-                <input type="radio" name="q_${question.id}" id="q_${question.id}_${optIndex}" value="q_${question.id}_${optIndex}">
-                <label for="q_${question.id}_${optIndex}">
-                    <strong>${String.fromCharCode(65 + optIndex)}.</strong> 
+                <input type="radio" name="q_${question.id}" id="q_${question.id}_${origIdx}" value="q_${question.id}_${origIdx}">
+                <label for="q_${question.id}_${origIdx}">
+                    <strong>${String.fromCharCode(65 + displayPos)}.</strong> 
                     ${optionData.text ? `<span class="option-text">${escapeHtml(optionData.text)}</span>` : ''}
                     ${optionData.image ? `<img src="${getImageUrl(optionData.image)}" alt="选项图片" class="option-preview-image">` : ''}
                 </label>
@@ -367,7 +457,7 @@ function renderSingleChoice(question, questionNumber) {
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
-                    <div class="question-title-preview">${formatRichTextForPreview(question.title)}</div>
+                    <div class="question-title-preview">${withQuestionTypeTag(formatRichTextForPreview(question.title), '[单选]')}</div>
                 </div>
                 <div class="question-score-right">${question.score}分</div>
             </div>
@@ -379,13 +469,15 @@ function renderSingleChoice(question, questionNumber) {
 // 渲染多选题
 function renderMultipleChoice(question, questionNumber) {
     let optionsHtml = '';
-    question.options.forEach((option, optIndex) => {
+    var optIndices = question._shuffledOptionIndices || question.options.map(function(_, i) { return i; });
+    optIndices.forEach(function(origIdx, displayPos) {
+        const option = question.options[origIdx];
         const optionData = parseOptionData(option);
         optionsHtml += `
             <div class="preview-option">
-                <input type="checkbox" name="q_${question.id}" id="q_${question.id}_${optIndex}" value="q_${question.id}_${optIndex}">
-                <label for="q_${question.id}_${optIndex}">
-                    <strong>${String.fromCharCode(65 + optIndex)}.</strong> 
+                <input type="checkbox" name="q_${question.id}" id="q_${question.id}_${origIdx}" value="q_${question.id}_${origIdx}">
+                <label for="q_${question.id}_${origIdx}">
+                    <strong>${String.fromCharCode(65 + displayPos)}.</strong> 
                     ${optionData.text ? `<span class="option-text">${escapeHtml(optionData.text)}</span>` : ''}
                     ${optionData.image ? `<img src="${getImageUrl(optionData.image)}" alt="选项图片" class="option-preview-image">` : ''}
                 </label>
@@ -398,7 +490,7 @@ function renderMultipleChoice(question, questionNumber) {
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
-                    <div class="question-title-preview">${formatRichTextForPreview(question.title)}</div>
+                    <div class="question-title-preview">${withQuestionTypeTag(formatRichTextForPreview(question.title), '[多选]')}</div>
                 </div>
                 <div class="question-score-right">${question.score}分</div>
             </div>
@@ -409,17 +501,44 @@ function renderMultipleChoice(question, questionNumber) {
 
 // 渲染填空题
 function renderFillBlank(question, questionNumber) {
-    let contentWithBlanks = question.title || '';
+    // 先做标签白名单处理（保留 <p>/<br> 等结构），再在文本节点里把 ___ 替换成输入框，
+    // 这样题目里的分段、分行都能保留显示，而不是被压成一行纯文本。
     const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = contentWithBlanks;
-    let textContent = tempDiv.textContent || tempDiv.innerText || '';
+    tempDiv.innerHTML = formatRichTextForPreview(question.title || '');
 
-    (question.blanks || []).forEach((blank, blankIndex) => {
-        const answerLength = blank.answer ? blank.answer.length : 5;
-        const inputWidth = Math.max(60, Math.min(200, answerLength * 12 + 20));
-        const inputHtml = `<input type="text" class="fill-blank-input" id="fill-blank-${question.id}-${blankIndex}" 
-                                              style="width: ${inputWidth}px;">`;
-        textContent = textContent.replace('___', inputHtml);
+    const blanks = question.blanks || [];
+    let blankIndex = 0;
+
+    const textNodes = [];
+    const walker = document.createTreeWalker(tempDiv, NodeFilter.SHOW_TEXT, null, false);
+    let node;
+    while ((node = walker.nextNode())) {
+        if (node.nodeValue && node.nodeValue.indexOf('___') !== -1) {
+            textNodes.push(node);
+        }
+    }
+
+    textNodes.forEach(function (textNode) {
+        const parts = textNode.nodeValue.split('___');
+        const frag = document.createDocumentFragment();
+        parts.forEach(function (part, i) {
+            if (i > 0) {
+                const blank = blanks[blankIndex] || {};
+                const answerLength = blank.answer ? blank.answer.length : 5;
+                const inputWidth = Math.max(60, Math.min(200, answerLength * 12 + 20));
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'fill-blank-input';
+                input.id = 'fill-blank-' + question.id + '-' + blankIndex;
+                input.style.width = inputWidth + 'px';
+                frag.appendChild(input);
+                blankIndex++;
+            }
+            if (part) {
+                frag.appendChild(document.createTextNode(part));
+            }
+        });
+        textNode.parentNode.replaceChild(frag, textNode);
     });
 
     return `
@@ -427,7 +546,7 @@ function renderFillBlank(question, questionNumber) {
             <div class="question-header-modern">
                 <div class="question-number-left">${questionNumber}</div>
                 <div class="question-content-center">
-                    <div class="question-title-preview">${textContent}</div>
+                    <div class="question-title-preview">${tempDiv.innerHTML}</div>
                 </div>
                 <div class="question-score-right">${question.score}分</div>
             </div>
@@ -714,8 +833,8 @@ function formatRichTextForPreview(htmlContent) {
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = htmlContent;
     
-    // 过滤掉不需要的HTML标签（保留必要的标签）
-    const allowedTags = ['img', 'br', 'b', 'strong', 'i', 'em', 'code', 'pre'];
+    // 过滤掉不需要的HTML标签（保留必要的标签，包括段落、换行和表格标签）
+    const allowedTags = ['img', 'br', 'b', 'strong', 'i', 'em', 'code', 'pre', 'p', 'div', 'ul', 'ol', 'li', 'table', 'tr', 'td', 'th', 'thead', 'tbody', 'tfoot', 'caption'];
     const allElements = tempDiv.querySelectorAll('*');
     
     allElements.forEach(element => {
@@ -728,6 +847,12 @@ function formatRichTextForPreview(htmlContent) {
             }
             parent.removeChild(element);
         }
+    });
+    
+    // 处理表格，添加基础样式类
+    const tables = tempDiv.querySelectorAll('table');
+    tables.forEach(table => {
+        table.classList.add('preview-table');
     });
     
     // 保留图片，但确保它们有适当的样式类
@@ -754,6 +879,20 @@ function formatRichTextForPreview(htmlContent) {
     return tempDiv.innerHTML;
 }
 
+// 将题型标记内联插入到题目标题内容中，避免标题为块级元素时标记独自换行
+function withQuestionTypeTag(htmlContent, tagText) {
+    const tagHtml = `<span class="question-type-tag">${tagText}</span>`;
+    if (!htmlContent) return tagHtml;
+
+    // 标题若以块级元素开头（如 <p>），把标记插入到该元素内部开头，保证与标题同一行
+    const match = htmlContent.match(/^(\s*<[a-zA-Z][^>]*>)/);
+    if (match) {
+        return match[1] + tagHtml + htmlContent.slice(match[1].length);
+    }
+
+    return tagHtml + htmlContent;
+}
+
 // 转义HTML
 function escapeHtml(text) {
     const div = document.createElement('div');
@@ -767,6 +906,184 @@ function getImageUrl(fileName) {
     if (fileName.startsWith('http')) return fileName;
     if (fileName.startsWith('/')) return fileName;
     return `../webform/uploads/${fileName}`;
+}
+
+// 保存乱序设置到数据库
+function saveEorderSetting() {
+    var sqCb = document.getElementById('previewShuffleQuestionsCb');
+    var soCb = document.getElementById('previewShuffleOptionsCb');
+    var eorderVal = JSON.stringify({ sq: sqCb ? sqCb.checked : false, so: soCb ? soCb.checked : false });
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', 'upimg.ashx?action=eorder', true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4 && xhr.status !== 200) {
+            console.warn('保存乱序设置失败');
+        }
+    };
+    xhr.send('eid=' + encodeURIComponent(eid) + '&eorder=' + encodeURIComponent(eorderVal));
+}
+
+// ===== 答案自动保存 (localStorage) =====
+var _saveTimer = null;
+function getAutoSaveKey() {
+    var uid = (studentInfo && studentInfo.id) || 'anonymous';
+    return 'exam_answers_' + uid + '_' + eid;
+}
+
+function saveAnswersToLocalStorage() {
+    var answers = {};
+    examData.questions.forEach(function(q) {
+        var answer = getUserAnswer(q);
+        if (answer !== null && answer !== undefined) {
+            answers[q.id.toString()] = { type: q.type, answer: answer };
+        }
+    });
+    try {
+        localStorage.setItem(getAutoSaveKey(), JSON.stringify(answers));
+    } catch(e) {}
+}
+
+function loadAnswersFromLocalStorage() {
+    try {
+        var raw = localStorage.getItem(getAutoSaveKey());
+        return raw ? JSON.parse(raw) : null;
+    } catch(e) { return null; }
+}
+
+function restoreLocalAnswers() {
+    if (done === '1') return; // 已提交不用恢复
+    var saved = loadAnswersFromLocalStorage();
+    if (!saved) return;
+    
+    Object.keys(saved).forEach(function(questionId) {
+        var item = saved[questionId];
+        var qType = item.type;
+        var answer = item.answer;
+        if (answer === null || answer === undefined) return;
+        
+        switch (qType) {
+            case 'single_choice':
+                var radio = document.getElementById('q_' + questionId + '_' + answer);
+                if (radio) radio.checked = true;
+                break;
+            case 'multiple_choice':
+                if (Array.isArray(answer)) {
+                    answer.forEach(function(idx) {
+                        var cb = document.getElementById('q_' + questionId + '_' + idx);
+                        if (cb) cb.checked = true;
+                    });
+                }
+                break;
+            case 'true_false':
+                var tf = document.querySelector('input[name="q_' + questionId + '"][value="' + answer + '"]');
+                if (tf) tf.checked = true;
+                break;
+            case 'fill_blank':
+                if (Array.isArray(answer)) {
+                    answer.forEach(function(val, idx) {
+                        var input = document.getElementById('fill-blank-' + questionId + '-' + idx);
+                        if (input) input.value = val;
+                    });
+                }
+                break;
+            case 'short_answer':
+                var textarea = document.getElementById('short-answer-' + questionId);
+                if (textarea) textarea.value = answer;
+                break;
+            case 'table_question':
+                if (typeof answer === 'object') {
+                    Object.keys(answer).forEach(function(key) {
+                        var input = document.getElementById('table-' + questionId + '-' + key);
+                        if (input) input.value = answer[key];
+                    });
+                }
+                break;
+            case 'matching':
+                if (typeof answer === 'object') {
+                    if (!matchingState.connections[questionId]) {
+                        matchingState.connections[questionId] = {};
+                    }
+                    Object.keys(answer).forEach(function(leftKey) {
+                        matchingState.connections[questionId][leftKey] = answer[leftKey];
+                    });
+                    // 重新绘制连线
+                    var container = document.getElementById('preview-matching-' + questionId);
+                    if (container) {
+                        var svg = container.querySelector('.matching-lines');
+                        if (svg) {
+                            Object.keys(answer).forEach(function(leftKey) {
+                                var leftIdx = parseInt(leftKey);
+                                var rightIdx = answer[leftKey];
+                                var leftItem = container.querySelector('.matching-item[data-side="left"][data-index="' + leftIdx + '"]');
+                                var rightItem = container.querySelector('.matching-item[data-side="right"][data-index="' + rightIdx + '"]');
+                                if (leftItem && rightItem) {
+                                    leftItem.classList.add('connected');
+                                    rightItem.classList.add('connected');
+                                    drawConnectionLine(leftItem, rightItem, svg, questionId, leftIdx, rightIdx);
+                                }
+                            });
+                        }
+                    }
+                }
+                break;
+            case 'sort_question':
+                // 排序题通过改变DOM顺序恢复
+                if (Array.isArray(answer) && answer.length > 0) {
+                    var sortContainer = document.getElementById('preview-sort-' + questionId);
+                    if (sortContainer) {
+                        var itemsContainer = sortContainer.querySelector('.sort-items-preview');
+                        if (itemsContainer) {
+                            var items = Array.from(itemsContainer.querySelectorAll('.sort-item-preview'));
+                            var sortedItems = answer.map(function(origIdx) {
+                                return items.find(function(el) { return parseInt(el.dataset.originalIndex) === origIdx; });
+                            }).filter(function(el) { return el; });
+                            if (sortedItems.length === items.length) {
+                                // 暂时不支持通过DOM重排恢复（drag/drop太复杂）
+                            }
+                        }
+                    }
+                }
+                break;
+        }
+    });
+}
+
+function clearLocalAnswers() {
+    try {
+        localStorage.removeItem(getAutoSaveKey());
+    } catch(e) {}
+}
+
+// 自动保存的防抖函数
+function autoSaveDebounced() {
+    if (_saveTimer) clearTimeout(_saveTimer);
+    _saveTimer = setTimeout(function() {
+        saveAnswersToLocalStorage();
+        _saveTimer = null;
+    }, 500);
+}
+
+// 绑定自动保存事件监听
+function setupAutoSave() {
+    var container = document.getElementById('questionsContainer');
+    if (!container) return;
+    
+    // 移除旧监听再添加，避免重复绑定
+    container.removeEventListener('change', autoSaveDebounced);
+    container.removeEventListener('input', autoSaveDebounced);
+    container.removeEventListener('click', autoSaveDebounced);
+    
+    // 单选/多选/判断题的 change 事件
+    container.addEventListener('change', autoSaveDebounced);
+    // 填空/简答/表格的 input 事件
+    container.addEventListener('input', autoSaveDebounced);
+    // 连线题/排序题的 click 事件（连线完成后 state 已更新）
+    container.addEventListener('click', function(e) {
+        if (e.target.closest('.matching-item') || e.target.closest('.sort-item-preview')) {
+            autoSaveDebounced();
+        }
+    });
 }
 
 // 初始化连线题
@@ -1487,6 +1804,9 @@ function submitExam() {
         return;
     }
     
+    // 提交前清除本地自动保存的答案
+    clearLocalAnswers();
+    
     const endTimestamp = Date.now();
     const submissionData = collectSubmissionData();
     const result = gradeExam(submissionData);
@@ -1504,19 +1824,28 @@ function submitExam() {
     const spend = Math.floor((endTimestamp - startTimestamp) / 1000);
     const qcount = examData.questions ? examData.questions.length : 0;
     const adataStr = JSON.stringify(submissionData);
+    const totalScore = result.totalScore;
 
     if (examData.enableAiAssessment) {
         showExamAiLoading('系统正在提交测验结果，请稍候。');
-        submitExamWithAi(score, spend, qcount, adataStr);
+        submitExamWithAi(score, spend, qcount, totalScore, adataStr);
         return;
     }
 
-    submitExamWithoutAi(score, spend, qcount, adataStr);
+    submitExamWithoutAi(score, spend, qcount, totalScore, adataStr);
 }
 
 // 检查未回答的题目
 function checkUnansweredQuestions() {
     const unanswered = [];
+    
+    // 构建原始索引 → 显示序号的映射（题目乱序时使用）
+    var displayNumberMap = {};
+    if (examData._shuffledQuestionOrder) {
+        examData._shuffledQuestionOrder.forEach(function(origIdx, displayIdx) {
+            displayNumberMap[origIdx] = displayIdx + 1;
+        });
+    }
     
     examData.questions.forEach((question, index) => {
         const userAnswer = getUserAnswer(question);
@@ -1552,9 +1881,10 @@ function checkUnansweredQuestions() {
         }
         
         if (!isAnswered) {
+            var displayNumber = displayNumberMap[index] || (index + 1);
             unanswered.push({ 
                 id: question.id, 
-                number: index + 1, 
+                number: displayNumber, 
                 type: question.type 
             });
         }
@@ -1563,12 +1893,12 @@ function checkUnansweredQuestions() {
     return unanswered;
 }
 
-function submitExamWithoutAi(score, spend, qcount, adataStr) {
+function submitExamWithoutAi(score, spend, qcount, totalScore, adataStr) {
     showExamAiLoading('系统正在提交测验结果，并生成规则评估摘要，请稍候。', false);
-    submitExamWithAi(score, spend, qcount, adataStr, false);
+    submitExamWithAi(score, spend, qcount, totalScore, adataStr, false);
 }
 
-function submitExamWithAi(score, spend, qcount, adataStr, enableAi) {
+function submitExamWithAi(score, spend, qcount, totalScore, adataStr, enableAi) {
     if (enableAi === undefined) enableAi = true;
     var formData = new FormData();
     formData.append('Lid', lid);
@@ -1577,6 +1907,7 @@ function submitExamWithAi(score, spend, qcount, adataStr, enableAi) {
     formData.append('Ascore', score);
     formData.append('Aspent', spend);
     formData.append('Qcount', qcount);
+    formData.append('TotalScore', totalScore);
     formData.append('Adata', adataStr);
     formData.append('EnableAiAssessment', enableAi ? '1' : '0');
 
@@ -1999,33 +2330,39 @@ function calculateEarnedScore(question, userAnswer, isCorrect) {
     }
     
     if (question.type === 'multiple_choice') {
-        // 多选题特殊评分逻辑：选对得分，选错扣分
+        // 多选：少选按比例给分，含错误选项不得分
         const correctAnswers = question.answer || [];
-        const userAnswers = userAnswer || [];
-        
+        const userAnswers = Array.isArray(userAnswer) ? [...new Set(userAnswer)] : [];
         if (correctAnswers.length === 0) return 0;
-        
-        // 计算每个选项的分值
-        const scorePerOption = question.score / correctAnswers.length;
-        
-        let earnedScore = 0;
-        
-        // 检查用户选择的每个选项
-        userAnswers.forEach(userChoice => {
-            if (correctAnswers.includes(userChoice)) {
-                // 选对了，加分
-                earnedScore += scorePerOption;
-            } else {
-                // 选错了，扣分
-                earnedScore -= scorePerOption;
+
+        const hasWrongChoice = userAnswers.some(choice => !correctAnswers.includes(choice));
+        if (hasWrongChoice) return 0;
+
+        if (userAnswers.length >= correctAnswers.length) return question.score;
+        return Math.round(question.score * userAnswers.length / correctAnswers.length);
+    }
+    
+    if (question.type === 'fill_blank') {
+        // 填空：按空给部分分，忽略顺序（答案互换仍算对）
+        const correctAnswers = (question.blanks || [])
+            .map(blank => (blank.answer == null ? '' : blank.answer.toString()).trim().toLowerCase());
+        if (correctAnswers.length === 0) return 0;
+
+        const userAnswers = (Array.isArray(userAnswer) ? userAnswer : [])
+            .map(answer => (answer == null ? '' : answer.toString()).trim().toLowerCase())
+            .filter(answer => answer !== '');
+
+        const remaining = [...correctAnswers];
+        let matched = 0;
+        for (const userAns of userAnswers) {
+            const index = remaining.indexOf(userAns);
+            if (index !== -1) {
+                matched++;
+                remaining.splice(index, 1);
             }
-        });
-        
-        // 检查是否有正确答案未被选择（漏选不扣分，但也不得分）
-        // 这里不需要额外处理，因为漏选的选项不会在userAnswers中
-        
-        // 确保得分不为负数
-        return Math.max(0, Math.round(earnedScore));
+        }
+
+        return Math.round(question.score * matched / correctAnswers.length);
     }
     
     if (question.type === 'table_question') {

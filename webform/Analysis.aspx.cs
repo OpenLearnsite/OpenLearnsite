@@ -53,12 +53,9 @@ public partial class webform_Analysis : System.Web.UI.Page
     
     private void InitDropdownData()
     {
-        // 从cookie获取默认值
-        SelectedGrade = cook.Sgrade.ToString();
-        SelectedClass = cook.Sclass.ToString();
         SelectedEid = Request.QueryString["eid"];
-        
-        // 从表单获取选择值
+
+        // 从表单获取选择值（PostBack 时优先）
         if (!string.IsNullOrEmpty(Request.Form["ddlGrade"]))
         {
             SelectedGrade = Request.Form["ddlGrade"];
@@ -71,16 +68,81 @@ public partial class webform_Analysis : System.Web.UI.Page
         {
             SelectedEid = Request.Form["ddlEid"];
         }
-        
-        // 初始化年级列表
-        Grades = new List<string> { "1", "2", "3","4", "5", "6" };
-        
-        // 初始化班级列表
-        Classes = new List<string> { "1", "2", "3", "4", "5", "6", "7", "8" };
-        
-        // 初始化答卷列表
+
+        // 首次加载时确定默认年级/班级
+        if (string.IsNullOrEmpty(Request.Form["ddlGrade"]))
+        {
+            // 优先使用学生 Cookie（模拟学生时由 SimulationStudentCookies 写入正确值）
+            SelectedGrade = cook.Sgrade.ToString();
+            SelectedClass = cook.Sclass.ToString();
+
+            // 教师直接访问时学生 Cookie 为 0，回退到 Session/Room
+            if (IsTeacher && (SelectedGrade == "0" || SelectedClass == "0"))
+            {
+                LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+                string hid = tcook.Hid.ToString();
+
+                if (Session[hid + "grade"] != null && Session[hid + "class"] != null)
+                {
+                    SelectedGrade = Session[hid + "grade"].ToString();
+                    SelectedClass = Session[hid + "class"].ToString();
+                }
+                else
+                {
+                    LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+                    DataTable dtRoom = rbll.GetCurrentTeachingClass(tcook.Hid);
+                    if (dtRoom != null && dtRoom.Rows.Count > 0)
+                    {
+                        SelectedGrade = dtRoom.Rows[0]["Rgrade"].ToString();
+                        SelectedClass = dtRoom.Rows[0]["Rclass"].ToString();
+                    }
+                }
+            }
+        }
+
+        // 初始化年级/班级列表（教师查看自己任教班级，学生/模拟学生用通用列表）
+        if (IsTeacher)
+        {
+            LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+            LearnSite.BLL.Room room = new LearnSite.BLL.Room();
+            DataTable dtGrade = room.GetGrade(tcook.Hid);
+            Grades = new List<string>();
+            foreach (DataRow row in dtGrade.Rows)
+                Grades.Add(row["Rgrade"].ToString());
+
+            int grade;
+            int.TryParse(SelectedGrade, out grade);
+            DataTable dtClass = room.GetLimitClass(grade);
+            Classes = new List<string>();
+            foreach (DataRow row in dtClass.Rows)
+                Classes.Add(row["Rclass"].ToString());
+        }
+        else
+        {
+            Grades = new List<string> { "1", "2", "3", "4", "5", "6" };
+            Classes = new List<string> { "1", "2", "3", "4", "5", "6", "7", "8" };
+        }
+
+        // 初始化答卷列表：仅显示当前学案（课程）下的测验活动
         LearnSite.BLL.Exams ebll = new LearnSite.BLL.Exams();
-        Exams = ebll.GetModelList("1=1 order by Eid desc");
+        int currentCid = 0;
+        int currentEid = 0;
+        if (!string.IsNullOrEmpty(SelectedEid) && int.TryParse(SelectedEid, out currentEid))
+        {
+            LearnSite.Model.Exams currentExam = ebll.GetModel(currentEid);
+            if (currentExam != null)
+            {
+                currentCid = currentExam.Cid;
+            }
+        }
+        if (currentCid > 0)
+        {
+            Exams = ebll.GetModelList("Cid=" + currentCid + " order by Eid desc");
+        }
+        else
+        {
+            Exams = ebll.GetModelList("1=1 order by Eid desc");
+        }
     }
     
     protected void BtnFilter_Click(object sender, EventArgs e)
@@ -215,6 +277,32 @@ public partial class webform_Analysis : System.Web.UI.Page
                                 }
 
                                 var stats = questionStatsDict[questionId];
+                                // 收集正确答案选项（单选题/多选题）
+                                if (string.IsNullOrEmpty(stats.CorrectOption) && (questionType == "single_choice" || questionType == "multiple_choice"))
+                                {
+                                    JToken rawCorrect = answer["correctAnswer"] ?? answer["answer"];
+                                    if (rawCorrect != null && questionType == "single_choice")
+                                    {
+                                        int idx;
+                                        if (int.TryParse(rawCorrect.ToString(), out idx))
+                                        {
+                                            stats.CorrectOption = ((char)(65 + idx)).ToString();
+                                        }
+                                    }
+                                    else if (rawCorrect != null && questionType == "multiple_choice" && rawCorrect.Type == JTokenType.Array)
+                                    {
+                                        var correctKeys = new List<string>();
+                                        foreach (var item in rawCorrect)
+                                        {
+                                            int idx;
+                                            if (int.TryParse(item.ToString(), out idx))
+                                            {
+                                                correctKeys.Add(((char)(65 + idx)).ToString());
+                                            }
+                                        }
+                                        stats.CorrectOption = string.Join(",", correctKeys);
+                                    }
+                                }
                                 stats.TotalAttempts++;
                                 if (isCorrect)
                                 {
@@ -361,7 +449,8 @@ public partial class webform_Analysis : System.Web.UI.Page
             {
                 questionId = stats.QuestionId,
                 optionDistribution = optionData,
-                optionTexts = stats.OptionTexts ?? new Dictionary<string, string>()
+                optionTexts = stats.OptionTexts ?? new Dictionary<string, string>(),
+                correctOption = stats.CorrectOption ?? ""
             });
         }
         
@@ -738,6 +827,7 @@ public partial class webform_Analysis : System.Web.UI.Page
         public List<string> WrongAnswers { get; set; }
         public Dictionary<string, int> OptionDistribution { get; set; }
         public Dictionary<string, string> OptionTexts { get; set; }
+        public string CorrectOption { get; set; }
     }
     protected string ShowDeleteLink(object aid, object eid, object asid)
     {

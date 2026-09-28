@@ -21,6 +21,8 @@ public partial class webform_preview : System.Web.UI.Page
     public string StudentNum = "";
     public int StudentGrade = 0;
     public int StudentClass = 0;
+    public string Eorder = "";
+    public bool IsTeacherView = false;
     protected void Page_Load(object sender, EventArgs e)
     {
         if (LearnSite.Common.CookieHelp.IsStudentLogin())
@@ -80,6 +82,7 @@ public partial class webform_preview : System.Web.UI.Page
                 LearnSite.BLL.Exams ebll = new LearnSite.BLL.Exams();
                 emodel = ebll.GetModel(Eid);
                 Examjson = emodel.Edata;
+                Eorder = emodel.Eorder ?? "";
 
                 LearnSite.BLL.Answers abll = new LearnSite.BLL.Answers();
                 LearnSite.Model.Answers amodel = new LearnSite.Model.Answers();
@@ -89,6 +92,7 @@ public partial class webform_preview : System.Web.UI.Page
                 bool IsTeacher = LearnSite.Common.CookieHelp.IsTeacherLogin();
                 if (IsTeacher)
                     {
+                        IsTeacherView = true;
                         HyperLinkAnalysis.Visible = true;
                         HyperLinkAnalysis.NavigateUrl = "Analysis.aspx?eid=" + Eid.ToString();
                     }

@@ -60,8 +60,36 @@ public partial class Student_Stud : System.Web.UI.MasterPage
                 honorsEnabled = Convert.ToBoolean(honorsSetting);
             }
         }
+
+        // 检查打字宝典开关状态
+        bool typingEnabled = false;
+        if (Application["TypingEnabled"] != null)
+        {
+            typingEnabled = Convert.ToBoolean(Application["TypingEnabled"]);
+        }
+        else if (Session["TypingEnabled"] != null)
+        {
+            typingEnabled = Convert.ToBoolean(Session["TypingEnabled"]);
+        }
+        else
+        {
+            // 从XML配置文件读取
+            string typingSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableTyping");
+            if (!string.IsNullOrEmpty(typingSetting))
+            {
+                typingEnabled = Convert.ToBoolean(typingSetting);
+            }
+        }
         
         // 根据开关状态控制链接显示
+        if (hlTyping != null)
+        {
+            hlTyping.Visible = typingEnabled;
+        }
+        if (hlTypingMobile != null)
+        {
+            hlTypingMobile.Visible = typingEnabled;
+        }
         if (hlSummary != null)
         {
             hlSummary.Visible = summaryEnabled;
@@ -77,6 +105,29 @@ public partial class Student_Stud : System.Web.UI.MasterPage
         if (hlHonorsMobile != null)
         {
             hlHonorsMobile.Visible = honorsEnabled;
+        }
+        // 检查小组讨论开关状态，控制悬浮聊天按钮显示
+        bool groupChatEnabled = false;
+        if (Application["GroupChatEnabled"] != null)
+        {
+            groupChatEnabled = Convert.ToBoolean(Application["GroupChatEnabled"]);
+        }
+        else if (Session["GroupChatEnabled"] != null)
+        {
+            groupChatEnabled = Convert.ToBoolean(Session["GroupChatEnabled"]);
+        }
+        else
+        {
+            // 从XML配置文件读取
+            string groupChatSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableGroupChat");
+            if (!string.IsNullOrEmpty(groupChatSetting))
+            {
+                groupChatEnabled = Convert.ToBoolean(groupChatSetting);
+            }
+        }
+        if (divGroupChat != null)
+        {
+            divGroupChat.Visible = groupChatEnabled;
         }
     }
 

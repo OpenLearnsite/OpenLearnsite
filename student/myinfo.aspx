@@ -174,9 +174,9 @@
             <!-- Student Avatar + Brief Info Card -->
             <div class="w-full bg-white border border-slate-200 rounded-xl p-4 flex flex-col items-center gap-3">
                 <!-- Avatar with rank badge -->
-                <div style="position:relative; flex-shrink:0;">
+                <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
                     <asp:Image ID="Imageface" runat="server" style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid #e0e7ff; box-shadow:0 4px 12px rgba(79,70,229,0.15);" />
-                    <div style="position:absolute; bottom:-3px; right:-3px; background:linear-gradient(135deg,#fb923c,#ec4899); color:#fff; font-size:9px; font-weight:700; padding:1px 6px; border-radius:9999px; box-shadow:0 1px 3px rgba(0,0,0,0.18); border:2px solid #fff; line-height:1.5;">
+                    <div style="background:linear-gradient(135deg,#fb923c,#ec4899); color:#fff; font-size:9px; font-weight:700; padding:2px 7px; border-radius:9999px; box-shadow:0 1px 3px rgba(0,0,0,0.18); border:2px solid #fff; line-height:1.5; text-align:center;">
                         <asp:Label ID="LabelRank" runat="server"></asp:Label>
                     </div>
                 </div>
@@ -225,10 +225,12 @@
             <div class="flex flex-col sm:flex-row lg:flex-col gap-3 w-full">
                 <asp:Button ID="BtnProfile" runat="server" OnClick="BtnProfile_Click"
                     Text="我的资料" CausesValidation="False" OnClientClick="openModernGroupModal(); return false;"
+                    style="cursor:pointer;"
                     CssClass="flex-1 w-full flex justify-center py-2.5 px-4 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all duration-300 shadow-sm cursor-pointer" />
                 <asp:Button ID="BtnExit" runat="server" onclick="BtnExit_Click"
-                    Enabled="False" Text="系统退出"
-                    CssClass="flex-1 w-full flex justify-center py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-red-500 hover:bg-red-600 focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all duration-300 shadow-md border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" />
+                    Enabled="False" Text="平台退出"
+                    style="color:#334155 !important; background:#ffffff !important;"
+                    CssClass="flex-1 w-full flex justify-center py-2.5 px-4 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all duration-300 shadow-sm cursor-pointer" />
             </div>
 
             <!-- 最新作品评语 -->

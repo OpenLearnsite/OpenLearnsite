@@ -40,6 +40,21 @@ public class UploadHandler : IHttpHandler
                 case "delete":
                     ProcessImageDelete(context);
                     break;
+                case "eorder":
+                    ProcessEorderSave(context);
+                    break;
+                case "surveysave":
+                    ProcessSurveySave(context);
+                    break;
+                case "surveyread":
+                    ProcessSurveyRead(context);
+                    break;
+                case "surveyanswer":
+                    ProcessSurveyAnswer(context);
+                    break;
+                case "sorder":
+                    ProcessSorderSave(context);
+                    break;
                 default:
                     context.Response.Write("ERROR:不支持的操作类型");
                     break;
@@ -156,6 +171,7 @@ public class UploadHandler : IHttpHandler
                 string totalScore = context.Request.Form["total_score"];
                 string questionCount = context.Request.Form["question_count"];
                 string examJson = context.Request.Form["exam_json"];
+                string eorder = context.Request.Form["eorder"];
 
                 if (string.IsNullOrEmpty(examJson))
                 {
@@ -174,6 +190,7 @@ public class UploadHandler : IHttpHandler
                 emodel.Etime = DateTime.Now;
                 emodel.Etitle = title;
                 emodel.Hid = tcook.Hid;
+                emodel.Eorder = eorder;
 
                 if (eid=="0")
                 {
@@ -350,7 +367,242 @@ public class UploadHandler : IHttpHandler
             context.Response.Write("OK");
         }
     }
-    
+
+    private void ProcessEorderSave(HttpContext context)
+    {
+        string eidStr = context.Request.Form["eid"];
+        string eorder = context.Request.Form["eorder"];
+        if (string.IsNullOrEmpty(eidStr) || eorder == null)
+        {
+            context.Response.Write("ERROR:参数不完整");
+            return;
+        }
+        int eid = int.Parse(eidStr);
+        LearnSite.BLL.Exams ebll = new LearnSite.BLL.Exams();
+        LearnSite.Model.Exams emodel = ebll.GetModel(eid);
+        if (emodel == null)
+        {
+            context.Response.Write("ERROR:试卷不存在");
+            return;
+        }
+        emodel.Eorder = eorder;
+        ebll.Update(emodel);
+        context.Response.Write("OK");
+    }
+
+    /// <summary>
+    /// 保存调查问卷（SurveyPaper + ListMenu Ltype=2）
+    /// </summary>
+    private void ProcessSurveySave(HttpContext context)
+    {
+        try
+        {
+            LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+            if (!tcook.IsExist())
+            {
+                context.Response.Write("ERROR:保存权限不足");
+                return;
+            }
+
+            string sid = context.Request.Form["sid"];
+            string cid = context.Request.Form["cid"];
+            string title = context.Request.Form["title"];
+            string description = context.Request.Form["description"];
+            string questionCount = context.Request.Form["question_count"];
+            string surveyJson = context.Request.Form["survey_json"];
+            string sorder = context.Request.Form["sorder"];
+
+            if (string.IsNullOrEmpty(surveyJson))
+            {
+                context.Response.Write("ERROR:JSON数据为空");
+                return;
+            }
+            if (string.IsNullOrEmpty(sid)) sid = "0";
+            if (string.IsNullOrEmpty(cid)) cid = "0";
+
+            LearnSite.Model.SurveyPaper smodel = new LearnSite.Model.SurveyPaper();
+            LearnSite.BLL.SurveyPaper sbll = new LearnSite.BLL.SurveyPaper();
+            smodel.Scid = Int32.Parse(cid);
+            smodel.Sclose = true;
+            smodel.Scount = string.IsNullOrEmpty(questionCount) ? 0 : Int32.Parse(questionCount);
+            smodel.Sdata = surveyJson;
+            smodel.Sdescription = description;
+            smodel.Stime = DateTime.Now;
+            smodel.Stitle = title;
+            smodel.Shid = tcook.Hid;
+            smodel.Sorder = sorder ?? "";
+
+            if (sid == "0")
+            {
+                int newsid = sbll.Add(smodel);
+                sid = newsid.ToString();
+                LearnSite.BLL.ListMenu lbll = new LearnSite.BLL.ListMenu();
+                int maxSort = lbll.GetMaxLsort(Int32.Parse(cid)) + 1;
+                LearnSite.Model.ListMenu lmodel = new LearnSite.Model.ListMenu();
+                lmodel.Lcid = smodel.Scid;
+                lmodel.Lshow = false;
+                lmodel.Lsort = maxSort;
+                lmodel.Ltitle = smodel.Stitle;
+                lmodel.Ltype = 2;//页面类型为2 调查
+                lmodel.Lxid = newsid;
+                lbll.Add(lmodel);
+            }
+            else
+            {
+                smodel.Sid = Int32.Parse(sid);
+                sbll.Update(smodel);
+                LearnSite.BLL.ListMenu lbll = new LearnSite.BLL.ListMenu();
+                LearnSite.Model.ListMenu lmodel = new LearnSite.Model.ListMenu();
+                lmodel.Lcid = Int32.Parse(cid);
+                lmodel.Ltitle = title;
+                lmodel.Ltype = 2;//页面类型为2 调查
+                lmodel.Lxid = Int32.Parse(sid);
+                lbll.UpdateLtitle(lmodel);
+            }
+
+            context.Response.Write(sid);
+        }
+        catch (Exception ex)
+        {
+            context.Response.Write("ERROR:" + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// 读取调查问卷 JSON
+    /// </summary>
+    private void ProcessSurveyRead(HttpContext context)
+    {
+        try
+        {
+            string sid = context.Request.Form["sid"];
+            if (string.IsNullOrEmpty(sid)) sid = context.Request.QueryString["sid"];
+            if (string.IsNullOrEmpty(sid))
+            {
+                context.Response.Write("ERROR:未知sid");
+                return;
+            }
+            LearnSite.BLL.SurveyPaper sbll = new LearnSite.BLL.SurveyPaper();
+            LearnSite.Model.SurveyPaper smodel = sbll.GetModel(Int32.Parse(sid));
+            if (smodel != null)
+            {
+                context.Response.Write(smodel.Sdata);
+            }
+            else
+            {
+                context.Response.Write("ERROR:未知sid");
+            }
+        }
+        catch (Exception ex)
+        {
+            context.Response.Write("ERROR:未知出错" + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// 学生提交调查答卷（SurveyResponse）
+    /// </summary>
+    private void ProcessSurveyAnswer(HttpContext context)
+    {
+        try
+        {
+            LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+            if (!cook.IsExist())
+            {
+                context.Response.Write("ERROR:未登录");
+                return;
+            }
+            string sidStr = context.Request.Form["Sid"];
+            string cidStr = context.Request.Form["Cid"];
+            string rdata = context.Request.Form["Rdata"];
+            if (string.IsNullOrEmpty(sidStr) || string.IsNullOrEmpty(rdata))
+            {
+                context.Response.Write("ERROR:参数不完整");
+                return;
+            }
+
+            int sid = Int32.Parse(sidStr);
+            LearnSite.Model.SurveyResponse rmodel = new LearnSite.Model.SurveyResponse();
+            LearnSite.BLL.SurveyResponse rbll = new LearnSite.BLL.SurveyResponse();
+
+            LearnSite.Model.SurveyResponse exist = rbll.GetModelme(sid, cook.Sid);
+            rmodel.Sid = sid;
+            rmodel.Rsid = cook.Sid;
+            rmodel.Rsnum = cook.Snum;
+            rmodel.Rsname = cook.Sname;
+            rmodel.Rsgrade = cook.Sgrade;
+            rmodel.Rsclass = cook.Sclass;
+            rmodel.Rtime = DateTime.Now;
+            rmodel.Rdata = rdata;
+
+            int rid;
+            if (exist != null)
+            {
+                rmodel.Rid = exist.Rid;
+                rbll.Update(rmodel);
+                rid = exist.Rid;
+            }
+            else
+            {
+                rid = rbll.Add(rmodel);
+            }
+
+            // 记录课堂活动完成，用于 myinfo.aspx「学习进度」显示为已完成
+            string lidStr = context.Request.Form["Lid"];
+            int lid = 0;
+            if (!string.IsNullOrEmpty(lidStr) && int.TryParse(lidStr, out lid) && lid > 0)
+            {
+                int ktime = 1;
+                int kseconds = 0;
+                try
+                {
+                    DateTime wdate = DateTime.Now;
+                    ktime = LearnSite.Common.Computer.GoneMinute(DateTime.Parse(cook.LoginTime), wdate);
+                    kseconds = Int32.Parse(LearnSite.Common.Computer.Datagone(DateTime.Parse(cook.LoginTime), wdate));
+                }
+                catch { }
+                LearnSite.Model.MenuWorks kmodel = new LearnSite.Model.MenuWorks();
+                kmodel.Klid = lid;
+                kmodel.Ksid = cook.Sid;
+                kmodel.Ktime = ktime;
+                kmodel.Kseconds = kseconds;
+                kmodel.Kcheck = false;
+                new LearnSite.BLL.MenuWorks().Add(kmodel);
+            }
+
+            context.Response.Write(rid.ToString());
+        }
+        catch (Exception ex)
+        {
+            context.Response.Write("ERROR:" + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// 保存调查乱序设置
+    /// </summary>
+    private void ProcessSorderSave(HttpContext context)
+    {
+        string sidStr = context.Request.Form["sid"];
+        string sorder = context.Request.Form["sorder"];
+        if (string.IsNullOrEmpty(sidStr) || sorder == null)
+        {
+            context.Response.Write("ERROR:参数不完整");
+            return;
+        }
+        int sid = int.Parse(sidStr);
+        LearnSite.BLL.SurveyPaper sbll = new LearnSite.BLL.SurveyPaper();
+        LearnSite.Model.SurveyPaper smodel = sbll.GetModel(sid);
+        if (smodel == null)
+        {
+            context.Response.Write("ERROR:调查不存在");
+            return;
+        }
+        smodel.Sorder = sorder;
+        sbll.Update(smodel);
+        context.Response.Write("OK");
+    }
+
     private bool ProcessAndSaveImage(Stream inputStream, string outputPath)
     {
         try

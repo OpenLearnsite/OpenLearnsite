@@ -61,6 +61,7 @@
                         <button type="button" id="EditorUploadFlashTab" class="editor-upload-modal__tab" data-tab="flash" aria-selected="false">Flash</button>
                         <button type="button" id="EditorUploadVideoTab" class="editor-upload-modal__tab" data-tab="video" aria-selected="false">web视频</button>
                         <button type="button" id="EditorUploadFreemindTab" class="editor-upload-modal__tab" data-tab="freemind" aria-selected="false">思维导图</button>
+                        <button type="button" id="EditorUploadTableTab" class="editor-upload-modal__tab" data-tab="table" aria-selected="false">表格</button>
                     </div>
                     <div class="editor-upload-modal__content">
                         <!-- File Panel -->
@@ -78,7 +79,9 @@
                             <div class="editor-upload-modal__upload-row">
                                 <label for="EditorUploadFileUpload" class="editor-upload-modal__upload-btn">选择文件并上传</label>
                                 <button type="button" id="EditorUploadFileBrowse" class="editor-upload-modal__secondary-btn">从上传空间选择</button>
+                                <label for="EditorUploadFolderUpload" class="editor-upload-modal__secondary-btn" title="选择整个文件夹，上传到上传空间当前目录并保留子目录结构">上传文件夹</label>
                                 <input type="file" id="EditorUploadFileUpload" class="editor-upload-modal__file-input" />
+                                <input type="file" id="EditorUploadFolderUpload" class="editor-upload-modal__file-input" webkitdirectory="" multiple="" />
                                 <span id="EditorUploadFileStatus" class="editor-upload-modal__status" aria-live="polite">可直接输入已有文件链接，或选择本地文件上传。</span>
                             </div>
                             <div class="editor-upload-modal__preview-card">
@@ -215,6 +218,28 @@
                             </div>
                         </section>
 
+                        <!-- Table Panel -->
+                        <section id="EditorUploadTablePanel" class="editor-upload-modal__panel" data-panel="table" hidden="hidden">
+                            <div class="editor-upload-modal__grid">
+                                <label class="editor-upload-modal__field">
+                                    <span class="editor-upload-modal__label">表格行数</span>
+                                    <input type="number" id="EditorUploadTableRows" class="editor-upload-modal__input" value="3" min="1" max="30" />
+                                </label>
+                                <label class="editor-upload-modal__field">
+                                    <span class="editor-upload-modal__label">表格列数</span>
+                                    <input type="number" id="EditorUploadTableCols" class="editor-upload-modal__input" value="3" min="1" max="12" />
+                                </label>
+                                <label class="editor-upload-modal__field editor-upload-modal__field--wide">
+                                    <span class="editor-upload-modal__label">表格宽度</span>
+                                    <input type="text" id="EditorUploadTableWidth" class="editor-upload-modal__input" placeholder="可选，如 80；留空默认 100%" />
+                                </label>
+                                <div class="editor-upload-modal__field editor-upload-modal__field--wide">
+                                    <span class="editor-upload-modal__label">插入预览</span>
+                                    <div id="EditorUploadTablePreview" class="editor-upload-modal__preview">设置行列数后，会在这里展示将插入的表格结构。</div>
+                                </div>
+                            </div>
+                        </section>
+
                         <section id="EditorUploadSpace" class="editor-upload-space" aria-live="polite" hidden="hidden">
                             <div class="editor-upload-space__head">
                                 <div>
@@ -264,13 +289,14 @@
         var ids = [
             'EditorUploadModal', 'EditorUploadModalClose', 'EditorUploadModalCancel', 'EditorUploadModalConfirm',
             'EditorUploadModalTitle', 'EditorUploadModalDesc', 'EditorUploadModalFootNote',
-            'EditorUploadFileTab', 'EditorUploadImageTab', 'EditorUploadFlashTab', 'EditorUploadVideoTab', 'EditorUploadFreemindTab',
-            'EditorUploadFilePanel', 'EditorUploadImagePanel', 'EditorUploadFlashPanel', 'EditorUploadVideoPanel', 'EditorUploadFreemindPanel',
-            'EditorUploadFileUrl', 'EditorUploadFileTitle', 'EditorUploadFileUpload', 'EditorUploadFileBrowse', 'EditorUploadFileStatus', 'EditorUploadFilePreview',
+            'EditorUploadFileTab', 'EditorUploadImageTab', 'EditorUploadFlashTab', 'EditorUploadVideoTab', 'EditorUploadFreemindTab', 'EditorUploadTableTab',
+            'EditorUploadFilePanel', 'EditorUploadImagePanel', 'EditorUploadFlashPanel', 'EditorUploadVideoPanel', 'EditorUploadFreemindPanel', 'EditorUploadTablePanel',
+            'EditorUploadFileUrl', 'EditorUploadFileTitle', 'EditorUploadFileUpload', 'EditorUploadFolderUpload', 'EditorUploadFileBrowse', 'EditorUploadFileStatus', 'EditorUploadFilePreview',
             'EditorUploadImageUrl', 'EditorUploadImageTitle', 'EditorUploadImageWidth', 'EditorUploadImageHeight', 'EditorUploadImageAlign', 'EditorUploadImageUpload', 'EditorUploadImageBrowse', 'EditorUploadImageStatus', 'EditorUploadImagePreview',
             'EditorUploadFlashUrl', 'EditorUploadFlashWidth', 'EditorUploadFlashHeight', 'EditorUploadFlashUpload', 'EditorUploadFlashBrowse', 'EditorUploadFlashStatus', 'EditorUploadFlashPreview',
             'EditorUploadVideoUrl', 'EditorUploadVideoWidth', 'EditorUploadVideoTitle', 'EditorUploadVideoHide', 'EditorUploadVideoUpload', 'EditorUploadVideoBrowse', 'EditorUploadVideoStatus', 'EditorUploadVideoPreview',
             'EditorUploadFreemindUrl', 'EditorUploadFreemindHeight', 'EditorUploadFreemindUpload', 'EditorUploadFreemindBrowse', 'EditorUploadFreemindStatus', 'EditorUploadFreemindPreview',
+            'EditorUploadTableRows', 'EditorUploadTableCols', 'EditorUploadTableWidth', 'EditorUploadTablePreview',
             'EditorUploadSpace', 'EditorUploadSpaceTitle', 'EditorUploadSpacePath', 'EditorUploadSpaceUp', 'EditorUploadSpaceRefresh', 'EditorUploadSpaceOrder', 'EditorUploadSpaceStatus', 'EditorUploadSpaceList',
             'EditorToast', 'EditorToastIcon', 'EditorToastMessage'
         ];
@@ -294,7 +320,7 @@
         var tabs = [
             this.elements.EditorUploadFileTab, this.elements.EditorUploadImageTab,
             this.elements.EditorUploadFlashTab, this.elements.EditorUploadVideoTab,
-            this.elements.EditorUploadFreemindTab
+            this.elements.EditorUploadFreemindTab, this.elements.EditorUploadTableTab
         ];
         tabs.forEach(function (tab) {
             if (tab) {
@@ -322,6 +348,9 @@
         this.elements.EditorUploadVideoHide.onchange = function() { self.updateVideoPreview(); };
         this.bindPreviewEvent('EditorUploadFreemindUrl', 'updateFreemindPreview');
         this.bindPreviewEvent('EditorUploadFreemindHeight', 'updateFreemindPreview');
+        this.bindPreviewEvent('EditorUploadTableRows', 'updateTablePreview');
+        this.bindPreviewEvent('EditorUploadTableCols', 'updateTablePreview');
+        this.bindPreviewEvent('EditorUploadTableWidth', 'updateTablePreview');
 
         // Upload events
         this.bindUploadEvent('EditorUploadFileUpload', 'file');
@@ -329,6 +358,12 @@
         this.bindUploadEvent('EditorUploadFlashUpload', 'flash');
         this.bindUploadEvent('EditorUploadVideoUpload', 'video');
         this.bindUploadEvent('EditorUploadFreemindUpload', 'freemind');
+
+        if (this.elements.EditorUploadFolderUpload) {
+            this.elements.EditorUploadFolderUpload.onchange = function () {
+                self.uploadFolderSelected();
+            };
+        }
 
         this.bindBrowseEvent('EditorUploadFileBrowse', 'file');
         this.bindBrowseEvent('EditorUploadImageBrowse', 'image');
@@ -389,7 +424,7 @@
         this.state.mode = mode;
         this.elements.EditorUploadModal.setAttribute('data-mode', mode);
 
-        var panels = ['file', 'image', 'flash', 'video', 'freemind'];
+        var panels = ['file', 'image', 'flash', 'video', 'freemind', 'table'];
         panels.forEach(function (p) {
             var panelEl = self.elements['EditorUpload' + p.charAt(0).toUpperCase() + p.slice(1) + 'Panel'];
             var tabEl = self.elements['EditorUpload' + p.charAt(0).toUpperCase() + p.slice(1) + 'Tab'];
@@ -414,7 +449,8 @@
             image: { title: '插入图片', desc: '上传图片或填写链接后，会把图片节点插入当前光标位置。', confirm: '确认插入图片' },
             flash: { title: '插入 Flash', desc: '上传 swf 或填写已有 Flash 链接后，会生成兼容的 Flash 占位节点。', confirm: '确认插入 Flash' },
             video: { title: '插入 web 视频', desc: '填写 web 视频地址并确认后，会把嵌入片段写回当前内容。', confirm: '确认插入视频' },
-            freemind: { title: '插入思维导图', desc: '上传 FreeMind 文件或填写链接后，会生成思维导图嵌入片段。', confirm: '确认插入思维导图' }
+            freemind: { title: '插入思维导图', desc: '上传 FreeMind 文件或填写链接后，会生成思维导图嵌入片段。', confirm: '确认插入思维导图' },
+            table: { title: '插入表格', desc: '设置行列数并确认后，会把表格插入当前光标位置。', confirm: '确认插入表格' }
         };
 
         var cfg = modesConfig[mode] || modesConfig.file;
@@ -427,18 +463,26 @@
         var editorType = this.config.getCurrentEditor();
         // In this project, KindEditor is the primary target for these specific insertions
         // but we can extend it to WangEditor/Vditor later if needed.
-        
-        this.captureSelection();
-        this.setMode(mode || 'file');
-        this.resetFields(mode);
-        
-        this.elements.EditorUploadModal.classList.add('is-open');
-        this.elements.EditorUploadModal.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
 
-        var focusTarget = this.elements['EditorUpload' + (mode || 'file').charAt(0).toUpperCase() + (mode || 'file').slice(1) + 'Url'];
-        if (focusTarget) {
-            setTimeout(function() { focusTarget.focus(); }, 100);
+        try {
+            this.captureSelection();
+            this.setMode(mode || 'file');
+            this.resetFields(mode || 'file');
+
+            this.elements.EditorUploadModal.classList.add('is-open');
+            this.elements.EditorUploadModal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+
+            var focusTarget = this.elements['EditorUpload' + (mode || 'file').charAt(0).toUpperCase() + (mode || 'file').slice(1) + 'Url'];
+            if (focusTarget) {
+                setTimeout(function() { focusTarget.focus(); }, 100);
+            }
+        } catch (e) {
+            // 任一环节异常都不能让遮罩卡住整页
+            this.elements.EditorUploadModal.classList.remove('is-open');
+            this.elements.EditorUploadModal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+            if (window.console && console.warn) console.warn('编辑器插入弹窗打开失败：' + (e && e.message));
         }
     };
 
@@ -489,6 +533,11 @@
             this.elements.EditorUploadFreemindUpload.value = '';
             this.setStatus('freemind', '', '');
             this.updateFreemindPreview();
+        } else if (mode === 'table') {
+            this.elements.EditorUploadTableRows.value = '3';
+            this.elements.EditorUploadTableCols.value = '3';
+            this.elements.EditorUploadTableWidth.value = '';
+            this.updateTablePreview();
         }
     };
 
@@ -504,7 +553,8 @@
             image: '可直接输入已有图片链接，或选择本地图片上传。',
             flash: '可直接输入已有 swf 链接，或上传本地 Flash 文件。',
             video: '可直接填写已有视频链接，也可上传或从当前课程资源中选择。',
-            freemind: '可直接输入已有思维导图链接，或上传本地导图文件。'
+            freemind: '可直接输入已有思维导图链接，或上传本地导图文件。',
+            table: '设置行列数后确认，表格将插入当前光标位置。'
         };
         el.textContent = message || defaultMessages[mode] || '';
     };
@@ -925,7 +975,152 @@
         `;
     };
 
+    EditorUploadModal.prototype.buildTableHtml = function (rows, cols, width) {
+        var rowsNum = Math.min(30, Math.max(1, parseInt(rows, 10) || 3));
+        var colsNum = Math.min(12, Math.max(1, parseInt(cols, 10) || 3));
+        var styleWidth = ' style="width:100%;"';
+        var w = String(width == null ? '' : width).trim();
+        if (w) {
+            var percentMatch = w.match(/^(\d{1,3})%$/);
+            if (percentMatch) {
+                styleWidth = ' style="width:' + Math.min(100, parseInt(percentMatch[1], 10)) + '%;"';
+            } else if (/^\d{1,3}$/.test(w)) {
+                styleWidth = ' style="width:' + Math.min(100, parseInt(w, 10)) + '%;"';
+            }
+        }
+        var html = '<table border="1"' + styleWidth + '><tbody>';
+        for (var r = 0; r < rowsNum; r++) {
+            html += '<tr>';
+            for (var c = 0; c < colsNum; c++) {
+                html += '<td>&nbsp;</td>';
+            }
+            html += '</tr>';
+        }
+        html += '</tbody></table>';
+        return html;
+    };
+
+    EditorUploadModal.prototype.updateTablePreview = function () {
+        var el = this.elements.EditorUploadTablePreview;
+        if (!el) return;
+        var rows = parseInt(this.elements.EditorUploadTableRows.value, 10) || 3;
+        var cols = parseInt(this.elements.EditorUploadTableCols.value, 10) || 3;
+        var width = this.elements.EditorUploadTableWidth.value || '';
+        if (rows > 30 || rows < 1 || cols > 12 || cols < 1) {
+            el.textContent = '行列数超出范围（行最多30，列最多12）。';
+            return;
+        }
+        el.innerHTML = this.buildTableHtml(rows, cols, width);
+        var table = el.querySelector('table');
+        if (table) {
+            table.style.maxWidth = '100%';
+            table.style.height = 'auto';
+        }
+    };
+
     // --- Action Methods ---
+
+    EditorUploadModal.prototype.uploadFolderSelected = function () {
+        var input = this.elements.EditorUploadFolderUpload;
+        if (!input || !input.files || !input.files.length) {
+            return;
+        }
+
+        var files = [];
+        for (var i = 0; i < input.files.length; i++) {
+            files.push(input.files[i]);
+        }
+        if (!files.length) {
+            return;
+        }
+
+        var self = this;
+        var basePath = this.state.uploadSpacePath || '';
+        var current = 0;
+        var okCount = 0;
+        var skipCount = 0;
+
+        this.setStatus('file', '正在上传文件夹（共 ' + files.length + ' 个文件）...', 'info');
+
+        function dirOf(relativeFull) {
+            var idx = (relativeFull || '').lastIndexOf('/');
+            return idx > 0 ? relativeFull.substring(0, idx + 1) : '';
+        }
+
+        function finish() {
+            input.value = '';
+            self.setStatus('file', '文件夹上传完成：成功 ' + okCount + ' 个，跳过 ' + skipCount + ' 个。', okCount ? 'success' : 'error');
+            self.showToast('文件夹上传完成：成功 ' + okCount + ' 个，跳过 ' + skipCount + ' 个', okCount ? 'success' : 'error');
+            if (okCount > 0) {
+                var target = self.state.uploadSpacePath || '';
+                self.state.uploadSpaceMode = 'file';
+                if (self.elements.EditorUploadSpace) {
+                    self.elements.EditorUploadSpace.hidden = false;
+                }
+                if (self.elements.EditorUploadSpaceTitle) {
+                    self.elements.EditorUploadSpaceTitle.textContent = self.getUploadSpaceTitle('file');
+                }
+                self.loadUploadSpace(target);
+            }
+        }
+
+        function next() {
+            if (current >= files.length) {
+                finish();
+                return;
+            }
+            var file = files[current];
+            current++;
+            var webPath = file.webkitRelativePath || file.name || '';
+            var folderRel = basePath + dirOf(webPath);
+            self.uploadFolderSingle(file, folderRel, function (ok) {
+                if (ok) {
+                    okCount++;
+                } else {
+                    skipCount++;
+                }
+                if (current < files.length) {
+                    self.setStatus('file', '正在上传文件夹（' + current + '/' + files.length + '）...', 'info');
+                }
+                next();
+            });
+        }
+
+        next();
+    };
+
+    EditorUploadModal.prototype.uploadFolderSingle = function (file, rel, done) {
+        var url = this.config.uploadUrl;
+        url += (url.indexOf('?') === -1 ? '?' : '&');
+        url += 'cid=' + encodeURIComponent(this.config.cid || '');
+        url += '&Ty=' + encodeURIComponent(this.config.ty || 'Course');
+        url += '&dir=file';
+        if (rel) {
+            url += '&rel=' + encodeURIComponent(rel);
+        }
+
+        var formData = new FormData();
+        formData.append('imgFile', file);
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', url, true);
+        xhr.onload = function () {
+            var ok = false;
+            if (xhr.status === 200) {
+                try {
+                    var res = JSON.parse(xhr.responseText);
+                    ok = !!(res && res.error === 0);
+                } catch (e) {
+                    ok = false;
+                }
+            }
+            if (done) done(ok);
+        };
+        xhr.onerror = function () {
+            if (done) done(false);
+        };
+        xhr.send(formData);
+    };
 
     EditorUploadModal.prototype.uploadFile = function (fileInput, mode) {
         var self = this;
@@ -1031,6 +1226,11 @@
             var height = this.elements.EditorUploadFreemindHeight.value.replace(/\D/g, '') || '500';
             if (!url) { this.showToast('请输入思维导图地址', 'error'); return; }
             html = this.buildFreemindHtml(url, height);
+        } else if (mode === 'table') {
+            var rows = this.elements.EditorUploadTableRows.value;
+            var cols = this.elements.EditorUploadTableCols.value;
+            var width = this.elements.EditorUploadTableWidth.value;
+            html = this.buildTableHtml(rows, cols, width);
         }
 
         if (html) {
@@ -1064,9 +1264,13 @@
     EditorUploadModal.prototype.captureSelection = function () {
         var editorType = this.config.getCurrentEditor();
         if (editorType === 'kindeditor' && this.config.kindEditor) {
-            this.config.kindEditor.focus();
-            if (this.config.kindEditor.cmd && this.config.kindEditor.cmd.range) {
-                this.state.selectionBookmark = this.config.kindEditor.cmd.range.createBookmark(true);
+            try {
+                this.config.kindEditor.focus();
+                if (this.config.kindEditor.cmd && this.config.kindEditor.cmd.range) {
+                    this.state.selectionBookmark = this.config.kindEditor.cmd.range.createBookmark(true);
+                }
+            } catch (e) {
+                this.state.selectionBookmark = null;
             }
         }
     };
@@ -1074,10 +1278,14 @@
     EditorUploadModal.prototype.restoreSelection = function () {
         var editorType = this.config.getCurrentEditor();
         if (editorType === 'kindeditor' && this.config.kindEditor) {
-            this.config.kindEditor.focus();
-            if (this.state.selectionBookmark && this.config.kindEditor.cmd && this.config.kindEditor.cmd.range) {
-                this.config.kindEditor.cmd.range.moveToBookmark(this.state.selectionBookmark);
-                this.config.kindEditor.select();
+            try {
+                this.config.kindEditor.focus();
+                if (this.state.selectionBookmark && this.config.kindEditor.cmd && this.config.kindEditor.cmd.range) {
+                    this.config.kindEditor.cmd.range.moveToBookmark(this.state.selectionBookmark);
+                    this.config.kindEditor.select();
+                }
+            } catch (e) {
+                this.state.selectionBookmark = null;
             }
         }
     };

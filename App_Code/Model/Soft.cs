@@ -23,8 +23,9 @@ namespace LearnSite.Model
         private int _fhid = -1;
         private int _fyid = 1;
         private bool _fup;
+        private bool _ffree;
 		/// <summary>
-		/// 
+		///
 		/// </summary>
 		public int Fid
 		{
@@ -126,6 +127,14 @@ namespace LearnSite.Model
         {
             set { _fup = value; }
             get { return _fup; }
+        }
+        /// <summary>
+        /// 免学分下载
+        /// </summary>
+        public bool Ffree
+        {
+            set { _ffree = value; }
+            get { return _ffree; }
         }
 		#endregion Model
 

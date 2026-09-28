@@ -24,18 +24,19 @@
     </div>
     
     <!-- Post List Header -->
+    <div class="mx-auto" style="width:80%;">
     <div class="flex items-center justify-between flex-wrap gap-3">
         <div class="flex items-center gap-2">
             <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span class="w-1.5 h-5 bg-indigo-500 rounded-full inline-block"></span> 帖子列表
             </h3>
             <anthem:Label ID="Labelreplycount" runat="server" CssClass="text-sm text-slate-500 font-medium"></anthem:Label>
-            <anthem:imagebutton ID="ImageBtngoodall" runat="server" 
-                ImageUrl="~/images/right.gif" onclick="ImageBtngoodall_Click" 
-                ToolTip="给所有未评分的帖子加2分" Visible="False" CssClass="w-4 h-4 opacity-70 hover:opacity-100 transition" />
-            <anthem:imagebutton ID="ImageBtngood2" runat="server" 
-                ImageUrl="~/images/right.gif" onclick="ImageBtngood2_Click" 
-                ToolTip="给所有未评分的帖子加6分" Visible="False" CssClass="w-4 h-4 opacity-70 hover:opacity-100 transition" />
+            <anthem:imagebutton ID="ImageBtngoodall" runat="server"
+                ImageUrl="~/images/right.gif" onclick="ImageBtngoodall_Click"
+                ToolTip="给所有帖子加2分" Visible="False" CssClass="w-4 h-4 opacity-70 hover:opacity-100 transition" />
+            <anthem:imagebutton ID="ImageBtngood2" runat="server"
+                ImageUrl="~/images/ban.gif" onclick="ImageBtngood2_Click"
+                ToolTip="给所有帖子减2分" Visible="False" CssClass="w-4 h-4 opacity-70 hover:opacity-100 transition" />
         </div>
         <div class="flex items-center gap-2">
             <anthem:ImageButton ID="ImageBtnFresh" runat="server" 
@@ -48,13 +49,18 @@
     
     <!-- Discussion Posts -->
     <div class="space-y-4">
-        <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional">
-            <ContentTemplate>
-                <anthem:GridView ID="GVtopicDiscuss" runat="server" AutoGenerateColumns="False" 
-                    CellPadding="0" Width="100%" 
-                    onrowdatabound="GVtopicDiscuss_RowDataBound"  
-                    DataKeyNames="rid" PageSize="5" CellSpacing="1" 
-                    ShowHeader="False" GridLines="None" 
+                <asp:Panel ID="PanelReplyGate" runat="server" Visible="false">
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-6 py-10 text-center">
+                        <div class="text-slate-500 text-base leading-relaxed">
+                            请先在下方的讨论回复中输入你的看法并发表，之后才能查看其他同学的回复内容。
+                        </div>
+                    </div>
+                </asp:Panel>
+                <anthem:GridView ID="GVtopicDiscuss" runat="server" AutoGenerateColumns="False"
+                    CellPadding="0" Width="100%"
+                    onrowdatabound="GVtopicDiscuss_RowDataBound"
+                    DataKeyNames="rid" PageSize="5" CellSpacing="1"
+                    ShowHeader="False" GridLines="None"
                     onrowcommand="GVtopicDiscuss_RowCommand" CssClass="w-full">
                      <Columns>
                          <asp:TemplateField>
@@ -105,16 +111,13 @@
                      </Columns>             
                      <HeaderStyle Font-Bold="False" />
               </anthem:GridView>
-            </ContentTemplate>
-            <Triggers>
-                <asp:AsyncPostBackTrigger ControlID="GVtopicDiscuss" EventName="RowCommand" />
-            </Triggers>
-        </asp:UpdatePanel>
+    </div>
     </div>
       
     <div id="bottom"></div>
     
     <!-- Bottom Controls -->
+    <div class="mx-auto" style="width:80%;">
     <div class="flex items-center justify-between flex-wrap gap-3">
         <div class="flex items-center gap-2">
             <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
@@ -139,9 +142,6 @@
             <script charset="utf-8" src="../kindeditor/lang/zh_CN.js" type="text/javascript"></script>
             <script src="../code/jquery.min.js" type="text/javascript"></script>
             
-
-            
-            
             <div class="flex items-center justify-between flex-wrap gap-3">
                 <div class="text-sm text-slate-500">
                     当前输入了 <span class="word_count font-bold text-indigo-600">0</span> 个文字（不少于2个汉字，最多为300汉字）
@@ -153,6 +153,7 @@
             </div>
             <anthem:Label ID="Labeldiscuss" runat="server" SkinID="LabelMsgRed" CssClass="text-red-500 font-bold text-sm"></anthem:Label>
         </div>
+    </div>
     </div>
     
     <div class="text-sm text-slate-400 mt-4">

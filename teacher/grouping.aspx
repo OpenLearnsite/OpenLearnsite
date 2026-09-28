@@ -11,7 +11,7 @@
         <div class="grp-header-title">
             <asp:Label ID="labelclass" runat="server"></asp:Label>分组管理
         </div>
-        <div class="grp-header-sub">选中学生后点击「参加」加入小组；点击成员姓名可退组</div>
+        <div class="grp-header-sub">勾选学生后点击「新建小组」创建新组，或点击下方「参加」加入已有小组；点击成员姓名可退组</div>
     </div>
 </div>
 
@@ -19,14 +19,20 @@
 <div class="grp-card">
     <div class="grp-card-head">
         <span class="grp-card-title">未分组学生</span>
-        <asp:RadioButtonList ID="RBsort" runat="server" AutoPostBack="True"
-            Font-Size="9pt" onselectedindexchanged="RBsort_SelectedIndexChanged"
-            RepeatDirection="Horizontal" RepeatLayout="Flow">
-            <Items>
-                <asp:ListItem Value="0" Selected="True">学分排序</asp:ListItem>
-                <asp:ListItem Value="1">学号排序</asp:ListItem>
-            </Items>
-        </asp:RadioButtonList>
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <asp:RadioButtonList ID="RBsort" runat="server" AutoPostBack="True"
+                Font-Size="9pt" onselectedindexchanged="RBsort_SelectedIndexChanged"
+                RepeatDirection="Horizontal" RepeatLayout="Flow">
+                <Items>
+                    <asp:ListItem Value="0" Selected="True">学分排序</asp:ListItem>
+                    <asp:ListItem Value="1">学号排序</asp:ListItem>
+                </Items>
+            </asp:RadioButtonList>
+            <asp:Button ID="BtnNewGroup" runat="server" Text="+ 新建小组"
+                ToolTip="将选中的学生创建为新的小组，第一个选中者为组长"
+                OnClick="BtnNewGroup_Click"
+                CssClass="grp-auto-btn" />
+        </div>
     </div>
     <div class="grp-card-body">
         <asp:DataList ID="DLclass" runat="server" RepeatColumns="10"
@@ -52,7 +58,7 @@
     </div>
     <div class="grp-card-body" style="padding:0;">
         <div class="grp-hint" style="margin:1rem 1.25rem 0.5rem;">
-            说明：选中上方学生后点击「参加」加入对应小组；点击成员姓名可退组
+            说明：勾选学生后点击上方「新建小组」创建新组；或点击下方小组的「参加」加入对应小组；点击成员姓名可退组
         </div>
         <asp:GridView ID="GVGroups" runat="server" AutoGenerateColumns="False"
             CellPadding="0" EnableModelValidation="True"
@@ -72,7 +78,7 @@
                         <asp:TextBox ID="TBoxSgtitle" runat="server" Text='<%# Bind("Sgtitle") %>'
                             style="border:1px solid #cbd5e1;border-radius:6px;padding:3px 6px;font-size:0.88rem;"></asp:TextBox>
                     </EditItemTemplate>
-                    <ItemStyle Width="160px" HorizontalAlign="Left" />
+                    <ItemStyle Width="160px" HorizontalAlign="Center" />
                 </asp:TemplateField>
                 <asp:CommandField CancelImageUrl="~/images/c.gif" EditImageUrl="~/images/e.gif"
                     ShowEditButton="True" UpdateImageUrl="~/images/u.gif" ButtonType="Image">
@@ -121,10 +127,10 @@
         <div class="grp-bottom-actions" style="padding:0.75rem 1.25rem 1.25rem;">
             <asp:CheckBox ID="CkQuit" runat="server" Checked="True" Text="锁定成员退组"
                 ToolTip="默认选中锁定，无法退组；如果要退组请取消" />
-            <asp:Button ID="Btnauto" runat="server" SkinID="BtnNormal" Text="自动分组"
+            <asp:Button ID="Btnauto" runat="server" Text="自动分组"
                 ToolTip="根据小组限制人数自动分组，积分最高为组长，如果小组限制人数为0则自动默认为4人"
                 onclick="Btnauto_Click"
-                CssClass="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition shadow-md border-0 text-sm" />
+                CssClass="grp-auto-btn" />
         </div>
     </div>
 </div>

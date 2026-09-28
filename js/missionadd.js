@@ -119,6 +119,9 @@ var missionToastTimer = null;
                         editor.clickToolbar('freemind', function () {
                             return openMissionKindEditorModal('freemind');
                         });
+                        editor.clickToolbar('table', function () {
+                            return openMissionKindEditorModal('table');
+                        });
                     }
 
                     window.openMissionKindEditorModal = openMissionKindEditorModal;

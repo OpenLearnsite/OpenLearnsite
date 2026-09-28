@@ -1351,6 +1351,14 @@ body {
     margin: 0;
 }
 
+/* 恢复预览时的段落间距（全局 * { margin: 0 } 会压掉 <p> 间距） */
+.question-title-preview p {
+    margin: 0 0 0.6em;
+}
+.question-title-preview p:last-child {
+    margin-bottom: 0;
+}
+
 .question-score-right {
     flex-shrink: 0;
     font-size: 0.9rem;
@@ -4099,6 +4107,19 @@ button.add-option-btn-new:hover {
     color: #2c3e50;
     border: none;
     font-size: 0.95rem;
+}
+
+/* 恢复段落间距：全局 * { margin: 0 } 会把 Summernote 的 <p> 压成一段，回车换段看不出分段 */
+.summernote-editor-container .note-editable p {
+    margin: 0 0 0.6em;
+}
+.summernote-editor-container .note-editable p:last-child {
+    margin-bottom: 0;
+}
+.summernote-editor-container .note-editable ul,
+.summernote-editor-container .note-editable ol {
+    margin: 0 0 0.6em;
+    padding-left: 1.6em;
 }
 
 /* 工具栏按钮样式 */

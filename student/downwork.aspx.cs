@@ -42,7 +42,28 @@ public partial class Student_downwork : System.Web.UI.Page
             Wfiletype = wmodel.Wtype;
             int worklength = wmodel.Wlength.Value;
             decimal kblen = worklength / 1024;
-            LbWscore.Text = wmodel.Wscore.ToString();
+            int rawScore = wmodel.Wscore.HasValue ? wmodel.Wscore.Value : 0;
+            LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+            if (wmodel.Wgrade.HasValue && wmodel.Wclass.HasValue && rbll.GetRlevel(wmodel.Wgrade.Value, wmodel.Wclass.Value))
+            {
+                string grade;
+                switch (rawScore)
+                {
+                    case 12: grade = "G"; break;
+                    case 10: grade = "A"; break;
+                    case 8:  grade = "B"; break;
+                    case 6:  grade = "C"; break;
+                    case 4:  grade = "D"; break;
+                    case 2:  grade = "E"; break;
+                    case 0:  grade = "O"; break;
+                    default: grade = rawScore.ToString(); break;
+                }
+                LbWscore.Text = grade;
+            }
+            else
+            {
+                LbWscore.Text = rawScore.ToString();
+            }
             LbWfscore.Text = wmodel.Wfscore.ToString();
             LabelWdate.Text = wmodel.Wdate.ToString();
             LbWself.Text = HttpUtility.HtmlDecode(wmodel.Wself);

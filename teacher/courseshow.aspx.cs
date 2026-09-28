@@ -17,6 +17,10 @@ public partial class Teacher_courseshow : System.Web.UI.Page
             Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "学案显示页面";
             showcourse();
             showmenu();
+            if (Request.QueryString["cid"] != null)
+            {
+                CourseEditLink.NavigateUrl = "~/teacher/courseedit.aspx?cid=" + Request.QueryString["cid"].ToString();
+            }
             if (Request.QueryString["cold"] != null)
             {
                 BtnEdit.Enabled = false;
@@ -26,6 +30,9 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 HeroEditLink.Attributes["aria-disabled"] = "true";
                 HeroEditLink.Attributes["class"] += " is-disabled";
                 HeroEditLink.Attributes.Remove("href");
+                CourseEditLink.Attributes["aria-disabled"] = "true";
+                CourseEditLink.Attributes["class"] += " is-disabled";
+                CourseEditLink.NavigateUrl = "#";
                 ReadonlyNote.Attributes.Remove("hidden");
             }
         }
@@ -163,22 +170,28 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 case "34": case "35": case "36": case "37": case "38": case "39":
                     new LearnSite.BLL.Mission().DeleteMission(lxid);
                     lbll.Delete(Lid);
+                    new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
                 case "2":
-                    new LearnSite.BLL.Survey().Delete(lxid);
+                    new LearnSite.BLL.SurveyResponse().DeleteBySid(lxid);
+                    new LearnSite.BLL.SurveyPaper().Delete(lxid);
                     lbll.Delete(Lid);
+                    new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
                 case "3":
                     new LearnSite.BLL.TopicDiscuss().Delete(lxid);
                     lbll.Delete(Lid);
+                    new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
                 case "4":
                     new LearnSite.BLL.TxtForm().Delete(lxid);
                     lbll.Delete(Lid);
+                    new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
                 case "9":
                     new LearnSite.BLL.Consoles().Delete(lxid);
                     lbll.Delete(Lid);
+                    new LearnSite.BLL.Works().DeleteByLid(Lid);
                     break;
             }
         }
@@ -215,7 +228,7 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 case "2":
                     img.ImageUrl = "~/images/survey.png";
                     lbl.Text = "调查";
-                    hl.NavigateUrl = "surveysettings.aspx?cid=" + Cid + "&vid=" + lxid + "&lid=" + lid + Cold;
+                    hl.NavigateUrl = "~/webform/survey.aspx?cid=" + Cid + "&sid=" + lxid + "&lid=" + lid + Cold;
                     break;
                 case "6"://描述
                     img.ImageUrl = "~/images/description.png";
@@ -376,6 +389,9 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                     hl.NavigateUrl = "~/webform/exam.aspx?cid=" + Cid + "&eid=" + lxid + "&lid=" + lid + Cold;
                     break;
             }
+
+        HyperLink editLink = (HyperLink)e.Item.FindControl("LinkBtnEdit");
+        SetActivityEditUrl(editLink, ltype, lxid, lid, Cid);
 
         if (composedSummary != null)
         {
@@ -589,6 +605,16 @@ public partial class Teacher_courseshow : System.Web.UI.Page
 
     }
 
+    protected void LinkBtnAddSurvey_Click(object sender, EventArgs e)
+    {
+        if (Request.QueryString["cid"] != null)
+        {
+            string Vcid = Request.QueryString["cid"].ToString();
+            string url = "~/webform/survey.aspx?cid=" + Vcid;
+            Response.Redirect(url, true);
+        }
+    }
+
     protected void BtnApplySort_Click(object sender, EventArgs e)
     {
         int cid;
@@ -662,5 +688,63 @@ public partial class Teacher_courseshow : System.Web.UI.Page
         LearnSite.Common.CustomActivityMeta meta = LearnSite.Common.CustomActivityCatalog.GetMeta(category);
         img.ImageUrl = meta.IconUrl;
         lbl.Text = meta.DisplayName;
+    }
+
+    /// <summary>
+    /// 设置导航栏目中“活动编辑”按钮跳转到对应活动类型的编辑页面
+    /// </summary>
+    private void SetActivityEditUrl(HyperLink link, string ltype, string lxid, string lid, string Cid)
+    {
+        if (link == null) return;
+        string url = "#";
+        switch (ltype)
+        {
+            case "1"://练习
+            case "6"://描述/阅读
+                url = "missionedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "2"://调查
+                url = "~/webform/survey.aspx?cid=" + Cid + "&sid=" + lxid + "&lid=" + lid;
+                break;
+            case "3"://讨论
+                url = "topicedit.aspx?tcid=" + Cid + "&tid=" + lxid + "&lid=" + lid;
+                break;
+            case "4"://填表
+                url = "txtformedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "5"://Scratch积木编程
+                url = "programedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "8"://python代码
+            case "13"://python拼图
+            case "14"://python积木
+                url = "pythonedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "9"://测评
+                url = "consoleadd.aspx?nid=" + lxid + "&cid=" + Cid;
+                break;
+            case "10"://流程图
+                url = "graphedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "12"://网页
+                url = "htmledit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "15"://思维导图
+                url = "kitymindedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "16"://表格处理
+                url = "exceledit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "38"://网页课件
+                url = "wareedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "39"://课堂测验
+                url = "~/webform/exam.aspx?cid=" + Cid + "&eid=" + lxid + "&lid=" + lid;
+                break;
+            default://其余在线画布/自定义活动类型统一进入像素活动编辑器
+                url = "pixeledit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+        }
+        link.NavigateUrl = url;
     }
 }

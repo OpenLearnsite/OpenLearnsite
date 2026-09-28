@@ -31,22 +31,38 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
         int sclass = cook.Sclass;
         string rsnum = cook.Snum;
         int rsid = cook.Sid;
+        int Tid = Int32.Parse(LabelTid.Text);
         LearnSite.BLL.TopicReply rbll = new LearnSite.BLL.TopicReply();
         if (isTeacher())
         {
-            GVtopicDiscuss.DataSource = rbll.GetClassList(sgrade, sclass, Int32.Parse(LabelTid.Text));
+            GVtopicDiscuss.DataSource = rbll.GetClassList(sgrade, sclass, Tid);
             GVtopicDiscuss.DataBind();
             Labelreplycount.Text = "共" + GVtopicDiscuss.Rows.Count.ToString() + "贴";
             Labelreplycountbtm.Text = Labelreplycount.Text;
+            Labelnostu.Text = rbll.GetNoReplay(sgrade, sclass, Tid);
         }
         else
         {
-            GVtopicDiscuss.DataSource = rbll.GetClassList(sgrade, sclass, Int32.Parse(LabelTid.Text));
-            GVtopicDiscuss.DataBind();
-            Labelreplycount.Text = "共" + GVtopicDiscuss.Rows.Count.ToString() + "贴";
-            Labelreplycountbtm.Text = Labelreplycount.Text;
+            //学生须先发表自己的讨论，之后才能查看其他同学的回复内容
+            int myreply = rbll.ReplyCount(Tid, rsid);
+            if (myreply > 0)
+            {
+                GVtopicDiscuss.DataSource = rbll.GetClassList(sgrade, sclass, Tid);
+                GVtopicDiscuss.DataBind();
+                Labelreplycount.Text = "共" + GVtopicDiscuss.Rows.Count.ToString() + "贴";
+                Labelreplycountbtm.Text = Labelreplycount.Text;
+                Labelnostu.Text = rbll.GetNoReplay(sgrade, sclass, Tid);
+            }
+            else
+            {
+                GVtopicDiscuss.DataSource = null;
+                GVtopicDiscuss.DataBind();
+                Labelreplycount.Text = "";
+                Labelreplycountbtm.Text = "";
+                Labelnostu.Text = "";
+                PanelReplyGate.Visible = true;
+            }
         }
-        Labelnostu.Text = rbll.GetNoReplay(sgrade, sclass, Int32.Parse(LabelTid.Text));
     }
     protected void Btnword_Click(object sender, EventArgs e)
     {
@@ -221,7 +237,6 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.Updatescore(index);
             System.Threading.Thread.Sleep(200);
             showreply();
-            UpdatePanel1.Update();
         }
         if (e.CommandName == "Less")
         {
@@ -229,7 +244,6 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.Lessscore(index);
             System.Threading.Thread.Sleep(200);
             showreply();
-            UpdatePanel1.Update();
         }
         if (e.CommandName == "Reply")
         {
@@ -237,7 +251,6 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.UpdateEdit(index);
             System.Threading.Thread.Sleep(200);
             showreply();
-            UpdatePanel1.Update();
         }
         if (e.CommandName == "Del")
         {
@@ -245,7 +258,6 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             rbll.Delete(index);
             System.Threading.Thread.Sleep(200);
             showreply();
-            UpdatePanel1.Update();
         }
         if (e.CommandName == "Agree")
         {
@@ -263,8 +275,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
                         rbll.UpdateAgree(index);
                         System.Threading.Thread.Sleep(200);
                         showreply();
-                        UpdatePanel1.Update();
-                    }
+                                }
                     else
                     {
                         LearnSite.Common.WordProcess.Alert("您已经点赞过了！", this.Page);
@@ -281,8 +292,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
                 rbll.UpdateAgree(index);
                 System.Threading.Thread.Sleep(200);
                 showreply();
-                UpdatePanel1.Update();
-            }
+                }
         }
     }
     protected void GVtopicDiscuss_RowDataBound(object sender, GridViewRowEventArgs e)
@@ -412,7 +422,7 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             int sclass = cook.Sclass;
             int syear = cook.Syear;
             LearnSite.BLL.TopicReply rbll = new LearnSite.BLL.TopicReply();
-            rbll.UpdateAllscore6(Int32.Parse(LabelTid.Text), sgrade, sclass, syear);
+            rbll.LessAllscore(Int32.Parse(LabelTid.Text), sgrade, sclass, syear);
             System.Threading.Thread.Sleep(200);
             showreply();
         }

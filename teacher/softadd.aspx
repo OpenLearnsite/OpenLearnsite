@@ -1,6 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher"  Validaterequest="false" AutoEventWireup="true" CodeFile="softadd.aspx.cs" Inherits="Teacher_softadd" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
+    <link href="../css/theme/teacher/softadd.css" rel="stylesheet" />
     <link href="../js/fileupload.css" rel="stylesheet" />
 
     <div class="soft-add-page">
@@ -59,6 +60,9 @@
                         </label>
                         <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #334155; cursor: pointer;">
                             <asp:CheckBox ID="CheckBoxFhid" runat="server" Text="是否共享" />
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #059669; cursor: pointer;" title="开启后学生下载此资源不扣除学分">
+                            <asp:CheckBox ID="CheckBoxFfree" runat="server" Text="免学分下载" />
                         </label>
                     </div>
                 </div>

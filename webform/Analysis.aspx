@@ -281,12 +281,12 @@
                                     </div>
                                 </td>
                                 <td style="width: 80px;">
-                                    <button type="button" class="expand-btn" onclick="toggleChart('chart-<%# Container.ItemIndex %>')" style="display: <%# Eval("QuestionTypeText").ToString() == "单选题" ? "inline-block" : "none" %>">
+                                    <button type="button" class="expand-btn" onclick="toggleChart('chart-<%# Container.ItemIndex %>')" style="display: <%# Eval("QuestionTypeText").ToString() == "单选题" || Eval("QuestionTypeText").ToString() == "多选题" ? "inline-block" : "none" %>">
                                         展开
                                     </button>
                                 </td>
                             </tr>
-                            <tr id="chart-row-<%# Container.ItemIndex %>" style="display: <%# Eval("QuestionTypeText").ToString() == "单选题" ? "table-row" : "none" %>">
+                            <tr id="chart-row-<%# Container.ItemIndex %>" style="display: <%# Eval("QuestionTypeText").ToString() == "单选题" || Eval("QuestionTypeText").ToString() == "多选题" ? "table-row" : "none" %>">
                                 <td colspan="8">
                                     <div id="chart-<%# Container.ItemIndex %>" class="chart-container" style="display: none; padding: 1rem; border-top: 1px solid #e2e8f0;">
                                         <div style="display: flex; gap: 2rem; align-items: flex-start;">
@@ -476,27 +476,33 @@
             const pieChartId = 'pie-chart-' + index;
 
             // 从真实数据中获取选项分布
-            const baseLabels = ['A', 'B', 'C', 'D'];
-            const data = [0, 0, 0, 0];
+            var baseLabels = [];
+            var data = [];
             var optionTexts = {};
             
             // 查找当前题目的选项分布数据
+            var correctOption = '';
+            var correctOptions = [];
             if (studentData.questionStats && studentData.questionStats[index]) {
                 const questionStat = studentData.questionStats[index];
                 const optionDistribution = questionStat.optionDistribution;
                 if (optionDistribution) {
-                    baseLabels.forEach((label, i) => {
-                        if (optionDistribution[label] !== undefined) {
-                            data[i] = optionDistribution[label];
-                        }
-                    });
+                    baseLabels = Object.keys(optionDistribution).sort();
+                    data = baseLabels.map(function(label) { return optionDistribution[label] || 0; });
                 }
                 if (questionStat.optionTexts) {
                     optionTexts = questionStat.optionTexts;
                 }
+                // 获取正确选项
+                correctOption = questionStat.correctOption || '';
+                correctOptions = correctOption.split(',').filter(function(s) { return s; });
             }
-
-            // 只显示选项字母（A/B/C/D）
+            
+            if (baseLabels.length === 0) {
+                baseLabels = ['A', 'B', 'C', 'D'];
+                data = [0, 0, 0, 0];
+            }
+            
             const labels = baseLabels;
 
             // 为canvas元素设置固定大小
@@ -517,6 +523,14 @@
 
             // 绘制条形图
             const barCtx = barCanvas.getContext('2d');
+            // 条形图：正确答案蓝色，错误答案黑色
+            var bgColors = labels.map(function(label) {
+                return correctOptions.indexOf(label) !== -1 ? 'rgba(37, 99, 235, 0.7)' : 'rgba(51, 51, 51, 0.5)';
+            });
+            var borderColors = labels.map(function(label) {
+                return correctOptions.indexOf(label) !== -1 ? 'rgba(37, 99, 235, 1)' : 'rgba(51, 51, 51, 1)';
+            });
+
             chartInstances[barChartId] = new Chart(barCtx, {
                 type: 'bar',
                 data: {
@@ -524,18 +538,8 @@
                     datasets: [{
                         label: '选择人数',
                         data: data,
-                        backgroundColor: [
-                            'rgba(255, 99, 132, 0.6)',
-                            'rgba(54, 162, 235, 0.6)',
-                            'rgba(255, 206, 86, 0.6)',
-                            'rgba(75, 192, 192, 0.6)'
-                        ],
-                        borderColor: [
-                            'rgba(255, 99, 132, 1)',
-                            'rgba(54, 162, 235, 1)',
-                            'rgba(255, 206, 86, 1)',
-                            'rgba(75, 192, 192, 1)'
-                        ],
+                        backgroundColor: bgColors,
+                        borderColor: borderColors,
                         borderWidth: 1
                     }]
                 },
@@ -567,24 +571,21 @@
 
             // 绘制饼图
             const pieCtx = pieCanvas.getContext('2d');
+            // 饼图颜色也保持与条形图一致
+            var pieBgColors = labels.map(function(label) {
+                return correctOptions.indexOf(label) !== -1 ? 'rgba(37, 99, 235, 0.7)' : 'rgba(51, 51, 51, 0.5)';
+            });
+            var pieBorderColors = labels.map(function(label) {
+                return correctOptions.indexOf(label) !== -1 ? 'rgba(37, 99, 235, 1)' : 'rgba(51, 51, 51, 1)';
+            });
             chartInstances[pieChartId] = new Chart(pieCtx, {
                 type: 'pie',
                 data: {
                     labels: labels,
                     datasets: [{
                         data: data,
-                        backgroundColor: [
-                            'rgba(255, 99, 132, 0.6)',
-                            'rgba(54, 162, 235, 0.6)',
-                            'rgba(255, 206, 86, 0.6)',
-                            'rgba(75, 192, 192, 0.6)'
-                        ],
-                        borderColor: [
-                            'rgba(255, 99, 132, 1)',
-                            'rgba(54, 162, 235, 1)',
-                            'rgba(255, 206, 86, 1)',
-                            'rgba(75, 192, 192, 1)'
-                        ],
+                        backgroundColor: pieBgColors,
+                        borderColor: pieBorderColors,
                         borderWidth: 1
                     }]
                 },
@@ -615,7 +616,6 @@
             const legendContainer = document.getElementById('legend-' + index);
             if (legendContainer) {
                 legendContainer.innerHTML = '';
-                const colors = ['#ff6384', '#36a2eb', '#ffce56', '#4bc0c0'];
                 baseLabels.forEach(function(label, i) {
                     if (optionTexts[label]) {
                         const legendItem = document.createElement('div');
@@ -628,7 +628,7 @@
                         colorBox.style.width = '12px';
                         colorBox.style.height = '12px';
                         colorBox.style.borderRadius = '3px';
-                        colorBox.style.backgroundColor = colors[i % colors.length];
+                        colorBox.style.backgroundColor = correctOptions.indexOf(label) !== -1 ? '#2563eb' : '#333333';
                         
                         const labelText = document.createElement('span');
                         labelText.style.color = '#475569';

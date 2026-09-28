@@ -90,6 +90,18 @@ var editor;
                 updatePreview(aceEditor.getValue());
             });
 
+            // 加载已有文件内容
+            if (window.__htmleditConfig && window.__htmleditConfig.htmlContent) {
+                var raw = window.atob(window.__htmleditConfig.htmlContent);
+                var bytes = new Uint8Array(raw.length);
+                for (var i = 0; i < raw.length; i++) {
+                    bytes[i] = raw.charCodeAt(i);
+                }
+                var decoded = new TextDecoder().decode(bytes);
+                aceEditor.setValue(decoded, -1);
+                aceEditor.clearSelection();
+            }
+
 var editorModal = null;
 if (typeof EditorUploadModal !== 'undefined') {
     editorModal = new EditorUploadModal({
@@ -366,7 +378,7 @@ KindEditor.ready(function (K) {
                     cmdstr = "\r\n\t<div>\r\n\n\t</div>";
                     break;
                 case "img":
-                    cmdstr = '\r\n\t\t<img src=" " width="300" ></img>';
+                    cmdstr = '\r\n\t\t<img src=" " width="300" />';
                     break;
                 case "video":
                     cmdstr = '\r\n\t\t<video src=" " width="500"  controls></video>';
@@ -405,3 +417,75 @@ KindEditor.ready(function (K) {
                 editor.focus();
             }
         });
+
+var _htmleditFontsize = 15;
+
+function backward() {
+	aceEditor.undo();
+}
+
+function forward() {
+	aceEditor.redo();
+}
+
+function fontbig() {
+	_htmleditFontsize += 1;
+	aceEditor.setFontSize(_htmleditFontsize);
+}
+
+function fontsmall() {
+	_htmleditFontsize -= 1;
+	if (_htmleditFontsize < 10) {
+		_htmleditFontsize = 10;
+	}
+	aceEditor.setFontSize(_htmleditFontsize);
+}
+
+if (window.__htmleditConfig && window.__htmleditConfig.mypage) {
+	document.getElementById("html_page").value = window.__htmleditConfig.mypage;
+}
+
+function showMission() {
+	$("#mcontext").slideToggle();
+}
+
+function savehtml() {
+	var htmlcode = aceEditor.getValue();
+	if (htmlcode && htmlcode.trim()) {
+		var cfg = window.__htmleditConfig;
+		var sessionkey = 'htmledit_' + cfg.lid + '_' + cfg.snum;
+		localStorage.setItem(sessionkey, htmlcode);
+		var mypage = document.getElementById("html_page").value || cfg.mypage || 'index.html';
+		var urls = 'uploadhtml.ashx?id=' + cfg.id;
+		var formData = new FormData();
+		formData.append('codefile', window.btoa(encodeURIComponent(htmlcode)));
+		formData.append('mypage', mypage);
+		formData.append('cover', '');
+		$.ajax({
+			url: urls,
+			type: 'POST',
+			cache: false,
+			data: formData,
+			processData: false,
+			contentType: false
+		}).done(function (res) {
+			if (res.indexOf("失败") > -1) {
+				alert(res);
+			} else {
+				alert("保存成功！");
+				$(".buttonsave").css("background-color", "");
+			}
+		}).fail(function (res) {
+			console.log(res);
+		});
+	}
+}
+
+function closePage() {
+	var cfg = window.__htmleditConfig;
+	if (cfg.lid && /^\d+$/.test(cfg.lid)) {
+		window.location.href = '../student/program.aspx?lid=' + cfg.lid;
+	} else {
+		window.history.back();
+	}
+}

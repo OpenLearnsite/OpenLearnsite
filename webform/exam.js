@@ -99,6 +99,22 @@ function readExamData() {
         saveExamData();
         // 数据加载完成后重新渲染页面
     }
+    // 同步乱序复选框
+    syncEorderCheckboxes();
+}
+
+// 同步乱序复选框状态
+function syncEorderCheckboxes() {
+    var eorderSettingRaw = (typeof EorderSettingRaw !== 'undefined' && EorderSettingRaw !== null) ? EorderSettingRaw : null;
+    if (eorderSettingRaw) {
+        try {
+            var eo = typeof eorderSettingRaw === 'string' ? JSON.parse(eorderSettingRaw) : eorderSettingRaw;
+            var sqCb = document.getElementById('shuffleQuestionsCb');
+            var soCb = document.getElementById('shuffleOptionsCb');
+            if (sqCb) sqCb.checked = eo.sq === true;
+            if (soCb) soCb.checked = eo.so === true;
+        } catch(e) {}
+    }
 }
 
 // 从localStorage加载试卷数据
@@ -556,7 +572,7 @@ function renderQuestions() {
                             从题目内容刷新空白
                         </button>
                         <div class="fill-blank-tip">
-                            💡 在题目内容中使用 ___ 标记空白处
+                            💡 在题目内容中使用编辑工具“插入填空符” 标记空白处
                         </div>
                     </div>
                 `;
@@ -1390,46 +1406,73 @@ function updateOptionText(questionId, optionIndex, newText) {
     }
 }
 
-// 设置题目正确答案
+// 设置题目正确答案（单选 / 判断题）
 function setQuestionCorrectAnswer(questionId, answer) {
     const question = examData.questions.find(q => q.id === questionId);
-    if (question) {
-        question.answer = answer;
-        saveExamData();
-        renderQuestions(); // 重新渲染以更新正确选项样式
+    if (!question) return;
+    question.answer = answer;
+    saveExamData();
+
+    // 判断题：答案是布尔值，更新“正确/错误”选中态
+    if (question.type === 'true_false') {
+        var isTrue = (answer === true || answer === 'true');
+        var tfOptions = document.querySelectorAll('#options-container-' + questionId + ' .tf-option');
+        tfOptions.forEach(function(option, idx) {
+            var isSelected = (idx === 0) ? isTrue : !isTrue;
+            option.classList.toggle('selected', isSelected);
+            var tfRadio = option.querySelector('.tf-radio');
+            if (tfRadio) tfRadio.classList.toggle('checked', isSelected);
+        });
+        return;
+    }
+
+    // 仅更新当前题目的选项样式，避免全量渲染
+    var container = document.getElementById('options-container-' + questionId);
+    if (container) {
+        var items = container.querySelectorAll('.option-item-new');
+        items.forEach(function(item, idx) {
+            var radio = item.querySelector('.option-radio');
+            if (radio) radio.checked = (idx === answer);
+            item.classList.toggle('correct-option', idx === answer);
+        });
     }
 }
 
 // 设置多选题正确答案
 function setMultipleChoiceAnswer(questionId, optionIndex, isChecked) {
     const question = examData.questions.find(q => q.id === questionId);
-    if (question) {
-        // 确保答案是数组格式
-        if (!Array.isArray(question.answer)) {
-            question.answer = [];
+    if (!question) return;
+    if (!Array.isArray(question.answer)) {
+        question.answer = [];
+    }
+    
+    if (isChecked) {
+        if (!question.answer.includes(optionIndex)) {
+            question.answer.push(optionIndex);
         }
-        
-        if (isChecked) {
-            // 添加到答案数组
-            if (!question.answer.includes(optionIndex)) {
-                question.answer.push(optionIndex);
-            }
-        } else {
-            // 从答案数组中移除
-            const index = question.answer.indexOf(optionIndex);
-            if (index > -1) {
-                question.answer.splice(index, 1);
-            }
+    } else {
+        var idx = question.answer.indexOf(optionIndex);
+        if (idx > -1) {
+            question.answer.splice(idx, 1);
         }
-        
-        // 验证至少有一个正确答案
-        if (question.answer.length === 0) {
-            alert('多选题至少需要选择一个正确答案！');
-            question.answer = [0]; // 默认选择第一个选项
-        }
-        
-        saveExamData();
-        renderQuestions(); // 重新渲染以更新正确选项样式
+    }
+    
+    // 验证至少有一个正确答案
+    if (question.answer.length === 0) {
+        alert('多选题至少需要选择一个正确答案！');
+        question.answer = [0];
+    }
+    
+    saveExamData();
+    // 仅更新当前题目的选项样式
+    var container = document.getElementById('options-container-' + questionId);
+    if (container) {
+        var items = container.querySelectorAll('.option-item-new');
+        items.forEach(function(item, idx) {
+            var cb = item.querySelector('.option-checkbox');
+            if (cb) cb.checked = question.answer.indexOf(idx) >= 0;
+            item.classList.toggle('correct-option', question.answer.indexOf(idx) >= 0);
+        });
     }
 }
 
@@ -1539,29 +1582,170 @@ function updateMatchingItem(questionId, side, index, newValue) {
     }
 }
 
-// 添加选项（单选题）
+// ==================== 局部渲染辅助函数 ====================
+
+/**
+ * 仅重新渲染单个题目的选项区域（避免全量renderQuestions的性能开销）
+ */
+function renderSingleQuestionOptions(questionId) {
+    const question = examData.questions.find(q => q.id === questionId);
+    if (!question) return;
+
+    var container = document.getElementById('options-container-' + questionId);
+    if (!container) return;
+
+    var html = '';
+    switch(question.type) {
+        case 'single_choice':
+            html = '<div class="options-list">';
+            question.options.forEach(function(option, optIndex) {
+                var isCorrect = optIndex === question.answer;
+                var optionData = parseOptionData(option);
+                html += '<div class="option-item-new ' + (isCorrect ? 'correct-option' : '') + '" id="option-' + questionId + '-' + optIndex + '">' +
+                    '<div class="option-control">' +
+                        '<input type="radio" name="correct_' + questionId + '" ' + (isCorrect ? 'checked' : '') +
+                               ' onchange="setQuestionCorrectAnswer(\'' + questionId + '\', ' + optIndex + ')" class="option-radio">' +
+                        '<span class="option-letter">' + String.fromCharCode(65 + optIndex) + '</span>' +
+                    '</div>' +
+                    '<div class="option-content-container">' +
+                        '<input type="text" class="option-input-new" value="' + escapeHtml(optionData.text) + '" ' +
+                               ' onchange="updateOptionText(\'' + questionId + '\', ' + optIndex + ', this.value)" placeholder="选项内容">' +
+                        (optionData.image ? '<img src="' + getImageUrl(optionData.image) + '" alt="选项图片" class="option-image-preview">' : '') +
+                    '</div>' +
+                    '<div class="option-controls-right">' +
+                        '<button type="button" class="matching-image-btn" onclick="document.getElementById(\'option-image-input-' + questionId + '-' + optIndex + '\').click()" title="上传图片">📷</button>' +
+                        '<input type="file" id="option-image-input-' + questionId + '-' + optIndex + '" style="display:none;" accept="image/*" onchange="handleOptionImageUpload(\'' + questionId + '\', ' + optIndex + ', this)">' +
+                        (optionData.image ? '<button type="button" class="matching-image-btn" onclick="removeOptionImage(\'' + questionId + '\', ' + optIndex + ')" title="删除图片">🗑️</button>' : '') +
+                    '</div>' +
+                    '<button type="button" class="option-delete-btn" onclick="deleteOption(\'' + questionId + '\', ' + optIndex + ')" ' + (question.options.length <= 2 ? 'disabled' : '') + '>X</button>' +
+                '</div>';
+            });
+            html += '</div>' +
+                '<button type="button" class="add-option-btn-new" onclick="addOption(\'' + questionId + '\')">' +
+                    '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> 添加选项</button>';
+            break;
+
+        case 'multiple_choice':
+            html = '<div class="options-list">';
+            question.options.forEach(function(option, optIndex) {
+                var isCorrect = Array.isArray(question.answer) && question.answer.indexOf(optIndex) >= 0;
+                var optionData = parseOptionData(option);
+                html += '<div class="option-item-new ' + (isCorrect ? 'correct-option' : '') + '" id="option-' + questionId + '-' + optIndex + '">' +
+                    '<div class="option-control">' +
+                        '<input type="checkbox" name="correct_' + questionId + '" ' + (isCorrect ? 'checked' : '') +
+                               ' onchange="setMultipleChoiceAnswer(\'' + questionId + '\', ' + optIndex + ', this.checked)" class="option-checkbox">' +
+                        '<span class="option-letter">' + String.fromCharCode(65 + optIndex) + '</span>' +
+                    '</div>' +
+                    '<div class="option-content-container">' +
+                        '<input type="text" class="option-input-new" value="' + escapeHtml(optionData.text) + '" ' +
+                               ' onchange="updateOptionText(\'' + questionId + '\', ' + optIndex + ', this.value)" placeholder="选项内容">' +
+                        (optionData.image ? '<img src="' + getImageUrl(optionData.image) + '" alt="选项图片" class="option-image-preview">' : '') +
+                    '</div>' +
+                    '<div class="option-controls-right">' +
+                        '<button type="button" class="matching-image-btn" onclick="document.getElementById(\'option-image-input-' + questionId + '-' + optIndex + '\').click()" title="上传图片">📷</button>' +
+                        '<input type="file" id="option-image-input-' + questionId + '-' + optIndex + '" style="display:none;" accept="image/*" onchange="handleOptionImageUpload(\'' + questionId + '\', ' + optIndex + ', this)">' +
+                        (optionData.image ? '<button type="button" class="matching-image-btn" onclick="removeOptionImage(\'' + questionId + '\', ' + optIndex + ')" title="删除图片">🗑️</button>' : '') +
+                    '</div>' +
+                    '<button type="button" class="option-delete-btn" onclick="deleteOption(\'' + questionId + '\', ' + optIndex + ')" ' + (question.options.length <= 2 ? 'disabled' : '') + '>X</button>' +
+                '</div>';
+            });
+            html += '</div>' +
+                '<button type="button" class="add-option-btn-new" onclick="addOption(\'' + questionId + '\')">' +
+                    '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> 添加选项</button>';
+            break;
+
+        case 'matching':
+            html = '<div class="form-group"><div class="form-label">连线项目设置</div><div class="matching-edit-container"><div class="matching-edit-column"><div class="matching-edit-title">左侧项目</div>';
+            question.leftItems.forEach(function(item, index) {
+                var itemData = parseMatchingItemData(item);
+                html += '<div class="matching-item-input-container">' +
+                    '<input type="text" class="matching-item-text-input" value="' + escapeHtml(itemData.text) + '" onchange="updateMatchingItemText(\'' + questionId + '\', \'left\', ' + index + ', this.value)" placeholder="项目名称">' +
+                    (itemData.image ? '<img src="' + getImageUrl(itemData.image) + '" alt="预览" class="matching-item-image-preview">' : '') +
+                    '<div class="matching-item-controls">' +
+                        '<button type="button" class="matching-image-btn" onclick="document.getElementById(\'image-input-left-' + questionId + '-' + index + '\').click()" title="上传图片">📷</button>' +
+                        '<input type="file" id="image-input-left-' + questionId + '-' + index + '" style="display:none;" accept="image/*" onchange="handleImageUpload(\'' + questionId + '\', \'left\', ' + index + ', this)">' +
+                        (itemData.image ? '<button type="button" class="matching-image-btn" onclick="removeMatchingItemImage(\'' + questionId + '\', \'left\', ' + index + ')" title="删除图片">🗑️</button>' : '') +
+                        '<button type="button" class="delete-matching-item-btn" onclick="deleteMatchingItem(\'' + questionId + '\', \'left\', ' + index + ')" ' + (question.leftItems.length <= 2 ? 'disabled' : '') + ' title="删除项目">✖</button>' +
+                    '</div></div>';
+            });
+            html += '<button type="button" class="add-option-btn" onclick="addMatchingItem(\'' + questionId + '\', \'left\')"><span>+ 添加左侧项目</span></button></div>';
+            html += '<div class="matching-edit-column"><div class="matching-edit-title">右侧项目</div>';
+            question.rightItems.forEach(function(item, index) {
+                var itemData = parseMatchingItemData(item);
+                html += '<div class="matching-item-input-container">' +
+                    '<input type="text" class="matching-item-text-input" value="' + escapeHtml(itemData.text) + '" onchange="updateMatchingItemText(\'' + questionId + '\', \'right\', ' + index + ', this.value)" placeholder="项目名称">' +
+                    (itemData.image ? '<img src="' + getImageUrl(itemData.image) + '" alt="预览" class="matching-item-image-preview">' : '') +
+                    '<div class="matching-item-controls">' +
+                        '<button type="button" class="matching-image-btn" onclick="document.getElementById(\'image-input-right-' + questionId + '-' + index + '\').click()" title="上传图片">📷</button>' +
+                        '<input type="file" id="image-input-right-' + questionId + '-' + index + '" style="display:none;" accept="image/*" onchange="handleImageUpload(\'' + questionId + '\', \'right\', ' + index + ', this)">' +
+                        (itemData.image ? '<button type="button" class="matching-image-btn" onclick="removeMatchingItemImage(\'' + questionId + '\', \'right\', ' + index + ')" title="删除图片">🗑️</button>' : '') +
+                        '<button type="button" class="delete-matching-item-btn" onclick="deleteMatchingItem(\'' + questionId + '\', \'right\', ' + index + ')" ' + (question.rightItems.length <= 2 ? 'disabled' : '') + ' title="删除项目">✖</button>' +
+                    '</div></div>';
+            });
+            html += '<button type="button" class="add-option-btn" onclick="addMatchingItem(\'' + questionId + '\', \'right\')"><span>+ 添加右侧项目</span></button></div></div></div>';
+            break;
+
+        case 'sort_question':
+            html = '<div class="form-group"><div class="form-label">排序项目设置</div><div class="sort-items-container" id="sort-items-' + questionId + '">';
+            question.items.forEach(function(item, index) {
+                html += '<div class="sort-item-input-container">' +
+                    '<span class="sort-item-index">' + (index + 1) + '</span>' +
+                    '<input type="text" class="sort-item-input" value="' + escapeHtml(item) + '" onchange="updateSortItem(\'' + questionId + '\', ' + index + ', this.value)" placeholder="排序项目内容">' +
+                    '<button type="button" class="delete-sort-item-btn" onclick="deleteSortItem(\'' + questionId + '\', ' + index + ')" ' + (question.items.length <= 2 ? 'disabled' : '') + ' title="删除项目">✖</button>' +
+                '</div>';
+            });
+            html += '</div>' +
+                '<button type="button" class="add-option-btn" onclick="addSortItem(\'' + questionId + '\')"><span>+ 添加排序项目</span></button>' +
+                '<div class="form-group" style="margin-top:15px;"><div class="form-label">正确顺序预览</div>' +
+                '<div class="sort-preview" id="sort-preview-' + questionId + '">' +
+                question.items.map(function(item, idx) { return '<span class="sort-preview-item">' + (idx + 1) + '. ' + escapeHtml(item) + '</span>'; }).join('') +
+                '</div></div></div>';
+            break;
+
+        default:
+            return;
+    }
+
+    container.innerHTML = html;
+}
+
+// HTML转义辅助
+function escapeHtml(str) {
+    if (typeof str !== 'string') return str || '';
+    return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// 添加选项（单选题/多选题）
 function addOption(questionId) {
     const question = examData.questions.find(q => q.id === questionId);
     if (question && question.options) {
-        question.options.push(`选项${String.fromCharCode(65 + question.options.length)}`);
+        question.options.push('选项' + String.fromCharCode(65 + question.options.length));
         saveExamData();
-        renderQuestions();
+        renderSingleQuestionOptions(questionId);
     }
 }
 
-// 删除选项（单选题）
+// 删除选项（单选题/多选题）
 function deleteOption(questionId, optionIndex) {
     const question = examData.questions.find(q => q.id === questionId);
     if (question && question.options && question.options.length > 2) {
         question.options.splice(optionIndex, 1);
         // 如果删除的是正确答案，重置为第一个选项
-        if (question.answer === optionIndex) {
-            question.answer = 0;
-        } else if (question.answer > optionIndex) {
-            question.answer--;
+        if (question.type === 'single_choice') {
+            if (question.answer === optionIndex) {
+                question.answer = 0;
+            } else if (question.answer > optionIndex) {
+                question.answer--;
+            }
+        } else if (question.type === 'multiple_choice') {
+            if (Array.isArray(question.answer)) {
+                var newAnswer = question.answer.filter(function(a) { return a !== optionIndex; })
+                    .map(function(a) { return a > optionIndex ? a - 1 : a; });
+                question.answer = newAnswer.length > 0 ? newAnswer : [0];
+            }
         }
         saveExamData();
-        renderQuestions();
+        renderSingleQuestionOptions(questionId);
     } else {
         alert('至少需要保留2个选项');
     }
@@ -1572,15 +1756,13 @@ function addMatchingItem(questionId, side) {
     const question = examData.questions.find(q => q.id === questionId);
     if (question) {
         if (side === 'left') {
-            question.leftItems.push(`项目${question.leftItems.length + 1}`);
+            question.leftItems.push('项目' + (question.leftItems.length + 1));
         } else {
-            question.rightItems.push(`项目${question.rightItems.length + 1}`);
+            question.rightItems.push('项目' + (question.rightItems.length + 1));
         }
-        
-        // 重新设置一一对应的答案
         updateMatchingAnswersToDefault(question);
         saveExamData();
-        renderQuestions();
+        renderSingleQuestionOptions(questionId);
     }
 }
 
@@ -1626,7 +1808,7 @@ function deleteMatchingItem(questionId, side, index) {
         // 重新设置一一对应的答案
         updateMatchingAnswersToDefault(question);
         saveExamData();
-        renderQuestions();
+        renderSingleQuestionOptions(questionId);
     }
 }
 
@@ -1634,8 +1816,11 @@ function deleteMatchingItem(questionId, side, index) {
 function deleteQuestion(questionId) {
     if (confirm('确定要删除这个题目吗？')) {
         examData.questions = examData.questions.filter(q => q.id !== questionId);
-        renderQuestions(); // 这会自动更新指示器状态
+        // 从DOM中移除题目元素
+        var el = document.querySelector('[data-id="' + questionId + '"]');
+        if (el) el.remove();
         saveExamData();
+        updateScore();
     }
 }
 
@@ -1678,6 +1863,10 @@ function saveExamAsJson() {
     formData.append('total_score', total_score);
     formData.append('question_count', question_count);
     formData.append('exam_json', btoa(encodeURIComponent(jsonString)));// 解码decodeURIComponent(atob()) 编码btoa(encodeURIComponent())
+    var sqChecked = document.getElementById('shuffleQuestionsCb') ? document.getElementById('shuffleQuestionsCb').checked : false;
+    var soChecked = document.getElementById('shuffleOptionsCb') ? document.getElementById('shuffleOptionsCb').checked : false;
+    var eorderVal = JSON.stringify({ sq: sqChecked, so: soChecked });
+    formData.append('eorder', eorderVal);
     
     // 通过服务器保存JSON文件
     const xhr = new XMLHttpRequest();
@@ -1698,6 +1887,8 @@ function saveExamAsJson() {
                 const returneid = response.trim();
                 examData.eid = returneid;
                 alert(`试卷已成功保存！\n试卷ID: ${returneid}\n总题目数: ${question_count}\n总分: ${total_score}`);
+                // 点击弹窗确定后返回学案页面
+                returnurl();
             } else {
                 alert('保存失败：服务器错误 ' + xhr.status);
             }
@@ -2045,6 +2236,12 @@ function formatRichTextForPreview(htmlContent) {
         if (!img.style.height) {
             img.style.height = 'auto';
         }
+    });
+    
+    // 处理表格，添加基础样式类
+    const tables = tempDiv.querySelectorAll('table');
+    tables.forEach(table => {
+        table.classList.add('preview-table');
     });
     
     // 处理代码块，确保在预览时应用高亮
@@ -2699,33 +2896,39 @@ function calculateEarnedScore(question, userAnswer, isCorrect) {
     }
     
     if (question.type === 'multiple_choice') {
-        // 多选题特殊评分逻辑：选对得分，选错扣分
+        // 多选：少选按比例给分，含错误选项不得分
         const correctAnswers = question.answer || [];
-        const userAnswers = userAnswer || [];
-        
+        const userAnswers = Array.isArray(userAnswer) ? [...new Set(userAnswer)] : [];
         if (correctAnswers.length === 0) return 0;
-        
-        // 计算每个选项的分值
-        const scorePerOption = question.score / correctAnswers.length;
-        
-        let earnedScore = 0;
-        
-        // 检查用户选择的每个选项
-        userAnswers.forEach(userChoice => {
-            if (correctAnswers.includes(userChoice)) {
-                // 选对了，加分
-                earnedScore += scorePerOption;
-            } else {
-                // 选错了，扣分
-                earnedScore -= scorePerOption;
+
+        const hasWrongChoice = userAnswers.some(choice => !correctAnswers.includes(choice));
+        if (hasWrongChoice) return 0;
+
+        if (userAnswers.length >= correctAnswers.length) return question.score;
+        return Math.round(question.score * userAnswers.length / correctAnswers.length);
+    }
+    
+    if (question.type === 'fill_blank') {
+        // 填空：按空给部分分，忽略顺序（答案互换仍算对）
+        const correctAnswers = (question.blanks || [])
+            .map(blank => (blank.answer == null ? '' : blank.answer.toString()).trim().toLowerCase());
+        if (correctAnswers.length === 0) return 0;
+
+        const userAnswers = (Array.isArray(userAnswer) ? userAnswer : [])
+            .map(answer => (answer == null ? '' : answer.toString()).trim().toLowerCase())
+            .filter(answer => answer !== '');
+
+        const remaining = [...correctAnswers];
+        let matched = 0;
+        for (const userAns of userAnswers) {
+            const index = remaining.indexOf(userAns);
+            if (index !== -1) {
+                matched++;
+                remaining.splice(index, 1);
             }
-        });
-        
-        // 检查是否有正确答案未被选择（漏选不扣分，但也不得分）
-        // 这里不需要额外处理，因为漏选的选项不会在userAnswers中
-        
-        // 确保得分不为负数
-        return Math.max(0, Math.round(earnedScore));
+        }
+
+        return Math.round(question.score * matched / correctAnswers.length);
     }
     
     if (question.type === 'table_question') {
@@ -3112,10 +3315,10 @@ function updateSortItem(questionId, index, newValue) {
 function addSortItem(questionId) {
     const question = examData.questions.find(q => q.id === questionId);
     if (question) {
-        question.items.push(`项目${question.items.length + 1}`);
+        question.items.push('项目' + (question.items.length + 1));
         question.answer.push(question.items.length - 1);
         saveExamData();
-        renderQuestions();
+        renderSingleQuestionOptions(questionId);
     }
 }
 
@@ -3124,9 +3327,9 @@ function deleteSortItem(questionId, index) {
     if (question && question.items.length > 2) {
         question.items.splice(index, 1);
         // 重新调整答案数组
-        question.answer = question.items.map((_, idx) => idx);
+        question.answer = question.items.map(function(_, idx) { return idx; });
         saveExamData();
-        renderQuestions();
+        renderSingleQuestionOptions(questionId);
     } else {
         alert('至少需要保留2个排序项目');
     }
@@ -3432,7 +3635,7 @@ function renderQuestionList() {
         html += '<span class="bank-question-type">' + q.questionTypeName + '</span>';
         html += '<span class="bank-question-difficulty ' + diffClass + '">' + q.difficultyName + '</span>';
         html += '</div>';
-        html += '<div class="bank-question-text">' + stripHtml(q.questionText || q.questionContent || '') + '</div>';
+        html += '<div class="bank-question-text">' + stripHtmlKeepTable(q.questionText || q.questionContent || '', false) + '</div>';
         html += '</div></div>';
     });
     
@@ -3529,7 +3732,7 @@ function convertToExamQuestion(dbQuestion) {
     var newQuestion = {
         id: questionId,
         type: dbQuestion.questionType,
-        title: dbQuestion.questionTitle || '',
+        title: dbQuestion.questionContent || dbQuestion.questionTitle || '',
         score: dbQuestion.score || 5
     };
     
@@ -3537,20 +3740,51 @@ function convertToExamQuestion(dbQuestion) {
         case 'single_choice':
             newQuestion.options = dbQuestion.options || ['', '', '', ''];
             newQuestion.answer = 0;
-            if (Array.isArray(dbQuestion.options)) {
-                newQuestion.options = dbQuestion.options.map(function(opt) { return opt.content || opt.label || opt; });
-                var correctIdx = dbQuestion.options.findIndex(function(opt) { return opt.isCorrect; });
-                if (correctIdx >= 0) newQuestion.answer = correctIdx;
+            if (Array.isArray(dbQuestion.options) && dbQuestion.options.length > 0) {
+                newQuestion.options = dbQuestion.options.map(function(opt) {
+                    var optText = opt.content || opt.Content || opt.label || opt.Label || opt;
+                    var optImage = opt.image || opt.Image || null;
+                    if (optImage) {
+                        return JSON.stringify({ text: optText, image: optImage });
+                    }
+                    return optText;
+                });
+                var correctIdx = dbQuestion.options.findIndex(function(opt) {
+                    return opt.isCorrect || opt.IsCorrect;
+                });
+                if (correctIdx >= 0) {
+                    newQuestion.answer = correctIdx;
+                } else if (dbQuestion.answer) {
+                    // 兜底：从answer字段推断正确答案（格式："A", "B", "C"...）
+                    var ans = dbQuestion.answer.toString().trim().toUpperCase();
+                    var letterIdx = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5 }[ans];
+                    if (letterIdx !== undefined) newQuestion.answer = letterIdx;
+                }
             }
             break;
         case 'multiple_choice':
             newQuestion.options = dbQuestion.options || ['', '', '', ''];
             newQuestion.answer = [];
-            if (Array.isArray(dbQuestion.options)) {
-                newQuestion.options = dbQuestion.options.map(function(opt) { return opt.content || opt.label || opt; });
+            if (Array.isArray(dbQuestion.options) && dbQuestion.options.length > 0) {
+                newQuestion.options = dbQuestion.options.map(function(opt) {
+                    var optText = opt.content || opt.Content || opt.label || opt.Label || opt;
+                    var optImage = opt.image || opt.Image || null;
+                    if (optImage) {
+                        return JSON.stringify({ text: optText, image: optImage });
+                    }
+                    return optText;
+                });
                 newQuestion.answer = dbQuestion.options
-                    .map(function(opt, idx) { return opt.isCorrect ? idx : -1; })
+                    .map(function(opt, idx) { return (opt.isCorrect || opt.IsCorrect) ? idx : -1; })
                     .filter(function(idx) { return idx >= 0; });
+                if (newQuestion.answer.length === 0 && dbQuestion.answer) {
+                    // 兜底：从answer字段推断正确答案（格式："A,B,C"）
+                    var letters = dbQuestion.answer.toString().split(/[,，]/);
+                    var lm = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4, 'F': 5 };
+                    newQuestion.answer = letters
+                        .map(function(l) { return lm[l.trim().toUpperCase()]; })
+                        .filter(function(idx) { return idx !== undefined; });
+                }
             }
             break;
         case 'true_false':
@@ -3600,6 +3834,24 @@ function stripHtml(html) {
     result = result.replace(/&gt;/g, '>');
     result = result.replace(/&amp;/g, '&');
     if (result.length > 100) result = result.substring(0, 100) + '...';
+    return result;
+}
+
+function stripHtmlKeepTable(html, stripStyle) {
+    if (!html) return '';
+    var result = html;
+    
+    result = result.replace(/<\/?(?!(table|tr|td|th|thead|tbody|tfoot|caption)\b)[^>]*>/gi, '');
+    
+    if (stripStyle) {
+        result = result.replace(/<([a-zA-Z]+)\b[^>]*>/g, '<$1>');
+    }
+    
+    result = result.replace(/&nbsp;/g, ' ');
+    result = result.replace(/&lt;/g, '<');
+    result = result.replace(/&gt;/g, '>');
+    result = result.replace(/&amp;/g, '&');
+    
     return result;
 }
 
@@ -4001,6 +4253,20 @@ function parseOptionData(optionText) {
         return { text: optionText, image: null };
     }
     
+    // 尝试解析 JSON 格式: {"text":"xxx","image":"/path"}
+    if (optionText.startsWith('{')) {
+        try {
+            var parsed = JSON.parse(optionText);
+            return {
+                text: parsed.text || parsed.Text || '',
+                image: parsed.image || parsed.Image || null
+            };
+        } catch(e) {
+            // 不是有效 JSON，继续往下走
+        }
+    }
+    
+    // 兼容旧格式: text||IMG:/path
     const parts = optionText.split('||IMG:');
     return {
         text: parts[0] || '',

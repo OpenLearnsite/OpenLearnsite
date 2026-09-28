@@ -10,7 +10,7 @@
         &nbsp;表格名称：<asp:TextBox ID="Texttitle" runat="server"  SkinID="TextBoxNormal" 
             Width="200px"  CssClass="px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300"></asp:TextBox>
         <asp:CheckBox ID="CheckPublish" runat="server" Text="是否发布"  Checked="True" />
-        <asp:CheckBox ID="CheckCollabo" runat="server" Text="是否协同"  Checked="True" />
+        <asp:CheckBox ID="CheckCollabo" runat="server" Text="是否协同" />
         </div>
     <div  >
         <div style="margin:0 0 10px 0; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -42,7 +42,7 @@
                <br />
          <br />
               <asp:Button ID="Btnedit" runat="server"  Text="修改表单" OnClick="Btnedit_Click" OnClientClick="return syncContent();"
-                   CssClass="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition duration-300 shadow-md border-0" />&nbsp;&nbsp;&nbsp;
+                   CssClass="admin-form-btn admin-form-btn--primary" />&nbsp;&nbsp;&nbsp;
               <asp:Button ID="BtnCourse" runat="server"  Text="返回学案" OnClick="BtnCourse_Click" CssClass="admin-form-btn admin-form-btn--secondary" /><br />
          <br />
          </div>

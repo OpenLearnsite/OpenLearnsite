@@ -333,7 +333,7 @@
                                     <div style="width:100%; height:1px; background:#f1f5f9; margin:4px 0;"></div>
 
                                     <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                                        <asp:Button ID="BtnExcel" runat="server" OnClick="BtnExcel_Click" Text="导出学生信息" ToolTip="将所有学生的基本信息导出Excel" style="height:38px; padding:0 16px; border-radius:10px; background:#10b981; color:#fff; font-size:13px; font-weight:700; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 10px rgba(16,185,129,0.2);" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'" />
+                                        <asp:Button ID="BtnExcel" runat="server" OnClick="BtnExcel_Click" Text="导出学生信息" ToolTip="将本班学生的基本信息导出Excel" style="height:38px; padding:0 16px; border-radius:10px; background:#10b981; color:#fff; font-size:13px; font-weight:700; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 10px rgba(16,185,129,0.2);" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'" />
                                         <asp:Button ID="BtnRevive" runat="server" Text="恢复已删学生" onclick="BtnRevive_Click" style="height:38px; padding:0 16px; border-radius:10px; background:#fff; border:1px solid #cbd5e1; color:#3b82f6; font-size:13px; font-weight:700; cursor:pointer;" onmouseover="this.style.background='#eff6ff'" onmouseout="this.style.background='#fff'" />
                                     </div>
                                 </div>

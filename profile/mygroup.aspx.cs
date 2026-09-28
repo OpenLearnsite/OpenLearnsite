@@ -85,6 +85,23 @@ public partial class Profile_mygroup : System.Web.UI.Page
         string snum = cook.Snum;
         if (e.CommandName.Equals("AddGroup"))
         {
+            // 检查是否已是组长，组长不能加入其他小组
+            int mySgroup = bll.GetSgroup(mysid);
+            if (mySgroup > 0)
+            {
+                bool isLeader = bll.IsLeaderSid(mysid);
+                if (isLeader)
+                {
+                    LearnSite.Common.WordProcess.Alert("你是小组组长，请先卸任组长后再加入其他小组！", this.Page);
+                    return;
+                }
+                else
+                {
+                    LearnSite.Common.WordProcess.Alert("你已经加入了其他小组，请先退组后再加入！", this.Page);
+                    return;
+                }
+            }
+
             int groupmax = 6;
             LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
             groupmax = rbll.GetRgroupMax(sgrade, sclass); // LearnSite.Common.XmlHelp.GetGroupMax();

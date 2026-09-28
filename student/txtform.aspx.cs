@@ -67,14 +67,10 @@ public partial class Student_txtform : System.Web.UI.Page
             tmodel = tbll.GetModel(Int32.Parse(Mid));
             if (tmodel != null)
             {
-                if (tmodel.Mcollabo)
-                {
-                    Collabo = "true";
-                }
-                else
-                {
-                    Collabo = "false";
-                }
+                // 未分组（Sgroup<=0）时各自独立，不开启协作
+                int sg = 0;
+                int.TryParse(Sgroup, out sg);
+                Collabo = (tmodel.Mcollabo && sg > 0) ? "true" : "false";
                 LabelMtitle.Text = tmodel.Mtitle;
 
                 LearnSite.Model.TxtFormBack rmodel = new LearnSite.Model.TxtFormBack();

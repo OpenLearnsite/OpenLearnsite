@@ -189,6 +189,7 @@ public class QuestionBankApi : IHttpHandler
             questionId = q.QuestionId.ToString(),
             questionType = questionType,
             questionTitle = q.QuestionText ?? q.QuestionContent ?? "",
+            questionContent = q.QuestionContent ?? "",
             options = options,
             answer = answer,
             score = (int)q.Score,
@@ -232,8 +233,10 @@ public class QuestionBankApi : IHttpHandler
                         {
                             string label = opt["Label"] != null ? opt["Label"].ToString() : "";
                             string content = opt["Content"] != null ? opt["Content"].ToString() : "";
+                            string image = opt["Image"] != null ? opt["Image"].ToString() : null;
+                            if (string.IsNullOrEmpty(image)) image = opt["image"] != null ? opt["image"].ToString() : null;
                             bool isCorrect = opt["IsCorrect"] != null && Convert.ToBoolean(opt["IsCorrect"]);
-                            result.Add(new { label = label, content = content, isCorrect = isCorrect });
+                            result.Add(new { label = label, content = content, image = image, isCorrect = isCorrect });
                         }
                     }
                     return result;

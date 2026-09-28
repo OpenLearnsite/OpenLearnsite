@@ -36,13 +36,15 @@ namespace LearnSite.DBUtility
 
         public static string GetTargetVersion()
         {
-            return "1916";
+            return "1919";
         }
 
         public static string GetCurrentVersion()
         {
             try
             {
+                if (DbHelperSQL.ColumnExists("Room", "Rlevel") && DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns() && HasStudentScoreColumns() && DbHelperSQL.ColumnExists("Exams", "Eorder") && DbHelperSQL.ColumnExists("Answers", "Acredit")) return "1919";
+                if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns() && HasStudentScoreColumns() && DbHelperSQL.ColumnExists("Exams", "Eorder") && DbHelperSQL.ColumnExists("Answers", "Acredit")) return "1918";
                 if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns() && HasStudentScoreColumns()) return "1916";
                 if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables() && HasStudentRuntimeColumns()) return "1914";
                 if (DbHelperSQL.TabExists("CourseActivityPlanDraft") && DbHelperSQL.ColumnExists("Survey", "Venableai") && HasCoreExamTables()) return "1913";
@@ -90,6 +92,9 @@ namespace LearnSite.DBUtility
                         if (!DbHelperSQL.TabExists("CourseActivityPlanDraft")) return false;
                         if (!HasStudentRuntimeColumns()) return false;
                         if (!HasStudentScoreColumns()) return false;
+                        if (!DbHelperSQL.ColumnExists("Exams", "Eorder")) return false;
+                        if (!DbHelperSQL.ColumnExists("Answers", "Acredit")) return false;
+                        if (!DbHelperSQL.ColumnExists("Room", "Rlevel")) return false;
                         return DbHelperSQL.ColumnExists(CheckTabel, CheckField);
                     }
                     catch
@@ -3526,6 +3531,83 @@ namespace LearnSite.DBUtility
                         slotNames[i], startTimes[i], endTimes[i], i + 1);
                     DbHelperSQL.ExecuteSql(sql);
                 }
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1917 — Soft 表添加免学分下载字段 Ffree
+        /// </summary>
+        public static void UpdateTable1917()
+        {
+            string table = "Soft";
+            if (!DbHelperSQL.ColumnExists(table, "Ffree"))
+            {
+                DbHelperSQL.AddColumn(table, "Ffree", "bit", 0);
+            }
+        }
+
+        public static void UpdateTable1918()
+        {
+            if (!DbHelperSQL.ColumnExists("Answers", "Acredit"))
+            {
+                DbHelperSQL.AddColumn("Answers", "Acredit", "int", -1);
+            }
+
+            if (!DbHelperSQL.ColumnExists("Exams", "Eorder"))
+            {
+                DbHelperSQL.AddColumn("Exams", "Eorder", "nvarchar(50)", null);
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1919 — Room 表添加分数/等级切换字段 Rlevel
+        /// </summary>
+        public static void UpdateTable1919()
+        {
+            if (!DbHelperSQL.ColumnExists("Room", "Rlevel"))
+            {
+                DbHelperSQL.AddColumn("Room", "Rlevel", "bit", 0);
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1920 — 新增调查问卷表 SurveyPaper 与调查答卷表 SurveyResponse
+        /// </summary>
+        public static void UpdateTable1920()
+        {
+            if (!DbHelperSQL.TabExists("SurveyPaper"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append(" CREATE TABLE [dbo].[SurveyPaper] (");
+                sb.Append(" [Sid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, ");
+                sb.Append(" [Stitle] NVARCHAR(100) NULL, ");
+                sb.Append(" [Sdescription] NVARCHAR(500) NULL, ");
+                sb.Append(" [Scid] INT NULL, ");
+                sb.Append(" [Shid] INT NULL, ");
+                sb.Append(" [Stime] DATETIME NULL, ");
+                sb.Append(" [Sclose] BIT NULL, ");
+                sb.Append(" [Scount] INT NULL, ");
+                sb.Append(" [Sdata] NTEXT NULL, ");
+                sb.Append(" [Sorder] NVARCHAR(50) NULL ");
+                sb.Append(" )");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+
+            if (!DbHelperSQL.TabExists("SurveyResponse"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append(" CREATE TABLE [dbo].[SurveyResponse] (");
+                sb.Append(" [Rid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY, ");
+                sb.Append(" [Sid] INT NULL, ");
+                sb.Append(" [Rsid] INT NULL, ");
+                sb.Append(" [Rsnum] NVARCHAR(50) NULL, ");
+                sb.Append(" [Rsname] NVARCHAR(50) NULL, ");
+                sb.Append(" [Rsgrade] INT NULL, ");
+                sb.Append(" [Rsclass] INT NULL, ");
+                sb.Append(" [Rtime] DATETIME NULL, ");
+                sb.Append(" [Rdata] NTEXT NULL ");
+                sb.Append(" )");
+                DbHelperSQL.ExecuteSql(sb.ToString());
             }
         }
     }

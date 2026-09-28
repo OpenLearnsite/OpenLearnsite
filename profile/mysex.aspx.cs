@@ -33,6 +33,12 @@ public partial class Profile_mysex : System.Web.UI.Page
         liw.Text = "女";
         liw.Value = "女";
         DDLsex.Items.Add(liw);
+        //选中当前性别，便于修改时看到真实值
+        string curSex = Server.UrlDecode(cook.Sex);
+        if (DDLsex.Items.FindByValue(curSex) != null)
+        {
+            DDLsex.SelectedValue = curSex;
+        }
     }
     protected void Btnsex_Click(object sender, EventArgs e)
     {
@@ -42,11 +48,10 @@ public partial class Profile_mysex : System.Web.UI.Page
             string mysex = DDLsex.SelectedValue;
             LearnSite.BLL.Students bll = new LearnSite.BLL.Students();
             bll.UpdateSex(mynum, mysex);
-            LearnSite.Common.CookieHelp.EditCookiesItem("StudentCookies", "Sex", mysex);
-            System.Threading.Thread.Sleep(500);                
+            //更新当前登录会话cookie中的性别，使修改即时生效
+            LearnSite.Common.CookieHelp.UpdateStudentCookiesItem("Sex", mysex);
             string msg = "修改性别成功！";
             LearnSite.Common.WordProcess.Alert(msg, this.Page);
-            Response.Redirect("~/Profile/mychange.aspx", false);
         }
     }
     private void CanEdit()

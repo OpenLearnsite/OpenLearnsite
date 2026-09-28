@@ -195,6 +195,9 @@
             <div class="softedit-field">
                 <asp:CheckBox ID="CheckBoxFhid" runat="server" Text="共享" />
             </div>
+            <div class="softedit-field">
+                <asp:CheckBox ID="CheckBoxFfree" runat="server" Text="免学分下载" ToolTip="开启后学生下载此资源不扣除学分" style="accent-color: #059669;" />
+            </div>
         </div>
     </div>
     <div class="softedit-card">

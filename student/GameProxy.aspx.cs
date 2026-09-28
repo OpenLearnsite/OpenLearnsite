@@ -80,8 +80,14 @@ public partial class student_GameProxy : System.Web.UI.Page
                 return false;
             }
             
+            // 免学分资源直接放行
+            if (softModel.Ffree)
+            {
+                return true;
+            }
+
             int fopenValue = softModel.Fopen ?? 0;
-            
+
             if (fopenValue == 0)
             {
                 return true;

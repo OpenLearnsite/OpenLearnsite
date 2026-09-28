@@ -48,6 +48,10 @@ public partial class Student_mycourse : System.Web.UI.Page
         string mcids = mbll.ShowStuDoneBackCids(mysnum, Cterm, Cgrade);
         LearnSite.BLL.Solves vbll = new LearnSite.BLL.Solves();
         string vcids = vbll.ShowStuDoneSovleCids(mySid, Cterm.ToString(), Cgrade.ToString());
+        // MenuWorks 同时承载"添加测验"（webform/uploadanswer.ashx）和"不提交活动"
+        // （student/description.aspx）两种完成记录；漏掉它会导致对应学案一直留在"未学"。
+        LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();
+        string kcids = kbll.readCids(Int32.Parse(mySid));
 
         string allcids = "";
         if (wcids != "")
@@ -60,6 +64,8 @@ public partial class Student_mycourse : System.Web.UI.Page
             allcids = allcids + mcids;
         if (vcids != "")
             allcids = allcids + vcids;
+        if (kcids != "")
+            allcids = allcids + kcids;
         LabelCids.Text = LearnSite.Common.WordProcess.SimpleWordsNew(allcids);
     }
 
