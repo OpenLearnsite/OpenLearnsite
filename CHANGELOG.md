@@ -1,6 +1,6 @@
 # 更新日志 (CHANGELOG)
 
-## 2026-09-28
+## 2026-09-29
 
 ### 新功能
 - **AI 知识库（学案绑定 + 教师管理）**：教师可在学案编辑页为课程手动指定知识库，或留空按「年级+标题」自动匹配；新增教师「知识库」管理页支持 zip/md 批量上传、列表与删除。学生端 AI 助手按当前学案注入对应知识库内容，回答更贴合本节课堂。
@@ -37,6 +37,14 @@
 - 学生端：`student/Scm.master(.cs)`、`student/Stud.master`、`student/txtform.aspx`、`txtformresult.aspx`
 - 教师端与配置：`teacher/Teach.master`、`teacher/start.aspx(.cs)`、`teacher/course.aspx`、`teacher/courseshow.aspx(.cs)`、`teacher/aiconfig.aspx`、`App_Code/Common/XmlHelp.cs`
 - 数据库与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Dal/Students.cs`、`pingjia/pingjia.aspx(.cs)`、`upgrade.aspx.cs`、`database/upgrade_*.sql`
+## 2026-09-28 (v2.0.0.7)
+
+### 版本发布
+- **v2.0.0.7 发布**：将 dev 分支全部更新合入 master 发布线（上一发布线版本为 v2.0.0.5，本次发布同时覆盖 dev 线 v2.0.6 及之后的所有更新）。
+- 本次版本包含 2026-07-02 至 2026-09-19 的全部更新，重点内容：
+  - 新功能：课堂调查活动、上传空间文件夹上传与插入表格面板、导出到 OpenLearn-Next 数据迁移导出、打字计时设置与学生端倒计时自动结算、课堂测验系统、资源免学分下载、分数/等级显示切换。
+  - 问题修复：测验多选/填空评分规则、像素画与 Python 绘画作品保存展播、学期成绩表测验列取值、学号查询相片过淡、作品互评投票按钮显示不全、管理导出页跨平台兼容等。
+- 详细条目见下方 2026-07-02 至 2026-09-19 各日期段落，完整发布说明见 `docs/releases/RELEASE_NOTES_2026-09-28.md`。
 
 ## 2026-09-25
 
@@ -59,6 +67,7 @@
 - 学生端与接口：`student/register.aspx.cs`、`api/LabLoginApi.ashx`、`App_Code/Dal/Room.cs`、`App_Code/Dal/Courses.cs`
 - 数据库与升级：`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
 - 插件资源：`plugins/PPTist/ppt.html`
+
 
 ## 2026-09-19
 
