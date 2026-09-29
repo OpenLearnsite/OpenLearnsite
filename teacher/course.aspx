@@ -121,8 +121,9 @@
                                 <HeaderStyle HorizontalAlign="Center" />
                                 <ItemTemplate>
                                     <asp:HyperLink ID="HlEdit" runat="server" NavigateUrl='<%# "~/teacher/courseedit.aspx?cid=" + Eval("Cid") %>' Text='<i class="bi bi-pencil-square"></i>' ToolTip="编辑内容" CssClass="course-icon-btn course-icon-warning"></asp:HyperLink>
+                                    <asp:HyperLink ID="HlQf" runat="server" NavigateUrl='<%# "~/teacher/qfmanage.aspx?cid=" + Eval("Cid") %>' Text='<i class="bi bi-clipboard-data"></i>' ToolTip="数据收集表" CssClass="course-icon-btn course-icon-info"></asp:HyperLink>
                                 </ItemTemplate>
-                                <ItemStyle Width="40px" HorizontalAlign="Center" />
+                                <ItemStyle Width="76px" HorizontalAlign="Center" />
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="日期" SortExpression="Cdate">
                                 <HeaderStyle HorizontalAlign="Center" />

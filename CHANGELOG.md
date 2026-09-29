@@ -1,5 +1,42 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-09-29
+
+### 新功能
+- **AI 知识库（学案绑定 + 教师管理）**：教师可在学案编辑页为课程手动指定知识库，或留空按「年级+标题」自动匹配；新增教师「知识库」管理页支持 zip/md 批量上传、列表与删除。学生端 AI 助手按当前学案注入对应知识库内容，回答更贴合本节课堂。
+- **学生 AI 对话记录与自动管控**：对话按「学生+日期」落库（`AIChatLog`），并按敏感词、刷屏、重复、乱输入等规则自动计算越界分（`AIChatGuard`）。教师新增「对话审查」页，可按全部/按日/违规筛选、查看详情并批量断开或恢复；另新增规则设置页，可调整提醒/断开阈值、敏感词与白名单。
+- **小组聊天每课隔离与教师管控**：聊天记录按「年级-班级-组号-学案」隔离，教师切换学案点「上课」或清空本课后自动通知已打开窗口刷新，避免上一节内容串到本节；上课页新增「清空本课聊天记录」，聊天管理页新增按组清空与禁言/解禁、全部解除、清空全部记录。
+- **数据收集表（quickform 式）**：把测验「JSON 定义 + JSON 作答 + 服务端聚合大屏」的范式抽成通用能力，教师可在学案下新建多张收集表、上传学生 H5 与汇总大屏模板；学生经 `/student/qf.aspx?qid=` 填表提交（同一学生重复提交为修改不新增），教师大屏 `/teacher/qfdash.aspx` 无模板时用内置表格视图并 10 秒自刷新，支持 CSV 导出。
+- **学生端 AI 助手开关**：教师上课页新增「AI 助手」复选框，控制学生页面右下角机器人入口的显隐，配置持久化到 `website.xml` 的 `EnableAIChat`，缺省为开。
+- **学生详细收集页与数据分批阅**：新增 `teacher/qfdetail.aspx`，教师可按学生收集页模板原样查看某个学生填写的具体内容，支持按「班级 / 学号 / 姓名」筛选和「上一个 / 下一个」切换；并可直接打 A–E 数据分（对应 10/8/6/4/2，满分 10）。打过分的学生会被锁定、不能重新提交（前端与服务端同时拦截），可「取消打分」退回未打分状态；姓名下拉对已打分的显示 ✔。收集表列表新增「批阅数」列与「批阅」入口。
+- **收集表模板改存学案空间**：绑定学案的收集表，学生收集页与大屏模板改存到学案文件空间 `~/store/{学案id}/qf{收集表id}.html`、`qftpl{收集表id}.html`，随学案包一起分发；未绑定学案仍沿用旧的全局目录，读取时学案空间优先、旧目录兜底。打包前会把历史仅存于 `App_Data` 的模板同步进学案空间。
+- **学案包导入导出覆盖收集表/知识库/调查**：导出 `Course.xml` 增加 `QfTask`、`CourseKB` 及 `Survey/SurveyQuestion/SurveyItem`（老库缺表时自动跳过，不影响导出）；导入时收集表生成新 Qid、模板文件按新旧 Qid 映射改名，并导入学案-知识库绑定；旧版学案导入由「仅测验」改为测验与调查都导入。收集表列表支持按学案年级/学期筛选，已绑定学案的显示学案标题与「x年级·第x学期」。
+- **学期 H5 分与成绩表标签**：`Students.Svscore`（原「调查」）改为累加「绑定在本年级本学案学期」的收集表数据分，未绑定收集表的分不计入；`pingjia` 成绩表与导出把该列标签由「调查」改为「H5」。
+
+### 问题修复
+- **AI 对话管控误判**：修复把数字当成「散落字母噪声」导致正常表述（如「超过18岁」）被记风险分的问题，删除低阈值 `stray-letters-lite` 规则并新增代码/学科标记豁免；修复刷屏时间窗不滑动导致学生当天累计超限后每条消息都被判刷屏的问题；乱输入命中时显示真实类型而非兜底的「无效短消息」。
+- **小组聊天窗口界面**：修复表情面板双击后变白、第二次选不中表情，成员栏与表情栏为空，附件栏缺本组附件，成员上下线状态不更新等问题；修正 tinybox 浮层水平居中与聊天窗口媒体查询断点；工具栏图标改用相对路径并加版本参数破缓存。
+- **协作填表页版式**：补回 `student/txtform.aspx` 缺失的样式引用，`student/txtformresult.aspx` 帖子列表由表格改为卡片并补充 `box-sizing`、`overflow-x`，避免操作面板掉到页面下方与横向溢出。
+- **学案编辑页知识库下拉**：补齐知识库下拉与绑定保存逻辑，避免上游代码覆盖后该下拉为空。
+- **数据分默认值导致未打分显示为 F**：`QfData.Dscore` 新增时默认值为 0，而 0 现在等于 F，使未打分的新提交一进来就显示成 F；已在提交时显式写入 -1（不依赖列默认值），并通过迁移把默认约束改为 -1、把历史被回填的 0 分改回未打分。
+- **教师预览学生时串内容**：详细收集页以 `?sid=` 只读预览某学生，但收集页模板通常把表单草稿按固定键存进 `localStorage` 且回填是「合并」，不处理会看到上一个学生留下的内容；现预览模式下屏蔽本机存储。
+- **收集页脚本注入位置**：`QfTemplateHelper.InjectScript` 优先插到 `<head>` 开标签之后，确保 `qf-client.js` 早于模板自己的脚本执行、能读到注入的 `QF_SID`。
+- **升级页「当前版本」口径不一致**：`upgrade.aspx` 的「当前版本」改为取 `_DbMigrations` 里最后一个已执行迁移版本，与「目标版本」同一套编号口径；迁移表不存在时退回旧的表/字段存在性推断。
+
+### 升级增强
+- **数据库迁移 1.9.3.0 / 1.9.3.1 / 1.9.3.2**：依次新增 `QfTask`+`QfData`（数据收集表）、`CourseKB`（学案-知识库绑定）、`AIChatLog`+`AIChatGuard`（AI 对话记录与管控）；均用 `TabExists`/`IndexExists` 幂等，`upgrade.aspx` 自动补建，同时覆盖老库升级与全新安装。
+- **数据库迁移 1.9.3.3 / 1.9.3.4**：为 `QfData` 增加数据分字段 `Dscore`（-1 未打分，10/8/6/4/2/0 对应 A–F）；随后修正其默认约束为 -1，并把历史被回填的 0 分改为未打分，避免旧提交误显示为 F。
+- **教师端入口补充**：左侧导航新增「知识库」「数据收集」两个入口；学案列表行与学案内容页补充「数据收集表」入口，便于直接进入收集表管理页与汇总大屏。
+
+### 涉及文件
+- AI 知识库：`App_Code/Common/KbHelper.cs`、`App_Code/Model|Dal|Bll/CourseKB.cs`、`teacher/kbmanage.aspx(.cs)`、`teacher/courseedit.aspx(.cs)`
+- AI 对话记录与管控：`App_Code/Common/AIChatGuardHelper.cs`、`App_Code/Model|Dal|Bll/AIChatLog.cs`、`AIChatGuard.cs`、`student/aichat.ashx`、`js/aichat.js`、`teacher/aichatlog.aspx(.cs)`、`teacher/aichatguard.aspx(.cs)`、`css/theme/teacher/aiconfig.css`
+- 小组聊天：`App_Code/Common/chathistory.cs`、`App_Code/ChatServer/ChatServer.cs`、`App_Code/Dal/Students.cs`、`student/chat.aspx(.cs)`、`chatpoll.ashx`、`savechat.ashx`、`code/imgchat/chat.js`、`css/theme/student/chat.css`、`js/tinybox.css`、`teacher/chatmanage.aspx(.cs)`
+- 数据收集表：`App_Code/Model|Dal|Bll/QfTask.cs`、`QfData.cs`、`App_Code/Common/QfTemplateHelper.cs`、`student/qf.aspx(.cs)`、`qfc.ashx`、`teacher/qfmanage.aspx(.cs)`、`qfdetail.aspx(.cs)`、`qfdash.aspx.cs`、`teacher/course.aspx.cs`、`js/qf-client.js`、`help/qfmanage.html`
+- 学案导入导出：`App_Code/Store/ImportCourse.cs`、`App_Code/Store/Package.cs`、`App_Code/Utility/SqlHelper.cs`
+- 学生端：`student/Scm.master(.cs)`、`student/Stud.master`、`student/txtform.aspx`、`txtformresult.aspx`
+- 教师端与配置：`teacher/Teach.master`、`teacher/start.aspx(.cs)`、`teacher/course.aspx`、`teacher/courseshow.aspx(.cs)`、`teacher/aiconfig.aspx`、`App_Code/Common/XmlHelp.cs`
+- 数据库与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Dal/Students.cs`、`pingjia/pingjia.aspx(.cs)`、`upgrade.aspx.cs`、`database/upgrade_*.sql`
 ## 2026-09-28 (v2.0.0.7)
 
 ### 版本发布

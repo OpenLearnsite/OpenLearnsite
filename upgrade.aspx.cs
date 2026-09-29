@@ -53,7 +53,7 @@ public partial class UpGrade : System.Web.UI.Page
 
         if (targetDatabaseExists && IsDatabaseAvailable())
         {
-            CurrentDbVersion = LearnSite.DBUtility.UpdateGrade.GetCurrentVersion();
+            CurrentDbVersion = GetDisplayCurrentVersion();
         }
         else if (hasCurrentConfig && !targetDatabaseExists)
         {
@@ -141,6 +141,34 @@ public partial class UpGrade : System.Web.UI.Page
             return all[all.Count - 1].Version;
         }
         return LearnSite.DBUtility.UpdateGrade.GetTargetVersion();
+    }
+
+    /// <summary>
+    /// 当前版本：优先取 _DbMigrations 里最后一个已执行的迁移版本，让「当前版本」跟「目标版本」同一套口径。
+    /// 按 AllMigrations 的数组顺序从后往前找，不能按字符串比大小——"1919" 与 "1.9.3.4" 是两套编号。
+    /// 迁移表还不存在时退回旧的「表/字段存在性」推断（此时是空库/旧库的初始化场景）。
+    /// </summary>
+    private string GetDisplayCurrentVersion()
+    {
+        try
+        {
+            if (!LearnSite.DBUtility.DbHelperSQL.TabExists("_DbMigrations"))
+                return LearnSite.DBUtility.UpdateGrade.GetCurrentVersion();
+
+            HashSet<string> applied = LearnSite.DBUtility.DbMigration.GetAppliedVersions();
+            List<LearnSite.DBUtility.MigrationEntry> all = LearnSite.DBUtility.DbMigration.AllMigrations;
+            for (int i = all.Count - 1; i >= 0; i--)
+            {
+                if (applied.Contains(all[i].Version))
+                    return all[i].Version;
+            }
+        }
+        catch
+        {
+            // 读迁移记录失败不影响升级页其它信息，退回旧口径
+        }
+
+        return LearnSite.DBUtility.UpdateGrade.GetCurrentVersion();
     }
 
     private void AnalyzeUpgradeState()

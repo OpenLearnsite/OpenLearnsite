@@ -203,6 +203,9 @@ public partial class Teacher_start : System.Web.UI.Page
             }
         }
 
+        // 初始化学生端 AI 助手开关状态（默认为开，保持旧版本行为）
+        CheckBoxAIChat.Checked = LearnSite.Common.XmlHelp.GetAIChat();
+
         // 初始化登记开关状态
         string registerSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableRegister");
         if (!string.IsNullOrEmpty(registerSetting))
@@ -308,6 +311,94 @@ public partial class Teacher_start : System.Web.UI.Page
         DLnewkc.DataBind();
     }
 
+    /// <summary>
+    /// 清空本班本次课（当前上课学案）的小组聊天记录，避免上一节内容串到本节；
+    /// 只清当前班级当前学案，其他班级和其他学案不受影响
+    /// </summary>
+    protected void BtnClearChat_Click(object sender, EventArgs e)
+    {
+        if (string.IsNullOrEmpty(DDLgrade.SelectedValue) || string.IsNullOrEmpty(DDLclass.SelectedValue))
+        {
+            LearnSite.Common.WordProcess.Alert("请先选择上课年级和班级。", this.Page);
+            return;
+        }
+
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        int cid = LearnSite.Common.chathistory.GetCurrentCid(Rgrade, Rclass);
+        int removed = LearnSite.Common.chathistory.ClearByLesson(Rgrade, Rclass, cid);
+
+        LearnSite.Common.WordProcess.Alert(
+            string.Format("已清空 {0}年级{1}班 本次课{2}的小组聊天记录，共 {3} 条。已打开聊天窗口的学生会自动刷新。",
+                Rgrade, Rclass, GetLessonTitle(cid), removed),
+            this.Page);
+
+        NotifyClassChatReload(Rgrade, Rclass, "老师已清空本次课的小组聊天记录，聊天窗口将自动刷新。");
+    }
+
+    /// <summary>
+    /// 取学案标题，用于提示老师本次清理的是哪一课
+    /// </summary>
+    private static string GetLessonTitle(int cid)
+    {
+        if (cid <= 0)
+        {
+            return "（按今天）";
+        }
+
+        try
+        {
+            LearnSite.Model.Courses course = new LearnSite.BLL.Courses().GetModel(cid);
+            if (course != null)
+            {
+                return string.IsNullOrEmpty(course.Ctitle) ? "（学案编号 " + cid + "）" : "《" + course.Ctitle + "》";
+            }
+        }
+        catch { }
+        return "（学案编号 " + cid + "）";
+    }
+
+    /// <summary>
+    /// 渲染前刷新“清空本课聊天记录”按钮的提示，明确会清空哪个班级、哪个学案，避免误清上一节
+    /// </summary>
+    protected void Page_PreRender(object sender, EventArgs e)
+    {
+        if (string.IsNullOrEmpty(DDLgrade.SelectedValue) || string.IsNullOrEmpty(DDLclass.SelectedValue))
+        {
+            return;
+        }
+
+        try
+        {
+            int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+            int Rclass = Int32.Parse(DDLclass.SelectedValue);
+            int cid = LearnSite.Common.chathistory.GetCurrentCid(Rgrade, Rclass);
+
+            BtnClearChat.ToolTip = string.Format(
+                "将清空 {0}年级{1}班 本次课{2}的小组聊天记录。{3}",
+                Rgrade, Rclass, GetLessonTitle(cid),
+                cid > 0 ? "本次课以老师点“上课”时选中的学案为准。" : "该班还没有点过“上课”，将按今天清空。");
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// 通知该班已打开聊天窗口的学生刷新页面，让他们进入新的聊天分组（防止串课）
+    /// </summary>
+    private void NotifyClassChatReload(int Rgrade, int Rclass, string text)
+    {
+        try
+        {
+            LearnSite.ChatServer.ChatServer server =
+                Application["LearnSite.ChatServer.Instance"] as LearnSite.ChatServer.ChatServer;
+            if (server != null)
+            {
+                server.BroadcastClassReloadNotice("c" + Rgrade + "-" + Rclass + "-", text);
+            }
+        }
+        catch { }
+    }
+
     protected void Btnset_Click(object sender, EventArgs e)
     {
         if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
@@ -338,6 +429,8 @@ public partial class Teacher_start : System.Web.UI.Page
                 string cid_cancel = DDLCid.SelectedValue;
                 if (!string.IsNullOrEmpty(cid_cancel))
                     rm_cancel.UpdateRcid(Rgrade, Rclass, Int32.Parse(cid_cancel));
+                //学案可能已切换，通知已打开聊天窗口的学生刷新进入本次课的分组
+                NotifyClassChatReload(Rgrade, Rclass, "老师已开始上课，聊天窗口将自动刷新到本次课。");
                 if (LearnSite.Common.XmlHelp.LoginMode() == 1) //如果是0，个人模式，1为班级模式
                 {
                     int pwdlen = 3;
@@ -427,6 +520,8 @@ public partial class Teacher_start : System.Web.UI.Page
             string cid = DDLCid.SelectedValue;
             if (!string.IsNullOrEmpty(cid))
                 rm.UpdateRcid(Rgrade, Rclass, Int32.Parse(cid));
+            //学案可能已切换，通知已打开聊天窗口的学生刷新进入本次课的分组
+            NotifyClassChatReload(Rgrade, Rclass, "老师已开始上课，聊天窗口将自动刷新到本次课。");
             if (LearnSite.Common.XmlHelp.LoginMode() == 1) //如果是0，个人模式，1为班级模式
             {
                 int pwdlen = 3;
@@ -1780,6 +1875,19 @@ public partial class Teacher_start : System.Web.UI.Page
         // 更新website.xml中的小组讨论开关状态
         bool isGroupChatEnabled = CheckBoxGroupChat.Checked;
         LearnSite.Common.XmlHelp.SetGroupChat(isGroupChatEnabled.ToString().ToLower());
+    }
+
+    /// <summary>
+    /// 学生端 AI 助手开关状态改变事件
+    /// </summary>
+    protected void CheckBoxAIChat_CheckedChanged(object sender, EventArgs e)
+    {
+        // 保存 AI 助手启用状态到Application和Session，以便所有学生页面实时获取
+        Application["AIChatEnabled"] = CheckBoxAIChat.Checked;
+        Session["AIChatEnabled"] = CheckBoxAIChat.Checked;
+        // 更新website.xml中的 AI 助手开关状态
+        bool isAIChatEnabled = CheckBoxAIChat.Checked;
+        LearnSite.Common.XmlHelp.SetAIChat(isAIChatEnabled.ToString().ToLower());
     }
 
     /// <summary>

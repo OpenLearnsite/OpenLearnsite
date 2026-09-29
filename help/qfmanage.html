@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>数据收集表 使用帮助</title>
+<style>
+    :root { --ink:#0f172a; --sub:#64748b; --line:#e2e8f0; --blue:#2563eb; --blue-bg:#eff6ff; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:0 20px 60px; background:#f8fafc; color:var(--ink);
+           font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif;
+           font-size:15px; line-height:1.85; }
+    .wrap { max-width:900px; margin:0 auto; }
+    header { padding:34px 0 18px; border-bottom:1px solid var(--line); }
+    header h1 { margin:0 0 8px; font-size:26px; }
+    header p { margin:0; color:var(--sub); font-size:14px; }
+    nav { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 20px; margin:22px 0 26px; }
+    nav b { display:block; font-size:13px; color:var(--sub); margin-bottom:6px; font-weight:700; }
+    nav a { display:inline-block; margin:0 14px 6px 0; color:var(--blue); text-decoration:none; font-size:14px; }
+    nav a:hover { text-decoration:underline; }
+    section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px 24px; margin-bottom:18px; }
+    section h2 { margin:0 0 14px; font-size:19px; padding-bottom:10px; border-bottom:1px solid #f1f5f9; }
+    section h3 { margin:22px 0 8px; font-size:16px; }
+    section h3:first-of-type { margin-top:6px; }
+    p { margin:8px 0; }
+    ul, ol { margin:8px 0; padding-left:22px; }
+    li { margin:5px 0; }
+    code { background:#f1f5f9; border-radius:5px; padding:1px 6px; font-family:Consolas,"Courier New",monospace; font-size:13px; color:#0f172a; }
+    pre { background:#0f172a; color:#e2e8f0; border-radius:10px; padding:14px 16px; overflow-x:auto;
+          font-family:Consolas,"Courier New",monospace; font-size:13px; line-height:1.7; margin:10px 0; }
+    pre code { background:none; color:inherit; padding:0; }
+    table { width:100%; border-collapse:collapse; margin:10px 0; }
+    th, td { border:1px solid var(--line); padding:8px 12px; font-size:14px; text-align:left; vertical-align:top; }
+    th { background:#f8fafc; font-weight:700; color:#334155; white-space:nowrap; }
+    .tip { background:var(--blue-bg); border:1px solid #bfdbfe; color:#1d4ed8; border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; }
+    .warn { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; }
+    .step { counter-reset:none; }
+    footer { text-align:center; color:#94a3b8; font-size:13px; margin-top:26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+    <h1>数据收集表 使用帮助</h1>
+    <p>适用页面：<code>teacher/qfmanage.aspx</code>（收集表管理）、<code>teacher/qfdetail.aspx</code>（批阅打分）、<code>student/qf.aspx</code>（学生填写）、<code>teacher/qfdash.aspx</code>（汇总大屏）</p>
+</header>
+
+<nav>
+    <b>目录</b>
+    <a href="#what">1 它是什么</a>
+    <a href="#enter">2 从哪进入</a>
+    <a href="#new">3 新建收集表</a>
+    <a href="#list">4 收集表列表</a>
+    <a href="#setting">5 基本信息设置</a>
+    <a href="#upload">6 上传收集页与大屏模板</a>
+    <a href="#api">7 学生收集页怎么接数据</a>
+    <a href="#student">8 学生怎么用</a>
+    <a href="#score">9 批阅打分</a>
+    <a href="#dash">10 汇总大屏</a>
+    <a href="#export">11 导出与清理</a>
+    <a href="#relation">12 和学案打包、评价分数的关系</a>
+    <a href="#faq">13 常见问题</a>
+</nav>
+
+<section id="what">
+    <h2>1 它是什么</h2>
+    <p>数据收集表是给 <b>H5 交互式页面</b> 配套的数据收集工具：老师建一张收集表，学生用老师上传的「学生收集页」填写并提交，数据整包入库，老师再批阅、打分、看大屏、导出 。</p>
+    <p>一张收集表由三部分组成：</p>
+    <ul>
+        <li><b>收集表本身</b>：标题、字段声明、开放/停止状态、绑定的学案。</li>
+        <li><b>学生收集页</b>：单文件 HTML，学生看到并填写的界面。</li>
+        <li><b>大屏模板</b>：单页 HTML，把全班提交汇总展示（可选）。</li>
+    </ul>
+    <div class="tip">同一个学生在同一张收集表里重复提交，是<b>修改上一次的内容</b>，不会新增一条记录；老师已经打过的数据分也不会被覆盖。需要“取消打分”才能重新提交</div>
+</section>
+
+<section id="enter">
+    <h2>2 从哪进入</h2>
+    <ol>
+        <li>打开 <b>学案页面</b>（<code>teacher/course.aspx</code>），在学案编辑页的学案名称下方找到「数据收集表」中的“新建数据表”。</li>
+        <li>点击后进入该学案的收集表管理页（地址形如 <code>qfmanage.aspx?qid=id号</code>）。</li>
+    </ol>
+    <div class="tip">学案列表里那个图标如果显示为<b>灰色</b>，表示该学案还没有任何收集表；仍然可以点击进入，进去后无任何可以操作。</div>
+</section>
+
+<section id="new">
+    <h2>3 新建收集表</h2>
+    <p>只有在学案编辑里才能新建收集表。</p>
+    <div class="warn">只有在<b>某个学案下</b>进入（地址带 <code>?cid=学案号</code>）时才能新建。如果直接打开 <code>qfmanage.aspx</code> 而不带学案号，会提示「新建失败，请到相应的学案内的数据收集表中去新建」——这是有意的：收集表必须绑定学案，它的年级和学期才能和学案、和评价分数对上。</div>
+    <p>新建之后建议按顺序做三件事：① 填标题和字段（字段可以不用写）；② 上传学生收集页（参考上传页里的红色字体的提示）；③ 把学生收集页放在网页课件的“课件首页”位置。</p>
+</section>
+
+<section id="list">
+    <h2>4 收集表列表</h2>
+    <h3>年级 / 学期筛选</h3>
+    <p>收集表本身<b>不存年级和学期</b>，它的年级/学期由所绑定的学案决定（学案的 <code>Cobj</code> / <code>Cterm</code>）。所以列表右上角的「年级」「学期」两个下拉，实际是按<b>学案的年级和学期</b>筛选：</p>
+    <ul>
+        <li>默认学期取后台当前学期（与学案页面同一口径）；</li>
+        <li>年级沿用你上次选过的，和「学案」页面共用同一份记忆；</li>
+        <li>从学案进来的 <code>?cid=</code> 模式只列该学案的收集表，筛选栏会自动隐藏。</li>
+    </ul>
+    <h3>列表内容</h3>
+    <p>按 <b>qid 降序</b>排列，最新建的排最前。</p>
+    <table>
+        <thead><tr><th>列</th><th>含义</th></tr></thead>
+        <tbody>
+            <tr><td>标题</td><td>收集表名称</td></tr>
+            <tr><td>qid</td><td>收集表编号，接口和模板都用它</td></tr>
+            <tr><td>绑定学案</td><td>学案标题（可点击，只看该学案的收集表），后面灰字是「N年级·第X学期」；未绑定则显示「未绑定」</td></tr>
+            <tr><td>提交数</td><td>该表收到的提交条数</td></tr>
+            <tr><td>批阅数</td><td>已经打过数据分的提交条数</td></tr>
+            <tr><td>状态</td><td>「开放收集」／「已停止收集」</td></tr>
+            <tr><td>操作</td><td>管理 ｜ 大屏 ｜ 学生页 ｜ 批阅 ｜ 学案 ｜ 删除</td></tr>
+        </tbody>
+    </table>
+    <div class="warn">删除收集表会连同学生提交的数据、上传的收集页与大屏模板一起删除，不可恢复。</div>
+</section>
+
+<section id="setting">
+    <h2>5 基本信息设置（管理页）</h2>
+    <ul>
+        <li><b>标题</b>：收集表名称，学生页和大屏都会用到。</li>
+        <li><b>字段</b>：每行一个，格式 <code>键|显示名</code>，例如 <code>q1|姓名</code>、<code>q2|答案</code>。留空则系统按学生提交的数据自动推断字段。</li>
+        <li><b>停止收集</b>：勾选后学生提交会被拒绝，已有数据保留；重新取消勾选即可继续收集。</li>
+    </ul>
+    <p>改完点「保存设置」。</p>
+</section>
+
+<section id="upload">
+    <h2>6 上传学生收集页与大屏模板</h2>
+    <table>
+        <thead><tr><th>文件</th><th>要求</th></tr></thead>
+        <tbody>
+            <tr><td>学生收集页</td><td>单文件 HTML；CSS/JS/图片必须<b>内联</b>；≤ 2MB</td></tr>
+            <tr><td>大屏模板</td><td>单页 HTML；≤ 2MB；可含 <code>&lt;!--QF_DATA--&gt;</code> 标记指定数据注入位置</td></tr>
+        </tbody>
+    </table>
+    <h3>文件存在哪里</h3>
+    <ul>
+        <li>收集表<b>绑定了学案</b>时，文件存在该学案的空间里：<code>store/{学案号}/qf{收集表号}.html</code>（学生收集页）和 <code>store/{学案号}/qftpl{收集表号}.html</code>（大屏模板）。</li>
+        <li>读取时<b>学案空间</b>。</li>
+    </ul>
+    <div class="tip">放在学案空间里的好处：打包学案、导入学案时，收集页和大屏模板会跟着学案一起走。</div>
+    <div class="warn">把收集表改绑到另一个学案时，已上传的文件<b>不会自动搬过去</b>。如果之前是在别的学案下上传的，请在新学案里重新上传一次。</div>
+</section>
+
+<section id="api">
+    <h2>7 学生收集页怎么接数据</h2>
+    <h3>方式一：引用平台脚本（推荐）</h3>
+    <p>在学生收集页里加这一行，不用写死 id：</p>
+    <pre><code>&lt;script src="/js/qf-client.js" data-qf="收集表号"&gt;&lt;/script&gt;</code></pre>
+    <ul>
+        <li><code>QF.load()</code>：取回该学生上次提交的数据，用来回填表单；</li>
+        <li><code>QF.post(data)</code>：提交（<code>data</code> 是键值对象，键就是字段声明的键）。</li>
+    </ul>
+    <h3>方式二：直接调用接口</h3>
+    <pre><code>POST /student/qfc.ashx?qid=收集表号
+Content-Type: application/json
+
+{"action":"submit","data":{"q1":"我的答案"}}</code></pre>
+    <p>学生提交走 POST；老师读取全量需要带 <code>scope=all</code>。</p>
+    <div class="tip">真实接口地址和脚本地址以<b>管理页「接入信息」卡片</b>里显示的为准（不同部署的根路径可能不同）；页面里也会给出可直接复制的代码行。</div>
+</section>
+
+<section id="student">
+    <h2>8 学生怎么用</h2>
+    <ol>
+        <li>管理页点「<b>打开学生收集页</b>」，把该地址发给学生（或把入口放进学案）。</li>
+        <li>学生登录后填写、提交；再次提交即修改上次内容。</li>
+        <li><b>被老师打过分后就不能再改</b>：提交会被锁定，学生再打开收集页顶部会看到红色提示「此文件已被老师批阅，无法重新提交。」，提交也会被服务端拒绝；老师点「取消打分」后即可再改。</li>
+        <li>老师想先看看填写效果，可以直接点「打开学生收集页」自己预览——按某个同学的身份预览时是<b>只读</b>的，不会改学生数据。</li>
+    </ol>
+    <div class="warn">学生收集页如果是预览模式，草稿不会写入浏览器本地存储，因此不会出现"A 同学页面显示了 B 同学内容"的串数据问题；学生正式使用时不受影响。</div>
+</section>
+
+<section id="score">
+    <h2>9 批阅打分（学生详细收集页）</h2>
+    <p>列表「操作」列点「<b>批阅</b>」进入 <code>teacher/qfdetail.aspx</code>，这里逐个学生看填写内容并打数据分。</p>
+    <h3>工具栏</h3>
+    <ul>
+        <li><b>班级 / 学号 / 姓名</b>：三个独立下拉，可以任意组合定位学生；</li>
+        <li><b>上一个 / 下一个</b>：按当前筛选顺序切换学生；</li>
+        <li><b>删除</b>：删除当前学生的这条提交，删除后无法恢复（会有二次确认）。</li>
+    </ul>
+    <h3>数据分</h3>
+    <table>
+        <thead><tr><th>等级</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr></thead>
+        <tbody><tr><td>分值</td><td>10</td><td>8</td><td>6</td><td>4</td><td>2</td></tr></tbody>
+    </table>
+    <ul>
+        <li>点等级按钮即保存，并<b>自动切到下一个学生</b>（已经是最后一个就停在本页），满分 10 分，没有 F 等级；</li>
+        <li><b>没打分就是没分</b>：新提交默认是"尚未打分"，不会默认给最低分；</li>
+        <li>姓名下拉里，已经打过分的同学名字后面会带 <b>✔</b>；</li>
+        <li><b>打分即锁定</b>：学生这条提交从打上分数起就不能再修改，学生端提交会被拒绝并提示「此文件已被老师批阅，无法重新提交。」；要让学生重做，点工具栏里的「<b>取消打分</b>」退回未打分（学生即解锁，可重新提交），或删除该条提交；</li>
+        <li>页面信息行会显示「所属学案：xxx　N年级·第X学期」，本次打分就计入该学案所在学期的 H5 分。</li>
+    </ul>
+    <div class="warn">收集表没有绑定学案时（信息行显示「未绑定」），打分不计入学期 H5 分；学案没有填年级/学期时同样不参与累加。</div>
+</section>
+
+<section id="dash">
+    <h2>10 汇总大屏</h2>
+    <p>管理页点「<b>打开汇总大屏</b>」（或列表里的「大屏」）。大屏模板里读全局变量 <code>window.QF_DATA</code>：</p>
+    <pre><code>{
+  qid, title, cid, publish, count,
+  fields: [ {key, label} ],
+  rows:   [ {snum, sname, grade, cls, group, time, data} ]
+}</code></pre>
+    <ul>
+        <li>模板里放 <code>&lt;!--QF_DATA--&gt;</code> 标记可以指定注入位置；不放就插到 <code>&lt;/head&gt;</code> 之前。</li>
+        <li>大屏是只读展示，供课堂投屏使用。</li>
+    </ul>
+</section>
+
+<section id="export">
+    <h2>11 导出与清理</h2>
+    <ul>
+        <li><b>导出 CSV</b>：把提交数据导出成表格，包含学生信息、各字段内容和数据分（以等级字母表示）。</li>
+        <li><b>清空本表数据</b>：只清空学生提交，收集表设置、收集页和大屏模板都保留。</li>
+    </ul>
+</section>
+
+<section id="relation">
+    <h2>12 和学案打包、评价分数的关系</h2>
+    <h3>学案打包 / 导入</h3>
+    <ul>
+        <li>打包学案（<code>teacher/package.aspx</code>）时，该学案下的<b>收集表定义</b>会一起导出：标题、字段声明、绑定关系；<b>学生的提交数据不导出</b>。</li>
+        <li>学生收集页和大屏模板存在学案空间里，随学案包一起走；导入时收集表会换成新编号，模板文件名会自动跟着改名。</li>
+        <li>同时导出的还有学案的知识库绑定、问卷/测验（题目与选项）等内容，编号都会重建。</li>
+    </ul>
+    <h3>评价页的 H5 分</h3>
+    <p><code>pingjia/pingjia.aspx</code> 里的「H5」列 = 该学生<b>本年级、本学期</b>的学案下，所有收集表里老师已打分的分值累加：</p>
+    <ul>
+        <li>只算已打分的提交（未打分的不算）；</li>
+        <li>只看绑定在本年级本学期的学案里的收集表；<b>未绑定学案的收集表不计入</b>；</li>
+        <li>学期取后台当前学期，和评价页上方显示的学期一致；</li>
+        <li>打开评价页时会自动重算，刷新即可看到最新分值。</li>
+    </ul>
+</section>
+
+<section id="faq">
+    <h2>13 常见问题</h2>
+    <h3>新建收集表提示"请到相应的学案内的数据收集表中去新建"</h3>
+    <p>说明当前不是在学案下新建。请从学案页面（或学案编辑页）点进收集表列表后再新建。</p>
+
+    <h3>接口 / 脚本地址该写哪个</h3>
+    <p>以管理页「接入信息」卡片里显示的真实地址为准；不要凭猜测拼根路径。</p>
+
+    <h3>学生提交后老师说没看到 / 提交报错</h3>
+    <ul>
+        <li>确认收集表状态不是「已停止收集」；</li>
+        <li>确认收集页是单文件、外链的 CSS/JS 不会生效、大小不超过 2MB；</li>
+        <li>确认手机/电脑已登录学生账号（提交要带学生身份）。</li>
+    </ul>
+
+        <h3>批阅时看到的内容像是别的同学的</h3>
+    <p>这是收集页模板自己用了固定的浏览器本地存储键造成的草稿残留。老师预览模式已做隔离；如果学生端也有类似现象，请让模板对草稿加上学生自己的标识。</p>
+
+    <h3>打分后评价页的 H5 分没变</h3>
+    <ul>
+        <li>确认收集表绑定的学案年级/学期 = 学生所在年级 + 当前学期；</li>
+        <li>确认学案的年级和学期字段不是空的；</li>
+        <li>重新打开评价页（会自动重算）。</li>
+    </ul>
+</section>
+
+<footer>数据收集表 使用帮助 · 本页可随时从收集表管理页右上角「使用帮助」打开</footer>
+
+</div>
+</body>
+</html>

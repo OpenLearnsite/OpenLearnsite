@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -41,6 +42,29 @@ public partial class Teacher_course : System.Web.UI.Page
             GVCourse.DataBind();
         }
     }
+    /// <summary>已有收集表的学案编号，每次绑定列表只查一次（列表内按行判断按钮是否置灰）</summary>
+    private HashSet<int> qfCourseIds = null;
+
+    /// <summary>该学案下是否已有数据收集表</summary>
+    private bool HasQfTask(int cid)
+    {
+        if (qfCourseIds == null)
+        {
+            qfCourseIds = new HashSet<int>();
+            // 老库没有 QfTask 表时全部按“还没有收集表”处理
+            if (LearnSite.DBUtility.DbHelperSQL.TabExists("QfTask"))
+            {
+                DataSet ds = new LearnSite.BLL.QfTask().GetBoundCourseIds();
+                if (ds != null)
+                {
+                    foreach (DataRow row in ds.Tables[0].Rows)
+                        qfCourseIds.Add(Convert.ToInt32(row["Qcid"]));
+                }
+            }
+        }
+        return qfCourseIds.Contains(cid);
+    }
+
     protected void GVCourse_PageIndexChanging(object sender, GridViewPageEventArgs e)
     {
         GridView theGrid = sender as GridView;  // refer to the GridView
@@ -130,6 +154,14 @@ public partial class Teacher_course : System.Web.UI.Page
                 lbg.Text = "<i class=\"bi bi-hand-thumbs-up\"></i>";
                 lbg.ToolTip = "隐藏";
                 lbg.CssClass = "course-icon-btn course-icon-secondary";
+            }
+
+            // 该学案还没有数据收集表时，「数据收集表」入口置灰提示（仍可点击进去新建）
+            HyperLink hlQf = (HyperLink)e.Row.FindControl("HlQf");
+            if (hlQf != null && !HasQfTask(Int32.Parse(Cid)))
+            {
+                hlQf.CssClass = "course-icon-btn course-icon-secondary";
+                hlQf.ToolTip = "该学案暂无数据收集表，点击进入新建";
             }
         }
         if (e.Row.RowType == DataControlRowType.DataRow)

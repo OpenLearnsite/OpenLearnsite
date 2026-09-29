@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Text;
+using LearnSite.Model;
+using Newtonsoft.Json.Linq;
+
+namespace LearnSite.BLL
+{
+    /// <summary>
+    /// 业务逻辑类:QfData（收集数据）
+    /// </summary>
+    public partial class QfData
+    {
+        private readonly LearnSite.DAL.QfData dal = new LearnSite.DAL.QfData();
+
+        public QfData()
+        {}
+
+        #region  Method
+
+        public LearnSite.Model.QfData GetModelByQidSid(int Qid, int Dsid)
+        {
+            return dal.GetModelByQidSid(Qid, Dsid);
+        }
+
+        public DataSet GetListByQid(int Qid, int grade, int classNum)
+        {
+            return dal.GetListByQid(Qid, grade, classNum);
+        }
+
+        public int CountByQid(int Qid)
+        {
+            return dal.CountByQid(Qid);
+        }
+
+        /// <summary>某收集表里已打数据分的提交条数（用于列表里的「批阅数」）</summary>
+        public int CountScoredByQid(int Qid)
+        {
+            return dal.CountScoredByQid(Qid);
+        }
+
+        public bool Delete(int Did)
+        {
+            return dal.Delete(Did);
+        }
+
+        public bool ClearByQid(int Qid)
+        {
+            return dal.ClearByQid(Qid);
+        }
+
+        /// <summary>
+        /// 只更新某条提交的数据内容（Ddata）。返回 false 表示该条已不存在。
+        /// </summary>
+        public bool UpdateDdata(int Did, string Ddata)
+        {
+            if (Did <= 0)
+                return false;
+            return dal.UpdateDdata(Did, Ddata ?? "");
+        }
+
+        /// <summary>
+        /// 数据分是否合法：-1 未打分；0/2/4/6/8/10 对应 F/E/D/C/B/A（满分 10 分）
+        /// </summary>
+        public static bool IsValidScore(int score)
+        {
+            return score == -1 || score == 0 || score == 2 || score == 4 || score == 6 || score == 8 || score == 10;
+        }
+
+        /// <summary>
+        /// 数据分的等级字母（10=A、8=B、6=C、4=D、2=E、0=F）；-1 未打分返回空串
+        /// </summary>
+        public static string ScoreGrade(int score)
+        {
+            switch (score)
+            {
+                case 10: return "A";
+                case 8: return "B";
+                case 6: return "C";
+                case 4: return "D";
+                case 2: return "E";
+                case 0: return "F";
+                default: return "";
+            }
+        }
+
+        /// <summary>
+        /// 更新某条提交的数据分（-1 未打分 / 0,2,4,6,8,10 对应 F..A）。
+        /// 返回 false 表示取值非法或该条已不存在。
+        /// </summary>
+        public bool UpdateScore(int Did, int Dscore)
+        {
+            if (Did <= 0)
+                return false;
+            if (!IsValidScore(Dscore))
+                return false;
+            return dal.UpdateScore(Did, Dscore);
+        }
+
+        /// <summary>
+        /// 学生提交：同一收集表同一学生重复提交为修改。返回 true=本次是修改，false=首次新增。
+        /// </summary>
+        public bool Submit(int Qid, int Dsid, string Dsnum, string Dsname, int Dgrade, int Dclass, int Dgroup,
+                           string Ddata, string Dip, out int Did)
+        {
+            Did = 0;
+            if (Qid <= 0 || Dsid <= 0)
+                return false;
+
+            LearnSite.Model.QfData model = new LearnSite.Model.QfData();
+            model.Qid = Qid;
+            model.Dsid = Dsid;
+            model.Dsnum = Dsnum ?? "";
+            model.Dsname = Dsname ?? "";
+            model.Dgrade = Dgrade;
+            model.Dclass = Dclass;
+            model.Dgroup = Dgroup;
+            model.Ddata = Ddata ?? "";
+            model.Dtime = DateTime.Now;
+            model.Dip = Dip ?? "";
+
+            return dal.Upsert(model, out Did);
+        }
+
+        /// <summary>
+        /// 解析字段声明文本（每行“键|显示名”，| 后可省略）。空文本返回空列表。
+        /// </summary>
+        public static List<KeyValuePair<string, string>> ParseSchema(string qschema)
+        {
+            List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
+            if (string.IsNullOrEmpty(qschema))
+                return list;
+
+            string[] lines = qschema.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
+            List<string> used = new List<string>();
+            foreach (string raw in lines)
+            {
+                string line = raw == null ? "" : raw.Trim();
+                if (line.Length == 0)
+                    continue;
+
+                string key = line;
+                string label = line;
+                int pos = line.IndexOf('|');
+                if (pos >= 0)
+                {
+                    key = line.Substring(0, pos).Trim();
+                    label = line.Substring(pos + 1).Trim();
+                    if (label.Length == 0)
+                        label = key;
+                }
+                if (key.Length == 0)
+                    continue;
+                if (used.Contains(key))
+                    continue;
+
+                used.Add(key);
+                list.Add(new KeyValuePair<string, string>(key, label));
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// 字段列表：优先用 Qschema，为空时按提交数据的顶层键并集（首次出现顺序）自动推断。
+        /// </summary>
+        public static List<KeyValuePair<string, string>> ResolveFields(string qschema, DataTable rows)
+        {
+            List<KeyValuePair<string, string>> fields = ParseSchema(qschema);
+            if (fields.Count > 0)
+                return fields;
+
+            List<string> keys = new List<string>();
+            if (rows != null)
+            {
+                foreach (DataRow row in rows.Rows)
+                {
+                    string raw = row["Ddata"] == null ? "" : row["Ddata"].ToString();
+                    if (string.IsNullOrEmpty(raw))
+                        continue;
+                    try
+                    {
+                        JObject obj = JObject.Parse(raw);
+                        foreach (JProperty p in obj.Properties())
+                        {
+                            if (!keys.Contains(p.Name))
+                                keys.Add(p.Name);
+                        }
+                    }
+                    catch
+                    {
+                        // 非对象 JSON（解析失败）不参与表头推断
+                    }
+                }
+            }
+
+            foreach (string key in keys)
+                fields.Add(new KeyValuePair<string, string>(key, key));
+            return fields;
+        }
+
+        /// <summary>
+        /// 把 Ddata 字符串转成可序列化的对象（解析失败时原样返回字符串），与前端模板的容错保持一致
+        /// </summary>
+        public static object UnwrapData(string ddata)
+        {
+            if (string.IsNullOrEmpty(ddata))
+                return new JObject();
+            try
+            {
+                return JObject.Parse(ddata);
+            }
+            catch
+            {
+                return ddata;
+            }
+        }
+
+        /// <summary>
+        /// 取数据行里某个字段的值（顶层；不存在返回空字符串），供默认表格视图/CSV 用
+        /// </summary>
+        public static string PickValue(string ddata, string key)
+        {
+            if (string.IsNullOrEmpty(ddata) || string.IsNullOrEmpty(key))
+                return "";
+            try
+            {
+                JObject obj = JObject.Parse(ddata);
+                JToken token = obj[key];
+                if (token == null || token.Type == JTokenType.Null)
+                    return "";
+                if (token.Type == JTokenType.Object || token.Type == JTokenType.Array)
+                    return token.ToString(Newtonsoft.Json.Formatting.None);
+                return token.ToString();
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
+        #endregion  Method
+    }
+}

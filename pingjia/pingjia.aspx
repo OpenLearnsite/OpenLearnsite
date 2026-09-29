@@ -142,7 +142,7 @@ Inherits="pingjia_pingjia" %>
             <asp:CheckBox
               ID="ChkSurvey"
               runat="server"
-              Text="调查"
+              Text="H5"
               Checked="true"
               AutoPostBack="True"
               OnCheckedChanged="Chk_CheckedChanged"
@@ -390,7 +390,7 @@ Inherits="pingjia_pingjia" %>
         <asp:BoundField DataField="Sscore" HeaderText="作品" />
         <asp:BoundField DataField="Spscore" HeaderText="讨论" />
         <asp:BoundField DataField="Sgscore" HeaderText="小组" />
-        <asp:BoundField DataField="Svscore" HeaderText="调查" />
+        <asp:BoundField DataField="Svscore" HeaderText="H5" />
         <asp:BoundField DataField="Stxtform" HeaderText="表单" />
         <asp:BoundField DataField="Squiz" HeaderText="测验" />
         <asp:BoundField DataField="Slearnscore" HeaderText="阅读" />

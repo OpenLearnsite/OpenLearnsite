@@ -20,8 +20,11 @@
             margin: 0;
         }
         #topper { max-width: 100%; overflow-x: hidden; }
+        /* 本页只引用了 tailwind 工具类（无 preflight），全局没有 box-sizing:border-box。
+           缺这条时 w-full + p-6 会横向溢出，右侧被 overflow-x:hidden 裁掉，点赞/刷新等右对齐按钮就看不见了 —— 补一个兜底。 */
+        #topper, #topper * { box-sizing: border-box; }
         #topper img, #topper table, #topper pre, #topper iframe, #topper video { max-width: 100% !important; height: auto; }
-        .txtformresult-content { overflow-wrap: break-word; word-break: break-word; }
+        .txtformresult-content { overflow-wrap: break-word; word-break: break-word; overflow-x: auto; }
         .topichead {
             padding: 0.75rem 1rem;
             background: linear-gradient(135deg, #f8fafc, #f1f5f9);

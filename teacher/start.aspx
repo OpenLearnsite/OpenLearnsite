@@ -97,6 +97,9 @@
             &nbsp;&nbsp; <asp:Button ID="Btnstudent" runat="server" Text="模拟学生"  
             SkinID="BtnNormal" ToolTip="模拟本班级学生角色登录学生平台" 
             onclick="Btnstudent_Click" Enabled="False" BackColor="#9BCBFF" />&nbsp;&nbsp; <asp:Button OnClientClick="return SuiJiChouWen();"  ID="BtnChouWen" runat="server"  SkinID="BtnNormal"  BackColor="#9BCBFF" Text="随机抽问" />
+                    &nbsp;&nbsp; <asp:Button ID="BtnClearChat" runat="server" Text="清空本课聊天记录" SkinID="BtnNormal" BackColor="#FFD9D9"
+                        ToolTip="清空当前班级本次课（当前学案）的小组聊天记录，其他班级和其他学案不受影响"
+                        onclick="BtnClearChat_Click" OnClientClick="return confirm('确定清空本班本次课的小组聊天记录吗？\n只影响当前班级当前学案，清空后不可恢复。');" />
                     &nbsp;&nbsp;
                     <asp:TextBox ID="TBpwd" runat="server"  ReadOnly="True" Width="60px" 
              SkinID="TextBoxNum"  BackColor="#E1FCE0" Height="20px" ></asp:TextBox>
@@ -239,6 +242,10 @@
         &nbsp;<asp:HyperLink ID="HLChatManage" runat="server" Target="_blank"
             NavigateUrl="~/teacher/chatmanage.aspx" ToolTip="管理小组讨论聊天室"
             CssClass="textcenter20" Font-Underline="False">聊天管理</asp:HyperLink>
+        <anthem:CheckBox ID="CheckBoxAIChat" runat="server" 
+            Text="AI助手" AutoPostBack="True" 
+            oncheckedchanged="CheckBoxAIChat_CheckedChanged" 
+            ToolTip="提示：选中表示学生页面显示右下角 AI 助手机器人，未选表示隐藏该机器人！" />
         <anthem:CheckBox ID="chkSummaryEnabled" runat="server" Text="学习汇总"
             AutoPostBack="true" OnCheckedChanged="chkSummaryEnabled_CheckedChanged" 
             ToolTip="提示：选中表示学生导航中显示学习汇总链接，未选表示隐藏该链接！" />

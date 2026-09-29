@@ -3683,5 +3683,166 @@ namespace LearnSite.DBUtility
                 DbHelperSQL.ExecuteSql(sb.ToString());
             }
         }
+
+        /// <summary>
+        /// 补丁 1930 — 新增数据收集表 QfTask（收集任务，按学案可多个）与收集数据表 QfData（一学生一表一条，重复提交为修改）
+        /// </summary>
+        public static void UpdateTable1930()
+        {
+            if (!DbHelperSQL.TabExists("QfTask"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[QfTask] (");
+                sb.Append("[Qid] INT IDENTITY(1,1) PRIMARY KEY,");
+                sb.Append("[Qtitle] NVARCHAR(200) NOT NULL DEFAULT '',");
+                sb.Append("[Qcid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Qschema] NVARCHAR(MAX) NULL,");
+                sb.Append("[Qowner] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Qpublish] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Qdate] DATETIME NOT NULL DEFAULT GETDATE()");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+            if (!DbHelperSQL.IndexExists("QfTask", "IX_QfTask_Qcid"))
+            {
+                // 与 database/upgrade_qftask_1930.sql 对齐：按学案索引，供 Dal 列出本学案收集表
+                DbHelperSQL.ExecuteSql("CREATE NONCLUSTERED INDEX [IX_QfTask_Qcid] ON [dbo].[QfTask]([Qcid])");
+            }
+            if (!DbHelperSQL.TabExists("QfData"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[QfData] (");
+                sb.Append("[Did] INT IDENTITY(1,1) PRIMARY KEY,");
+                sb.Append("[Qid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Dsid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Dsnum] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb.Append("[Dsname] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb.Append("[Dgrade] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Dclass] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Dgroup] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Ddata] NVARCHAR(MAX) NULL,");
+                sb.Append("[Dtime] DATETIME NOT NULL DEFAULT GETDATE(),");
+                sb.Append("[Dip] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb.Append("CONSTRAINT [UQ_QfData_QidDsid] UNIQUE([Qid],[Dsid])");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+            if (!DbHelperSQL.IndexExists("QfData", "IX_QfData_Qid"))
+            {
+                DbHelperSQL.ExecuteSql("CREATE NONCLUSTERED INDEX [IX_QfData_Qid] ON [dbo].[QfData]([Qid])");
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1931 — 新增 CourseKB 表（学案-知识库绑定，AI 对话按课注入用）
+        /// </summary>
+        public static void UpdateTable1931()
+        {
+            if (!DbHelperSQL.TabExists("CourseKB"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[CourseKB] (");
+                sb.Append("[Id] INT IDENTITY(1,1) PRIMARY KEY,");
+                sb.Append("[Cid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[KbPath] NVARCHAR(255) NOT NULL DEFAULT '',");
+                sb.Append("[CreateTime] DATETIME NOT NULL DEFAULT GETDATE()");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+            if (!DbHelperSQL.IndexExists("CourseKB", "IX_CourseKB_Cid"))
+            {
+                // 与 database/upgrade_coursekb.sql 对齐：按学案索引，供 DAL 按 Cid 查询
+                DbHelperSQL.ExecuteSql("CREATE NONCLUSTERED INDEX [IX_CourseKB_Cid] ON [dbo].[CourseKB]([Cid])");
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1933 — QfData 增加数据分字段 Dscore
+        /// （-1 表示未打分；10/8/6/4/2/0 分别对应 A/B/C/D/E/F，满分 10 分）
+        /// </summary>
+        public static void UpdateTable1933()
+        {
+            if (!DbHelperSQL.ColumnExists("QfData", "Dscore"))
+            {
+                // 不用 AddColumn(...,-1)：那个重载里的 -1 是“不加 default”的哨兵，NOT NULL 列会建失败
+                DbHelperSQL.ExecuteSql("alter table QfData add Dscore int not null default -1");
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1934 — 修正 QfData.Dscore 的默认值与历史 0 分。
+        /// 该列早先用 default 0 建过，0 现在等于 F（最低等级），
+        /// 于是「未打分」的新提交显示成 F，加列时也已把当时的旧提交全部回填成 0。
+        /// 这里把默认约束改成 -1，并把被回填出来的 0 分统一改成 -1（未打分）。
+        /// </summary>
+        public static void UpdateTable1934()
+        {
+            if (!DbHelperSQL.ColumnExists("QfData", "Dscore"))
+                return;
+
+            // 默认约束名由系统生成，需要先查出来再删；一列最多一个默认约束
+            DbHelperSQL.ExecuteSql(
+                "declare @df sysname;" +
+                "select @df=dc.name from sys.default_constraints dc" +
+                " join sys.columns c on c.default_object_id=dc.object_id" +
+                " where dc.parent_object_id=object_id('QfData') and c.name='Dscore';" +
+                "if @df is not null exec('alter table QfData drop constraint '+@df);" +
+                "alter table QfData add default -1 for Dscore;");
+
+            // 历史 0 分来自建列时的 default 0 回填，不是老师真的打了 F
+            DbHelperSQL.ExecuteSql("update QfData set Dscore=-1 where Dscore=0");
+        }
+
+        /// <summary>
+        /// 补丁 1932 — 新增学生AI对话记录表 AIChatLog（按学生+天一天一条）与管控状态表 AIChatGuard（按学生一条）
+        /// </summary>
+        public static void UpdateTable1932()
+        {
+            if (!DbHelperSQL.TabExists("AIChatLog"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[AIChatLog] (");
+                sb.Append("[Id] INT IDENTITY(1,1) PRIMARY KEY,");
+                sb.Append("[Sid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Snum] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb.Append("[Sname] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb.Append("[Sgrade] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Sclass] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Cid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[LogDate] DATETIME NOT NULL DEFAULT GETDATE(),");
+                sb.Append("[Content] NVARCHAR(MAX) NOT NULL DEFAULT '',");
+                sb.Append("[MsgCount] INT NOT NULL DEFAULT 0,");
+                sb.Append("[RiskScore] INT NOT NULL DEFAULT 0,");
+                sb.Append("[RiskEvents] NVARCHAR(MAX) NOT NULL DEFAULT '',");
+                sb.Append("[CreateTime] DATETIME NOT NULL DEFAULT GETDATE(),");
+                sb.Append("[UpdateTime] DATETIME NOT NULL DEFAULT GETDATE(),");
+                sb.Append("CONSTRAINT [UQ_AIChatLog_SidDate] UNIQUE([Sid],[LogDate])");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+            if (!DbHelperSQL.TabExists("AIChatGuard"))
+            {
+                StringBuilder sb2 = new StringBuilder();
+                sb2.Append("CREATE TABLE [dbo].[AIChatGuard] (");
+                sb2.Append("[Id] INT IDENTITY(1,1) PRIMARY KEY,");
+                sb2.Append("[Sid] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[Snum] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb2.Append("[Sname] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb2.Append("[Sgrade] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[Sclass] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[Status] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[WarnedAt] DATETIME NULL,");
+                sb2.Append("[BlockedAt] DATETIME NULL,");
+                sb2.Append("[AutoRecoverAt] DATETIME NULL,");
+                sb2.Append("[ManualBlock] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[Reason] NVARCHAR(400) NOT NULL DEFAULT '',");
+                sb2.Append("[FloodCount] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[FloodWindowStart] DATETIME NULL,");
+                sb2.Append("[UpdateTime] DATETIME NOT NULL DEFAULT GETDATE(),");
+                sb2.Append("CONSTRAINT [UQ_AIChatGuard_Sid] UNIQUE([Sid])");
+                sb2.Append(")");
+                DbHelperSQL.ExecuteSql(sb2.ToString());
+            }
+        }
     }
 }

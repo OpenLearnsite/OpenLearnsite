@@ -8,7 +8,7 @@
     <link href="../js/css/font-awesome.min.css" rel="stylesheet" type="text/css" />   
     <link href="~/css/theme/student/StyleSheet.css?ver=621" runat="server" rel="stylesheet" type="text/css" />
     <script src="../js/jquery-1.8.2.min.js" type="text/javascript"></script>        
-    <link href="../js/tinybox.css" rel="stylesheet" type="text/css" />
+    <link href="../js/tinybox.css?ver=20260920" rel="stylesheet" type="text/css" />
     <script src="../js/tinybox.js" type="text/javascript"></script>
     <script type="text/javascript">
         function showShare() {
@@ -20,9 +20,6 @@
             var urlat = "../student/chat.aspx";
             TINY.box.show({ iframe: urlat, boxid: 'frameless', width: 616, height: 560, fixed: false, maskopacity: 100, close: true });
         }
-        function showRobot() {
-            alert("功能待开发");
-        }  
     </script>
     <script src="../js/ruffle.js" type="text/javascript"></script>
 	<script type="text/javascript">
@@ -214,7 +211,8 @@
         </div>
         <br />
         <div id="divGroupChat" class="chatimg"  onclick="showChat()"  title="小组在线聊天" runat="server" ></div>
-		<div class="robotimg"  title="人工智能对话"   onclick="showRobot()" ></div>
+		<div class="robotimg aichat-launcher" title="AI 助手" ></div>
+		<script src="../js/aichat.js" type="text/javascript"></script>
 
     </form>
 </body>

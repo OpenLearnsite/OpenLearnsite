@@ -17,6 +17,8 @@ namespace LearnSite.Common
     {
         private static readonly object _lock = new object();
         private static int _nextIndex = 0;
+        //被禁言的分组隔离键（内存态，站点进程重启后失效）
+        private static HashSet<string> _mutedScopes = new HashSet<string>(StringComparer.Ordinal);
 
         public class ChatRecord
         {
@@ -35,6 +37,26 @@ namespace LearnSite.Common
             public bool ok { get; set; }
             public int count { get; set; }
             public int index { get; set; }
+            /// <summary>
+            /// 该小组已被老师禁言，消息被拒绝
+            /// </summary>
+            public bool muted { get; set; }
+        }
+
+        /// <summary>
+        /// 一个小组聊天分组（隔离键）的汇总，供管理页展示
+        /// </summary>
+        public class ChatScopeSummary
+        {
+            public string scope { get; set; }
+            public string grade { get; set; }
+            public string classno { get; set; }
+            public string group { get; set; }
+            public string lesson { get; set; }
+            public string lessonTitle { get; set; }
+            public int count { get; set; }
+            public bool muted { get; set; }
+            public string lastTime { get; set; }
         }
 
         public class ChatPollItem
@@ -210,6 +232,39 @@ namespace LearnSite.Common
             return jsonData;
         }
 
+        /// <summary>
+        /// 只读取指定隔离键的历史记录集（仅聊天消息）。
+        /// 每课隔离后页面只加载本班本节课本组的记录，其他班级/其他学案的内容不会进入页面。
+        /// </summary>
+        public static string get(string scope)
+        {
+            if (string.IsNullOrEmpty(scope))
+            {
+                return get();
+            }
+
+            string jsonData = "";
+            lock (_lock)
+            {
+                TrimHistoryIfNeeded();
+
+                List<string> rawList = new List<string>();
+                foreach (ChatRecord record in list)
+                {
+                    if (record.txtform == "chat" && string.Equals(record.sgroup, scope, StringComparison.Ordinal))
+                    {
+                        rawList.Add(record.raw);
+                    }
+                }
+
+                if (rawList.Count > 0)
+                {
+                    jsonData = JsonConvert.SerializeObject(rawList);
+                }
+            }
+            return jsonData;
+        }
+
         public static int GetLatestIndex()
         {
             lock (_lock)
@@ -220,6 +275,323 @@ namespace LearnSite.Common
                 }
 
                 return list[list.Count - 1].index;
+            }
+        }
+
+        /// <summary>
+        /// 构造小组聊天的隔离键，格式：c{年级}-{班级}-g{组号}-{课次段}
+        /// 课次段取当前上课学案（k{学案编号}），因此学案不同必定不串课；
+        /// 项目化课程同一个学案会连着上多节课，记录自然跨课保留。
+        /// 该班还没有上过课（班级房间没有学案）时，退回按天 d{yyyyMMdd}，避免全部记录挤在同一个桶里。
+        /// </summary>
+        public static string BuildScope(int sgrade, int sclass, int sgroup)
+        {
+            return BuildScope(sgrade, sclass, sgroup, GetCurrentCid(sgrade, sclass));
+        }
+
+        /// <summary>
+        /// 按指定学案构造隔离键
+        /// </summary>
+        public static string BuildScope(int sgrade, int sclass, int sgroup, int cid)
+        {
+            string lesson = cid > 0 ? "k" + cid : "d" + DateTime.Now.ToString("yyyyMMdd");
+            return "c" + sgrade + "-" + sclass + "-g" + sgroup + "-" + lesson;
+        }
+
+        /// <summary>
+        /// 取该班级当前正在上课的学案编号（老师点“上课”时写入 Room.Rcid），未上过课返回0
+        /// </summary>
+        public static int GetCurrentCid(int sgrade, int sclass)
+        {
+            try
+            {
+                LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+                LearnSite.Model.Room room = rbll.GetModel(sgrade, sclass);
+                if (room != null && room.Rcid.HasValue && room.Rcid.Value > 0)
+                {
+                    return room.Rcid.Value;
+                }
+            }
+            catch
+            {
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// 从隔离键中取出小组组号（用于日志和告警展示，保持原有可读性）；
+        /// 不是隔离键时原样返回。
+        /// </summary>
+        public static string ExtractDisplayGroup(string scope)
+        {
+            if (string.IsNullOrEmpty(scope))
+            {
+                return "";
+            }
+
+            //只处理小组聊天的隔离键；协作填表房间键（txtform-…）等原样保留
+            if (!scope.StartsWith("c", StringComparison.Ordinal))
+            {
+                return scope;
+            }
+
+            int pos = scope.IndexOf("-g", StringComparison.Ordinal);
+            if (pos < 0)
+            {
+                return scope;
+            }
+
+            int start = pos + 2;
+            int end = scope.IndexOf('-', start);
+            if (end < 0)
+            {
+                end = scope.Length;
+            }
+
+            string group = scope.Substring(start, end - start);
+            return group.Length > 0 ? group : scope;
+        }
+
+        /// <summary>
+        /// 按隔离键前缀清空聊天记录，例如 c1-2-g3- 清空某班某组、c1-2- 清空某班全部。
+        /// 只删除记录、不重置自增序号，避免前端按 messageId 去重时错乱。
+        /// </summary>
+        public static int ClearByPrefix(string prefix)
+        {
+            if (string.IsNullOrEmpty(prefix))
+            {
+                return 0;
+            }
+
+            lock (_lock)
+            {
+                return list.RemoveAll(delegate(ChatRecord record)
+                {
+                    return record.sgroup != null && record.sgroup.StartsWith(prefix, StringComparison.Ordinal);
+                });
+            }
+        }
+
+        /// <summary>
+        /// 清空某个班某节课（学案）的聊天记录，只影响该班该课次，不动其他班级和其他学案；
+        /// 同时解除这节课的禁言，避免清完记录还残留禁言状态。
+        /// </summary>
+        public static int ClearByLesson(int sgrade, int sclass, int cid)
+        {
+            string prefix = "c" + sgrade + "-" + sclass + "-";
+            string lesson = cid > 0 ? "k" + cid : "d" + DateTime.Now.ToString("yyyyMMdd");
+            string suffix = "-" + lesson;
+
+            lock (_lock)
+            {
+                _mutedScopes.RemoveWhere(delegate(string scope)
+                {
+                    return scope.StartsWith(prefix, StringComparison.Ordinal) && scope.EndsWith(suffix, StringComparison.Ordinal);
+                });
+
+                return list.RemoveAll(delegate(ChatRecord record)
+                {
+                    return record.sgroup != null
+                        && record.sgroup.StartsWith(prefix, StringComparison.Ordinal)
+                        && record.sgroup.EndsWith(suffix, StringComparison.Ordinal);
+                });
+            }
+        }
+
+        /// <summary>
+        /// 清空全部聊天记录并解除全部禁言
+        /// </summary>
+        public static int ClearAll()
+        {
+            lock (_lock)
+            {
+                int removed = list.Count;
+                list.Clear();
+                _mutedScopes.Clear();
+                return removed;
+            }
+        }
+
+        /// <summary>
+        /// 当前内存中存在的小组聊天分组汇总（含只被禁言、还没有记录的分组）
+        /// </summary>
+        public static List<ChatScopeSummary> GetScopeSummaries()
+        {
+            List<ChatScopeSummary> result = new List<ChatScopeSummary>();
+            Dictionary<string, ChatScopeSummary> map = new Dictionary<string, ChatScopeSummary>(StringComparer.Ordinal);
+
+            lock (_lock)
+            {
+                foreach (ChatRecord record in list)
+                {
+                    //只统计新的隔离键记录；旧格式（纯组号）属于历史残留，重启即消失，由“清空全部记录”统一处理
+                    if (string.IsNullOrEmpty(record.sgroup) || !record.sgroup.StartsWith("c", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    ChatScopeSummary item;
+                    if (!map.TryGetValue(record.sgroup, out item))
+                    {
+                        item = CreateScopeSummary(record.sgroup);
+                        map[record.sgroup] = item;
+                        result.Add(item);
+                    }
+
+                    item.count++;
+                    item.lastTime = record.talktime;
+                }
+
+                foreach (string scope in _mutedScopes)
+                {
+                    ChatScopeSummary item;
+                    if (!map.TryGetValue(scope, out item))
+                    {
+                        item = CreateScopeSummary(scope);
+                        map[scope] = item;
+                        result.Add(item);
+                    }
+                    item.muted = true;
+                }
+
+                foreach (ChatScopeSummary item in result)
+                {
+                    if (!item.muted)
+                    {
+                        item.muted = _mutedScopes.Contains(item.scope);
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private static ChatScopeSummary CreateScopeSummary(string scope)
+        {
+            ChatScopeSummary item = new ChatScopeSummary
+            {
+                scope = scope,
+                grade = "",
+                classno = "",
+                group = "",
+                lesson = "",
+                lessonTitle = "",
+                count = 0,
+                muted = false,
+                lastTime = ""
+            };
+
+            //解析 c{年级}-{班级}-g{组号}-{课次段}
+            string[] parts = scope.Split('-');
+            if (parts.Length >= 4)
+            {
+                item.grade = parts[0].StartsWith("c", StringComparison.Ordinal) ? parts[0].Substring(1) : parts[0];
+                item.classno = parts[1];
+                item.group = parts[2].StartsWith("g", StringComparison.Ordinal) ? parts[2].Substring(1) : parts[2];
+
+                string lesson = parts[3];
+                if (lesson.StartsWith("k", StringComparison.Ordinal))
+                {
+                    int cid;
+                    if (int.TryParse(lesson.Substring(1), out cid))
+                    {
+                        item.lesson = "学案编号 " + cid;
+                        item.lessonTitle = GetCourseTitle(cid);
+                    }
+                    else
+                    {
+                        item.lesson = lesson;
+                    }
+                }
+                else if (lesson.StartsWith("d", StringComparison.Ordinal))
+                {
+                    item.lesson = "按天（老师未点上课）";
+                }
+                else
+                {
+                    item.lesson = lesson;
+                }
+            }
+            else
+            {
+                item.group = ExtractDisplayGroup(scope);
+            }
+
+            return item;
+        }
+
+        private static string GetCourseTitle(int cid)
+        {
+            try
+            {
+                LearnSite.Model.Courses course = new LearnSite.BLL.Courses().GetModel(cid);
+                if (course != null && !string.IsNullOrEmpty(course.Ctitle))
+                {
+                    return course.Ctitle;
+                }
+            }
+            catch
+            {
+            }
+            return "";
+        }
+
+        /// <summary>
+        /// 禁言某个分组隔离键
+        /// </summary>
+        public static void MuteScope(string scope)
+        {
+            if (string.IsNullOrEmpty(scope))
+            {
+                return;
+            }
+
+            lock (_lock)
+            {
+                _mutedScopes.Add(scope);
+            }
+        }
+
+        /// <summary>
+        /// 解除某个分组隔离键的禁言
+        /// </summary>
+        public static void UnmuteScope(string scope)
+        {
+            if (string.IsNullOrEmpty(scope))
+            {
+                return;
+            }
+
+            lock (_lock)
+            {
+                _mutedScopes.Remove(scope);
+            }
+        }
+
+        /// <summary>
+        /// 解除全部禁言
+        /// </summary>
+        public static void UnmuteAll()
+        {
+            lock (_lock)
+            {
+                _mutedScopes.Clear();
+            }
+        }
+
+        /// <summary>
+        /// 判断分组隔离键是否已被禁言
+        /// </summary>
+        public static bool IsMuted(string scope)
+        {
+            if (string.IsNullOrEmpty(scope))
+            {
+                return false;
+            }
+
+            lock (_lock)
+            {
+                return _mutedScopes.Contains(scope);
             }
         }
 

@@ -12,7 +12,8 @@
     <script type="text/javascript" src="../code/imgchat/jquery.lineProgressbar.js"></script>
     <link rel="stylesheet" type="text/css" href="../code/imgchat/jquery.lineProgressbar.css" />
     
-    <link rel="stylesheet" type="text/css" href="../css/theme/student/chat.css" />
+    <!-- 带版本号，避免浏览器继续使用旧的缓存副本（该文件只有本页引用） -->
+    <link rel="stylesheet" type="text/css" href="../css/theme/student/chat.css?ver=20260921" />
 </head>
 <body>
     <div class="imgBox"></div>
@@ -100,7 +101,7 @@
                             <asp:Repeater ID="Rpteam" runat="server">
                                 <ItemTemplate>
                                 <li id="<%# Eval("Snum") %>">
-                                    <label class="online"></label>
+                                    <label class="offline"></label>
                                     <a href="javascript:;"><img class="offline" src='<%# Eval("Avatar") %>'></a>
                                     <a href="javascript:;" class="chat03_name"><%# Eval("Sname") %></a>
                                 </li>
@@ -133,14 +134,14 @@
     </div>
 
     
-    <script type="text/javascript" src="../code/imgchat/chat.js?v=20260419"></script>
+    <script type="text/javascript" src="../code/imgchat/chat.js?v=20260921"></script>
     <script type="text/javascript">
         window.__chatConfig = {
             head: "<%=Head %>",
             sname: "<%=Sname %>",
             snum: "<%=Snum %>",
             sgtitle: "<%=Sgtitle %>",
-            sgroup: "<%=Sgroup %>",
+            sgroup: "<%=ChatScope %>",
             history: "<%=History %>",
             serverIp: "<%=serverIp %>",
             transportMode: "<%=ChatTransportMode %>",

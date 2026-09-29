@@ -150,6 +150,11 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.1.9", Description = "Room 表添加分数/等级切换字段 Rlevel",                     Apply = UpdateGrade.UpdateTable1919 },
             new MigrationEntry { Version = "1.9.2.0", Description = "新增调查问卷表 SurveyPaper 与调查答卷表 SurveyResponse", Apply = UpdateGrade.UpdateTable1920 },
             new MigrationEntry { Version = "1.9.2.1", Description = "新增作息表档案 TimeSlotProfiles 并支持按学段/年级区间分套作息", Apply = UpdateGrade.UpdateTable1921 },
+            new MigrationEntry { Version = "1.9.3.0", Description = "新增数据收集表 QfTask 与数据表 QfData", Apply = UpdateGrade.UpdateTable1930 },
+            new MigrationEntry { Version = "1.9.3.1", Description = "新增学案-知识库绑定表 CourseKB", Apply = UpdateGrade.UpdateTable1931 },
+            new MigrationEntry { Version = "1.9.3.2", Description = "新增学生AI对话记录表 AIChatLog 与管控表 AIChatGuard", Apply = UpdateGrade.UpdateTable1932 },
+            new MigrationEntry { Version = "1.9.3.3", Description = "QfData 增加数据分字段 Dscore", Apply = UpdateGrade.UpdateTable1933 },
+            new MigrationEntry { Version = "1.9.3.4", Description = "修正 QfData.Dscore 默认值为 -1 并把历史 0 分改为未打分", Apply = UpdateGrade.UpdateTable1934 },
         };
 
         // ---------------------------------------------------------------

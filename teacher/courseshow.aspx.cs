@@ -20,6 +20,7 @@ public partial class Teacher_courseshow : System.Web.UI.Page
             if (Request.QueryString["cid"] != null)
             {
                 CourseEditLink.NavigateUrl = "~/teacher/courseedit.aspx?cid=" + Request.QueryString["cid"].ToString();
+                CourseQfLink.NavigateUrl = "~/teacher/qfmanage.aspx?cid=" + Request.QueryString["cid"].ToString();
             }
             if (Request.QueryString["cold"] != null)
             {
@@ -33,6 +34,9 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 CourseEditLink.Attributes["aria-disabled"] = "true";
                 CourseEditLink.Attributes["class"] += " is-disabled";
                 CourseEditLink.NavigateUrl = "#";
+                CourseQfLink.Attributes["aria-disabled"] = "true";
+                CourseQfLink.Attributes["class"] += " is-disabled";
+                CourseQfLink.NavigateUrl = "#";
                 ReadonlyNote.Attributes.Remove("hidden");
             }
         }
