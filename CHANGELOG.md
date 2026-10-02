@@ -1,5 +1,42 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-10-02
+
+### 新功能
+- **拖拽题题型**：考试编辑器新增拖拽题，教师上传目标图后可在画布上拖拽绘制热区、为每个热区设置分值与正确答案（支持图片素材或纯文字标签），素材池可打乱顺序、题目总分按热区自动汇总；学生答题页可真正拖拽作答并按热区独立部分给分，放对几个得几个的分。同步新增考试 HTML 模板能力（整卷默认 + 单题覆盖、实时预览、脚本重新执行）。
+- **题库单元分类与筛选**：题库（`ExamQuestionBank`）新增「单元」字段，题库列表可按学科/年级/单元筛选并显示分类标签；题目列表可按题型/难度/知识点/标签/年级组合筛选，分页携带筛选条件；年级字典补齐到 1–10 年级。
+- **题库批量导出**：题目列表新增批量导出，可按勾选或当前筛选导出为可直接回粘导入页的文本，也可导出 ZIP（自动打包题目引用的图片/音视频，拖拽题素材与热区答案图片一并处理）。
+- **examext 检测练习子系统**：新增独立练习/测试子系统 `examext/`，教师可从平台题库选题组卷、设置随机练习、按班级指派并查看逐题/单元/班级分析；学生可进行题库自主复习与在线测试。客观题（单选/多选/判断/填空/多项填空/下拉/拖拽）改为服务端统一判分，学生端取题接口剥离正确答案。学生端 `student/examlist.aspx` 新增「检测练习」入口，管理端设置页与考试仪表盘新增管理端入口。
+- **栏目隐藏（`Lhide`）与学生导航自动刷新**：教师上课页可把「已发布」栏目设为隐藏，学生端仍显示栏目名称但显示锁图标、不可进入（与「是否发布」相互独立）；学生导航条每 30 秒轮询新接口 `student/navrender.aspx`，教师隐藏/显示后免刷新自动增删。
+- **护眼平台底色主题**：管理端新增「界面外观 - 平台底色」，提供淡豆沙绿（默认）、米杏暖白、浅灰蓝三种护眼底色，保存到 `website.xml`，作用于教师/学生/管理端及未套用母版的独立弹窗工具页。
+
+### 问题修复
+- **图片上传/删除接口安全加固**：`webform/upimg.ashx` 的上传、删除、保存操作新增教师登录校验，删除时拒绝 `..` 与目录外路径，修复未授权操作与目录穿越风险。
+- **上传文件无限堆积**：图片改按「业务域/年/月」分目录存放，考试作答 JSON 按 `exam_{eid}.json` 覆盖同名，修复旧实现每次保存都生成新随机文件名导致目录持续膨胀的问题。
+- **题库导入多空字段冲突与多项填空丢分**：导入多空答案分隔符由 `|` 改为 `@@`，字段数超过 8 个直接报错；多项填空改为把答案写入 `Blanks[].Answer`，使服务端判分器能正确判分。
+- **图片路径解析 404**：`exam.js` / `survey.js` 的 `getImageUrl` 修正判断，仅 `http`/`/` 开头直返，其余补 `uploads/` 前缀，修复新式分目录路径被误当完整路径。
+- **旧库缺列导致导航点击无反应**：栏目读取/更新对 `Lhide` 列做存在性守卫，并在缺失时自动补建迁移 `1.9.3.9`，修复旧库下隐藏开关点击无效。
+- **班级下拉显示/取值错误**：教师作品打包页班级下拉补齐 `DataTextField`/`DataValueField`。
+- **离线环境样式/图表丢失**：`filenotfound.htm`、`noaccess.htm`、`test.htm`、`webform/Analysis.aspx`、考试仪表盘的外链 CDN（Tailwind / chart.js）改用本地资源。
+- **其他**：作品打包弹窗尺寸由 300 调整为 720×640；教师作品页移除与「学期总评」重复的入口。
+
+### 升级增强
+- **数据库迁移 1.9.3.5**：examext 试卷新增 `exsource`（题目来源标记）、作答记录新增 `optstats`（选项分布 JSON）。
+- **数据库迁移 1.9.3.6**：examext 新增随机练习题级选择表 `xztrandqu`。
+- **数据库迁移 1.9.3.7**：加宽 `xztstscore.examdata` 至 `nvarchar(4000)`，支持 50 题以上试卷完整作答明细。
+- **数据库迁移 1.9.3.8**：题库 `ExamQuestionBank` 新增 `Unit` 单元字段。
+- **数据库迁移 1.9.3.9**：导航表 `ListMenu` 新增 `Lhide` 隐藏标记。
+- 以上迁移均幂等、带表存在性守卫，`upgrade.aspx` 自动补建，并同步 `sql/learnsite.sql`、`sql/learnsite_xg.sql` 覆盖全新安装。
+
+### 涉及文件
+- 题库与考试编辑：`exam/question/banklist.aspx(.cs)`、`questionadd.aspx(.cs)`、`questionimport.aspx(.cs)`、`questionlist.aspx(.cs)`、`questionexport.ashx`、`exam/GetGradeList.ashx`、`exam/examdashboard.aspx`、`student/examlist.aspx`、`webform/exam.aspx`、`webform/exam.js`、`webform/preview.js`、`webform/preview.css`、`webform/preview.aspx`、`webform/paper.css`、`webform/tuozhuai.html`、`webform/img/`
+- 判分与渲染工具：`App_Code/Utility/ExamGrader.cs`、`ExamQuestionRender.cs`、`ExamBankAnalyzer.cs`、`App_Code/Common/ExamDict.cs`、`App_Code/Bll/Exam.cs`、`App_Code/Dal/ExamData.cs`、`App_Code/Model/Exam.cs`
+- examext 检测子系统：`examext/`
+- 导航与主题：`App_Code/Bll|Dal|Model/ListMenu.cs`、`App_Code/Common/XmlHelp.cs`、`student/Scm.master(.cs)`、`student/navrender.aspx(.cs)`、`student/Stud.master`、`teacher/start.aspx(.cs)`、`teacher/courseshow.aspx`、`manager/setting.aspx(.cs)`、`manager/Manage.master`、`teacher/Teach.master`、`lessons/prescm.master`、`profile/Pf.master`、`Global.asax`、`css/theme/shared/shadcn-b38ovusq4-baseline.css`、`css/theme/teacher/setting.css`、`website.xml`
+- 修复与离线：`webform/upimg.ashx`、`webform/survey.js`、`webform/Analysis.aspx`、`teacher/workpackage.aspx(.cs)`、`teacher/works.aspx(.cs)`、`js/works.js`、`filenotfound.htm`、`noaccess.htm`、`test.htm`
+- 数据库与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
+- 帮助文档：`docs/help/`、`help/05-overview.html`
+
 ## 2026-09-28
 
 ### 新功能
