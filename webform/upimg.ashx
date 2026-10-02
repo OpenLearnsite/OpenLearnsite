@@ -221,23 +221,18 @@ public class UploadHandler : IHttpHandler
                     lbll.UpdateLtitle(lmodel);
                 }
                 
-                // 创建上传目录
-                string uploadDir = context.Server.MapPath("~/webform/uploads/");
-                if (!Directory.Exists(uploadDir))
+                // JSON 落盘副本放 uploads/json/ 下，按 eid 覆盖同名，避免每次保存都堆一个新文件
+                string jsonDir = Path.Combine(EnsureUploadDir(context), "json");
+                if (!Directory.Exists(jsonDir))
                 {
-                    Directory.CreateDirectory(uploadDir);
+                    Directory.CreateDirectory(jsonDir);
                 }
-
-                // 生成唯一文件名
-                string timestamp = DateTime.Now.ToString("yyyyMMddHHmm");
-                string randomNum = eid.ToString();
-                string fileName = "exam_" + randomNum + "_" + timestamp + ".json";
-                string filePath = Path.Combine(uploadDir, fileName);
+                string filePath = Path.Combine(jsonDir, "exam_" + eid + ".json");
 
                 // 保存JSON文件
                 File.WriteAllText(filePath, examJson, Encoding.UTF8);
 
-                // 返回文件名
+                // 返回 eid
                 context.Response.Write(eid);
             }
             else {
@@ -253,6 +248,13 @@ public class UploadHandler : IHttpHandler
     
     private void ProcessImageUpload(HttpContext context)
     {
+        LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+        if (!tcook.IsExist())
+        {
+            context.Response.Write("ERROR:保存权限不足");
+            return;
+        }
+
         // 检查是否有文件上传
         if (context.Request.Files.Count == 0)
         {
@@ -296,15 +298,13 @@ public class UploadHandler : IHttpHandler
             return;
         }
         
-        // 创建上传目录
-        string uploadDir = context.Server.MapPath("~/webform/uploads/");
-        if (!Directory.Exists(uploadDir))
-        {
-            Directory.CreateDirectory(uploadDir);
-        }
+        // 落盘目录：uploads/业务域/年/月，避免单目录堆积
+        DateTime now = DateTime.Now;
+        string subDir = EnsureUploadSubDir(context, now);
+        string uploadDir = Path.Combine(EnsureUploadDir(context), subDir.Replace('/', Path.DirectorySeparatorChar));
         
         // 生成唯一文件名
-        string timestamp = DateTime.Now.ToString("yyyyMMddHHmmss");
+        string timestamp = now.ToString("yyyyMMddHHmmss");
         string randomNum = new Random().Next(1000, 9999).ToString();
         
         // 检查文件大小，小于200KB直接保存原格式
@@ -316,8 +316,8 @@ public class UploadHandler : IHttpHandler
             // 直接保存原文件
             uploadFile.SaveAs(originalFilePath);
             
-            // 返回图片相对路径 - 只返回文件名
-            string originalRelativePath = originalFileName;
+            // 返回图片相对路径 - 业务域/年/月/文件名
+            string originalRelativePath = subDir + "/" + originalFileName;
             context.Response.Write(originalRelativePath);
             return;
         }
@@ -333,13 +333,20 @@ public class UploadHandler : IHttpHandler
             return;
         }
         
-        // 返回图片相对路径 - 只返回文件名
-        string relativePath = newFileName;
+        // 返回图片相对路径 - 业务域/年/月/文件名
+        string relativePath = subDir + "/" + newFileName;
         context.Response.Write(relativePath);
     }
     
     private void ProcessImageDelete(HttpContext context)
     {
+        LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+        if (!tcook.IsExist())
+        {
+            context.Response.Write("ERROR:保存权限不足");
+            return;
+        }
+
         string fileName = context.Request.QueryString["file"];
         if (string.IsNullOrEmpty(fileName))
         {
@@ -347,8 +354,13 @@ public class UploadHandler : IHttpHandler
             return;
         }
 
-        string uploadDir = context.Server.MapPath("~/webform/uploads/");
-        string filePath = Path.Combine(uploadDir, fileName);
+        // 只允许删除 uploads 目录内的文件：允许子目录，但拒绝 .. 与绝对路径
+        string filePath = ResolveUploadPath(context, fileName);
+        if (filePath == null)
+        {
+            context.Response.Write("ERROR:文件名非法");
+            return;
+        }
 
         if (File.Exists(filePath))
         {
@@ -601,6 +613,80 @@ public class UploadHandler : IHttpHandler
         smodel.Sorder = sorder;
         sbll.Update(smodel);
         context.Response.Write("OK");
+    }
+
+    /// <summary>
+    /// 取 uploads 目录的物理路径，不存在则创建。
+    /// 题目 / 问卷的图片与落盘 JSON 都收敛到这一个目录，日后改目录只需改这里。
+    /// </summary>
+    private static string EnsureUploadDir(HttpContext context)
+    {
+        string uploadDir = context.Server.MapPath("~/webform/uploads/");
+        if (!Directory.Exists(uploadDir))
+        {
+            Directory.CreateDirectory(uploadDir);
+        }
+        return uploadDir;
+    }
+
+    /// <summary>
+    /// 允许的图片业务域，与 uploads 下的子目录名一一对应。
+    /// question = 题库 / 学案测验 / examext 共用（三者引用同一批图片）；
+    /// survey   = 调查问卷。
+    /// </summary>
+    private static readonly string[] UploadDomains = { "question", "survey" };
+
+    /// <summary>
+    /// 解析请求里的业务域（?domain=survey）。未指定或非法时按题库处理，题库是主要写入方。
+    /// </summary>
+    private static string ResolveUploadDomain(HttpContext context)
+    {
+        string domain = (context.Request.QueryString["domain"] ?? string.Empty).Trim().ToLower();
+        foreach (string allowed in UploadDomains)
+        {
+            if (domain == allowed)
+            {
+                return allowed;
+            }
+        }
+        return UploadDomains[0];
+    }
+
+    /// <summary>
+    /// 取（并按需创建）uploads 下「业务域/年/月」子目录，返回该相对前缀，如 question/2026/10。
+    /// </summary>
+    private static string EnsureUploadSubDir(HttpContext context, DateTime now)
+    {
+        string subDir = ResolveUploadDomain(context) + "/" + now.ToString("yyyy") + "/" + now.ToString("MM");
+        string physical = Path.Combine(EnsureUploadDir(context), subDir.Replace('/', Path.DirectorySeparatorChar));
+        if (!Directory.Exists(physical))
+        {
+            Directory.CreateDirectory(physical);
+        }
+        return subDir;
+    }
+
+    /// <summary>
+    /// 把请求里的相对名解析为 uploads 目录下的物理路径。
+    /// 允许子目录（便于后续按业务域分文件夹），但拒绝 .. 与目录外路径，避免穿越读写。
+    /// 非法时返回 null。
+    /// </summary>
+    private static string ResolveUploadPath(HttpContext context, string relativeName)
+    {
+        string normalized = (relativeName ?? string.Empty).Replace('\\', '/').TrimStart('/');
+        if (normalized.Length == 0)
+        {
+            return null;
+        }
+
+        string rootFull = Path.GetFullPath(EnsureUploadDir(context));
+        string full = Path.GetFullPath(Path.Combine(rootFull, normalized));
+
+        if (!full.StartsWith(rootFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+        return full;
     }
 
     private bool ProcessAndSaveImage(Stream inputStream, string outputPath)

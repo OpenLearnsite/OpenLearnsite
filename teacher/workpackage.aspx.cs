@@ -101,6 +101,8 @@ public partial class Teacher_workpackage : System.Web.UI.Page
             int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
             LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
             DDLclass.DataSource = rm.GetLimitClass(Rgrade);
+            DDLclass.DataTextField = "Rclass";
+            DDLclass.DataValueField = "Rclass";
             DDLclass.DataBind();
         }
         showpag();
