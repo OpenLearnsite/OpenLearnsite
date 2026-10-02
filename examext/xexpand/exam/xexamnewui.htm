@@ -1,0 +1,43 @@
+﻿<!--试卷管理，新建试卷界面，请不要编辑内容-->
+<div style="width:500px; margin:10px auto;padding:10px 20px; text-align:center;border: 1px #17A2B8 solid; ">
+    <div class="input-group" style="margin-top:10px;">
+        <div class="input-group-prepend">
+            <span class="input-group-text">试卷标题</span>
+        </div>
+        <input id="txtexamtitle" type="text" class="form-control" maxlength="15" placeholder="请输入试卷名称(显示标题)">
+    </div>
+    <div style="margin-top:20px;text-align:left;">
+        试卷范围：
+        <div class="form-check form-check-inline">
+            <label class="form-check-label">
+                <input type="radio" class="form-check-input" name="examcreanewrang" value="0" checked="checked">所有班级
+            </label>
+            <label class="form-check-label">
+                <input type="radio" class="form-check-input" name="examcreanewrang" value="1">任教班级
+            </label>
+        </div>
+    </div>
+    <div style="margin-top:20px;text-align:left;">
+        试卷类型：
+        <div class="form-check form-check-inline">
+            <label class="form-check-label">
+                <input type="radio" class="form-check-input" name="examcreanewfl" value="1">单元练习
+            </label>
+            <label class="form-check-label">
+                <input type="radio" class="form-check-input" name="examcreanewfl" value="0" checked="checked">综合复习
+            </label>
+        </div>
+    </div>
+    <div id="tmpunitdownmenu" style="margin-top:20px;text-align:center;">
+        &nbsp;
+    </div>
+    <div style="margin-top:30px;margin-bottom:20px;">
+        <button type="button" id="examcreatodb" class="btn btn-sm btn-primary">创建试卷</button>
+    </div>
+
+    <div style="margin-top:30px;margin-bottom:20px;text-align:left;">
+        <span id="creaexammsg">新增试卷为无试题空白试卷，创建成功后请打开试卷选题入卷！<br />
+        已编辑有习题的试卷需任课教师或管理员指派到相应班级，否则学生不能进行测试。<br />
+        试卷范围：[全部班级]共享给其他教师使用(编辑与指派)，[任教班级]为个人自用(管理员不受限制)。</span>
+    </div>
+</div>

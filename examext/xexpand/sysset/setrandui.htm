@@ -1,0 +1,108 @@
+﻿<!--随机练习配置界面，请不要编辑内容--><!--栅格改flex弹性盒子，确保预览宽度不变-->
+<div class="d-flex flex-row" style="width:100%; margin:0 auto 5px auto;padding-left:15px;">
+    <!--左侧试卷列表-->
+    <div id="setrandarea" class="d-flex  flex-column" style="flex:1; min-width: 650px;min-height:80vh; overflow-y:auto; ">
+        <div id="divexamtitle" class="alert-primary" data-id="-1">
+            学生在线随机练习设置
+        </div>
+        <div class="d-flex">
+            <div class="input-group" style="flex:1;margin-top:10px; width:300px;">
+                <div class="input-group-prepend">
+                    <span class="input-group-text">每单元习题</span>
+                </div>
+                <input id="txtrandnum" type="text" class="form-control" maxlength="2"
+                       placeholder="习题数，0或空=禁止" disabled>
+            </div>
+            <div class="input-group" style="flex: 1; margin-top: 10px; margin-left: 10px; width: 300px;">
+                <div class="input-group-prepend">
+                    <span class="input-group-text">完卷总时间</span>
+                </div>
+                <input id="txtrandtime" type="text" class="form-control" maxlength="4"
+                       placeholder="单位(秒)，0或空=默认值" disabled>
+            </div>
+        </div>
+        <div class="d-flex">
+            <div class="input-group" style="flex:1;margin-top:10px; width:300px;">
+                <div class="input-group-prepend">
+                    <span class="input-group-text">提交准确率</span>
+                </div>
+                <input id="txtrandminbfb" type="text" class="form-control" maxlength="2"
+                       placeholder="0或空=最低值50" disabled />
+            </div>
+            <div style="flex: 1; margin-top: 15px; margin-left: 10px; width: 300px;text-align:center;">
+                <button type="button" id="setrandsetsave" class="btn btn-primary btn-sm glset" disabled>保存全局设置</button>
+            </div>
+        </div>
+        <div  class="d-flex" style="margin: 10px;">
+            <div style="width:150px;">
+                <button type="button" id="setrandload" class="btn btn-primary btn-sm" disabled>题库重载刷新</button>
+            </div>
+            <div style="flex: 1;text-align:center;">
+                <span id="spansetinfo" class="text-danger">&nbsp;</span>
+            </div>            
+        </div>
+        <div id="divsetrand" class="d-flex flex-column" style="max-height:60vh;margin-bottom:15px; overflow-y:auto;">
+            <div style="margin:1em 2em;text-align:left;font-size:12px;">
+                <p>随机练习使用说明：随机练习作为指派试卷的补充，供学生在线自主练习，同时也作为学生总复习基础知识测试。</p>
+                <p>
+                    随机练习卷生成时根据入选单元与知识点的选择情况，如果某一单元与知识点没有选择习题，则生成时没有相关内容，
+                    建议按教学进度逐步选择或添加新单元/知识点的习题。
+                    <br />如果只提供某一单元与知识点的随机练习，仅选择所需单元知识点习题（清除其他单元习题选择）。
+                </p>
+                <p class="text-primary">
+                    练习卷生成时的总题数=入选单元数*每单元习题设置值，设置题数要求最少 10 题，
+                    否则自动禁止随机练习(学生加载随机练习时禁止)。如果单元数较少，请将每单元习题入选设置值增大，限制范围为2-15。
+                    <br />单元数较多注意计算总题量，总数量限制不超过30题，每次过多的习题不利于学生练习。
+                </p>
+                <p class="text-danger">
+                    练习自动结束提交批改时间=总计时间设置值（0=默认值时为生成的习题数*后台默认设置秒数）
+                    <br />提交准确率要求与试卷指派相同，低于该值不提交保存数据，确保有效练习。
+                </p>
+                <p class="text-info">
+                    随机练习卷习题入选规则：根据入选习题学生答题情况，同一单元习题按答题次数与准确率情况排序，
+                    次数较少的优先入选，次数相同时准确率较低的优先，否则按随机值。
+                    尽量使学生能遍历所有入选习题，且错误率较高的习题优先测试。
+                </p>
+                <p>
+                    在最后总复习时所有单元应有习题入选，每单元习题总量在10-15题，根据本校创建的单元/知识点数量
+                    将练习卷生成的总题数控制在20-30题。
+                </p>
+                <p class="text-danger">随机练习生成仅考虑单年级单教材同进度情况，其他不同学情情况未处理。</p>
+                <div style="text-align:center;">
+                    <button type="button" id="setrandstart" class="btn btn-primary btn-sm">确定&进入</button>
+                    <span class="badge bg-warning">设置或更改需管理员权限，教师仅查看</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!--/*右侧单元习题区*/-->
+    <div style="flex:1; min-width: 650px;max-height:80vh; margin-left:15px;padding-right:15px; padding-bottom:5px;">
+        <!--单元下拉菜单-->
+        <div id="setrandunitarea" class="d-flex flex-row" style="margin-top: 7px;padding-left:10px;">
+            单元列表加载中...
+        </div>
+        <!--单元习题列表区-->
+        <div id="qulistarear" class="clearfix ssetrand">
+            <div style="margin: 10px auto; text-align: center;">
+                单元习题列表...
+            </div>
+        </div>
+        <div style="margin:5px; text-align:center;">
+            <button type="button" id="setrandunitsave" class="btn btn-primary btn-sm glset" disabled>更新单元设置</button>
+            <span style="display:inline-block;width:250px;font-size:12px;color:red;">加载单元习题后双击题号选择或取消</span>
+            <button type="button" id="setrandunitcls" class="btn btn-warning btn-sm glset" disabled>清除单元选择</button>
+        </div>
+        <!--列表习题预览区-->
+        <div id="divqus2" class="alert-info" style="width:620px;min-height:40vh; margin:15px auto 10px auto; padding-bottom:5px;">
+            <div style="text-align:center;">
+                单元习题预览区，习题未加载
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+

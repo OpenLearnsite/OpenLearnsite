@@ -1,0 +1,165 @@
+/*xzt css 202112*/
+
+.xzttop { padding-top: 10px;}
+.xztlogo { display:inline-block;margin-right:10px;border:solid 1px #ccc;border-radius:5px;padding:3px 10px;font-size:1.2em;}
+#logininfo { min-width:10em;margin-left:10px;margin-right:10px;padding:3px;text-align:center; display:inline-block;border:solid 1px #ccc;border-radius:5px; }
+
+.xztprimenu { }
+.xztsecmenu {margin: 0px 0px 0px 20px;padding-left:10px;}
+
+#bzver { text-align:center;font-size:12px;}
+.sp2em { display:inline-block;margin-left:20px; }
+.perr { margin:10vh auto;font-size:1.2em;text-align:center;  }
+
+/*自主复习答题区.xztarea {min-height:300px;}*/
+#freelist { min-height: 30vh;max-height:80vh;margin-bottom:15px; margin-left:0px; overflow-y:auto;}
+.answ { float: left; width: 40px; cursor: pointer; border: 1px #17A2B8 solid;border-radius:10px; margin: 3px; text-align: center; }
+.answin { border:solid 1px #ff0000;border-radius:0;}
+.answok { background-color: #007BFF;}
+.answy {}
+.answyn { background-color: #ffd800; background-image: url(ok.png);
+    background-repeat: no-repeat;    background-position-x: right;    background-position-y: bottom;}
+
+#freequs  { width:660px; min-height:30px;margin:5px auto 3px 15px; padding: 10px;}
+#freeansw { min-height: 100px;padding:10px 5px 5px 5px; margin-left: 10px;text-align: left;}
+#freequs img , #freeansw img { max-width:600px;margin-right:3px; margin-left:3px; }
+#freeansw div { width:660px;margin-top:5px; margin-bottom:5px; padding:5px 3px;}
+#freeansw span { display:inline-block;  margin-left:10px; }
+
+/*在线测试*/
+.examuititle {display:block;float:left;}
+#divstexamqus  { width:660px; min-height:30px; padding: 10px;}
+#divstexamqus img,#divstexamansw img  { max-width:600px;margin-right:3px; margin-left:3px; }
+#divstexamansw div { width:660px;margin-top:5px; margin-bottom:5px; padding:5px 3px;}
+#divstexamansw span { display:inline-block;  margin-left:10px; }
+.eanswok { background-color: #ffd800; }
+.eanswmiss { background-color: #ff0000; }
+
+.unsel { -moz-user-select: -moz-none; -webkit-user-select: none; -ms-user-select: none; user-select: none;}
+
+/*教师编辑单元列表区*/
+#unitlistarea { min-width:200px;padding:5px; border: 1px #17A2B8 solid;}
+#eunitinfo { margin:10px;text-align:left;font-size:12px; }
+#qulistarea {  min-width:200px; min-height:30vh;padding:10px; border: 1px #17A2B8 solid;margin:10px auto;overflow-y:auto;}
+.qulayer1 {background-image:url(lay1.gif);background-repeat:no-repeat;background-position:right;}
+.qulayer2 {background-image:url(lay2.gif);background-repeat:no-repeat;background-position:right;}
+.qulayer3 {background-image:url(lay3.gif);background-repeat:no-repeat;background-position:right;}
+
+/*教师编辑预览区*/
+#qulistareax { min-width:400px; max-height:90vh; border: 1px #17A2B8 solid;margin-bottom: 10px;padding-bottom:15px; overflow-y:auto;}
+#divquinfo { text-align:center;border-top: 1px #17A2B8 solid; border-bottom: 1px #17A2B8 solid;padding:10px;}
+#divqus2  { min-height: 100px;padding:10px 0px 0px 10px; margin: 10px;}
+#divansw2 { min-height: 100px;padding:10px 5px 5px 5px; margin-left: 10px;text-align: left;}
+#divqus2  img, #divansw2 img { max-width:600px; margin:3px;}
+.eansw { float: left; width: 40px; cursor: pointer; font-size:12px;border: 1px #17A2B8 solid;
+         border-radius:10px; margin: 3px; text-align: center; }
+.eanswx { float: left; width: 60px; cursor: pointer; border: 1px #17A2B8 solid;border-radius:10px; margin: 3px; text-align: center; }
+.eanswin { border:solid 1px #007BFF; background-color: #007BFF; border-radius:0;}
+
+/*习题编辑区*/
+#queditcodearea { min-height:20vh;min-width:500px;font-size:12px;padding:10px 10px 10px 20px; margin-bottom:5px;
+                  border: 1px #17A2B8 solid; overflow-y:auto;}
+#queditcodearea p {   word-wrap: break-word; word-break: break-all; }
+#queditmenubar  { flex:1;min-width:300px;text-align:center; margin-top:5px;margin-bottom:5px;}
+#queditarea { min-width:500px; margin-top:10px;margin-bottom:10px; padding:0 10px 5px 10px; }
+#queditarea img { width:40px;height:30px;margin:3px;}
+#queditareax img { max-width:600px;margin:3px;}
+
+/*图像编辑模态窗口，图片列表  #divimglist div,#divimglistb*/
+.divimglist { max-height:70vh;flex-wrap:wrap; width:650px; text-align: center; border-top:1px solid #ccc; overflow-y: auto;}
+.divimglist div {min-width:100px;min-height:100px;border:1px solid #ccc;padding:5px;margin:2px;
+                 display: table-cell;text-align:center; vertical-align:middle; }
+.divimglist img { max-width:195px; }
+.modimgsel {background-color:#17A2B8;border:2px solid #ff0000; }
+
+/*随机练习设置*/
+.unitqulist { border:1px solid #ccc;padding:2px;margin:2px; }
+.ssetrand { flex:1; height:5em;margin-top:13px;padding:5px 10px; overflow-y:auto; }
+
+/*试卷管理窗口*/
+/*左侧*/
+#divexamtitle { margin-top:8px;padding:8px;text-align:center;font-weight:bold; border: 1px #17A2B8 solid;}
+#divexaminfo  { height:5em;margin-top:8px;padding:5px 10px; border: 1px #17A2B8 solid;overflow-y:auto;}
+#divexamtool  { min-height:1em;margin-top:8px;padding:5px 10px 5px 10px; text-align:left;}
+#divexamrquarea  { min-height:45vh; max-height:70vh; margin-top:10px;margin-bottom:10px; padding:5px; 
+                   border: 1px #17A2B8 solid;overflow:auto;  }
+#divexamrquarea  div  { width:630px;margin:2px auto 10px auto;padding:5px; border-bottom:1px #ccc solid; }
+#divexamrquarea img { max-width:600px;margin:3px;}
+.divexamqusspy { background-color:#17A2B8 }
+.examopenthis {cursor:pointer; height:16px;}
+
+/*右侧*/
+#qulistarear {  min-width:200px; min-height:5em;padding:10px; border: 1px #17A2B8 solid;margin:10px auto;overflow-y:auto;}
+
+/*标记*/
+.dansw { float: left; width: 50px; cursor: pointer; font-size:12px;border: 1px #17A2B8 solid;
+         border-radius:10px; margin: 3px; text-align: center; }
+.danswin { border:solid 1px #007BFF; background-color: #ffd800;border-radius:0;}
+.danswsel { background-image: url(ok.png);
+    background-repeat: no-repeat;background-position-x: right;background-position-y: bottom;}
+.danswnow { background-image: url(accept.png); background-color: #ffd800;   
+    background-repeat: no-repeat;background-position-x: right;background-position-y:center;}
+.danswadd { background-image: url(accept.png);
+    background-repeat: no-repeat;background-position-x: right;background-position-y:center;}
+.danswmiss {background-color:#ff0000; }
+
+
+/*试卷指派*/
+#examgclist { text-align:left;border: 1px #17A2B8 solid;}
+#examgclist label { width:60px; }
+
+/*数据-试卷*/
+#analeftarea {min-width:320px;min-height:50vh;max-height:80vh; padding:5px 3px 5px 3px; border:1px solid #ccc;overflow-y:auto; }
+#anamidarea { min-width: 400px;min-height:50vh;max-height:80vh;margin-left:15px;padding:5px; border:1px solid #ccc;}
+#anarightarea { min-width: 500px;min-height:80vh; margin-left:15px;padding-right:15px; padding-bottom:5px;border:1px solid #ccc;}
+.analoadexam { cursor:pointer;}
+#anaexamdata img { max-width:600px;margin:3px; }
+.gcsanal ,.analqu {cursor:pointer; }
+.fmygcs { color:red; }
+
+/*数据-随机*/
+    /*折叠菜单*/
+.xztaccordion, .xztaccordion ul { width:100%;margin:5px 0;padding:0; list-style:none;
+                                  text-align:left;    }
+.xztaccordion ul li { height:30px; line-height:30px;padding-left:25px; border-bottom:1px solid #eee;
+                      cursor:pointer; list-style:none; }
+.xztaccordion ul li:hover { background-color:#eee;border:1px solid #ccc;border-radius:5px; }
+.xztaccordion  li span { height:40px;margin-bottom:3px; padding-left:15px; line-height:40px;background-color:#007BFF ;border-radius:5px;
+                         font-size:1.1em;   cursor:pointer; display:block; }
+.xztaccordion  li.njselect span { font-size:1.2em;font-weight:bold; color:#F7F7F7; background-color:#007BFF; }
+.xztaccordion  li div { display:none;}
+.xztaccordion  li.njselect div {display:block;}
+    /*折叠菜单 end*/
+
+/*数据-单元*/
+.selanalunit {font:bold;color:blue;}
+
+.analrandcjtd { text-align:left;padding-left:5px;}
+.analunitqutd  { cursor:pointer; }
+
+#divunitquinfo  div  { width:630px;margin:2px auto 10px auto;padding:5px; border-bottom:1px #ccc solid; }
+#divunitquinfo img { max-width:600px;margin:3px;}
+
+em { float:right; display:block; font:0/0 "宋体"; border:6px solid; 
+     border-color:#C5D2DE #fff #fff #fff; margin-top:8px;margin-right:5px; }
+tm { float:right; display:block; font:0/0 "宋体"; border:4px solid #0094ff; margin-top:5px;margin-right:5px;border-radius:4px;}
+
+/**/
+label {margin-right: 10px;padding-left: 10px;padding-right: 10px;}
+.answtip {background-color: #ffd800;}
+
+/*uploadifive--------------------------------------------------------------*/
+.uploadifive-button { width:40px; font-size:12px; padding-top: 0;font-weight:normal; 
+                      vertical-align:central; margin: 0 ; border-radius: 5px;}
+.uploadifive-queue-item {
+  background-color: #F7F7F7;  border-bottom: solid 1px #D5D5D5;
+  -webkit-border-radius: 5px;  -moz-border-radius: 5px;  border-radius: 5px;
+  font: 12px Arial, Helvetica, Sans-serif;
+  margin-top: 3px;  margin-bottom: 5px;  padding: 0px 3px 0 3px;
+  height: 24px;text-align:left;
+}
+.uploadifive-queue-item .fileinfo { color:red; }
+.uploadifive-queue-item .close {background: url('../uploadfive/uploadifive-cancel.png') 0 0 no-repeat;    display: block;  
+      float: right;    height: 12px;    text-indent: -9999px;    width: 12px;  }
+.uploadifive-queue-item .progress {    border: 1px solid #ffd800;    height: 3px;    margin-top: 0px;    width: 100%;  }
+.uploadifive-queue-item .progress-bar {    background-color: #0072BC;    height: 3px;    width: 0;  }

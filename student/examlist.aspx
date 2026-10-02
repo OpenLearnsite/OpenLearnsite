@@ -33,6 +33,7 @@
     <div class="exam-list">
         <div class="list-header">
             <h2>我的检测<span style="font-size: 13px; color: #999; margin-left: 8px; font-weight: normal;">（功能待开发）</span></h2>
+            <a href="../examext/index.htm?mode=student" class="btn btn-primary" target="_blank" rel="noopener">检测练习</a>
         </div>
 
         <div class="exam-tabs">

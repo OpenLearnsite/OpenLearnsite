@@ -1,0 +1,61 @@
+﻿<!--数据分析界面，请不要编辑内容-->
+<div class="d-flex flex-row" style="width:100%; margin:0 auto 5px auto;padding-left:15px;padding-right:15px;">
+    <!--左-->
+    <div id="analeftarea" class="d-flex  flex-column" style="min-width:120px; max-width:120px;min-height:80vh;background-color:#CCE5FF; text-align:center;">
+        <ul id="analgclist" class="xztaccordion">
+        </ul>
+    </div>
+    <!--右-->
+    <div id="anarightarea" style=" flex:1;text-align:left;max-height:85vh; word-wrap:break-word;overflow-y:auto; ">
+        <div style="margin: 10px auto 15px 15px;font-size:14px;">
+            <button type="button" id="randdatapurge" class="btn btn-success btn-sm" data-gc="-">数据清理</button>
+            <span style="display:inline-block;margin-left:20px;">次数&平均设置：</span>
+            <select id="selrandnum">
+                <option value="0">全部</option>
+                <option value="3">最近3次</option>
+                <option value="5">最近5次</option>
+                <option value="10">最近10次</option>
+            </select>
+        </div>
+        <table id="examrandgctb" class="table-hover table-condensed table-bordered"
+               style="min-width:1000px;max-width:95%;margin:10px auto 15px 15px;text-align:center;font-size:12px;">
+            <thead>
+                <tr style="font-size:1.2em;">
+                    <th style="width:40px;">序号</th>
+                    <th style="width:80px;">学号</th>
+                    <th style="width:80px;">姓名</th>
+                    <th colspan="2" style="min-width:80px;font-size:0.7em;">次数&平均</th>
+                    <th style="min-width:720px;text-align:left;">
+                        <span id="randdatatip" class='bg-light '
+                              style="display:inline-block;margin-left:10px; padding:0 10px;">选择班级查看随机练习数据</span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+        <div id="analrandModal" class="modal fade">
+            <div class="modal-dialog" style="max-width:400px;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">随机数据清理</h5><button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div style='text-align:center;'>
+                            <p>
+                                <label for='randdatetxt'>清理指定天数以前随机练习数据：</label>
+                                <input type='text' class='form-control' style='text-align:center;' maxlength='3' id='randdatetxt' placeholder='保留最近多少天？'>
+
+                            <p>教师仅清理任教班级(管理员无限制)</p><p>随机练习数据清理后将不可恢复！</p><p>请确认是否清理数据？</p>
+                            <button type='button' class='btn btn-primary' id='datapurgerun'>确认清理</button>
+                        </div>
+                        <div class="modal-footer"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+

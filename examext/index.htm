@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>信息科技基础练习-LearnSite</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="css/xzt.css?3.500">
+    <link rel="stylesheet" href="js/bootstrap.min.css" />
+    <link rel="stylesheet" href="js/bootstrap-switch.min.css">
+    <link rel="shortcut icon" href="css/faviconb.ico" />
+    <style>
+        /* 拖拽题作答区样式 */
+        .drag-play { margin: 15px 0; }
+        /* 外层负责横向滚动；画布宽度由 JS 按「原图宽 × 缩放比例」设置 */
+        .drag-play-stage { width: 100%; overflow: auto; border-radius: 10px; }
+        .drag-play-canvas { position: relative; display: block; width: 100%; margin: 0 auto; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+        .drag-play-img { display: block; width: 100%; height: auto; pointer-events: none; }
+        /* 背景图缩放工具条：默认按原图比例显示（小图 1:1、大图缩到容器宽），可手动放大缩小 */
+        .drag-play-zoom { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 0.78rem; color: #64748b; }
+        .drag-play-zoom-btn { padding: 2px 8px; font-family: inherit; font-size: 0.78rem; border: 1px solid #ced4da; border-radius: 6px; background: #fff; color: #334155; cursor: pointer; }
+        .drag-play-zoom-btn:hover { border-color: #3498db; color: #1d6fa5; }
+        .drag-play-zoom-val { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+        .drag-play-hotspot { position: absolute; box-sizing: border-box; border: 2px dashed #6366f1; border-radius: 6px; background: rgba(99, 102, 241, 0.08); transition: background 0.15s ease, border-color 0.15s ease; }
+        .drag-play-hotspot.over { border-color: #3498db; background: rgba(52, 152, 219, 0.22); }
+        .drag-play-num { position: absolute; top: -10px; left: -10px; display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: #6366f1; color: #fff; font-size: 11px; font-weight: 700; }
+        .drag-play-drop { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; overflow: hidden; }
+        .drag-play-pool { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding: 12px; border: 1px dashed #ced4da; border-radius: 8px; background: #fbfcfe; min-height: 56px; }
+        .drag-play-item { display: flex; align-items: center; justify-content: center; padding: 4px 10px; border-radius: 8px; background: #fff; border: 1px solid #dee2e6; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); cursor: move; font-size: 0.85rem; color: #334155; user-select: none; }
+        .drag-play-item:hover { border-color: #3498db; box-shadow: 0 4px 8px rgba(52, 152, 219, 0.15); }
+        .drag-play-item.dragging { opacity: 0.7; }
+        .drag-play-item img { max-width: 80px; max-height: 60px; border-radius: 6px; object-fit: contain; pointer-events: none; }
+        .drag-play-drop .drag-play-item { max-width: 100%; }
+        .drag-play-drop .drag-play-item img { max-width: 100%; max-height: 100%; }
+        .drag-play-hint { margin-top: 8px; font-size: 0.82rem; color: #94a3b8; }
+    </style>
+    <script src="js/jquery.3.2.1.min.js"></script>
+    <script src="js/popper.min.js"></script>
+    <script src="js/bootstrap.min.js"></script>
+    <script src="js/jquery-ui.1.12.1.min.js"></script>
+    <script src="js/bootstrap-switch.min.js"></script>
+    <script src="uploadfive/jquery.uploadifive.1.2.2.js"></script>
+    <script src="index.js?3.504"></script>
+</head>
+<body>
+    <div class="container-fluid" style="min-width:1200px;">
+        <div class="row d-flex flex-row alert alert-primary xzttop">
+            <div>
+                <span class="xztlogo">信息科技基础练习</span>
+                <span id="logininfo">登录信息</span>
+            </div>
+            <!--主菜单-->
+            <div class="btn-group  xztprimenu">
+                <button type="button" class="btn btn-primary dropdown-toggle" data-toggle="dropdown">开始</button>
+                <div class="dropdown-menu">
+                    <button class="dropdown-item" id="stmodefx">题库自主复习</button>
+                    <div class="dropdown-divider "></div>
+                    <button class="dropdown-item" id="stmodecs">学生在线学习</button>
+                    <div class="dropdown-divider "></div>
+                    <button class="dropdown-item" id="jsguanli">教师管理分析</button>
+                </div>
+            </div>
+            <div class="xztsecmenu">&nbsp;</div>
+            <div style="width:80vw;margin:0 10vw;text-align:center; position: absolute;left:0; top:0;  z-index:10000;">
+                <div style="min-width:10vw;max-width:50vw; margin:0 auto;text-align:center;">
+                    <span id="prorunmsg" class="bg-warning text-danger" style="min-width:10vw;padding:0 10px; display:none;">信息提示</span>
+                </div>
+            </div>
+        </div>
+        <div id="runarea">
+            <div style="text-align:center;padding-top:30px;font-size:1.4em;">
+                <p>LearnSite学习平台</p>
+                <p>信息科技基础练习</p><p>&nbsp;</p>
+                <p>请选择开始菜单进入</p>
+                <!--<div class="btn-group">
+                    <button type="button" class="btn  btn-sm dropdown-toggle" data-toggle="dropdown">未登录平台?</button>
+                    <ul class="dropdown-menu">
+                        <li class="dropdown-item"><a href="/" target="_blank">学生登录</a></li>
+                        <li class="dropdown-item"><a href="/teacher" target="_blank">教师登录</a></li>
+                    </ul>
+                </div>-->
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        //带 ?mode=student|teacher 进入时，自动进入对应模式（学生端/教师端的检测练习入口用）。
+        //内联在此处而非 index.js：带参数的 URL 一定是新请求，不会被 index.js 的旧缓存挡住。
+        (function () {
+            var modeMatch = (window.location.search || "").match(/[?&]mode=([^&]*)/);
+            var autoMode = modeMatch ? modeMatch[1].toLowerCase() : "";
+            var autoTarget = autoMode === "student" ? "#stmodecs" : (autoMode === "teacher" ? "#jsguanli" : "");
+            if (!autoTarget) { return; }
+            $(function () {
+                //本回调注册晚于 index.js 的 ready 回调，按钮事件此时已绑定；再延后一拍更稳妥
+                setTimeout(function () { $(autoTarget).trigger("click"); }, 0);
+            });
+        })();
+    </script>
+</body>
+</html>
