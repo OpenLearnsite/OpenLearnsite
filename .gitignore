@@ -59,3 +59,7 @@ graphify-out/
 
 # Trae IDE 本地目录
 /.trae/
+
+# Windows 系统缩略图/文件夹缓存
+Thumbs.db
+Desktop.ini
