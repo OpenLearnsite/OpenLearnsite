@@ -3794,6 +3794,82 @@ namespace LearnSite.DBUtility
         }
 
         /// <summary>
+        /// 补丁 1935 — examext 多题型改造（直连平台题库）：
+        ///  xztexam.exsource 标记试卷题目来源（0=旧 xztquesdb，1=ExamQuestion）；
+        ///  xztqutestrec.optstats 存放选项级选择分布 JSON（支持多选与超过4个选项）。
+        ///  xzt* 为 examext 独立附加表，可能未建，须先判表是否存在。
+        /// </summary>
+        public static void UpdateTable1935()
+        {
+            if (DbHelperSQL.TabExists("xztexam") && !DbHelperSQL.ColumnExists("xztexam", "exsource"))
+            {
+                DbHelperSQL.ExecuteSql("alter table xztexam add exsource int not null default 0");
+            }
+            if (DbHelperSQL.TabExists("xztqutestrec") && !DbHelperSQL.ColumnExists("xztqutestrec", "optstats"))
+            {
+                DbHelperSQL.ExecuteSql("alter table xztqutestrec add optstats nvarchar(max) null");
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1936 — examext 随机练习题级选择表 xztrandqu：
+        ///  记录教师为随机练习勾选的平台题库题目（bankid + qid），有行即入选。
+        ///  xzt* 为 examext 独立附加表，未安装 examext 时不建表（以 xztunit 是否存在判定）。
+        /// </summary>
+        public static void UpdateTable1936()
+        {
+            if (!DbHelperSQL.TabExists("xztunit")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name='xztrandqu') " +
+                "CREATE TABLE [dbo].[xztrandqu](" +
+                "[bankid] [int] NOT NULL," +
+                "[qid] [bigint] NOT NULL," +
+                "CONSTRAINT [PK_xztrandqu] PRIMARY KEY CLUSTERED ([bankid] ASC, [qid] ASC))");
+        }
+
+        /// <summary>
+        /// 补丁 1937 — 加宽 xztstscore.examdata：
+        ///  该列原为 nchar(808)，题库试卷（exsource=1）在此保存学生作答 JSON，
+        ///  约 30 题即超长被截断，导致逐题明细分析只能统计到前若干题；
+        ///  改为 nvarchar(4000)，可容纳 50 题及以上试卷的完整作答。
+        ///  xztstscore 为 examext 附加表，未安装 examext 时不处理。
+        /// </summary>
+        public static void UpdateTable1937()
+        {
+            if (!DbHelperSQL.TabExists("xztstscore")) { return; }
+            // max_length>0 排除 nvarchar(max)(-1)；<8000 说明尚未加宽（nchar(808) 为 1616 字节）
+            DbHelperSQL.ExecuteSql(
+                "IF EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='xztstscore' AND c.name='examdata' AND c.max_length>0 AND c.max_length<8000) " +
+                "ALTER TABLE xztstscore ALTER COLUMN examdata nvarchar(4000) NOT NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1938 — 题库增加单元字段 ExamQuestionBank.Unit（题库分类改为 年级 + 单元）
+        /// </summary>
+        public static void UpdateTable1938()
+        {
+            if (!DbHelperSQL.TabExists("ExamQuestionBank")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='ExamQuestionBank' AND c.name='Unit') " +
+                "ALTER TABLE ExamQuestionBank ADD [Unit] nvarchar(100) NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1939 — 导航表增加隐藏标记 ListMenu.Lhide
+        /// 发布(Lshow)=是否出现在 start.aspx 与学生导航；隐藏(Lhide)=学生看得到栏目名称但点不进去
+        /// </summary>
+        public static void UpdateTable1939()
+        {
+            if (!DbHelperSQL.TabExists("ListMenu")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='ListMenu' AND c.name='Lhide') " +
+                "ALTER TABLE ListMenu ADD [Lhide] bit NOT NULL DEFAULT 0");
+        }
+
+        /// <summary>
         /// 补丁 1932 — 新增学生AI对话记录表 AIChatLog（按学生+天一天一条）与管控状态表 AIChatGuard（按学生一条）
         /// </summary>
         public static void UpdateTable1932()

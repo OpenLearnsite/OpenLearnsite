@@ -155,6 +155,11 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.3.2", Description = "新增学生AI对话记录表 AIChatLog 与管控表 AIChatGuard", Apply = UpdateGrade.UpdateTable1932 },
             new MigrationEntry { Version = "1.9.3.3", Description = "QfData 增加数据分字段 Dscore", Apply = UpdateGrade.UpdateTable1933 },
             new MigrationEntry { Version = "1.9.3.4", Description = "修正 QfData.Dscore 默认值为 -1 并把历史 0 分改为未打分", Apply = UpdateGrade.UpdateTable1934 },
+            new MigrationEntry { Version = "1.9.3.5", Description = "examext 多题型：xztexam.exsource 与 xztqutestrec.optstats", Apply = UpdateGrade.UpdateTable1935 },
+            new MigrationEntry { Version = "1.9.3.6", Description = "examext 随机练习题级选择表 xztrandqu", Apply = UpdateGrade.UpdateTable1936 },
+            new MigrationEntry { Version = "1.9.3.7", Description = "加宽 xztstscore.examdata 至 nvarchar(4000)（题库试卷逐题明细）", Apply = UpdateGrade.UpdateTable1937 },
+            new MigrationEntry { Version = "1.9.3.8", Description = "题库增加单元字段 ExamQuestionBank.Unit", Apply = UpdateGrade.UpdateTable1938 },
+            new MigrationEntry { Version = "1.9.3.9", Description = "导航表增加隐藏标记 ListMenu.Lhide（学生可见名称但不可进入）", Apply = UpdateGrade.UpdateTable1939 },
         };
 
         // ---------------------------------------------------------------
