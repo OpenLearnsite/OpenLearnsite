@@ -40,5 +40,6 @@
     <add key="ArticleTypeSeconds" value="0" />
     <add key="AutoGameMode" value="true" />
     <add key="HonorDisplayScope" value="class" />
+    <add key="UITheme" value="green" />
   </website>
 </LearnSite>

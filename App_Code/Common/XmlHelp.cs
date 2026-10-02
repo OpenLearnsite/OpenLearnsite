@@ -443,6 +443,85 @@ namespace LearnSite.Common
         }
 
         /// <summary>
+        /// 获取平台护眼底色主题：green（淡豆沙绿）、warm（米杏暖白）、cool（浅灰蓝），默认 green
+        /// </summary>
+        /// <returns></returns>
+        public static string GetUITheme()
+        {
+            string res = GetTypeName("UITheme");
+            if (res == "warm" || res == "cool")
+                return res;
+            return "green";
+        }
+
+        /// <summary>
+        /// 生成护眼底色样式片段，供 Global.asax 注入到独立弹窗/工具页（这些页面没有套用框架 master）
+        /// 色值与 css/theme/shared/shadcn-b38ovusq4-baseline.css 中的 body.ui-tint-* 保持一致，两处需同步修改
+        /// </summary>
+        /// <returns></returns>
+        public static string GetUITintStyle()
+        {
+            string background, surface, muted, border;
+            string theme = GetUITheme();
+            if (theme == "warm")
+            {
+                background = "#f7f3ea";
+                surface = "#fdfbf5";
+                muted = "#efe9dc";
+                border = "#e6decb";
+            }
+            else if (theme == "cool")
+            {
+                background = "#edf2f7";
+                surface = "#f7fafc";
+                muted = "#e3eaf2";
+                border = "#d6e1ec";
+            }
+            else
+            {
+                background = "#eaf3ec";
+                surface = "#f5faf6";
+                muted = "#e2efe5";
+                border = "#d5e5da";
+            }
+            return ":root{--ui-background:" + background
+                + ";--ui-surface:" + surface
+                + ";--ui-surface-muted:" + muted
+                + ";--ui-border:" + border
+                + ";--ui-muted-foreground:#5b6b7d;}"
+                + "html>body{background:var(--ui-background);}";
+        }
+
+        /// <summary>
+        /// 设置平台护眼底色主题
+        /// </summary>
+        /// <param name="theme"></param>
+        /// <returns></returns>
+        public static bool SetUITheme(string theme)
+        {
+            if (theme != "green" && theme != "warm" && theme != "cool")
+                theme = "green";
+            if (SetValue("UITheme", FieldStr, theme))
+                return true;
+            // 兼容旧站点：website.xml 中还没有 UITheme 节点时补充写入
+            try
+            {
+                XmlDocument xmlDoc = siteXml();
+                XmlElement xe = xmlDoc.CreateElement("add");
+                xe.SetAttribute("key", "UITheme");
+                xe.SetAttribute(FieldStr, theme);
+                xmlDoc.SelectSingleNode("/LearnSite/website").AppendChild(xe);
+                xmlDoc.Save(xmlFile());
+                return true;
+            }
+            catch
+            {
+                LearnSite.Common.WordProcess.jsdialog("网站根目录下website.xml文件为只读，无法修改系统配置！");
+                return false;
+            }
+        }
+
+        /// <summary>
         /// 设置游戏自动模式
         /// </summary>
         /// <param name="autoModeStr"></param>

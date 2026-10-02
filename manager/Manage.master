@@ -41,7 +41,7 @@
         .mgr-content { background: var(--ui-surface); border: 1px solid var(--shell-card-border); border-radius: var(--shell-card-radius); box-shadow: var(--shell-card-shadow); min-height: calc(100vh - 8rem); }
     </style>
 </head>
-<body class="manager-shell" style="background: var(--shell-surface); color: var(--ui-foreground);">
+<body class="manager-shell ui-tint-<%= LearnSite.Common.XmlHelp.GetUITheme() %>" style="background: var(--shell-surface); color: var(--ui-foreground);">
     <form id="form1" runat="server">
     <div>
         <header class="mgr-header">

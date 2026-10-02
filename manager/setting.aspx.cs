@@ -31,6 +31,13 @@ public partial class Manager_setting : System.Web.UI.Page
         DDLUploadMode.SelectedValue = LearnSite.Common.XmlHelp.GetUploadMode();
         CheckBoxLogin.Checked = LearnSite.Common.XmlHelp.GetLogin();
         CheckBoxLogin.Checked = LearnSite.Common.XmlHelp.GetLogin();
+        DDLUITheme.SelectedValue = LearnSite.Common.XmlHelp.GetUITheme();
+    }
+
+    protected void DDLUITheme_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        LearnSite.Common.XmlHelp.SetUITheme(DDLUITheme.SelectedValue);
+        Labelmsg.Text = "平台底色已设置为：" + DDLUITheme.SelectedItem.Text;
     }
 
     protected void CheckBoxDownCan_CheckedChanged(object sender, EventArgs e)
