@@ -52,3 +52,10 @@ graphify-out/
 /ai/styleml5/models/udnie/
 /ai/styleml5/models/rain_princess/
 /ai/styleml5/models/la_muse/
+
+# 运行时用户产物：上传文件与聊天附件
+/webform/uploads/
+/Chatfile/
+
+# Trae IDE 本地目录
+/.trae/
