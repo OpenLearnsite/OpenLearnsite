@@ -23,12 +23,101 @@ public partial class exam_question_banklist : System.Web.UI.Page
 
         if (!IsPostBack)
         {
+            BindDicts();
             if (IsSelectMode)
             {
                 SetupSelectMode();
             }
             BindBankList();
         }
+    }
+
+    /// <summary>
+    /// 绑定年级下拉（硬编码字典，见 LearnSite.Common.ExamDict）
+    /// </summary>
+    private void BindDicts()
+    {
+        BindDict(ddlGrade, LearnSite.Common.ExamDict.Grades, "未设置");
+        BindDict(ddlFilterGrade, LearnSite.Common.ExamDict.Grades, "全部年级");
+    }
+
+    /// <summary>
+    /// 单元筛选下拉：只列出该教师题库里已用过的单元
+    /// </summary>
+    private void BindUnitFilter()
+    {
+        string selected = ddlFilterUnit.SelectedValue;
+
+        ddlFilterUnit.Items.Clear();
+        ddlFilterUnit.Items.Add(new ListItem("全部单元", ""));
+        var bankBll = new LearnSite.BLL.ExamQuestionBank();
+        foreach (string unit in bankBll.GetUnits(tcook.Hid.ToString()))
+        {
+            ddlFilterUnit.Items.Add(new ListItem(unit, unit));
+        }
+
+        ListItem item = ddlFilterUnit.Items.FindByValue(selected ?? "");
+        if (item != null)
+        {
+            ddlFilterUnit.ClearSelection();
+            item.Selected = true;
+        }
+    }
+
+    private void BindDict(DropDownList ddl, Dictionary<int, string> dict, string allText = null)
+    {
+        ddl.Items.Clear();
+        if (allText != null)
+        {
+            ddl.Items.Add(new ListItem(allText, ""));
+        }
+        foreach (var item in dict)
+        {
+            ddl.Items.Add(new ListItem(item.Value, item.Key.ToString()));
+        }
+    }
+
+    private static int? ToNullableInt(string value)
+    {
+        int result;
+        return int.TryParse(value, out result) ? (int?)result : null;
+    }
+
+    /// <summary>
+    /// 选中下拉框中的字典项（值为空时不选）
+    /// </summary>
+    private static void SelectDictValue(DropDownList ddl, int? value)
+    {
+        string text = value.HasValue ? value.Value.ToString() : "";
+        ListItem item = ddl.Items.FindByValue(text);
+        ddl.ClearSelection();
+        if (item != null) { item.Selected = true; }
+        else { ddl.SelectedIndex = -1; }
+    }
+
+    /// <summary>
+    /// 题库卡片上的年级/单元标签
+    /// </summary>
+    protected string GetBankTags(object gradeId, object unit)
+    {
+        var sb = new System.Text.StringBuilder();
+        string grade = LearnSite.Common.ExamDict.GetGradeName(ToNullableInt(Convert.ToString(gradeId)));
+        string unitName = Convert.ToString(unit);
+        if (!string.IsNullOrEmpty(grade)) sb.Append("<span class=\"bank-tag\">").Append(grade).Append("</span>");
+        if (!string.IsNullOrEmpty(unitName)) sb.Append("<span class=\"bank-tag\">").Append(unitName).Append("</span>");
+        return sb.ToString();
+    }
+
+    protected void Filter_Changed(object sender, EventArgs e)
+    {
+        BindBankList();
+    }
+
+    protected void btnClearFilter_Click(object sender, EventArgs e)
+    {
+        ddlFilterGrade.SelectedValue = "";
+        ddlFilterUnit.SelectedValue = "";
+        BindBankList();
     }
 
     private void SetupSelectMode()
@@ -53,8 +142,14 @@ public partial class exam_question_banklist : System.Web.UI.Page
 
     private void BindBankList()
     {
+        BindUnitFilter();
+
         var bankBll = new LearnSite.BLL.ExamQuestionBank();
-        var list = bankBll.GetBankList(tcook.Hid.ToString());
+        var list = bankBll.GetBankList(
+            tcook.Hid.ToString(),
+            null,
+            ToNullableInt(ddlFilterGrade.SelectedValue),
+            ddlFilterUnit.SelectedValue);
 
         rptBanks.DataSource = list;
         rptBanks.DataBind();
@@ -77,6 +172,8 @@ public partial class exam_question_banklist : System.Web.UI.Page
                 txtBankName.Text = bank.BankName;
                 txtBankCode.Text = bank.BankCode ?? "";
                 txtDescription.Text = bank.Description ?? "";
+                SelectDictValue(ddlGrade, bank.GradeId);
+                txtUnit.Text = bank.Unit ?? "";
                 ClientScript.RegisterStartupScript(this.GetType(), "showModal",
                     "document.getElementById('bankModal').classList.add('show');", true);
             }
@@ -118,6 +215,8 @@ public partial class exam_question_banklist : System.Web.UI.Page
             {
                 BankName = txtBankName.Text.Trim(),
                 BankCode = txtBankCode.Text.Trim(), // BLL 层会自动生成（如果为空）
+                GradeId = ToNullableInt(ddlGrade.SelectedValue),
+                Unit = txtUnit.Text.Trim(),
                 Description = txtDescription.Text.Trim(),
                 CreateBy = tcook.Hid.ToString()
             };
@@ -131,6 +230,8 @@ public partial class exam_question_banklist : System.Web.UI.Page
             {
                 bank.BankName = txtBankName.Text.Trim();
                 bank.BankCode = txtBankCode.Text.Trim();
+                bank.GradeId = ToNullableInt(ddlGrade.SelectedValue);
+                bank.Unit = txtUnit.Text.Trim();
                 bank.Description = txtDescription.Text.Trim();
                 bank.UpdateBy = tcook.Hid.ToString();
                 bankBll.UpdateBank(bank);

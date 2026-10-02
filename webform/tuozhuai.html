@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拖拽题制作工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 25px;
+            font-size: 28px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .main-content {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+        }
+        .panel {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+        .panel-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 10px;
+            width: 100%;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3); }
+        .btn-success { background: #4CAF50; color: white; }
+        .btn-success:hover { background: #45a049; }
+        .btn-danger { background: #ff4757; color: white; }
+        .btn-danger:hover { background: #ff3838; }
+        .btn-secondary { background: #f1f1f1; color: #333; }
+        .btn-secondary:hover { background: #e0e0e0; }
+        .btn-warning { background: #ff9800; color: white; }
+        .btn-warning:hover { background: #f57c00; }
+        .btn-info { background: #28a745; color: white; }
+        .btn-info:hover { background: #20c997; }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        .hotspots-list {
+            max-height: 250px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+        .hotspot-item {
+            background: #f8f9fa;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            border-left: 3px solid #667eea;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .hotspot-item:hover { background: #e9ecef; }
+        .hotspot-item.active { border-left-color: #4CAF50; background: rgba(76, 175, 80, 0.1); }
+        .hotspot-item .num { font-weight: 600; color: #667eea; font-size: 16px; display: inline-block; margin-right: 15px; }
+        .hotspot-item .target { font-size: 12px; color: #666; display: inline-block; }
+        .canvas-section {
+            position: relative;
+            background: #f8f9fa;
+            border-radius: 16px;
+            padding: 20px;
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 20px;
+        }
+        .upload-area {
+            width: 100%;
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: white;
+        }
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: rgba(102, 126, 234, 0.05);
+        }
+        .upload-area.drag-over {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+        .upload-area.has-image {
+            border-style: solid;
+            border-color: #4CAF50;
+        }
+        .upload-area .icon { font-size: 32px; margin-bottom: 10px; }
+        .upload-area .text { color: #666; font-size: 14px; }
+        .upload-area img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .canvas-container {
+            position: relative;
+            max-width: 650px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 10px;
+        }
+        .target-image {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            display: block;
+        }
+        .hotspot-overlay {
+            position: absolute;
+            border: 3px dashed #667eea;
+            background: rgba(102, 126, 234, 0.2);
+            cursor: move;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        .hotspot-overlay:hover {
+            background: rgba(102, 126, 234, 0.3);
+            border-color: #764ba2;
+        }
+        .hotspot-overlay.active {
+            border-color: #4CAF50;
+            border-style: solid;
+            background: rgba(76, 175, 80, 0.3);
+        }
+        .hotspot-overlay .num-badge {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 26px;
+            height: 26px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .hotspot-overlay.active .num-badge { background: #4CAF50; }
+        .hotspot-overlay .resize-handle {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #667eea;
+            border-radius: 50%;
+            bottom: -7px;
+            right: -7px;
+            cursor: se-resize;
+            border: 2px solid white;
+        }
+        .hotspot-overlay.active .resize-handle { background: #4CAF50; }
+        .drag-images-preview {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            min-height: 100px;
+        }
+        .drag-images-preview .item {
+            height: 70px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            padding: 3px;
+            box-sizing: border-box;
+        }
+        .drag-images-preview .item img {
+            height: 100%;
+            width: auto;
+            max-width: 100px;
+            object-fit: contain;
+            border-radius: 5px;
+        }
+        .drag-images-preview .item:hover { transform: scale(1.05); }
+        .drag-images-preview .item .remove {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 20px;
+            height: 20px;
+            background: #ff4757;
+            color: white;
+            border-radius: 50%;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .drag-images-preview .item .filename {
+            position: absolute;
+            bottom: -20px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 10px;
+            color: #666;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .info-box {
+            background: #e8f5e9;
+            border-left: 3px solid #4CAF50;
+            padding: 12px;
+            border-radius: 0 6px 6px 0;
+            font-size: 13px;
+            color: #2e7d32;
+            margin-bottom: 15px;
+        }
+        .upload-area-small {
+            width: 100%;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: white;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .upload-area-small:hover {
+            border-color: #764ba2;
+            background: rgba(102, 126, 234, 0.05);
+        }
+        .upload-area-small.drag-over {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        .question-input {
+            width: 100%;
+            height: 86px;
+            padding: 15px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: inherit;
+            resize: none;
+            background: white;
+            color: #333;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        .question-input:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+
+        .question-input::placeholder {
+            color: #999;
+        }
+
+        .upload-hint {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+        }
+        .upload-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        .upload-text {
+            color: #666;
+            font-size: 12px;
+        }
+        .hidden { display: none; }
+        @media (max-width: 900px) {
+            .main-content { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 拖拽题制作工具</h1>
+        
+        <div class="main-content">
+            <div class="panel">
+                <div class="panel-title">📚 题目管理</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <button class="btn btn-success btn-sm" onclick="addNewQuestion()" style="width: 100%;">➕ 添加新题目</button>
+                    <button class="btn btn-primary btn-sm" onclick="saveCurrentQuestion()" style="width: 100%;">💾 保存当前题目</button>
+                    <button class="btn btn-warning btn-sm" onclick="exportAllQuestions()" style="width: 100%; grid-column: span 2;">📦 导出所有题目</button>
+                </div>
+                <div id="questionMsg" style="font-size: 12px; color: #666; min-height: 16px; text-align: center; margin-bottom: 8px;"></div>
+                <div class="questions-list" id="questionsList" style="max-height: 150px; overflow-y: auto; margin-bottom: 15px;">
+                    <div style="color: #999; text-align: center; padding: 10px;">暂无题目</div>
+                </div>
+
+                <div class="panel-title">⚙️ 热区设置</div>
+
+                <div class="form-group">
+                    <label>热区编号</label>
+                    <input type="number" id="hotspotNum" placeholder="热区数字" value="1" min="1">
+                </div>
+
+                <div class="form-group">
+                    <label>分值</label>
+                    <input type="number" id="hotspotScore" placeholder="分值" value="10" min="1">
+                </div>
+
+                <div class="form-group">
+                    <label>正确答案图片（多选支持A或B，即：1A2B、2A1B都正确）</label>
+                    <div id="correctAnswersContainer" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        <span style="color: #999; font-size: 13px;">请先添加可拖拽图片</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>热区位置（百分比）</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <input type="number" id="hotspotX" placeholder="X%" value="10">
+                        <input type="number" id="hotspotY" placeholder="Y%" value="10">
+                        <input type="number" id="hotspotWidth" placeholder="宽度%" value="20">
+                        <input type="number" id="hotspotHeight" placeholder="高度%" value="15">
+                    </div>
+                </div>
+
+                <div class="panel-title">📋 热区列表</div>
+                <div class="hotspots-list" id="hotspotsList"></div>
+            </div>
+
+            <div class="panel canvas-section">
+                <div style="width: 100%;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                        <div class="panel-title">📦 可拖拽图片</div>
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                                <input type="checkbox" id="randomOrder" checked>
+                                <span style="font-size: 13px; color: #555;">可拖拽图片随机排序</span>
+                            </label>
+                            <button class="btn btn-danger btn-sm" onclick="clearDragImages()" style="width: auto;">清除拖拽图片</button>
+                            <button class="btn btn-warning btn-sm" onclick="resetAll()" style="width: auto;">🔄 重置</button>
+                        </div>
+                    </div>
+                    <div class="drag-images-preview" id="dragImagesPreview">
+                        <div style="color: #999; text-align: center; padding: 20px;">点击下方添加图片</div>
+                    </div>
+                </div>
+
+                <div style="width: 100%; display: flex; gap: 15px; margin-bottom: 15px;">
+                    <div style="flex: 1;">
+                        <div class="panel-title" style="margin-bottom: 10px;">📝 题目要求</div>
+                        <textarea id="quizQuestion" class="question-input" placeholder="请输入题目要求，例如：将下列图片拖放到对应的位置..."></textarea>
+                    </div>
+                    <div style="width: 160px;">
+                        <div class="panel-title" style="margin-bottom: 10px;">➕ 添加可拖拽图片</div>
+                        <div class="upload-area-small" id="dragUpload" onclick="document.getElementById('dragFiles').click()">
+                            <div class="upload-icon">📤</div>
+                            <div class="upload-text">拖拽或点击选择</div>
+                            <input type="file" id="dragFiles" class="hidden" accept="image/*" multiple onchange="handleDragUpload(this)">
+                        </div>
+                    </div>
+                    <div style="width: 160px;">
+                        <div class="panel-title" style="margin-bottom: 10px;">🎯 添加热区图片</div>
+                        <div class="upload-area-small" id="targetUpload">
+                            <div class="upload-icon">🎯</div>
+                            <div class="upload-text">拖拽或点击选择</div>
+                            <input type="file" id="targetFile" class="hidden" accept="image/*" onchange="handleTargetUpload(this)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="canvas-container" id="canvasContainer" style="display: none;">
+                    <img id="targetImage" class="target-image" alt="目标图片">
+                </div>
+
+                <div style="display: flex; justify-content: center; gap: 15px; margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee;">
+                    <button class="btn btn-primary" onclick="addHotspot()" style="width: auto;">+ 添加热区</button>
+                    <button class="btn btn-danger" onclick="deleteHotspot()" disabled style="width: auto; opacity: 0.5; cursor: not-allowed;" id="deleteBtn">× 删除选中热区</button>
+                    <button class="btn btn-info" onclick="clearSelection()" disabled style="width: auto; opacity: 0.5; cursor: not-allowed;" id="clearBtn">✓ 取消选择</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let hotspots = [];
+        let selectedHotspot = null;
+        let isDragging = false;
+        let isResizing = false;
+        let dragStartX, dragStartY;
+        let hotspotStartX, hotspotStartY;
+        let resizeStartX, resizeStartY;
+        let hotspotStartWidth, hotspotStartHeight;
+        let targetImageSrc = '';
+        let dragImages = [];
+        
+        // 多题目管理
+        let questions = [];
+        let currentQuestionIndex = -1;
+
+        function init() {
+            loadSampleData();
+            bindCanvasEvents();
+            setupDragDrop();
+            
+            // 确保点击事件正确绑定
+            document.getElementById('targetUpload').onclick = function() {
+                document.getElementById('targetFile').click();
+            };
+        }
+
+        function loadSampleData() {
+            targetImageSrc = 'img\\1.png';
+            document.getElementById('targetUpload').innerHTML = `
+                <div class="upload-icon">✅</div>
+                <div class="upload-text">已选择: a1.png</div>
+                <input type="file" id="targetFile" class="hidden" accept="image/*" onchange="handleTargetUpload(this)">
+            `;
+            document.getElementById('targetUpload').onclick = function() {
+                document.getElementById('targetFile').click();
+            };
+            showCanvas();
+
+            dragImages = [
+                { name: 'a.png', src: 'img\\a.png' },
+                { name: 'b.png', src: 'img\\b.png' },
+                { name: 'c.png', src: 'img\\c.png' },
+                { name: 'd.png', src: 'img\\d.png' },
+                { name: 'e.png', src: 'img\\e.png' }
+            ];
+            updateDragImagesPreview();
+            updateAnswerSelect();
+
+            hotspots = [
+                { id: 1, num: 1, score: 10, correct: ['a.png'], x: 10, y: 10, width: 20, height: 15 },
+                { id: 2, num: 2, score: 10, correct: ['b.png'], x: 50, y: 10, width: 20, height: 15 },
+                { id: 3, num: 3, score: 10, correct: ['c.png'], x: 30, y: 50, width: 25, height: 15 }
+            ];
+            renderHotspots();
+        }
+
+        function handleTargetUpload(input) {
+            const file = input.files[0];
+            if (file) {
+                processTargetFile(file);
+            }
+            input.value = '';
+        }
+
+        function processTargetFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('请选择图片文件');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                targetImageSrc = 'img\\' + file.name;
+                document.getElementById('targetUpload').innerHTML = `
+                    <div class="upload-icon">✅</div>
+                    <div class="upload-text">已选择: ${file.name}</div>
+                    <input type="file" id="targetFile" class="hidden" accept="image/*" onchange="handleTargetUpload(this)">
+                `;
+                document.getElementById('targetUpload').onclick = function() {
+                    document.getElementById('targetFile').click();
+                };
+                showCanvas();
+                renderHotspots();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleDragUpload(input) {
+            const files = Array.from(input.files);
+            files.forEach(file => {
+                if (file.type.startsWith('image/')) {
+                    processDragFile(file);
+                }
+            });
+            input.value = '';
+        }
+
+        function processDragFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                dragImages.push({ name: file.name, src: 'img\\' + file.name });
+                updateDragImagesPreview();
+                updateAnswerSelect();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function setupDragDrop() {
+            const targetUpload = document.getElementById('targetUpload');
+            const dragUpload = document.getElementById('dragUpload');
+
+            targetUpload.addEventListener('dragenter', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                targetUpload.classList.add('drag-over');
+            });
+
+            targetUpload.addEventListener('dragenter', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                targetUpload.classList.add('drag-over');
+            });
+
+            targetUpload.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                targetUpload.classList.add('drag-over');
+            });
+
+            targetUpload.onclick = function(e) {
+                document.getElementById('targetFile').click();
+            };
+
+            targetUpload.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                targetUpload.classList.remove('drag-over');
+            });
+
+            targetUpload.addEventListener('drop', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                targetUpload.classList.remove('drag-over');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    processTargetFile(files[0]);
+                }
+            });
+
+            dragUpload.addEventListener('dragenter', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dragUpload.classList.add('drag-over');
+            });
+
+            dragUpload.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dragUpload.classList.add('drag-over');
+            });
+
+            dragUpload.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dragUpload.classList.remove('drag-over');
+            });
+
+            dragUpload.addEventListener('drop', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dragUpload.classList.remove('drag-over');
+                const files = e.dataTransfer.files;
+                Array.from(files).forEach(file => {
+                    if (file.type.startsWith('image/')) {
+                        processDragFile(file);
+                    }
+                });
+            });
+
+            document.getElementById('randomOrder').addEventListener('change', function() {
+                updateDragImagesPreview();
+            });
+        }
+
+        function updateDragImagesPreview() {
+            const preview = document.getElementById('dragImagesPreview');
+            if (dragImages.length === 0) {
+                preview.innerHTML = '<div style="color: #999; text-align: center; padding: 20px;">暂无图片</div>';
+            } else {
+                preview.innerHTML = dragImages.map((img, idx) => `
+                    <div class="item">
+                        <img src="${img.src}" alt="${img.name}">
+                        <span class="remove" onclick="removeDragImage(${idx})">×</span>
+                        <span class="filename">${img.name}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function clearDragImages() {
+            dragImages = [];
+            updateDragImagesPreview();
+            updateAnswerSelect();
+            hotspots.forEach(h => h.correct = '');
+            renderHotspots();
+        }
+
+        function removeDragImage(index) {
+            dragImages.splice(index, 1);
+            updateDragImagesPreview();
+            updateAnswerSelect();
+            
+            hotspots.forEach(h => {
+                if (!dragImages.some(img => img.name === h.correct)) {
+                    h.correct = '';
+                }
+            });
+            renderHotspots();
+        }
+
+        function updateAnswerSelect() {
+            const container = document.getElementById('correctAnswersContainer');
+            if (dragImages.length === 0) {
+                container.innerHTML = '<span style="color: #999; font-size: 13px;">请先添加可拖拽图片</span>';
+                return;
+            }
+            container.innerHTML = dragImages.map(img => `
+                <label style="display: flex; align-items: center; gap: 4px; padding: 4px 8px; background: #f5f5f5; border-radius: 4px; cursor: pointer;">
+                    <input type="checkbox" class="correct-answer-checkbox" value="${img.name}">
+                    <span style="font-size: 13px;">${img.name}</span>
+                </label>
+            `).join('');
+            
+            // 为多选框添加事件监听
+            const checkboxes = container.querySelectorAll('.correct-answer-checkbox');
+            checkboxes.forEach(cb => {
+                cb.addEventListener('change', updateSelectedHotspotAnswers);
+            });
+            
+            // 如果有选中的热区，更新多选框状态
+            if (selectedHotspot) {
+                checkboxes.forEach(cb => {
+                    cb.checked = selectedHotspot.correct.includes(cb.value);
+                });
+            }
+        }
+
+        function showCanvas() {
+            const canvas = document.getElementById('canvasContainer');
+            const img = document.getElementById('targetImage');
+            img.src = targetImageSrc;
+            canvas.style.display = 'block';
+        }
+
+        function addHotspot() {
+            // 自动计算下一个编号
+            const existingNums = hotspots.map(h => h.num);
+            const num = existingNums.length > 0 ? Math.max(...existingNums) + 1 : 1;
+            
+            // 获取所有选中的正确答案
+            const checkboxes = document.querySelectorAll('.correct-answer-checkbox:checked');
+            const correct = Array.from(checkboxes).map(cb => cb.value);
+            
+            const score = parseInt(document.getElementById('hotspotScore').value) || 10;
+            const x = parseInt(document.getElementById('hotspotX').value) || 10;
+            const y = parseInt(document.getElementById('hotspotY').value) || 10;
+            const width = parseInt(document.getElementById('hotspotWidth').value) || 20;
+            const height = parseInt(document.getElementById('hotspotHeight').value) || 15;
+
+            const newHotspot = {
+                id: Date.now(),
+                num,
+                score,
+                correct,
+                x,
+                y,
+                width,
+                height
+            };
+
+            hotspots.push(newHotspot);
+            hotspots.sort((a, b) => a.num - b.num);
+            selectedHotspot = newHotspot;
+            renderHotspots();
+            updateForm(newHotspot);
+            document.getElementById('deleteBtn').disabled = false;
+            document.getElementById('deleteBtn').style.opacity = '1';
+            document.getElementById('deleteBtn').style.cursor = 'pointer';
+            document.getElementById('clearBtn').disabled = false;
+            document.getElementById('clearBtn').style.opacity = '1';
+            document.getElementById('clearBtn').style.cursor = 'pointer';
+        }
+
+        function deleteHotspot() {
+            if (selectedHotspot) {
+                hotspots = hotspots.filter(h => h.id !== selectedHotspot.id);
+                selectedHotspot = null;
+                renderHotspots();
+                if (hotspots.length === 0) {
+                    document.getElementById('deleteBtn').disabled = true;
+                    document.getElementById('deleteBtn').style.opacity = '0.5';
+                    document.getElementById('deleteBtn').style.cursor = 'not-allowed';
+                }
+                document.getElementById('clearBtn').disabled = true;
+                document.getElementById('clearBtn').style.opacity = '0.5';
+                document.getElementById('clearBtn').style.cursor = 'not-allowed';
+            }
+        }
+
+        function clearSelection() {
+            selectedHotspot = null;
+            renderHotspots();
+            document.getElementById('clearBtn').disabled = true;
+            document.getElementById('clearBtn').style.opacity = '0.5';
+            document.getElementById('clearBtn').style.cursor = 'not-allowed';
+            // 清除多选框选中状态
+            const checkboxes = document.querySelectorAll('.correct-answer-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = false;
+            });
+        }
+
+        function updateSelectedHotspotAnswers() {
+            if (!selectedHotspot) return;
+            const checkboxes = document.querySelectorAll('.correct-answer-checkbox:checked');
+            selectedHotspot.correct = Array.from(checkboxes).map(cb => cb.value);
+            renderHotspots();
+        }
+
+        function selectHotspot(hotspot) {
+            selectedHotspot = hotspot;
+            renderHotspots();
+            updateForm(hotspot);
+            document.getElementById('deleteBtn').disabled = false;
+            document.getElementById('deleteBtn').style.opacity = '1';
+            document.getElementById('deleteBtn').style.cursor = 'pointer';
+            document.getElementById('clearBtn').disabled = false;
+            document.getElementById('clearBtn').style.opacity = '1';
+            document.getElementById('clearBtn').style.cursor = 'pointer';
+            document.getElementById('clearBtn').style.display = 'block';
+        }
+
+        function updateForm(hotspot) {
+            document.getElementById('hotspotNum').value = hotspot.num;
+            document.getElementById('hotspotScore').value = hotspot.score || 10;
+            document.getElementById('hotspotX').value = hotspot.x;
+            document.getElementById('hotspotY').value = hotspot.y;
+            document.getElementById('hotspotWidth').value = hotspot.width;
+            document.getElementById('hotspotHeight').value = hotspot.height;
+            
+            // 更新多选框状态
+            const checkboxes = document.querySelectorAll('.correct-answer-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = hotspot.correct.includes(cb.value);
+            });
+        }
+
+        function renderHotspots() {
+            const container = document.getElementById('canvasContainer');
+            const list = document.getElementById('hotspotsList');
+            const targetImg = document.getElementById('targetImage');
+
+            while (container.children.length > 1) {
+                container.removeChild(container.lastChild);
+            }
+
+            // 使用图片的rect而不是容器的rect
+            const imgRect = targetImg.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+            
+            // 计算图片相对于容器的偏移
+            const offsetX = imgRect.left - containerRect.left;
+            const offsetY = imgRect.top - containerRect.top;
+
+            hotspots.forEach(hotspot => {
+                const overlay = document.createElement('div');
+                overlay.className = `hotspot-overlay ${selectedHotspot?.id === hotspot.id ? 'active' : ''}`;
+                
+                // 热区百分比基于图片尺寸，再加上偏移
+                const x = offsetX + (hotspot.x / 100) * imgRect.width;
+                const y = offsetY + (hotspot.y / 100) * imgRect.height;
+                const width = (hotspot.width / 100) * imgRect.width;
+                const height = (hotspot.height / 100) * imgRect.height;
+                
+                overlay.style.left = x + 'px';
+                overlay.style.top = y + 'px';
+                overlay.style.width = Math.max(30, width) + 'px';
+                overlay.style.height = Math.max(30, height) + 'px';
+                overlay.dataset.id = hotspot.id;
+                overlay.innerHTML = `<span class="num-badge">${hotspot.num}</span><div class="resize-handle"></div>`;
+                container.appendChild(overlay);
+
+                overlay.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectHotspot(hotspot);
+                });
+            });
+
+            list.innerHTML = hotspots.map(h => `
+                <div class="hotspot-item ${selectedHotspot?.id === h.id ? 'active' : ''}" onclick="selectHotspot({id: ${h.id}, num: ${h.num}, score: ${h.score || 10}, correct: ['${Array.isArray(h.correct) ? h.correct.join("', '") : h.correct}'], x: ${h.x}, y: ${h.y}, width: ${h.width}, height: ${h.height}})">
+                    <span class="num">${h.num}</span>
+                    <span class="target">${h.score || 10}分: ${Array.isArray(h.correct) && h.correct.length > 0 ? h.correct.join(', ') : '未设置'}</span>
+                </div>
+            `).join('') || '<div style="color: #999; text-align: center; padding: 20px;">暂无热区</div>';
+        }
+
+        function bindCanvasEvents() {
+            const canvas = document.getElementById('canvasContainer');
+            
+            if (canvas) {
+                canvas.addEventListener('click', (e) => {
+                    if (e.target === canvas || e.target.classList.contains('target-image')) {
+                        clearSelection();
+                    }
+                });
+            }
+
+            document.addEventListener('mousedown', (e) => {
+                const overlay = e.target.closest('.hotspot-overlay');
+                const resizeHandle = e.target.closest('.resize-handle');
+                
+                if (resizeHandle && overlay) {
+                    isResizing = true;
+                    const hotspot = hotspots.find(h => h.id === parseInt(overlay.dataset.id));
+                    resizeStartX = e.clientX;
+                    resizeStartY = e.clientY;
+                    hotspotStartWidth = hotspot.width;
+                    hotspotStartHeight = hotspot.height;
+                } else if (overlay && !resizeHandle) {
+                    isDragging = true;
+                    selectedHotspot = hotspots.find(h => h.id === parseInt(overlay.dataset.id));
+                    dragStartX = e.clientX;
+                    dragStartY = e.clientY;
+                    hotspotStartX = selectedHotspot.x;
+                    hotspotStartY = selectedHotspot.y;
+                    renderHotspots();
+                    updateForm(selectedHotspot);
+                    document.getElementById('deleteBtn').disabled = false;
+                    document.getElementById('deleteBtn').style.opacity = '1';
+                    document.getElementById('deleteBtn').style.cursor = 'pointer';
+                    document.getElementById('clearBtn').disabled = false;
+                    document.getElementById('clearBtn').style.opacity = '1';
+                    document.getElementById('clearBtn').style.cursor = 'pointer';
+                }
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (isDragging && selectedHotspot) {
+                    const img = document.getElementById('targetImage');
+                    const rect = img.getBoundingClientRect();
+                    
+                    const dx = e.clientX - dragStartX;
+                    const dy = e.clientY - dragStartY;
+                    
+                    const dxPercent = (dx / rect.width) * 100;
+                    const dyPercent = (dy / rect.height) * 100;
+                    
+                    selectedHotspot.x = Math.max(0, Math.min(95, hotspotStartX + dxPercent));
+                    selectedHotspot.y = Math.max(0, Math.min(95, hotspotStartY + dyPercent));
+                    
+                    renderHotspots();
+                    updateForm(selectedHotspot);
+                }
+                
+                if (isResizing && selectedHotspot) {
+                    const img = document.getElementById('targetImage');
+                    const rect = img.getBoundingClientRect();
+                    
+                    const dx = e.clientX - resizeStartX;
+                    const dy = e.clientY - resizeStartY;
+                    
+                    const dwPercent = (dx / rect.width) * 100;
+                    const dhPercent = (dy / rect.height) * 100;
+                    
+                    selectedHotspot.width = Math.max(5, Math.min(90, hotspotStartWidth + dwPercent));
+                    selectedHotspot.height = Math.max(5, Math.min(90, hotspotStartHeight + dhPercent));
+                    
+                    renderHotspots();
+                    updateForm(selectedHotspot);
+                }
+            });
+
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+                isResizing = false;
+            });
+
+            document.getElementById('hotspotX').addEventListener('change', updateSelectedHotspotPosition);
+            document.getElementById('hotspotY').addEventListener('change', updateSelectedHotspotPosition);
+            document.getElementById('hotspotWidth').addEventListener('change', updateSelectedHotspotSize);
+            document.getElementById('hotspotHeight').addEventListener('change', updateSelectedHotspotSize);
+            document.getElementById('hotspotNum').addEventListener('change', updateSelectedHotspotNum);
+        }
+
+        function updateSelectedHotspotPosition() {
+            if (selectedHotspot) {
+                selectedHotspot.x = Math.max(0, Math.min(90, parseInt(document.getElementById('hotspotX').value) || 0));
+                selectedHotspot.y = Math.max(0, Math.min(85, parseInt(document.getElementById('hotspotY').value) || 0));
+                renderHotspots();
+            }
+        }
+
+        function updateSelectedHotspotSize() {
+            if (selectedHotspot) {
+                selectedHotspot.width = Math.max(5, Math.min(50, parseInt(document.getElementById('hotspotWidth').value) || 5));
+                selectedHotspot.height = Math.max(5, Math.min(40, parseInt(document.getElementById('hotspotHeight').value) || 5));
+                renderHotspots();
+            }
+        }
+
+        function updateSelectedHotspotNum() {
+            if (selectedHotspot) {
+                const newNum = parseInt(document.getElementById('hotspotNum').value);
+                if (newNum && !hotspots.some(h => h.id !== selectedHotspot.id && h.num === newNum)) {
+                    selectedHotspot.num = newNum;
+                    hotspots.sort((a, b) => a.num - b.num);
+                    renderHotspots();
+                }
+            }
+        }
+
+        function exportQuiz() {
+            const code = generateExportCode();
+            const blob = new Blob([code], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Dquestion.html';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function previewQuiz() {
+            const code = generateExportCode();
+            const blob = new Blob([code], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            window.open(url, '_blank');
+        }
+
+        function generateExportCode() {
+            const randomOrder = document.getElementById('randomOrder').checked;
+            const quizQuestion = document.getElementById('quizQuestion').value.trim();
+            const dragImagesData = JSON.stringify(dragImages.map(img => ({name: img.name, src: img.src})));
+            
+            return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拖拽匹配题</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { text-align: center; color: white; margin-bottom: 25px; }
+        .main {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+        .drag-items {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 18px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .drag-item {
+            height: 85px;
+            max-width: 130px;
+            cursor: grab;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            object-fit: contain;
+        }
+        .drag-item:hover { transform: translateY(-3px); }
+        .drag-item.dragging { opacity: 0.6; cursor: grabbing; }
+        .quiz-question {
+            font-size: 15px;
+            font-weight: normal;
+            font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+            color: #333;
+            text-align: left;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #2196F3;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .target-container {
+            position: relative;
+            max-width: 650px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 10px;
+        }
+        .target-image {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            display: block;
+        }
+        .hotspot {
+            position: absolute;
+            border: 3px dashed #ff6b6b;
+            background: rgba(255, 107, 107, 0.15);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s, border-color 0.3s, opacity 0.3s;
+        }
+        .hotspot:hover { background: rgba(255, 107, 107, 0.25); }
+        .hotspot.drag-over {
+            background: rgba(76, 175, 80, 0.3);
+            border-color: #4CAF50;
+        }
+        .hotspot.filled {
+            background: rgba(76, 175, 80, 0.4);
+            border-color: #4CAF50;
+            border-style: solid;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .hotspot.filled img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 5px;
+        }
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-success { background: #4CAF50; color: white; }
+        .btn-success:hover { background: #45a049; }
+        .btn-warning { background: #ff9800; color: white; }
+        .btn-warning:hover { background: #f57c00; }
+        .btn-info { background: #2196F3; color: white; }
+        .btn-info:hover { background: #1976D2; }
+        .score-box {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            transition: all 0.3s ease;
+        }
+        .score-box.highlight {
+            background: #4CAF50;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+        }
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .score-box.flashing {
+            animation: flash 0.5s ease 3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 拖拽匹配题</h1>
+        <div class="main">
+            <div class="quiz-question">${quizQuestion || '请将图片拖放到对应的位置'}</div>
+            <div class="drag-items" id="dragItems"></div>
+            <div class="target-container" id="targetContainer">
+                <img src="${targetImageSrc}" class="target-image" id="targetImg">
+                ${hotspots.map(h => `<div class="hotspot" id="hotspot_${h.id}" data-correct="${Array.isArray(h.correct) ? h.correct.join(',') : h.correct}" data-x="${h.x}" data-y="${h.y}" data-w="${h.width}" data-h="${h.height}"></div>`).join('\n                ')}
+            </div>
+            <div class="score-box" id="scoreBox">得分：0 / ${hotspots.length * 10}</div>
+            <div class="actions">
+                <button class="btn btn-success" onclick="checkAnswers()">✅ 提交答案</button>
+                <button class="btn btn-warning" onclick="resetAll()">🔄 重置</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const hotspotsData = ${JSON.stringify(hotspots)};
+        const dragImagesData = ${dragImagesData};
+        const randomOrder = ${randomOrder};
+        let score = 0;
+        
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+        
+        function positionHotspots() {
+            const img = document.getElementById('targetImg');
+            const container = document.getElementById('targetContainer');
+            if (!img || !container) return;
+            const imgRect = img.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+            const offsetX = imgRect.left - containerRect.left;
+            const offsetY = imgRect.top - containerRect.top;
+            hotspotsData.forEach(h => {
+                const el = document.getElementById('hotspot_' + h.id);
+                if (el) {
+                    el.style.left = (offsetX + (h.x / 100) * imgRect.width) + 'px';
+                    el.style.top = (offsetY + (h.y / 100) * imgRect.height) + 'px';
+                    el.style.width = (h.width / 100) * imgRect.width + 'px';
+                    el.style.height = (h.height / 100) * imgRect.height + 'px';
+                }
+            });
+        }
+        
+        function initDragImages() {
+            const container = document.getElementById('dragItems');
+            let images = [...dragImagesData];
+            if (randomOrder) {
+                images = shuffleArray(images);
+            }
+            container.innerHTML = images.map(img => \`
+                <img src="\${img.src}" class="drag-item" draggable="true" data-img="\${img.name}">
+            \`).join('');
+            
+            document.querySelectorAll('.drag-item').forEach(item => {
+                item.addEventListener('dragstart', e => {
+                    e.target.classList.add('dragging');
+                });
+                item.addEventListener('dragend', e => {
+                    e.target.classList.remove('dragging');
+                });
+            });
+            
+            document.querySelectorAll('.hotspot').forEach(hotspot => {
+                hotspot.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    hotspot.classList.add('drag-over');
+                });
+                hotspot.addEventListener('dragleave', e => {
+                    hotspot.classList.remove('drag-over');
+                });
+                hotspot.addEventListener('drop', e => {
+                    e.preventDefault();
+                    hotspot.classList.remove('drag-over');
+                    const dragged = document.querySelector('.dragging');
+                    if (dragged) {
+                        if (hotspot.querySelector('img')) {
+                            const existing = hotspot.querySelector('img');
+                            document.getElementById('dragItems').appendChild(existing);
+                            existing.classList.add('drag-item');
+                            existing.draggable = true;
+                        }
+                        const img = dragged.cloneNode(true);
+                        img.classList.remove('dragging');
+                        img.classList.remove('drag-item');
+                        img.draggable = false;
+                        hotspot.innerHTML = '';
+                        hotspot.appendChild(img);
+                        hotspot.classList.add('filled');
+                        dragged.remove();
+                    }
+                });
+            });
+        }
+        
+        function checkAnswers() {
+            score = 0;
+            document.querySelectorAll('.hotspot').forEach((hotspot, idx) => {
+                const correctAnswers = hotspotsData[idx].correct;
+                const img = hotspot.querySelector('img');
+                if (img && (Array.isArray(correctAnswers) ? correctAnswers.includes(img.dataset.img) : img.dataset.img === correctAnswers)) {
+                    score += (hotspotsData[idx].score || 10);
+                }
+            });
+            const scoreBox = document.getElementById('scoreBox');
+            const totalScore = hotspotsData.reduce((sum, h) => sum + (h.score || 10), 0);
+            scoreBox.textContent = \`得分：\${score} / \${totalScore}\`;
+            
+            scoreBox.classList.add('highlight', 'flashing');
+            setTimeout(() => {
+                scoreBox.classList.remove('highlight', 'flashing');
+            }, 1500);
+        }
+        
+        function resetAll() {
+            score = 0;
+            const scoreBox = document.getElementById('scoreBox');
+            const totalScore = hotspotsData.reduce((sum, h) => sum + (h.score || 10), 0);
+            scoreBox.textContent = \`得分：0 / \${totalScore}\`;
+            scoreBox.classList.remove('highlight', 'flashing');
+            document.querySelectorAll('.hotspot').forEach(hotspot => {
+                hotspot.innerHTML = '';
+                hotspot.classList.remove('filled');
+            });
+            initDragImages();
+        }
+        
+        document.getElementById('targetImg').addEventListener('load', function() {
+            positionHotspots();
+        });
+        positionHotspots();
+        initDragImages();
+    <\/script>
+</body>
+</html>`;
+        }
+
+        function resetAll() {
+            hotspots = [];
+            selectedHotspot = null;
+            dragImages = [];
+            targetImageSrc = '';
+            
+            document.getElementById('targetUpload').innerHTML = `
+                <div class="upload-icon">🎯</div>
+                <div class="upload-text">拖拽或点击选择</div>
+                <input type="file" id="targetFile" class="hidden" accept="image/*" onchange="handleTargetUpload(this)">
+            `;
+            document.getElementById('targetUpload').onclick = function() {
+                document.getElementById('targetFile').click();
+            };
+            document.getElementById('canvasContainer').style.display = 'none';
+            updateDragImagesPreview();
+            updateAnswerSelect();
+            renderHotspots();
+            
+            document.getElementById('deleteBtn').disabled = true;
+            document.getElementById('deleteBtn').style.opacity = '0.5';
+            document.getElementById('deleteBtn').style.cursor = 'not-allowed';
+            document.getElementById('clearBtn').disabled = true;
+            document.getElementById('clearBtn').style.opacity = '0.5';
+            document.getElementById('clearBtn').style.cursor = 'not-allowed';
+            document.getElementById('hotspotNum').value = '1';
+            document.getElementById('hotspotScore').value = '10';
+            document.getElementById('hotspotX').value = '10';
+            document.getElementById('hotspotY').value = '10';
+            document.getElementById('hotspotWidth').value = '20';
+            document.getElementById('hotspotHeight').value = '15';
+            
+            // 清除多选框
+            const checkboxes = document.querySelectorAll('.correct-answer-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = false;
+            });
+        }
+
+        // ==================== 多题目管理功能 ====================
+        
+        function showQuestionMsg(msg) {
+            const el = document.getElementById('questionMsg');
+            if (el) {
+                el.textContent = msg;
+                setTimeout(() => { el.textContent = ''; }, 3000);
+            }
+        }
+        
+        function addNewQuestion() {
+            // 保存当前题目（如果有）
+            if (hotspots.length > 0 && targetImageSrc) {
+                saveCurrentQuestion(true);
+            }
+            
+            // 重置当前状态，创建新题目
+            resetAll();
+            document.getElementById('quizQuestion').value = '';
+            currentQuestionIndex = -1;
+            renderQuestionsList();
+            showQuestionMsg('✅ 已创建新题目，请设置题目内容');
+        }
+        
+        function saveCurrentQuestion(silent) {
+            if (!targetImageSrc || hotspots.length === 0) {
+                showQuestionMsg('❌ 请先添加目标图片和热区');
+                return;
+            }
+            
+            const questionData = {
+                id: Date.now(),
+                questionText: document.getElementById('quizQuestion').value,
+                targetImageSrc: targetImageSrc,
+                dragImages: [...dragImages],
+                hotspots: [...hotspots],
+                randomOrder: document.getElementById('randomOrder').checked
+            };
+            
+            if (currentQuestionIndex >= 0) {
+                // 更新现有题目
+                questions[currentQuestionIndex] = questionData;
+            } else {
+                // 添加新题目
+                questions.push(questionData);
+                currentQuestionIndex = questions.length - 1;
+            }
+            
+            renderQuestionsList();
+            if (!silent) showQuestionMsg(`✅ 题目已保存！当前共 ${questions.length} 个题目`);
+        }
+        
+        function loadQuestion(index) {
+            if (index < 0 || index >= questions.length) return;
+            
+            const q = questions[index];
+            currentQuestionIndex = index;
+            
+            // 恢复题目数据
+            document.getElementById('quizQuestion').value = q.questionText || '';
+            targetImageSrc = q.targetImageSrc;
+            dragImages = [...q.dragImages];
+            hotspots = [...q.hotspots];
+            document.getElementById('randomOrder').checked = q.randomOrder;
+            
+            // 更新UI
+            document.getElementById('targetUpload').innerHTML = `
+                <div class="upload-icon">✅</div>
+                <div class="upload-text">已选择</div>
+                <input type="file" id="targetFile" class="hidden" accept="image/*" onchange="handleTargetUpload(this)">
+            `;
+            document.getElementById('targetUpload').onclick = function() {
+                document.getElementById('targetFile').click();
+            };
+            
+            showCanvas();
+            updateDragImagesPreview();
+            updateAnswerSelect();
+            renderHotspots();
+            renderQuestionsList();
+        }
+        
+        function deleteQuestion(index, event) {
+            event.stopPropagation();
+            if (confirm('确定要删除这个题目吗？')) {
+                questions.splice(index, 1);
+                if (currentQuestionIndex === index) {
+                    currentQuestionIndex = -1;
+                    resetAll();
+                } else if (currentQuestionIndex > index) {
+                    currentQuestionIndex--;
+                }
+                renderQuestionsList();
+            }
+        }
+        
+        function renderQuestionsList() {
+            const list = document.getElementById('questionsList');
+            if (questions.length === 0) {
+                list.innerHTML = '<div style="color: #999; text-align: center; padding: 10px;">暂无题目</div>';
+                return;
+            }
+            
+            list.innerHTML = questions.map((q, index) => {
+                const totalScore = q.hotspots.reduce((sum, h) => sum + (h.score || 10), 0);
+                const isActive = index === currentQuestionIndex;
+                return `
+                    <div class="question-item ${isActive ? 'active' : ''}" onclick="loadQuestion(${index})" style="
+                        padding: 10px;
+                        margin-bottom: 8px;
+                        background: ${isActive ? '#e3f2fd' : '#f8f9fa'};
+                        border-radius: 6px;
+                        cursor: pointer;
+                        border-left: 3px solid ${isActive ? '#2196F3' : 'transparent'};
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                    ">
+                        <div>
+                            <div style="font-weight: 600; font-size: 13px;">题目 ${index + 1}</div>
+                            <div style="font-size: 11px; color: #666;">${q.hotspots.length}个热区 · 共${totalScore}分</div>
+                        </div>
+                        <button class="btn btn-danger btn-sm" onclick="deleteQuestion(${index}, event)" style="width: auto; padding: 4px 8px; font-size: 11px;">删除</button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function exportAllQuestions() {
+            if (questions.length === 0) {
+                showQuestionMsg('❌ 请先添加题目');
+                return;
+            }
+            
+            // 保存当前题目
+            if (hotspots.length > 0 && targetImageSrc) {
+                saveCurrentQuestion(true);
+            }
+            
+            const code = generateMultiQuestionsCode();
+            const blob = new Blob([code], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Dquestions.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            showQuestionMsg(`✅ 已导出 ${questions.length} 个题目`);
+        }
+        
+        function generateMultiQuestionsCode() {
+            const randomOrder = document.getElementById('randomOrder').checked;
+            
+            const questionsData = questions.map((q, idx) => ({
+                index: idx,
+                questionText: q.questionText,
+                targetImageSrc: q.targetImageSrc,
+                dragImages: q.dragImages,
+                hotspots: q.hotspots,
+                randomOrder: q.randomOrder
+            }));
+            
+            return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拖拽匹配题</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+        }
+        .container { max-width: 1100px; margin: 0 auto; }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 15px;
+            font-size: 22px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .layout-wrapper {
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+        .main {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            margin-bottom: 15px;
+        }
+        .answer-card {
+            width: 200px;
+            position: sticky;
+            top: 15px;
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+        .answer-card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #eee;
+            text-align: center;
+        }
+        .score-summary {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .score-summary .total-label {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 3px;
+        }
+        .score-summary .total-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2196F3;
+        }
+        .progress-track {
+            height: 4px;
+            background: #e0e0e0;
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+        .progress-text {
+            font-size: 10px;
+            color: #999;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .question-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .q-grid-btn {
+            padding: 7px 3px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .q-grid-btn:hover { border-color: #2196F3; }
+        .q-grid-btn.active {
+            background: #2196F3;
+            color: white;
+            border-color: transparent;
+        }
+        .q-grid-btn.completed {
+            background: #4CAF50;
+            color: white;
+            border-color: transparent;
+        }
+        .nav-buttons {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .nav-btn-sm {
+            flex: 1;
+            padding: 8px 6px;
+            border: none;
+            border-radius: 6px;
+            background: #e3f2fd;
+            color: #1976D2;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .nav-btn-sm:hover { background: #bbdefb; }
+        .nav-btn-sm.primary {
+            background: #2196F3;
+            color: white;
+        }
+        .nav-btn-sm.primary:hover { background: #1976D2; }
+        .nav-btn-sm:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .show-score-btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #2196F3;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+        .show-score-btn:hover { background: #1976D2; }
+        .quiz-question {
+            font-size: 14px;
+            font-weight: normal;
+            font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+            color: #333;
+            text-align: left;
+            padding: 12px;
+            background: #e3f2fd;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            border-left: 3px solid #2196F3;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .drag-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            padding: 18px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        .drag-item {
+            height: 85px;
+            max-width: 130px;
+            cursor: grab;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            object-fit: contain;
+        }
+        .drag-item:hover { transform: translateY(-3px); }
+        .drag-item.dragging { opacity: 0.6; cursor: grabbing; }
+        .target-container {
+            position: relative;
+            max-width: 650px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 10px;
+        }
+        .target-image {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            display: block;
+        }
+        .hotspot {
+            position: absolute;
+            border: 3px dashed #ff6b6b;
+            background: rgba(255, 107, 107, 0.15);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s, border-color 0.3s, opacity 0.3s;
+        }
+        .hotspot:hover { background: rgba(255, 107, 107, 0.25); }
+        .hotspot.drag-over {
+            background: rgba(76, 175, 80, 0.3);
+            border-color: #4CAF50;
+        }
+        .hotspot.filled {
+            background: rgba(76, 175, 80, 0.4);
+            border-color: #4CAF50;
+            border-style: solid;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .hotspot.filled img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 5px;
+        }
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-success { background: #4CAF50; color: white; }
+        .btn-success:hover { background: #45a049; }
+        .btn-warning { background: #ff9800; color: white; }
+        .btn-warning:hover { background: #f57c00; }
+        .btn-info { background: #2196F3; color: white; }
+        .btn-info:hover { background: #1976D2; }
+        .score-box {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            transition: all 0.3s ease;
+        }
+        .score-box.highlight {
+            background: #4CAF50;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+        }
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .score-box.flashing {
+            animation: flash 0.5s ease 3;
+        }
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .total-score-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .total-score-overlay.show { display: flex; }
+        .total-score-box {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .total-score-title {
+            font-size: 22px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .total-score-value {
+            font-size: 48px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+        .score-details {
+            text-align: left;
+            margin-top: 20px;
+        }
+        .score-detail-item {
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 拖拽匹配题</h1>
+        
+        <div class="layout-wrapper">
+            <div class="main" id="questionContainer"></div>
+            
+            <div class="answer-card" id="answerCard">
+                <div class="answer-card-title">📋 答题卡</div>
+                <div class="score-summary">
+                    <div class="total-label">当前得分</div>
+                    <div class="total-value"><span id="totalScoreDisplay">0</span> / <span id="totalMaxScore">0</span></div>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+                <div class="progress-text" id="progressText">已完成 0 / ${questions.length} 题</div>
+                <div class="question-grid" id="questionGrid"></div>
+                <div class="nav-buttons">
+                    <button class="nav-btn-sm" id="prevBtn" onclick="prevQuestion()" disabled>⬅️ 上一题</button>
+                    <button class="nav-btn-sm primary" id="nextBtn" onclick="nextQuestion()">下一题 ➡️</button>
+                </div>
+                <button class="show-score-btn" id="showScoreBtn" onclick="showTotalScore()" style="display:none;">📊 查看总成绩</button>
+            </div>
+        </div>
+        
+        <div class="total-score-overlay" id="totalScoreOverlay" onclick="if(event.target===this) backToQuestions()">
+            <div class="total-score-box" id="totalScoreBox">
+                <div class="total-score-title">🎉 查看总成绩！</div>
+                <div class="total-score-value" id="finalTotalScore">0</div>
+                <div style="font-size: 18px; color: #666; margin-bottom: 20px;">总分</div>
+                <div class="score-details" id="scoreDetails"></div>
+                <div class="actions" style="margin-top: 30px;">
+                    <button class="btn btn-success" onclick="restartAll()">🔄 重新开始</button>
+                    <button class="btn btn-info" onclick="backToQuestions()">↩️ 返回答题</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const questionsData = ${JSON.stringify(questionsData)};
+        let currentQuestionIndex = 0;
+        let questionScores = new Array(questionsData.length).fill(null);
+        let totalScore = 0;
+        let totalMaxScore = 0;
+        
+        function init() {
+            document.getElementById('showScoreBtn').style.display = 'none';
+            renderAnswerCard();
+            loadQuestion(0);
+            calculateTotalMaxScore();
+            const img = document.getElementById('targetImg_0');
+            if (img) {
+                img.addEventListener('load', function() {
+                    positionHotspots(0);
+                });
+            }
+        }
+        
+        function calculateTotalMaxScore() {
+            totalMaxScore = questionsData.reduce((sum, q) => {
+                return sum + q.hotspots.reduce((hSum, h) => hSum + (h.score || 10), 0);
+            }, 0);
+            document.getElementById('totalMaxScore').textContent = totalMaxScore;
+        }
+        
+        function renderAnswerCard() {
+            const grid = document.getElementById('questionGrid');
+            grid.innerHTML = questionsData.map((q, idx) => {
+                let className = 'q-grid-btn';
+                if (idx === currentQuestionIndex) className += ' active';
+                else if (questionScores[idx] !== null) className += ' completed';
+                return \`<button class="\${className}" onclick="goToQuestion(\${idx})">\${idx + 1}</button>\`;
+            }).join('');
+            
+            // Update progress
+            const completed = questionScores.filter(s => s !== null).length;
+            const percent = (completed / questionsData.length) * 100;
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('progressText').textContent = \`已完成 \${completed} / \${questionsData.length} 题\`;
+            
+            // Update navigation buttons
+            document.getElementById('prevBtn').disabled = currentQuestionIndex === 0;
+            if (currentQuestionIndex < questionsData.length - 1) {
+                document.getElementById('nextBtn').innerHTML = '下一题 ➡️';
+                document.getElementById('nextBtn').onclick = () => nextQuestion();
+                document.getElementById('showScoreBtn').style.display = 'none';
+            } else {
+                document.getElementById('nextBtn').innerHTML = '下一题 ➡️';
+                document.getElementById('nextBtn').disabled = true;
+                document.getElementById('showScoreBtn').style.display = 'block';
+            }
+        }
+        
+        function goToQuestion(index) {
+            currentQuestionIndex = index;
+            renderAnswerCard();
+            loadQuestion(index);
+            const img = document.getElementById('targetImg_' + index);
+            if (img) {
+                img.addEventListener('load', function() {
+                    positionHotspots(index);
+                });
+            }
+        }
+        
+        function loadQuestion(index) {
+            const q = questionsData[index];
+            const container = document.getElementById('questionContainer');
+            
+            // 计算题目总分
+            const questionMaxScore = q.hotspots.reduce((sum, h) => sum + (h.score || 10), 0);
+            
+            // 随机排序图片
+            let displayImages = [...q.dragImages];
+            if (q.randomOrder) {
+                displayImages = shuffleArray(displayImages);
+            }
+            
+            container.innerHTML = \`
+                <div class="quiz-question">\${q.questionText || '请将图片拖放到对应的位置'}</div>
+                <div class="drag-items" id="dragItems_\${index}">
+                    \${displayImages.map(img => \`<img src="\${img.src}" class="drag-item" draggable="true" data-img="\${img.name}" data-question="\${index}">\`).join('')}
+                </div>
+                <div class="target-container" id="targetContainer_\${index}">
+                    <img src="\${q.targetImageSrc}" class="target-image" id="targetImg_\${index}">
+                    \${q.hotspots.map(h => \`<div class="hotspot" id="hotspot_\${index}_\${h.id}" data-correct="\${Array.isArray(h.correct) ? h.correct.join(',') : h.correct}" data-score="\${h.score || 10}" data-x="\${h.x}" data-y="\${h.y}" data-w="\${h.width}" data-h="\${h.height}"></div>\`).join('')}
+                </div>
+                <div class="score-box" id="scoreBox_\${index}">得分：0 / \${questionMaxScore}</div>
+                <div class="actions">
+                    <button class="btn btn-success" onclick="checkAnswers(\${index})">✅ 提交答案</button>
+                    <button class="btn btn-warning" onclick="resetQuestion(\${index})">🔄 重置</button>
+                </div>
+            \`;
+            
+            positionHotspots(index);
+            initDragAndDrop(index);
+        }
+        
+        function positionHotspots(index) {
+            const img = document.getElementById('targetImg_' + index);
+            const container = document.getElementById('targetContainer_' + index);
+            if (!img || !container) return;
+            const imgRect = img.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+            const offsetX = imgRect.left - containerRect.left;
+            const offsetY = imgRect.top - containerRect.top;
+            const q = questionsData[index];
+            q.hotspots.forEach(h => {
+                const el = document.getElementById('hotspot_' + index + '_' + h.id);
+                if (el) {
+                    el.style.left = (offsetX + (h.x / 100) * imgRect.width) + 'px';
+                    el.style.top = (offsetY + (h.y / 100) * imgRect.height) + 'px';
+                    el.style.width = (h.width / 100) * imgRect.width + 'px';
+                    el.style.height = (h.height / 100) * imgRect.height + 'px';
+                }
+            });
+        }
+        
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+        
+        function initDragAndDrop(questionIndex) {
+            const dragItems = document.querySelectorAll('#dragItems_' + questionIndex + ' .drag-item');
+            const hotspots = document.querySelectorAll('[id^="hotspot_' + questionIndex + '_"]');
+            
+            dragItems.forEach(item => {
+                item.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', item.dataset.img);
+                    item.classList.add('dragging');
+                });
+                
+                item.addEventListener('dragend', () => {
+                    item.classList.remove('dragging');
+                });
+            });
+            
+            hotspots.forEach(hotspot => {
+                hotspot.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    hotspot.classList.add('drag-over');
+                });
+                
+                hotspot.addEventListener('dragleave', () => {
+                    hotspot.classList.remove('drag-over');
+                });
+                
+                hotspot.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    hotspot.classList.remove('drag-over');
+                    const imgName = e.dataTransfer.getData('text/plain');
+                    const imgElement = document.querySelector('#dragItems_' + questionIndex + ' [data-img="' + imgName + '"]');
+                    if (imgElement) {
+                        const imgSrc = imgElement.src;
+                        hotspot.innerHTML = \`<img src="\${imgSrc}" data-img="\${imgName}">\`;
+                        hotspot.classList.add('filled');
+                    }
+                });
+            });
+        }
+        
+        function checkAnswers(questionIndex) {
+            const q = questionsData[questionIndex];
+            let score = 0;
+            let questionMaxScore = 0;
+            
+            q.hotspots.forEach(h => {
+                const hotspot = document.getElementById('hotspot_' + questionIndex + '_' + h.id);
+                const correctAnswers = Array.isArray(h.correct) ? h.correct : [h.correct];
+                const hotspotScore = h.score || 10;
+                questionMaxScore += hotspotScore;
+                
+                const img = hotspot.querySelector('img');
+                if (img && correctAnswers.includes(img.dataset.img)) {
+                    score += hotspotScore;
+                }
+            });
+            
+            questionScores[questionIndex] = score;
+            totalScore = questionScores.reduce((sum, s) => sum + (s || 0), 0);
+            
+            const scoreBox = document.getElementById('scoreBox_' + questionIndex);
+            scoreBox.textContent = \`得分：\${score} / \${questionMaxScore}\`;
+            scoreBox.classList.add('highlight', 'flashing');
+            setTimeout(() => {
+                scoreBox.classList.remove('highlight', 'flashing');
+            }, 1500);
+            
+            document.getElementById('totalScoreDisplay').textContent = totalScore;
+            renderAnswerCard();
+        }
+        
+        function resetQuestion(questionIndex) {
+            const q = questionsData[questionIndex];
+            q.hotspots.forEach(h => {
+                const hotspot = document.getElementById('hotspot_' + questionIndex + '_' + h.id);
+                hotspot.innerHTML = '';
+                hotspot.classList.remove('filled');
+            });
+            
+            questionScores[questionIndex] = null;
+            totalScore = questionScores.reduce((sum, s) => sum + (s || 0), 0);
+            document.getElementById('totalScoreDisplay').textContent = totalScore;
+            
+            const questionMaxScore = q.hotspots.reduce((sum, h) => sum + (h.score || 10), 0);
+            const scoreBox = document.getElementById('scoreBox_' + questionIndex);
+            scoreBox.textContent = \`得分：0 / \${questionMaxScore}\`;
+            scoreBox.classList.remove('highlight', 'flashing');
+            
+            renderAnswerCard();
+        }
+        
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                goToQuestion(currentQuestionIndex - 1);
+            }
+        }
+        
+        function nextQuestion() {
+            if (currentQuestionIndex < questionsData.length - 1) {
+                goToQuestion(currentQuestionIndex + 1);
+            }
+        }
+        
+        function showTotalScore() {
+            document.getElementById('finalTotalScore').textContent = totalScore + ' / ' + totalMaxScore;
+            
+            const details = document.getElementById('scoreDetails');
+            details.innerHTML = questionsData.map((q, idx) => {
+                const qMaxScore = q.hotspots.reduce((sum, h) => sum + (h.score || 10), 0);
+                const qScore = questionScores[idx] || 0;
+                const statusIcon = qScore === qMaxScore ? '✅' : '❌';
+                return \`
+                    <div class="score-detail-item">
+                        <span>\${statusIcon} 题目 \${idx + 1}</span>
+                        <span>\${qScore} / \${qMaxScore} 分</span>
+                    </div>
+                \`;
+            }).join('');
+            
+            document.getElementById('totalScoreOverlay').classList.add('show');
+        }
+        
+        function backToQuestions() {
+            document.getElementById('totalScoreOverlay').classList.remove('show');
+        }
+
+        function restartAll() {
+            questionScores = new Array(questionsData.length).fill(null);
+            totalScore = 0;
+            document.getElementById('totalScoreDisplay').textContent = '0';
+            document.getElementById('totalScoreOverlay').classList.remove('show');
+            
+            currentQuestionIndex = 0;
+            document.getElementById('showScoreBtn').style.display = 'none';
+            document.getElementById('nextBtn').disabled = false;
+            renderAnswerCard();
+            loadQuestion(0);
+        }
+        
+        init();
+    <\/script>
+</body>
+</html>`;
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

@@ -351,14 +351,42 @@ namespace LearnSite.DAL
     }
 
     public class ExamQuestionBank {
-        public List<Model.ExamQuestionBank> GetBankList(string teacherId = null) {
+        public List<Model.ExamQuestionBank> GetBankList(string teacherId = null, int? subjectId = null, int? gradeId = null, string unit = null) {
             var list = new List<Model.ExamQuestionBank>();
             var sql = "SELECT * FROM ExamQuestionBank WHERE Status = 1";
             var parameters = new List<SqlParameter>();
             if (!string.IsNullOrEmpty(teacherId)) { sql += " AND CreateBy = @CreateBy"; parameters.Add(new SqlParameter("@CreateBy", teacherId)); }
+            if (subjectId.HasValue) { sql += " AND SubjectId = @SubjectId"; parameters.Add(new SqlParameter("@SubjectId", subjectId.Value)); }
+            if (gradeId.HasValue) { sql += " AND GradeId = @GradeId"; parameters.Add(new SqlParameter("@GradeId", gradeId.Value)); }
+            if (!string.IsNullOrEmpty(unit)) { sql += " AND [Unit] = @Unit"; parameters.Add(new SqlParameter("@Unit", unit)); }
             sql += " ORDER BY CreateTime DESC";
             using (var reader = SqlHelper.ExecuteReader(CommandType.Text, sql, parameters.ToArray()))
-                while (reader.Read()) list.Add(new Model.ExamQuestionBank { BankId = Convert.ToInt32(reader["BankId"]), BankName = reader["BankName"] != DBNull.Value ? reader["BankName"].ToString() : null, QuestionCount = reader["QuestionCount"] != DBNull.Value ? Convert.ToInt32(reader["QuestionCount"]) : 0 });
+                while (reader.Read())
+                    list.Add(new Model.ExamQuestionBank {
+                        BankId = Convert.ToInt32(reader["BankId"]),
+                        BankName = reader["BankName"] != DBNull.Value ? reader["BankName"].ToString() : null,
+                        BankCode = reader["BankCode"] != DBNull.Value ? reader["BankCode"].ToString() : null,
+                        SubjectId = reader["SubjectId"] != DBNull.Value ? (int?)Convert.ToInt32(reader["SubjectId"]) : null,
+                        GradeId = reader["GradeId"] != DBNull.Value ? (int?)Convert.ToInt32(reader["GradeId"]) : null,
+                        Unit = reader["Unit"] != DBNull.Value ? reader["Unit"].ToString() : null,
+                        Description = reader["Description"] != DBNull.Value ? reader["Description"].ToString() : null,
+                        QuestionCount = reader["QuestionCount"] != DBNull.Value ? Convert.ToInt32(reader["QuestionCount"]) : 0,
+                        CreateTime = reader["CreateTime"] != DBNull.Value ? Convert.ToDateTime(reader["CreateTime"]) : DateTime.Now
+                    });
+            return list;
+        }
+
+        /// <summary>
+        /// 取该教师题库里已用过的单元列表（用于题库列表的单元筛选下拉）
+        /// </summary>
+        public List<string> GetUnits(string teacherId = null) {
+            var list = new List<string>();
+            var sql = "SELECT DISTINCT [Unit] FROM ExamQuestionBank WHERE Status = 1 AND [Unit] IS NOT NULL AND [Unit] <> ''";
+            var parameters = new List<SqlParameter>();
+            if (!string.IsNullOrEmpty(teacherId)) { sql += " AND CreateBy = @CreateBy"; parameters.Add(new SqlParameter("@CreateBy", teacherId)); }
+            sql += " ORDER BY [Unit]";
+            using (var reader = SqlHelper.ExecuteReader(CommandType.Text, sql, parameters.ToArray()))
+                while (reader.Read()) list.Add(reader[0].ToString());
             return list;
         }
         public Model.ExamQuestionBank GetBankById(int bankId) {
@@ -373,6 +401,7 @@ namespace LearnSite.DAL
                         BankCode = reader["BankCode"] != DBNull.Value ? reader["BankCode"].ToString() : null,
                         SubjectId = reader["SubjectId"] != DBNull.Value ? (int?)Convert.ToInt32(reader["SubjectId"]) : null,
                         GradeId = reader["GradeId"] != DBNull.Value ? (int?)Convert.ToInt32(reader["GradeId"]) : null,
+                        Unit = reader["Unit"] != DBNull.Value ? reader["Unit"].ToString() : null,
                         Description = reader["Description"] != DBNull.Value ? reader["Description"].ToString() : null,
                         QuestionCount = reader["QuestionCount"] != DBNull.Value ? Convert.ToInt32(reader["QuestionCount"]) : 0,
                         Status = reader["Status"] != DBNull.Value ? Convert.ToInt32(reader["Status"]) : 1,
@@ -385,21 +414,28 @@ namespace LearnSite.DAL
             return null;
         }
         public int AddBank(Model.ExamQuestionBank bank) {
-            var sql = "INSERT INTO ExamQuestionBank (BankName, BankCode, Status, CreateBy, CreateTime) VALUES (@BankName, @BankCode, @Status, @CreateBy, @CreateTime); SELECT SCOPE_IDENTITY()";
+            var sql = "INSERT INTO ExamQuestionBank (BankName, BankCode, SubjectId, GradeId, [Unit], Description, Status, CreateBy, CreateTime) VALUES (@BankName, @BankCode, @SubjectId, @GradeId, @Unit, @Description, @Status, @CreateBy, @CreateTime); SELECT SCOPE_IDENTITY()";
             return Convert.ToInt32(SqlHelper.ExecuteScalar(CommandType.Text, sql, new SqlParameter[] {
                 new SqlParameter("@BankName", bank.BankName ?? ""),
                 new SqlParameter("@BankCode", bank.BankCode ?? ""),
+                new SqlParameter("@SubjectId", bank.SubjectId ?? (object)DBNull.Value),
+                new SqlParameter("@GradeId", bank.GradeId ?? (object)DBNull.Value),
+                new SqlParameter("@Unit", string.IsNullOrEmpty(bank.Unit) ? (object)DBNull.Value : bank.Unit),
+                new SqlParameter("@Description", bank.Description ?? ""),
                 new SqlParameter("@Status", bank.Status),
                 new SqlParameter("@CreateBy", bank.CreateBy ?? ""),
                 new SqlParameter("@CreateTime", bank.CreateTime)
             }));
         }
         public bool UpdateBank(Model.ExamQuestionBank bank) {
-            return SqlHelper.ExecuteNonQuery(CommandType.Text, "UPDATE ExamQuestionBank SET BankName = @BankName, BankCode = @BankCode, Description = @Description, UpdateBy = @UpdateBy, UpdateTime = @UpdateTime WHERE BankId = @BankId",
+            return SqlHelper.ExecuteNonQuery(CommandType.Text, "UPDATE ExamQuestionBank SET BankName = @BankName, BankCode = @BankCode, SubjectId = @SubjectId, GradeId = @GradeId, [Unit] = @Unit, Description = @Description, UpdateBy = @UpdateBy, UpdateTime = @UpdateTime WHERE BankId = @BankId",
                 new SqlParameter[] {
                     new SqlParameter("@BankId", bank.BankId),
                     new SqlParameter("@BankName", bank.BankName ?? ""),
                     new SqlParameter("@BankCode", bank.BankCode ?? ""),
+                    new SqlParameter("@SubjectId", bank.SubjectId ?? (object)DBNull.Value),
+                    new SqlParameter("@GradeId", bank.GradeId ?? (object)DBNull.Value),
+                    new SqlParameter("@Unit", string.IsNullOrEmpty(bank.Unit) ? (object)DBNull.Value : bank.Unit),
                     new SqlParameter("@Description", bank.Description ?? ""),
                     new SqlParameter("@UpdateBy", bank.UpdateBy ?? ""),
                     new SqlParameter("@UpdateTime", DateTime.Now)
@@ -414,7 +450,7 @@ namespace LearnSite.DAL
     }
 
     public class ExamQuestion {
-        public Tuple<List<Model.ExamQuestion>, int> GetQuestionList(int bankId, int pageIndex, int pageSize, int? questionType = null, int? difficulty = null, string keyword = null, int? gradeId = null, int? courseId = null) {
+        public Tuple<List<Model.ExamQuestion>, int> GetQuestionList(int bankId, int pageIndex, int pageSize, int? questionType = null, int? difficulty = null, string keyword = null, int? gradeId = null, int? courseId = null, string knowledgePoint = null, string tag = null) {
             var list = new List<Model.ExamQuestion>();
             var sql = "SELECT * FROM ExamQuestion WHERE Status = 1";
             var countSql = "SELECT COUNT(*) FROM ExamQuestion WHERE Status = 1";
@@ -432,6 +468,8 @@ namespace LearnSite.DAL
             if (gradeId.HasValue) { sql += " AND GradeId = @GradeId"; countSql += " AND GradeId = @GradeId"; parameters.Add(new SqlParameter("@GradeId", gradeId.Value)); }
             if (courseId.HasValue) { sql += " AND CourseId = @CourseId"; countSql += " AND CourseId = @CourseId"; parameters.Add(new SqlParameter("@CourseId", courseId.Value)); }
             if (!string.IsNullOrEmpty(keyword)) { sql += " AND QuestionText LIKE @Keyword"; countSql += " AND QuestionText LIKE @Keyword"; parameters.Add(new SqlParameter("@Keyword", "%" + keyword + "%")); }
+            if (!string.IsNullOrEmpty(knowledgePoint)) { sql += " AND KnowledgePoint = @KnowledgePoint"; countSql += " AND KnowledgePoint = @KnowledgePoint"; parameters.Add(new SqlParameter("@KnowledgePoint", knowledgePoint)); }
+            if (!string.IsNullOrEmpty(tag)) { sql += " AND Tags LIKE @Tag"; countSql += " AND Tags LIKE @Tag"; parameters.Add(new SqlParameter("@Tag", "%" + tag + "%")); }
             var total = Convert.ToInt32(SqlHelper.ExecuteScalar(CommandType.Text, countSql, parameters.ToArray()));
             sql += " ORDER BY CreateTime DESC OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY";
             parameters.Add(new SqlParameter("@Offset", (pageIndex - 1) * pageSize));
@@ -439,6 +477,19 @@ namespace LearnSite.DAL
             using (var reader = SqlHelper.ExecuteReader(CommandType.Text, sql, parameters.ToArray()))
                 while (reader.Read()) list.Add(ReaderToQuestion(reader));
             return Tuple.Create(list, total);
+        }
+        /// <summary>
+        /// 取题库内已使用的知识点列表（用于题目列表的知识点筛选下拉）
+        /// </summary>
+        public List<string> GetKnowledgePoints(int bankId) {
+            var list = new List<string>();
+            var sql = "SELECT DISTINCT KnowledgePoint FROM ExamQuestion WHERE Status = 1 AND KnowledgePoint IS NOT NULL AND KnowledgePoint <> ''";
+            var parameters = new List<SqlParameter>();
+            if (bankId > 0) { sql += " AND BankId = @BankId"; parameters.Add(new SqlParameter("@BankId", bankId)); }
+            sql += " ORDER BY KnowledgePoint";
+            using (var reader = SqlHelper.ExecuteReader(CommandType.Text, sql, parameters.ToArray()))
+                while (reader.Read()) list.Add(reader[0].ToString());
+            return list;
         }
         public Model.ExamQuestion GetQuestionById(long questionId) {
             var sql = "SELECT * FROM ExamQuestion WHERE QuestionId = @QuestionId";

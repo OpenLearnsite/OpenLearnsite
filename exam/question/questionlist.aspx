@@ -25,7 +25,7 @@
         .select-bar .selected-info { color: #1d4ed8; font-weight: 700; }
         .table-card { padding: 0; overflow: hidden; }
         .table-wrap { overflow-x: auto; }
-        .question-table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 980px; }
+        .question-table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 1080px; }
         .question-table th, .question-table td { padding: 0.95rem 1rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
         .question-table th { background: #f8fafc; color: #475569; font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
         .question-table tr:hover td { background: #f8fafc; }
@@ -39,12 +39,15 @@
         .difficulty-2 { color: #d97706; font-weight: 700; }
         .difficulty-3 { color: #dc2626; font-weight: 700; }
         .question-content { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #334155; }
+        .knowledge-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #475569; }
         .actions a, .actions input { display: inline-flex; align-items: center; justify-content: center; margin-right: 0.55rem; padding: 0.38rem 0.75rem; border-radius: 999px; text-decoration: none; font-size: 0.78rem; font-weight: 600; }
         .actions a, .btn-select { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
         .actions .danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
         .pagination { padding: 1rem 1.25rem; text-align: center; }
         .pagination a, .pagination span { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2rem; height: 2.2rem; padding: 0 0.7rem; margin: 0 0.15rem; border: 1px solid #cbd5e1; border-radius: 0.8rem; color: #475569; text-decoration: none; }
         .pagination .current { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+        .export-hint { margin: 0.6rem 0 0; color: #64748b; font-size: 0.8rem; text-align: right; }
+        .qu-check, .qu-check-all { width: 1rem; height: 1rem; cursor: pointer; }
         @media (max-width: 900px) { .question-page { padding: 1rem; } .question-hero { flex-direction: column; } }
     </style>
 
@@ -59,8 +62,11 @@
                     <asp:Panel ID="pnlNormalButtons" runat="server" CssClass="hero-actions">
                         <a href="questionadd.aspx?bankId=<%= BankId %>" class="page-btn page-btn-primary">+ 添加题目</a>
                         <a href="questionimport.aspx?bankId=<%= BankId %>" class="page-btn page-btn-success">批量导入</a>
+                        <input type="button" value="批量导出" class="page-btn page-btn-secondary" onclick="doExport()" />
+                        <input type="button" value="导出ZIP(含图片)" class="page-btn page-btn-secondary" onclick="doExport('zip')" title="把选中题目用到的图片一起打包，跨站点导入时无需手工拷贝图片" />
                         <a href="banklist.aspx" class="page-btn page-btn-secondary">返回题库</a>
                     </asp:Panel>
+                    <% if (!IsSelectMode) { %><p class="export-hint" id="exportHint"></p><% } %>
                     <asp:Panel ID="pnlSelectButtons" runat="server" Visible="false" CssClass="hero-actions">
                         <asp:Button ID="btnConfirmSelect" runat="server" Text="确认选择" CssClass="page-btn page-btn-success" OnClick="btnConfirmSelect_Click" />
                         <a href="../paper/paperadd.aspx" class="page-btn page-btn-secondary">取消</a>
@@ -91,6 +97,7 @@
                         <asp:ListItem Value="12">矩阵单选</asp:ListItem>
                         <asp:ListItem Value="13">矩阵多选</asp:ListItem>
                         <asp:ListItem Value="14">NPS评分</asp:ListItem>
+                        <asp:ListItem Value="15">拖拽题</asp:ListItem>
                     </asp:DropDownList>
                     <asp:DropDownList ID="ddlDifficulty" runat="server" AutoPostBack="true" OnSelectedIndexChanged="Filter_Changed">
                         <asp:ListItem Value="">全部难度</asp:ListItem>
@@ -99,6 +106,9 @@
                         <asp:ListItem Value="3">困难</asp:ListItem>
                     </asp:DropDownList>
                     <asp:TextBox ID="txtKeyword" runat="server" placeholder="搜索题目内容..."></asp:TextBox>
+                    <asp:TextBox ID="txtTag" runat="server" placeholder="搜索标签..."></asp:TextBox>
+                    <asp:DropDownList ID="ddlKnowledgePoint" runat="server" AutoPostBack="true" OnSelectedIndexChanged="Filter_Changed"></asp:DropDownList>
+                    <asp:DropDownList ID="ddlGrade" runat="server" AutoPostBack="true" OnSelectedIndexChanged="Filter_Changed"></asp:DropDownList>
                     <asp:Button ID="btnSearch" runat="server" Text="搜索" OnClick="btnSearch_Click" />
                 </div>
             </section>
@@ -111,12 +121,13 @@
                             <thead>
                                 <tr>
                                     <th style="width:5%"><asp:Literal ID="ltlSelectHeader" runat="server"></asp:Literal></th>
-                                    <th style="width:5%">ID</th>
-                                    <th style="width:10%">题型</th>
-                                    <th style="width:40%">题目内容</th>
-                                    <th style="width:10%">难度</th>
-                                    <th style="width:8%">分值</th>
-                                    <th style="width:10%">正确率</th>
+                                    <th style="width:4%">ID</th>
+                                    <th style="width:9%">题型</th>
+                                    <th style="width:30%">题目内容</th>
+                                    <th style="width:10%">知识点</th>
+                                    <th style="width:8%">难度</th>
+                                    <th style="width:6%">分值</th>
+                                    <th style="width:8%">正确率</th>
                                     <th style="width:10%">操作</th>
                                 </tr>
                             </thead>
@@ -128,6 +139,7 @@
                             <td><%# Eval("QuestionId") %></td>
                             <td><span class="type-tag type-<%# Eval("QuestionType") %>"><%# GetTypeName(Eval("QuestionType")) %></span></td>
                             <td class="question-content" title="<%# Eval("QuestionText") %>"><%# Eval("QuestionText") %></td>
+                            <td class="knowledge-cell" title="<%# Eval("KnowledgePoint") %>"><%# Eval("KnowledgePoint") %></td>
                             <td class="difficulty-<%# Eval("Difficulty") %>"><%# GetDifficultyName(Eval("Difficulty")) %></td>
                             <td><%# Eval("Score") %>分</td>
                             <td><%# Eval("CorrectRate") %>%</td>
@@ -173,5 +185,53 @@
             document.getElementById('selectedCount').innerText = selectedQuestions.length;
             document.getElementById('<%= selectedIds.ClientID %>').value = selectedQuestions.join(',');
         }
+
+        // ---------- 批量导出（文本格式与批量导入一致；zip 额外打包图片） ----------
+        function getCheckedQuestionIds() {
+            var boxes = document.getElementsByClassName('qu-check');
+            var ids = [];
+            for (var i = 0; i < boxes.length; i++) {
+                if (boxes[i].checked) { ids.push(boxes[i].value); }
+            }
+            return ids;
+        }
+
+        function toggleAllQuestions(box) {
+            var boxes = document.getElementsByClassName('qu-check');
+            for (var i = 0; i < boxes.length; i++) { boxes[i].checked = box.checked; }
+            updateExportCount();
+        }
+
+        function updateExportCount() {
+            var hint = document.getElementById('exportHint');
+            if (!hint) { return; }
+            var count = getCheckedQuestionIds().length;
+            hint.innerText = count > 0
+                ? ('已勾选 ' + count + ' 题，将只导出勾选的题目')
+                : '未勾选则导出当前筛选条件下的全部题目';
+        }
+
+        function doExport(format) {
+            var ids = getCheckedQuestionIds();
+            var params = ['bankId=' + encodeURIComponent('<%= BankId %>')];
+            var type = document.getElementById('<%= ddlType.ClientID %>').value;
+            var difficulty = document.getElementById('<%= ddlDifficulty.ClientID %>').value;
+            var keyword = document.getElementById('<%= txtKeyword.ClientID %>').value;
+            var tag = document.getElementById('<%= txtTag.ClientID %>').value;
+            var kp = document.getElementById('<%= ddlKnowledgePoint.ClientID %>').value;
+            var grade = document.getElementById('<%= ddlGrade.ClientID %>').value;
+            if (type) { params.push('type=' + encodeURIComponent(type)); }
+            if (difficulty) { params.push('difficulty=' + encodeURIComponent(difficulty)); }
+            if (keyword) { params.push('keyword=' + encodeURIComponent(keyword)); }
+            if (tag) { params.push('tag=' + encodeURIComponent(tag)); }
+            if (kp) { params.push('kp=' + encodeURIComponent(kp)); }
+            if (grade) { params.push('grade=' + encodeURIComponent(grade)); }
+            if (ids.length > 0) { params.push('qids=' + encodeURIComponent(ids.join(','))); }
+            // zip 方式会把题目用到的图片一起打包，并把 {img:标识} 改写成打包后的文件名
+            if (format === 'zip') { params.push('format=zip'); }
+            window.location.href = 'questionexport.ashx?' + params.join('&');
+        }
+
+        updateExportCount();
     </script>
 </asp:Content>
