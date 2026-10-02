@@ -122,6 +122,13 @@ namespace LearnSite.BLL
         {
             dal.UpdateLshow(Lid);
         }
+        /// <summary>
+        /// 切换导航栏目的隐藏标记（Lhide）：隐藏后学生仍看得到栏目名称，但点不进去
+        /// </summary>
+        public void UpdateLhide(int Lid)
+        {
+            dal.UpdateLhide(Lid);
+        }
         public void OpenLshow(int Lid)
         {
             dal.OpenLshow(Lid);

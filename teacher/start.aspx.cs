@@ -1218,8 +1218,18 @@ public partial class Teacher_start : System.Web.UI.Page
         if (!String.IsNullOrEmpty(cid))
         {
             LearnSite.BLL.ListMenu lbll = new LearnSite.BLL.ListMenu();
-            System.Data.DataTable dt = lbll.GetMenu(Int32.Parse(cid)).Tables[0];
+            // 只列出已发布(Lshow=1)的栏目：未发布的栏目在 courseshow.aspx 里控制，不在上课页出现
+            System.Data.DataTable dt = lbll.GetShowedMenu(Int32.Parse(cid)).Tables[0];
             dt.Columns.Add("Limgurl");
+            // 迁移 1.9.3.9 尚未执行时给出兜底列，避免页面报错（此时全部按"已显示"处理）
+            if (!dt.Columns.Contains("Lhide"))
+            {
+                dt.Columns.Add("Lhide", typeof(bool));
+                for (int i = 0; i < dt.Rows.Count; i++)
+                {
+                    dt.Rows[i]["Lhide"] = false;
+                }
+            }
             int dcount = dt.Rows.Count;
             if (dcount > 0)
             {
@@ -1342,6 +1352,12 @@ public partial class Teacher_start : System.Web.UI.Page
                             imgurl = "~/images/lesson.png";
                             break;
                     }
+                    // 已隐藏的栏目换成锁图标，教师点击后能立刻看出状态变化（与学生端一致）
+                    if (dt.Rows[i]["Lhide"] != null && dt.Rows[i]["Lhide"].ToString() != ""
+                        && (dt.Rows[i]["Lhide"].ToString() == "True" || dt.Rows[i]["Lhide"].ToString() == "1"))
+                    {
+                        imgurl = "~/images/locker.png";
+                    }
                     dt.Rows[i]["Limgurl"] = imgurl;
                 }
             }
@@ -1358,31 +1374,38 @@ public partial class Teacher_start : System.Web.UI.Page
     protected void DataListMenu_ItemDataBound(object sender, DataListItemEventArgs e)
     {
         CheckBox cb = new CheckBox();
-        cb = (CheckBox)e.Item.FindControl("CheckBoxShow");
+        cb = (CheckBox)e.Item.FindControl("CheckBoxHide");
         ImageButton imgbtn = new ImageButton();
         imgbtn = (ImageButton)e.Item.FindControl("imgBtn");
         Label lt = new Label();
         lt = (Label)e.Item.FindControl("lableTitle");
+        // CheckBoxHide 绑定的是隐藏标记 Lhide：勾选=已隐藏（学生看得到名称但点不进去）
         if (cb.Checked)
         {
-            imgbtn.ToolTip = "点击隐藏";
-            lt.ToolTip = "已发布";
-            lt.ForeColor = System.Drawing.Color.Black;
+            imgbtn.ToolTip = "点击显示";
+            lt.ToolTip = "已隐藏（学生看得到名称，但点不进去）";
+            lt.ForeColor = System.Drawing.Color.FromArgb(148, 163, 184);
         }
         else
         {
-            imgbtn.ToolTip = "点击发布";
-            lt.ToolTip = "已隐藏";
-            lt.ForeColor = System.Drawing.Color.Gainsboro;
+            imgbtn.ToolTip = "点击隐藏";
+            lt.ToolTip = "已显示（学生可以进入）";
+            lt.ForeColor = System.Drawing.Color.Black;
         }
     }
     protected void DataListMenu_ItemCommand(object source, DataListCommandEventArgs e)
     {
         int Lid = Int32.Parse(DataListMenu.DataKeys[e.Item.ItemIndex].ToString());
-        if (e.CommandName == "P" )
+        if (e.CommandName == "H")
         {
+            // 切换隐藏/显示：只影响学生能否进入，不改变发布状态
+            // 旧库尚未执行迁移 1.9.3.9 时自动补齐 Lhide 列，否则下面会静默失败、表现为"点击没反应"
+            if (!DbHelperSQL.ColumnExists("ListMenu", "Lhide"))
+            {
+                UpdateGrade.UpdateTable1939();
+            }
             LearnSite.BLL.ListMenu lbll = new LearnSite.BLL.ListMenu();
-            lbll.UpdateLshow(Lid);
+            lbll.UpdateLhide(Lid);
             System.Threading.Thread.Sleep(200);
             showMenu();
         }

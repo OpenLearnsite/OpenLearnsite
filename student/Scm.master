@@ -383,7 +383,7 @@
         .scm-topbar-inner td { padding: 0 2px; }
     </style>
 </head>
-<body onload="prettyPrint();" class="student-shell" style="margin:0; background:var(--shell-surface); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans SC',sans-serif; color:var(--ui-foreground); overflow-x:hidden; overflow-y:auto !important; height:auto !important;">
+<body onload="prettyPrint();" class="student-shell ui-tint-<%= LearnSite.Common.XmlHelp.GetUITheme() %>" style="margin:0; background:var(--shell-surface); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans SC',sans-serif; color:var(--ui-foreground); overflow-x:hidden; overflow-y:auto !important; height:auto !important;">
     <form id="form1" runat="server">
         <div style="min-height:100vh; display:flex; flex-direction:column; position:relative; width:100%; max-width:100vw;">
 
@@ -479,8 +479,8 @@
             });
         }
 
-        /* ── 学案导航条增强脚本 ── */
-        (function () {
+        /* ── 学案导航条增强脚本（封装为可重复调用的函数，供导航同步刷新复用） ── */
+        window.scmEnhanceNav = function () {
             var nav   = document.getElementById("scm-lessonav");
             var inner = document.getElementById("scm-lessonav-inner");
             var items = document.getElementById("scm-nav-items");
@@ -734,6 +734,71 @@
             }
 
             /* ── 5. 导航图标由服务端 ImageUrl 渲染，不再使用客户端 SVG 注入 ── */
+        };
+        window.scmEnhanceNav();
+
+        /* ── 学案导航同步：教师端隐藏/显示活动后，学生端导航条自动增删对应项（不刷新页面） ── */
+        (function () {
+            var nav = document.getElementById("scm-lessonav");
+            if (!nav) return;
+            /* navrender.aspx 自身不做轮询，避免自我请求循环 */
+            if (location.pathname.toLowerCase().indexOf("navrender.aspx") >= 0) return;
+
+            var navUrl = "<%= ResolveUrl("~/student/navrender.aspx") %>";
+            var pollInterval = 30000;
+
+            /* 从"首页"胶囊链接取出当前学案编号，供重新渲染导航时使用 */
+            function collectCid() {
+                var home = nav.querySelector("a.scm-nav-home");
+                var href = home ? (home.getAttribute("href") || "") : "";
+                var m = href.match(/[?&]cid=(\d+)/i);
+                return m ? m[1] : "";
+            }
+
+            /* 收集导航条指纹：只统计「环节栏目」——href="#"（隐藏/未解锁）或含 lid= 的锚点；
+               跳过首页胶囊(cid=)、返回(myinfo)、学习汇总(mytotal)、荣誉榜(honorboard)等固定项。
+               这样在"已增强"与"服务端新渲染"两种状态下结果一致：首页胶囊会被增强脚本移出容器、
+               栏目文字会被增强脚本按宽度裁剪，只有 href 两边稳定可比。
+               指纹可感知栏目的增删、顺序变化，以及"隐藏/显示"切换（隐藏项 href 为 "#"、显示项含 ?lid=）。 */
+            function collectSignature(root) {
+                var parts = [];
+                if (!root) return "";
+                var links = root.querySelectorAll("#scm-nav-items a");
+                for (var i = 0; i < links.length; i++) {
+                    var href = links[i].getAttribute("href") || "";
+                    if (href === "#") {
+                        parts.push("#");
+                        continue;
+                    }
+                    var m = href.match(/[?&]lid=(\d+)/i);
+                    if (m) parts.push("L" + m[1]);
+                }
+                return parts.join(",");
+            }
+
+            var currentCid = collectCid();
+            if (!currentCid) return;
+            var currentLids = collectSignature(nav);
+
+            setInterval(function () {
+                if (document.hidden) return;
+                var xhr = new XMLHttpRequest();
+                xhr.open("GET", navUrl + "?cid=" + encodeURIComponent(currentCid) + "&_=" + new Date().getTime(), true);
+                xhr.onreadystatechange = function () {
+                    if (xhr.readyState !== 4 || xhr.status !== 200) return;
+                    var parsed = null;
+                    try { parsed = new DOMParser().parseFromString(xhr.responseText, "text/html"); }
+                    catch (e) { return; }
+                    var fresh = parsed ? parsed.getElementById("scm-lessonav") : null;
+                    if (!fresh) return;
+                    var freshLids = collectSignature(fresh);
+                    if (freshLids === currentLids) return;
+                    currentLids = freshLids;
+                    nav.innerHTML = fresh.innerHTML;
+                    if (typeof window.scmEnhanceNav === "function") window.scmEnhanceNav();
+                };
+                xhr.send(null);
+            }, pollInterval);
         })();
     </script>
 

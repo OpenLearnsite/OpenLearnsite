@@ -174,6 +174,13 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                     string Ltype = dt.Rows[i]["Ltype"].ToString();
                     string Lxidstr = dt.Rows[i]["Lxid"].ToString();
                     string Ltitlestr = dt.Rows[i]["Ltitle"].ToString();
+                    // 隐藏标记：发布但被教师隐藏的栏目，学生看得到名称却点不进去
+                    bool lidHidden = false;
+                    if (dt.Columns.Contains("Lhide"))
+                    {
+                        string hideStr = dt.Rows[i]["Lhide"].ToString();
+                        lidHidden = (hideStr == "1") || (hideStr.ToLower() == "true");
+                    }
 
                     MenuItem ma = new MenuItem();
                     ma.Text = BuildMenuTitle(Lid, Ltitlestr, composedSummaries);
@@ -355,6 +362,13 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                     }
 
                     ApplyComposedProgressVisual(ma, Lid, urlfinish, composedSummaries);
+
+                    // 被隐藏的栏目：保留名称，改为锁图标且不可点击（灰色由 a[href="#"] 样式呈现）
+                    if (lidHidden)
+                    {
+                        ma.ImageUrl = urllocker;
+                        ma.NavigateUrl = "#";
+                    }
 
                     if (Lidstr == Lid)
                     {

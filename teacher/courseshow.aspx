@@ -250,7 +250,7 @@
                                         <asp:HyperLink ID="LinkBtnEdit" runat="server" NavigateUrl="#" Text="活动编辑" ToolTip="编辑该活动内容" CssClass="course-edit-primary-btn course-show-row-edit"></asp:HyperLink>
                                     </div>
                                     <div class="course-show-menu-col-state">
-                                        <asp:LinkButton ID="LinkBtnShow" runat="server" CausesValidation="false" CommandName="P" CommandArgument='<%# Eval("Lid") %>' Text='<%# Eval("lshow") %>' ToolTip="True显示，False隐藏" CssClass="course-show-state-btn"></asp:LinkButton>
+                                        <asp:LinkButton ID="LinkBtnShow" runat="server" CausesValidation="false" CommandName="P" CommandArgument='<%# Eval("Lid") %>' Text='<%# Eval("lshow") %>' ToolTip="True已发布（学生导航可见），False未发布（学生导航不可见）；学生能否进入由上课页的隐藏/显示开关控制" CssClass="course-show-state-btn"></asp:LinkButton>
                                     </div>
                                     <div class="course-show-menu-col-del">
                                         <asp:LinkButton ID="LinkBtnDel" runat="server" CausesValidation="false" CommandName="D" CommandArgument='<%# Eval("Lid") %>' Text="删除" ToolTip="请认真确定是否删除，不可恢复！" CssClass="course-show-danger-btn"></asp:LinkButton>

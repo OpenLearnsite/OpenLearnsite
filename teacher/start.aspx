@@ -121,9 +121,9 @@
             RepeatDirection="Horizontal"  onitemdatabound="DataListMenu_ItemDataBound" 
             DataKeyField="Lid" onitemcommand="DataListMenu_ItemCommand">
             <ItemTemplate>
-                <asp:ImageButton ID="imgBtn" runat="server"  ImageUrl='<%# Eval("Limgurl") %>'  CommandArgument="Lid"   CommandName="P" />
+                <asp:ImageButton ID="imgBtn" runat="server"  ImageUrl='<%# Eval("Limgurl") %>'  CommandArgument="Lid"   CommandName="H" />
                 <asp:Label ID="lableTitle" runat="server" Text='<%# Eval("Ltitle") %>'></asp:Label>
-                <asp:CheckBox ID="CheckBoxShow" Checked='<%# Eval("Lshow") %>' runat="server" Visible="false" />
+                <asp:CheckBox ID="CheckBoxHide" Checked='<%# Eval("Lhide") %>' runat="server" Visible="false" />
             </ItemTemplate>
         </asp:DataList>
     </div>   

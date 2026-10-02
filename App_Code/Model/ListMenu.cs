@@ -16,6 +16,7 @@ namespace LearnSite.Model
 		private int? _ltype;
 		private int? _lxid;
 		private bool _lshow= true;
+		private bool _lhide= false;
 		private string _ltitle;
 		/// <summary>
 		/// 
@@ -64,6 +65,14 @@ namespace LearnSite.Model
 		{
 			set{ _lshow=value;}
 			get{return _lshow;}
+		}
+		/// <summary>
+		/// 隐藏标记：true 表示学生在导航上看得到栏目名称但点不进去
+		/// </summary>
+		public bool Lhide
+		{
+			set{ _lhide=value;}
+			get{return _lhide;}
 		}
 		/// <summary>
 		/// 
