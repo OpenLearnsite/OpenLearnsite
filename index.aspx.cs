@@ -8,6 +8,9 @@ public partial class index : System.Web.UI.Page
 {
     protected string SiteTitle { get; private set; }
 
+    // 版本自检缓存标记：true表示本进程已成功执行过一次verChecking
+    private static volatile bool verChecked = false;
+
     protected void Page_Load(object sender, EventArgs e)
     {
         SiteTitle = LearnSite.Common.XmlHelp.SiteTitle();
@@ -399,6 +402,10 @@ public partial class index : System.Web.UI.Page
     }
     private bool verChecking()
     {
+        // 版本自检结果在进程内缓存，同一AppDomain只执行一次，避免每次登录页加载都跑元数据查询
+        if (verChecked)
+            return true;
+
         if (!LearnSite.DBUtility.SqlHelper.DatabaseExist())
         {
             Response.Redirect("~/upgrade.aspx", false);
@@ -415,6 +422,7 @@ public partial class index : System.Web.UI.Page
             return false;
         }
 
+        verChecked = true;
         return true;
     }
 

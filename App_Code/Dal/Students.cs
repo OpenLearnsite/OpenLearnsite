@@ -28,8 +28,11 @@ namespace LearnSite.DAL
 
         public bool isRlogin(string Snum)
         {
-            string strSql = "select count(1) from Students,Room where Students.Snum='" + Snum + "' and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass and Room.Rlogin=1";
-            object obj = DbHelperSQL.GetSingle(strSql);
+            string strSql = "select count(1) from Students,Room where Students.Snum=@Snum and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass and Room.Rlogin=1";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Snum", SqlDbType.NVarChar,50)};
+            parameters[0].Value = Snum;
+            object obj = DbHelperSQL.GetSingle(strSql, parameters);
             return obj != null && int.Parse(obj.ToString()) > 0;
         }
 
@@ -905,8 +908,14 @@ namespace LearnSite.DAL
 
         public bool ExistsLogin(string Snum, string Rpwd)
         {
-            string strSql = "select count(1) from Students,Room where Students.Snum='" + Snum + "' and Room.Rpwd='" + Rpwd + "' and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass";
-            object obj = DbHelperSQL.GetSingle(strSql);
+            string strSql = "select count(1) from Students,Room where Students.Snum=@Snum and Room.Rpwd=@Rpwd and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass";
+            SqlParameter[] parameters = {
+                new SqlParameter("@Snum", SqlDbType.NVarChar,50),
+                new SqlParameter("@Rpwd", SqlDbType.NVarChar,50)
+            };
+            parameters[0].Value = Snum;
+            parameters[1].Value = Rpwd;
+            object obj = DbHelperSQL.GetSingle(strSql, parameters);
             return obj != null && int.Parse(obj.ToString()) > 0;
         }
 

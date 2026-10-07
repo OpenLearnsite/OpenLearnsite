@@ -1152,16 +1152,38 @@ namespace LearnSite.DAL
             }
             
 
-            string mysql = "select count(1) from Signin where Qsid=" + Qsid + " and Qday=" + Qday + " and Qmonth=" + Qmonth + " and Qyear=" + Qyear;
-            if (!DbHelperSQL.Exists(mysql))
+            string mysql = "select count(1) from Signin where Qsid=@Qsid and Qday=@Qday and Qmonth=@Qmonth and Qyear=@Qyear";
+            SqlParameter[] countParams = {
+					new SqlParameter("@Qsid", SqlDbType.Int,4),
+					new SqlParameter("@Qday", SqlDbType.Int,4),
+					new SqlParameter("@Qmonth", SqlDbType.Int,4),
+					new SqlParameter("@Qyear", SqlDbType.Int,4)};
+            countParams[0].Value = Qsid;
+            countParams[1].Value = Qday;
+            countParams[2].Value = Qmonth;
+            countParams[3].Value = Qyear;
+            if (!DbHelperSQL.Exists(mysql, countParams))
             {
                 Add(qmodel);
                 sg = 2;
             }
             else
             {
-                string sqlstr = "update Signin set Qip='" + Qip + "',Qmachine='" + Qmachine + "' where Qsid=" + Qsid + " and Qyear=" + Qyear + " and Qmonth=" + Qmonth + " and Qday=" + Qday;
-                DbHelperSQL.ExecuteSql(sqlstr);
+                string sqlstr = "update Signin set Qip=@Qip,Qmachine=@Qmachine where Qsid=@Qsid and Qyear=@Qyear and Qmonth=@Qmonth and Qday=@Qday";
+                SqlParameter[] updateParams = {
+					new SqlParameter("@Qip", SqlDbType.NVarChar,50),
+					new SqlParameter("@Qmachine", SqlDbType.NVarChar,50),
+					new SqlParameter("@Qsid", SqlDbType.Int,4),
+					new SqlParameter("@Qyear", SqlDbType.Int,4),
+					new SqlParameter("@Qmonth", SqlDbType.Int,4),
+					new SqlParameter("@Qday", SqlDbType.Int,4)};
+                updateParams[0].Value = Qip;
+                updateParams[1].Value = Qmachine;
+                updateParams[2].Value = Qsid;
+                updateParams[3].Value = Qyear;
+                updateParams[4].Value = Qmonth;
+                updateParams[5].Value = Qday;
+                DbHelperSQL.ExecuteSql(sqlstr, updateParams);
                 sg = 3;
             }
             return sg;
@@ -1357,12 +1379,16 @@ namespace LearnSite.DAL
             StringBuilder strSql = new StringBuilder();
             strSql.Append("SELECT Qattitude FROM Signin ");
             strSql.Append("WHERE Qnum = @Snum ");
-            strSql.Append("AND CONVERT(nvarchar(10), Qdate, 120) = CONVERT(nvarchar(10), GETDATE(), 120)");
+            strSql.Append("AND Qdate >= @today AND Qdate < @tomorrow");
 
             SqlParameter[] parameters = {
-                new SqlParameter("@Snum", SqlDbType.NVarChar, 50)
+                new SqlParameter("@Snum", SqlDbType.NVarChar, 50),
+                new SqlParameter("@today", SqlDbType.DateTime),
+                new SqlParameter("@tomorrow", SqlDbType.DateTime)
             };
             parameters[0].Value = Snum;
+            parameters[1].Value = DateTime.Today;
+            parameters[2].Value = DateTime.Today.AddDays(1);
 
             DataSet ds = DbHelperSQL.Query(strSql.ToString(), parameters);
             if (ds.Tables[0].Rows.Count > 0)
