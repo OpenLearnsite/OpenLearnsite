@@ -6,7 +6,8 @@
     .qf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
     .qf-head h1 { margin: 0 0 8px; font-size: 24px; color: #0f172a; }
     .qf-sub { margin: 0; color: #64748b; font-size: 14px; line-height: 1.7; }
-    .qf-help { flex: 0 0 auto; white-space: nowrap; }
+    .qf-help { flex: 0 0 auto; white-space: nowrap; background: #C8A200; border-color: #B08E00; color: #fff; }
+    .qf-help:hover { background: #B08E00; color: #fff; }
     .qf-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; margin-bottom: 18px; }
     .qf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #f1f5f9; }
     .qf-card-title { font-size: 15px; font-weight: 700; color: #0f172a; }

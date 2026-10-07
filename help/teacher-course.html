@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>备课 · 学案管理 使用帮助</title>
+<style>
+    :root { --ink:#0f172a; --sub:#64748b; --line:#e2e8f0; --blue:#2563eb; --blue-bg:#eff6ff; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:0 20px 60px; background:#f8fafc; color:var(--ink);
+           font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif;
+           font-size:15px; line-height:1.85; }
+    .wrap { max-width:900px; margin:0 auto; }
+    header { padding:34px 0 18px; border-bottom:1px solid var(--line); }
+    header h1 { margin:0 0 8px; font-size:26px; }
+    header p { margin:0; color:var(--sub); font-size:14px; }
+    nav { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 20px; margin:22px 0 26px; }
+    nav b { display:block; font-size:13px; color:var(--sub); margin-bottom:6px; font-weight:700; }
+    nav a { display:inline-block; margin:0 14px 6px 0; color:var(--blue); text-decoration:none; font-size:14px; }
+    nav a:hover { text-decoration:underline; }
+    section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px 24px; margin-bottom:18px; }
+    section h2 { margin:0 0 14px; font-size:19px; padding-bottom:10px; border-bottom:1px solid #f1f5f9; }
+    section h3 { margin:22px 0 8px; font-size:16px; }
+    section h3:first-of-type { margin-top:6px; }
+    p { margin:8px 0; }
+    ul, ol { margin:8px 0; padding-left:22px; }
+    li { margin:5px 0; }
+    code { background:#f1f5f9; border-radius:5px; padding:1px 6px; font-family:Consolas,"Courier New",monospace; font-size:13px; color:#0f172a; }
+    pre { background:#0f172a; color:#e2e8f0; border-radius:10px; padding:14px 16px; overflow-x:auto;
+          font-family:Consolas,"Courier New",monospace; font-size:13px; line-height:1.7; margin:10px 0; }
+    pre code { background:none; color:inherit; padding:0; }
+    table { width:100%; border-collapse:collapse; margin:10px 0; }
+    th, td { border:1px solid var(--line); padding:8px 12px; font-size:14px; text-align:left; vertical-align:top; }
+    th { background:#f8fafc; font-weight:700; color:#334155; white-space:nowrap; }
+    .tip { background:var(--blue-bg); border:1px solid #bfdbfe; color:#1d4ed8; border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; }
+    .warn { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; }
+    .hl { background:#fef9c3; border-radius:4px; padding:0 3px; }
+    figure.shot { margin:14px 0; text-align:center; }
+    figure.shot img { max-width:100%; border:1px solid var(--line); border-radius:10px; }
+    figure.shot figcaption { margin-top:6px; font-size:13px; color:var(--sub); }
+    footer { text-align:center; color:#94a3b8; font-size:13px; margin-top:26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+    <h1>备课 · 学案管理 使用帮助</h1>
+    <p>备课主入口：把一节课要做的事装进「学案」，再编排内容、上传课件、发布给学生，最后在上课页使用。</p>
+</header>
+
+<nav>
+    <b>目录</b>
+    <a href="#what">一、页面定位与概念层级</a>
+    <a href="#top">二、顶部三个全局操作</a>
+    <a href="#filter">三、筛选与显示范围</a>
+    <a href="#list">四、学案列表：每一列 / 每一行能做什么</a>
+    <a href="#inline">五、行内操作详解</a>
+    <a href="#content">六、学案详情与「添加课堂内容」</a>
+    <a href="#old">七、学案仓库</a>
+    <a href="#faq">八、典型流程与常见问题</a>
+    <a href="#pages">九、本章页面</a>
+</nav>
+
+<section id="what">
+    <h2>一、页面定位与概念层级</h2>
+    <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+            <tr><td>适用角色</td><td>教师</td></tr>
+            <tr><td>入口</td><td>教师平台 → 备课 → <code>teacher/course.aspx</code></td></tr>
+            <tr><td>前置条件</td><td>已用教师账号登录；已配置年级与学期；课节上限由管理员在后台设定</td></tr>
+        </tbody>
+    </table>
+    <p><code>course.aspx</code> 是备课的<b>主入口</b>，列表里的每一个「学案」代表<b>一节课</b>。</p>
+    <p>理解下列层级关系，后面的操作才不会混淆：</p>
+    <ul>
+        <li><b>学案</b>（<code>Courses</code>）：一节课的容器，含标题、年级、学期、课节、类型、发布状态、推荐状态</li>
+        <li><b>栏目 / 步骤</b>（<code>ListMenu</code>，由 <code>Ltype</code> 决定学生端打开哪种页面：上传作品、测验、编程、讨论等）</li>
+        <li><b>任务 / 作品</b>（<code>Mission</code> / <code>Works</code>）：栏目下发给学生的产出</li>
+        <li><b>数据收集表</b>（<code>QfTask</code> 等）：随学案下发的收集任务</li>
+    </ul>
+    <p>学生端能否看到，取决于<b>学案与栏目是否已发布</b>、以及班级是否<b>正在上课</b>——备课页只负责组织内容，不负责开启课堂。</p>
+</section>
+
+<section id="top">
+    <h2>二、顶部三个全局操作</h2>
+    <table>
+        <thead><tr><th>操作</th><th>目标页面</th><th>说明</th></tr></thead>
+        <tbody>
+            <tr><td>添加学案</td><td><code>coursecreate.aspx</code></td><td>填写学案名称 / 分类 / 教学年级 / 按排课节 / 当前学期 / 是否发布，点「创建学案」</td></tr>
+            <tr><td>导入学案</td><td><code>courseimport.aspx</code></td><td>上传本站导出的 <code>.zip</code> 学案包，点「立刻导入」，实现资源共享</td></tr>
+            <tr><td>学案仓库</td><td><code>courseold.aspx</code></td><td>查看已归档学案，可重新启用或删除</td></tr>
+        </tbody>
+    </table>
+    <h3>添加学案</h3>
+    <ul>
+        <li>学案名称必填，为空提示「请输入新建学案名称！」</li>
+        <li>课节序号受后台 <code>CoursePeriod</code> 上限限制：本年级本学期的课节已排满时，会禁用创建按钮并提示到 <code>website.xml</code> 调整上限</li>
+        <li>创建成功后自动跳到<b>编辑学案</b>页（<code>courseedit.aspx</code>），失败提示「创建新学案失败！」</li>
+    </ul>
+    <h3>导入学案</h3>
+    <ul>
+        <li>只接受<b>本平台导出的学案包</b>（<code>.zip</code>）</li>
+        <li>成功后提示「导入学案包成功！」并刷新下方列表</li>
+        <li>失败按错误码分别提示：文件过大 / 格式不对 / 无内容 / 非本平台学案包</li>
+    </ul>
+    <p><b>结果与验证</b>：导入或新建成功后，列表中出现该学案；「学案」列的标题可点开预览。</p>
+</section>
+
+<section id="filter">
+    <h2>三、筛选与显示范围</h2>
+    <p>顶部工具条用于限定本页展示哪些学案：</p>
+    <table>
+        <thead><tr><th>控件</th><th>说明</th></tr></thead>
+        <tbody>
+            <tr><td>选择年级</td><td>切换年级后立即刷新列表</td></tr>
+            <tr><td>选择学期</td><td>只决定<b>本页显示</b>哪一学期的学案，<b>不改变后台默认学期</b></td></tr>
+            <tr><td>当前设置</td><td>显示当前口径提示</td></tr>
+            <tr><td>提示区域</td><td>显示操作结果或补充提示</td></tr>
+        </tbody>
+    </table>
+    <div class="tip">列表每页 20 条，底部提供「首页 / 上一页 / 下一页 / 尾页」翻页。</div>
+</section>
+
+<section id="list">
+    <h2>四、学案列表：每一列 / 每一行能做什么</h2>
+    <p>每个学案占一行，按列展示信息并集中放置操作入口：</p>
+    <table>
+        <thead><tr><th>列 / 图标</th><th>入口</th><th>说明</th></tr></thead>
+        <tbody>
+            <tr><td>课节</td><td>——</td><td>该学案在学期中的课节序号</td></tr>
+            <tr><td>学案</td><td><code>courseshow.aspx?cid=</code></td><td>点标题打开<b>教师预览</b>，按学生视角看这节课</td></tr>
+            <tr><td>类型</td><td>——</td><td>学案分类</td></tr>
+            <tr><td>打包</td><td><code>package.aspx?cid=</code></td><td>打包下载，导出为学案包</td></tr>
+            <tr><td>发布</td><td>点击切换</td><td>显示 <code>True</code> / <code>False</code>，点击即切换发布状态</td></tr>
+            <tr><td>作品</td><td><code>courseanalyse.aspx?cid=</code></td><td>作品分析，查看提交与得分分布</td></tr>
+            <tr><td>探讨</td><td>弹窗</td><td>探讨反思</td></tr>
+            <tr><td>推荐</td><td>点击切换</td><td>显示 <code>True</code> / <code>False</code>；<code>True</code> 时在学生平台「作品收藏」的学案列表中显示，<code>False</code> 则不显示</td></tr>
+            <tr><td>内容</td><td><code>courseedit.aspx?cid=</code> / <code>qfmanage.aspx?cid=</code></td><td>编辑内容 / 数据收集表</td></tr>
+            <tr><td>日期</td><td>——</td><td>学案创建或更新日期</td></tr>
+            <tr><td>管理</td><td>点击</td><td>转移到学案仓库中保留</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section id="inline">
+    <h2>五、行内操作详解</h2>
+    <h3>打包下载（<code>package.aspx</code>）</h3>
+    <ol>
+        <li>在列表「打包」列点下载图标，进入打包页（页头显示学案名称与 ID）</li>
+        <li>点「开始打包」生成学案包，完成后出现下载结果区</li>
+        <li>点「下载压缩包」得到以<b>学案名命名的 <code>.zip</code></b>；「返回学案」回到列表</li>
+    </ol>
+    <div class="tip">学案包用于<b>同平台站点之间迁移学案</b>，包含学案结构、栏目与课件资源、数据收集表、问卷、知识库等内容；导入方用「导入学案」即可还原。</div>
+    <h3>发布 / 取消发布</h3>
+    <ul>
+        <li>点击「发布」列可直接切换状态</li>
+        <li>只有<b>已发布</b>的学案，学生端才可见；未发布的学案只用于备课草拟</li>
+    </ul>
+    <h3>作品分析（<code>courseanalyse.aspx</code>）</h3>
+    <ul>
+        <li>页头显示学案标题，统计条显示得分分布</li>
+        <li>可浏览该学案下的<b>收藏作品（G 级）</b>：「上一项 / 下一项」逐件翻看，下拉可跳到指定学生，并有计数显示</li>
+    </ul>
+    <h3>探讨反思</h3>
+    <ul>
+        <li>点击探讨图标弹出探讨窗口，用于记录 / 查看这节课的反思</li>
+    </ul>
+    <h3>推荐</h3>
+    <ul>
+        <li>点击「推荐」列的 <code>True</code> / <code>False</code> 即切换；影响学生平台<b>作品收藏</b>页里「学案列表」是否出现该学案</li>
+    </ul>
+    <h3>内容</h3>
+    <ul>
+        <li>编辑内容（<code>courseedit.aspx</code>）：编辑学案正文与基本信息，并编排栏目 / 步骤</li>
+        <li>数据收集表（<code>qfmanage.aspx</code>）：为该学案管理收集任务；尚未创建时该入口会置灰并提示「点击进入新建」</li>
+    </ul>
+    <h3>管理</h3>
+    <ul>
+        <li>点击归档图标，把该学案<b>转移到学案仓库</b>（弹确认框「转移到学案仓库中保留」）</li>
+        <li>归档 ≠ 删除，可随时从仓库<b>启用</b>回来</li>
+    </ul>
+</section>
+
+<section id="content">
+    <h2>六、学案详情与「添加课堂内容」（<code>teacher/courseshow.aspx</code>）</h2>
+    <p>从学案列表点「学案」列的标题即可进入。这个页面既是<b>教师预览</b>，也是<b>编排课堂内容的工作台</b>。页面自上而下分三块：</p>
+    <ol>
+        <li><b>封面横幅</b>：可上传 / 更换本学案封面，保存后立即更新横幅并刷新顶部背景</li>
+        <li><b>添加课堂内容</b>：一排图标卡片，点一张就进入对应的新增页</li>
+        <li><b>导航栏目</b>：列出本学案已添加的内容，可拖拽排序、发布、隐藏、编辑、删除</li>
+    </ol>
+
+    <h3>6.1 添加入口</h3>
+    <table>
+        <thead><tr><th>卡片</th><th>新增页</th><th>添加的内容</th></tr></thead>
+        <tbody>
+            <tr><td>添加活动</td><td><code>missionadd.aspx</code></td><td>阅读活动 / 上交作品（练习）</td></tr>
+            <tr><td>添加讨论</td><td><code>topicadd.aspx</code></td><td>讨论区</td></tr>
+            <tr><td>添加测验</td><td><code>webform/exam.aspx</code></td><td>课堂测验</td></tr>
+            <tr><td>添加调查</td><td><code>webform/survey.aspx</code></td><td>课堂调查 / 问卷</td></tr>
+            <tr><td>添加填表</td><td><code>txtformadd.aspx</code></td><td>表单 / 采集</td></tr>
+            <tr><td>积木编程</td><td><code>programadd.aspx</code></td><td>Scratch 积木（教师可以在帮助 teacher/helper.aspx 导出后在添加页面增加范例作为半成品）</td></tr>
+            <tr><td>Python编程</td><td><code>pythonadd.aspx</code></td><td>Python 代码（教师可以在帮助 teacher/helper.aspx 导出后在添加页面增加范例作为半成品）</td></tr>
+            <tr><td>Python测评</td><td><code>consoleadd.aspx</code></td><td>在线自动评测</td></tr>
+            <tr><td>流程图</td><td><code>graphadd.aspx</code></td><td>图形化表达（教师可以在帮助 teacher/helper.aspx 导出后在添加页面增加范例作为半成品）</td></tr>
+            <tr><td>主题应用</td><td><code>pixeladd.aspx</code></td><td>在线应用画布（像素画、二维码、在线文档、演示文稿、海报、AI 体验等类型都从这里进入）。<b><span class="hl">部分功能暂时无法使用。</span></b></td></tr>
+            <tr><td>Html网页</td><td><code>htmladd.aspx</code></td><td>单网页设计</td></tr>
+            <tr><td>思维导图</td><td><code>kitymindadd.aspx</code></td><td>脑图（教师可以在帮助 teacher/helper.aspx 导出后在添加页面增加范例作为半成品）</td></tr>
+            <tr><td>在线表格</td><td><code>exceladd.aspx</code></td><td>电子表格<b>（暂无法使用）</b></td></tr>
+            <tr><td>网页课件</td><td><code>wareadd.aspx</code></td><td>嵌入网页小课件</td></tr>
+        </tbody>
+    </table>
+    <div class="tip">添加完成后回到本页，新内容出现在「导航栏目」里；同一学案可以放多个不同类型的内容，按上课节奏排序即可。</div>
+
+    <h3>6.2 每种课堂内容类型一览</h3>
+    <p>学生端看到什么、能做什么，取决于栏目的<b>类型（<code>Ltype</code>）</b>。下表按用途分组，列出类型名称（教师端栏目显示的文字）与学生端打开的页面。</p>
+
+    <p><b>基础互动</b></p>
+    <table>
+        <thead><tr><th>类型</th><th>学生端做什么</th><th>学生端页面</th></tr></thead>
+        <tbody>
+            <tr><td>练习（1）</td><td>阅读任务说明并提交作品</td><td><code>missionshow.aspx</code></td></tr>
+            <tr><td>阅读（6）</td><td>阅读描述性内容</td><td><code>missionshow.aspx</code></td></tr>
+            <tr><td>讨论（3）</td><td>在讨论区发言互动</td><td><code>topicshow.aspx</code></td></tr>
+            <tr><td>调查（2）</td><td>填写调查问卷</td><td><code>webform/survey.aspx</code></td></tr>
+            <tr><td>测验（39）</td><td>参加课堂测验</td><td><code>webform/exam.aspx</code></td></tr>
+            <tr><td>填表（4）</td><td>填写表单、采集数据</td><td><code>txtformshow.aspx</code></td></tr>
+        </tbody>
+    </table>
+
+    <p><b>编程与测评</b></p>
+    <table>
+        <thead><tr><th>类型</th><th>学生端做什么</th><th>学生端页面</th></tr></thead>
+        <tbody>
+            <tr><td>积木（5）</td><td>Scratch 积木编程</td><td><code>programshow.aspx</code></td></tr>
+            <tr><td>代码（8）</td><td>在线 Python 编写</td><td><code>pythonshow.aspx</code></td></tr>
+            <tr><td>拼图（13）</td><td>拖拽代码块拼装</td><td><code>pythonshow.aspx</code></td></tr>
+            <tr><td>积木（14）</td><td>Python 积木编程</td><td><code>pythonshow.aspx</code></td></tr>
+            <tr><td>测评（9）</td><td>在线编程测评，自动评分</td><td><code>consoleshow.aspx</code></td></tr>
+            <tr><td>流程（10）</td><td>绘制流程图</td><td><code>graphshow.aspx</code></td></tr>
+        </tbody>
+    </table>
+
+    <p><b>创作与文档</b></p>
+    <table>
+        <thead><tr><th>类型</th><th>学生端做什么</th><th>学生端页面</th></tr></thead>
+        <tbody>
+            <tr><td>网页（12）</td><td>单网页设计</td><td><code>htmlshow.aspx</code></td></tr>
+            <tr><td>脑图（15）</td><td>思维导图梳理</td><td><code>kitymindshow.aspx</code></td></tr>
+            <tr><td>表格（16）</td><td>在线表格与数据处理</td><td><code>excelshow.aspx</code></td></tr>
+            <tr><td>在线文档（18）</td><td>写作、协作文稿</td><td><code>student/word.aspx</code></td></tr>
+            <tr><td>演示文稿（19）</td><td>制作汇报 / 展示页</td><td><code>student/pptist.aspx</code></td></tr>
+            <tr><td>海报设计（20）</td><td>宣传页 / 主题海报</td><td><code>fabriceditor/poster.aspx</code></td></tr>
+            <tr><td>Markdown写作（33）</td><td>Markdown 文档、过程记录</td><td><code>student/markdown.aspx</code></td></tr>
+            <tr><td>网站设计（37）</td><td>站点搭建与发布练习</td><td><code>student/website.aspx</code></td></tr>
+            <tr><td>手绘画布（25）</td><td>结构草图、创意绘图</td><td><code>student/draw.aspx</code></td></tr>
+            <tr><td>像素画（11）</td><td>在线像素画布</td><td><code>pixelshow.aspx</code></td></tr>
+            <tr><td>素材库（36）</td><td>检索、整理课程资源</td><td><code>student/webstore.aspx</code></td></tr>
+            <tr><td>二维码（17）</td><td>生成 / 测试二维码</td><td><code>student/qrcode.aspx</code></td></tr>
+            <tr><td>推箱子地图（26）</td><td>设计地图与关卡</td><td><code>student/sokoban.aspx</code></td></tr>
+        </tbody>
+    </table>
+
+    <p><b>人工智能与体验</b></p>
+    <table>
+        <thead><tr><th>类型</th><th>学生端做什么</th><th>学生端页面</th></tr></thead>
+        <tbody>
+            <tr><td>人工智能对话（27）</td><td>提示词问答体验<b>（暂无法使用）</b></td><td><code>deepseek/deepseek.aspx</code></td></tr>
+            <tr><td>文生图（35）</td><td>提示词生成图像<b>（暂无法使用）</b></td><td><code>deepseek/aidraw.aspx</code></td></tr>
+            <tr><td>语音合成（28）</td><td>文本转语音<b>（暂无法使用）</b></td><td><code>deepseek/speek.aspx</code></td></tr>
+            <tr><td>文字识别（29）</td><td>图片取字（OCR）<b>（暂无法使用）</b></td><td><code>deepseek/ocr.aspx</code></td></tr>
+            <tr><td>声音分析（30）</td><td>观察音量 / 声波<b>（暂无法使用）</b></td><td><code>deepseek/soundlab.aspx</code></td></tr>
+            <tr><td>井字棋（31）</td><td>与 AI 博弈体验<b>（暂无法使用）</b></td><td><code>deepseek/tic-tac-toe.aspx</code></td></tr>
+            <tr><td>风格迁移（21）</td><td>图像风格变换<b>（暂无法使用）</b></td><td><code>student/style.aspx</code></td></tr>
+            <tr><td>图像分类（22）</td><td>图片识别体验<b>（暂无法使用）</b></td><td><code>machine/imageclass.aspx</code></td></tr>
+            <tr><td>人脸识别（23）</td><td>拍照 / 上传识别人脸<b>（暂无法使用）</b></td><td><code>faceai/face.aspx</code></td></tr>
+            <tr><td>手写数字识别（32）</td><td>手写输入与模型预测<b>（暂无法使用）</b></td><td><code>student/handnum.aspx</code></td></tr>
+            <tr><td>物联网MQTT（24）</td><td>控制设备 / 采集数据<b>（暂无法使用）</b></td><td><code>student/mqtt.aspx</code></td></tr>
+            <tr><td>嵌入本地网页（34）</td><td>打开指定网页完成学习</td><td><code>student/iframe.aspx</code></td></tr>
+        </tbody>
+    </table>
+
+    <h3>6.3 导航栏目管理</h3>
+    <p>「导航栏目」区列出本学案的全部内容，每行是「图标 + 名称 + 操作」：</p>
+    <ul>
+        <li><b>拖拽排序</b>：抓左侧手柄上下拖动，调整学生端的活动顺序</li>
+        <li><b>发布 / 取消发布</b>：切换 <code>Lshow</code>，决定该内容是否下发给学生</li>
+        <li><b>隐藏 / 显示</b>：上课时在 <code>teacher/start.aspx</code> 点图标切换；隐藏后学生仍能看到名称但点不进去</li>
+        <li><b>编辑活动</b>：按类型跳到对应编辑页（练习→<code>missionedit.aspx</code>、讨论→<code>topicedit.aspx</code>、填表→<code>txtformedit.aspx</code>、积木→<code>programedit.aspx</code>、Python→<code>pythonedit.aspx</code>、测评→<code>consoleadd.aspx</code>、流程→<code>graphedit.aspx</code>、网页→<code>htmledit.aspx</code>、脑图→<code>kitymindedit.aspx</code>、表格→<code>exceledit.aspx</code>、网页课件→<code>wareedit.aspx</code>，其余在线画布类统一进 <code>pixeledit.aspx</code>）</li>
+        <li><b>删除</b>：把该内容从学案中移除</li>
+    </ul>
+
+    <h3>6.4 编排建议</h3>
+    <ul>
+        <li>一节课 <b>2～4 个内容</b>为宜，顺序按「导入 → 活动 → 提交 / 测验 → 小结」排</li>
+        <li><b>标题写清「做什么 + 交什么」</b>，例如「用思维导图梳理算法的三种结构」，学生端一看就懂</li>
+        <li>作品类内容（练习 / 填表 / 编程 / 创作）会产出作品，课后到「作品分析」（<code>courseanalyse.aspx</code>）查看与评价</li>
+        <li>开启<b>闯关模式</b>时，栏目顺序就是解锁顺序，更要认真排序</li>
+        <li>添加后先自己用<b>「模拟学生」</b>走一遍（见「上课开始页 使用帮助」），确认学生端能看到、能提交</li>
+    </ul>
+</section>
+
+<section id="old">
+    <h2>七、学案仓库（<code>courseold.aspx</code>）</h2>
+    <ul>
+        <li>存放<b>已归档</b>的学案，页面顶部可按年级 / 学期筛选</li>
+        <li>每个仓库学案可：点标题<b>浏览</b>（预览，<code>courseshow.aspx?cid=&amp;cold=T</code>）</li>
+        <li>行内操作：
+            <ul>
+                <li><b>启用</b>：把学案重新放回学案列表</li>
+                <li><b>删除</b>：跳转 <code>coursedel.aspx</code> 彻底删除（不可恢复）</li>
+            </ul>
+        </li>
+    </ul>
+    <div class="tip">仓库中的学案<b>只能浏览，不能编辑</b>；需要修改请先「启用」。</div>
+</section>
+
+<section id="faq">
+    <h2>八、典型流程与常见问题</h2>
+    <p><b>一节课的推荐流程</b>：添加学案 → 编辑内容并编排栏目 → 上传课件 / 加活动 → （按需）建数据收集表 → 发布 → 到上课页开始上课</p>
+    <table>
+        <thead><tr><th>现象</th><th>可能原因</th><th>处理</th></tr></thead>
+        <tbody>
+            <tr><td>列表里看不到某个学案</td><td>年级 / 学期筛选口径不对，或该学案已归档</td><td>改「选择年级 / 选择学期」；或到「学案仓库」查</td></tr>
+            <tr><td>点「添加学案」按钮不可用</td><td>本年级本学期课节已达 <code>CoursePeriod</code> 上限</td><td>删除多余学案，或请管理员在 <code>website.xml</code> 调整上限</td></tr>
+            <tr><td>提示「请输入新建学案名称！」</td><td>学案名称为空</td><td>填写名称后重新创建</td></tr>
+            <tr><td>导入失败（文件过大 / 格式不对）</td><td>上传的不是本平台导出的学案包，或超出大小限制</td><td>使用本站「打包下载」导出的 <code>.zip</code></td></tr>
+            <tr><td>学生端看不到这节课</td><td>学案未发布，或该栏目未发布，或当前没有上课</td><td>在列表把「发布」切成 <code>True</code>；到上课页开始上课</td></tr>
+            <tr><td>学生端「作品收藏」里没有该学案</td><td>该学案「推荐」为 <code>False</code></td><td>点「推荐」列切换为 <code>True</code></td></tr>
+            <tr><td>添加了课堂内容，学生端看不到它</td><td>该内容未发布，或学案未发布，或当前没有上课</td><td>在 <code>courseshow.aspx</code>「导航栏目」把该内容发布，并确认学案已发布且已上课</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section id="pages">
+    <h2>九、本章页面</h2>
+    <table>
+        <thead><tr><th>页面</th><th>作用</th></tr></thead>
+        <tbody>
+            <tr><td><code>teacher/course.aspx</code></td><td>学案管理：备课主入口</td></tr>
+            <tr><td><code>teacher/coursecreate.aspx</code></td><td>添加学案</td></tr>
+            <tr><td><code>teacher/courseimport.aspx</code></td><td>导入学案包</td></tr>
+            <tr><td><code>teacher/courseold.aspx</code></td><td>学案仓库：已归档学案，可启用 / 删除</td></tr>
+            <tr><td><code>teacher/courseshow.aspx</code></td><td>学案详情：预览、添加课堂内容、栏目排序 / 发布 / 隐藏</td></tr>
+            <tr><td><code>teacher/courseedit.aspx</code></td><td>编辑学案内容与栏目</td></tr>
+            <tr><td><code>teacher/courseanalyse.aspx</code></td><td>作品分析：得分分布与收藏作品浏览</td></tr>
+            <tr><td><code>teacher/package.aspx</code></td><td>学案打包下载</td></tr>
+            <tr><td><code>teacher/qfmanage.aspx</code></td><td>学案数据收集表</td></tr>
+            <tr><td><code>teacher/coursedel.aspx</code></td><td>彻底删除学案</td></tr>
+            <tr><td><code>webform/exam.aspx</code></td><td>新增 / 编辑课堂测验</td></tr>
+            <tr><td><code>webform/survey.aspx</code></td><td>新增 / 编辑课堂调查</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<footer>备课 · 学案管理 使用帮助 · 本页由备课页「学案管理」入口打开</footer>
+
+</div>
+</body>
+</html>

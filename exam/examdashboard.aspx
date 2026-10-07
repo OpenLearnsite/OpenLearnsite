@@ -13,6 +13,9 @@
         .dashboard-link:hover { background: #e2e8f0; color: #1e293b; }
         .link-off { cursor: default; opacity: 0.55; }
         .dashboard-link.link-off:hover { background: #f1f5f9; color: #475569; }
+        /* 右上角「使用帮助」按钮：与其它页面的 qf-help 保持一致的深黄样式 */
+        .qf-help { background: #C8A200; border: 1px solid #B08E00; color: #ffffff; }
+        .qf-help:hover { background: #B08E00; color: #ffffff; }
         
         .stats-grid { display: flex; gap: 0.75rem; overflow-x: auto; padding-bottom: 0.5rem; }
         .stats-grid::-webkit-scrollbar { height: 6px; }
@@ -81,6 +84,7 @@
                     <a href="paper/paperlist.aspx" class="dashboard-link link-off">试卷管理</a>
                     <a href="question/banklist.aspx" class="dashboard-link">题库管理</a>
                     <a href="examadd.aspx" class="dashboard-link link-off">创建检测</a>
+                    <asp:HyperLink ID="HLHelp" runat="server" NavigateUrl="~/help/teacher-exam.html" Target="_blank" CssClass="dashboard-link qf-help" ToolTip="打开检测与题库使用帮助">使用帮助</asp:HyperLink>
                 </div>
             </header>
 

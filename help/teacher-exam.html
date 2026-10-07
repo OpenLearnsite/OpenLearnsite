@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>检测与题库 使用帮助</title>
+<style>
+    :root { --ink:#0f172a; --sub:#64748b; --line:#e2e8f0; --blue:#2563eb; --blue-bg:#eff6ff; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:0 20px 60px; background:#f8fafc; color:var(--ink);
+           font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif;
+           font-size:15px; line-height:1.85; }
+    .wrap { max-width:900px; margin:0 auto; }
+    header { padding:34px 0 18px; border-bottom:1px solid var(--line); }
+    header h1 { margin:0 0 8px; font-size:26px; }
+    header p { margin:0; color:var(--sub); font-size:14px; }
+    nav { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 20px; margin:22px 0 26px; }
+    nav b { display:block; font-size:13px; color:var(--sub); margin-bottom:6px; font-weight:700; }
+    nav a { display:inline-block; margin:0 14px 6px 0; color:var(--blue); text-decoration:none; font-size:14px; }
+    nav a:hover { text-decoration:underline; }
+    section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px 24px; margin-bottom:18px; }
+    section h2 { margin:0 0 14px; font-size:19px; padding-bottom:10px; border-bottom:1px solid #f1f5f9; }
+    section h3 { margin:22px 0 8px; font-size:16px; }
+    section h3:first-of-type { margin-top:6px; }
+    p { margin:8px 0; }
+    ul, ol { margin:8px 0; padding-left:22px; }
+    li { margin:5px 0; }
+    code { background:#f1f5f9; border-radius:5px; padding:1px 6px; font-family:Consolas,"Courier New",monospace; font-size:13px; color:#0f172a; }
+    pre { background:#0f172a; color:#e2e8f0; border-radius:10px; padding:14px 16px; overflow-x:auto;
+          font-family:Consolas,"Courier New",monospace; font-size:13px; line-height:1.7; margin:10px 0; }
+    pre code { background:none; color:inherit; padding:0; }
+    table { width:100%; border-collapse:collapse; margin:10px 0; }
+    th, td { border:1px solid var(--line); padding:8px 12px; font-size:14px; text-align:left; vertical-align:top; }
+    th { background:#f8fafc; font-weight:700; color:#334155; white-space:nowrap; }
+    .tip { background:var(--blue-bg); border:1px solid #bfdbfe; color:#1d4ed8; border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; }
+    .warn { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; }
+    .hl { background:#fef9c3; border-radius:4px; padding:0 3px; }
+    figure.shot { margin:14px 0; text-align:center; }
+    figure.shot img { max-width:100%; border:1px solid var(--line); border-radius:10px; }
+    figure.shot figcaption { margin-top:6px; font-size:13px; color:var(--sub); }
+    footer { text-align:center; color:#94a3b8; font-size:13px; margin-top:26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+    <h1>检测与题库 使用帮助</h1>
+    <p>把题库建设、检测管理仪表盘与 examext 扩展检测串成一条线：先建题库，再组卷检测，最后看分析。<span class="hl"><b>主要看第四部分。</b></span></p>
+</header>
+
+<nav>
+    <b>目录</b>
+    <a href="#what">一、三条链路与页面定位</a>
+    <a href="#dashboard">二、检测管理仪表盘</a>
+    <a href="#bank">三、题库管理</a>
+    <a href="#examext">四、examext 扩展检测</a>
+    <a href="#flow">五、典型使用流程</a>
+    <a href="#notes">六、注意事项</a>
+    <a href="#faq">七、常见问题</a>
+    <a href="#pages">八、本章页面</a>
+</nav>
+
+<section id="what">
+    <h2>一、三条链路与页面定位</h2>
+    <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+            <tr><td>适用角色</td><td>教师（部分设置项仅管理员可改）管理员入口：系统设置 → 检测练习</td></tr>
+            <tr><td>入口</td><td>检测管理仪表盘 <code>exam/examdashboard.aspx</code> → 题库管理 <code>exam/question/banklist.aspx</code>；扩展检测 examext 需在浏览器手输 <code>examext/index.htm</code></td></tr>
+            <tr><td>前置条件</td><td>已登录教师账号（examext 复用主站登录态）；使用检测、组卷前需先建好题库与题目</td></tr>
+            <tr><td>关联功能</td><td>题目录入、批量导入导出与题型编码见 <a href="teacher-question-bank.html">题库建设</a>；学案内课堂测验见 <a href="02-teacher.html">02-teacher.html</a> 第 6 章</td></tr>
+        </tbody>
+    </table>
+    <p>放第一件事，是因为<b>同一道题、同一份成绩在不同链路里不通用</b>，弄错链路会以为「数据丢了」。</p>
+    <table>
+        <thead><tr><th>链路</th><th>入口</th><th>作答页</th><th>当前状态</th></tr></thead>
+        <tbody>
+            <tr><td>学案内课堂测验</td><td>备课 → 学案编辑 → 添加课堂内容「测验」<code>webform/exam.aspx</code> 作为<span class="hl"><b>课堂内容的一部分</b></span></td><td><code>webform/preview.aspx</code></td><td>可用，随学案下发</td></tr>
+            <tr><td>examext 扩展检测</td><td>检测 → 检测功能2。<span class="hl"><b>作为综合性检测使用。</b></span></td><td>examext 内部作答界面</td><td>可用，<b>当前实际在用的练习 / 测试链路</b></td></tr>
+            <tr><td>主站检测 / 考试中心</td><td>检测管理仪表盘 <code>exam/examdashboard.aspx</code></td><td>—</td><td>页面自标「功能尚未全部完成」，目前<b>仅「题库管理」可用</b></td></tr>
+        </tbody>
+    </table>
+    <ul>
+        <li>三条链路的<b>数据与判分彼此独立</b>，成绩不会互相汇总。</li>
+        <li>三者共用同一个底座：<b>平台题库</b>（三、题库管理）。学案测验靠编辑器工具栏的「题库导入」从题库取题，examext 组卷也直接引用同一套题库——它界面里的「单元 / 知识点」就是平台题库。</li>
+        <li>因此<b>先建题库</b>是所有链路的共同前提。</li>
+    </ul>
+</section>
+
+<section id="dashboard">
+    <h2>二、检测管理仪表盘（<code>exam/examdashboard.aspx</code>）</h2>
+    <p>界面标题「检测管理仪表盘」，标题右侧有红色标注：<span class="hl">「（功能尚未全部完成，仅可使用&quot;题库管理&quot;——&gt;添加题库，为学案中的添加测验的题库导入所用。）」</span></p>
+</section>
+
+<section id="bank">
+    <h2>三、题库管理（<code>exam/question/banklist.aspx</code>）</h2>
+    <p>题库的<b>建立与维护</b>在此；<b>题目录入、批量导入导出、题型 1–15</b> 见单页 <a href="teacher-question-bank.html">题库建设</a>，本篇不重复。</p>
+    <figure class="shot">
+        <img src="../docs/help/img/teacher/exam03.jpg" alt="题库管理" />
+        <figcaption>题库管理</figcaption>
+    </figure>
+
+    <h3>3.1 筛选</h3>
+    <p>按<b>年级 / 单元</b>筛选题库列表，「清除筛选」恢复全部。</p>
+
+    <h3>3.2 题库卡片</h3>
+    <p>每张卡片显示<b>题库名称、标签、描述、创建时间、题目数量</b>，并带三个行内操作：<b>管理题目 / 编辑 / 删除</b>。</p>
+
+    <h3>3.3 新建 / 编辑题库</h3>
+    <p>弹窗字段：<b>题库名称、年级、单元、编码、描述</b>。保存后题库出现在列表中，题目数量从 0 起。</p>
+
+    <h3>3.4 从课堂测验导入</h3>
+    <p>弹窗内选择：<b>来源测验 → 目标题库 → 年级 / 难度 / 标签</b>，再在<b>题目列表</b>中勾选要导入的题目。适合把已出过的课堂测验题一次沉淀进题库复用。</p>
+
+    <h3>3.5 行内操作</h3>
+    <ul>
+        <li><b>管理题目</b> → 题目列表 <code>exam/question/questionlist.aspx</code>，继续录入 / 编辑 / 导入导出（见 <a href="teacher-question-bank.html">题库建设</a>）。</li>
+        <li><b>编辑</b> → 同 3.3 弹窗。</li>
+        <li><b>删除</b> → 删除题库，有二次确认。</li>
+    </ul>
+</section>
+
+<section id="examext">
+    <h2>四、examext 扩展检测</h2>
+
+    <h3>4.1 入口与登录校验</h3>
+    <p>检测功能2 指向 examext，（首页标题「信息科技基础练习-LearnSite」，正文提示「请选择开始菜单进入」）。</p>
+
+    <h3>4.2 教师菜单（教师管理分析）</h3>
+    <p>登录后加载二级菜单：</p>
+    <table>
+        <thead><tr><th>一级</th><th>下拉项</th></tr></thead>
+        <tbody>
+            <tr><td>返回</td><td>返回主菜单</td></tr>
+            <tr><td>系统设置</td><td>系统单元设置 / 系统数据处理 / 题库自主复习设置 / 在线随机练习设置 <span class="hl"><b>（管理员操作）</b></span></td></tr>
+            <tr><td>试卷管理</td><td>试卷管理</td></tr>
+            <tr><td>数据分析</td><td>试卷整体分析 / 单元数据分析 / 随机数据分析 / 班级试卷数据</td></tr>
+        </tbody>
+    </table>
+    <p class="warn"><span class="hl"><b>普通的试卷应用只要试卷管理和数据分析即可。题库自主复习和在线随机练习需要用到管理员账号。</b></span></p>
+
+    <h3>4.3 逐项要点</h3>
+    <ul>
+        <li><b>系统单元设置</b>：只读展示平台题库列表（列「题库编号 / 题库名称 / 题目数量 / 题库维护」）。原文明示：examext 已改为<b>直接引用平台题库</b>，题库的新增、编辑、删除请回平台「题库管理」操作。</li>
+        <li><b>系统数据处理</b>：按类清理（学生答题数据 / 随机练习成绩 / 练习卷成绩 / 练习试卷 / 题库习题 / 单元与知识点 / 图像文件），<b>仅管理员可执行</b>。</li>
+        <li><b>题库自主复习设置</b>：勾选开放（未选为屏蔽）的单元后保存，决定学生免登录能复习哪些题库；<b>更改需管理员，教师仅查看</b>。对应学生侧三种模式（见 4.4）。</li>
+        <li><b>在线随机练习设置</b>：字段「每单元习题」（0 或空 = 禁止）、「完卷总时间」（秒）、「提交准确率」（0 或空 = 最低值 50）。规则：<b>练习卷总题数 = 入选单元数 × 每单元习题</b>，最少 10 题（低于 10 自动禁止）、不超过 30 题；未选任何单元时提示「所有单元均未选择单元习题 = 禁止随机练习！」。加载单元习题后<b>双击题号</b>选择 / 取消。同样<b>更改需管理员</b>。</li>
+        <li><b>试卷管理</b>：顶部「编辑选项」下拉含<b>新增试卷、打开试卷、保存编辑、更改标题、试卷另存、试卷指派、删除试卷</b>；左侧为试卷标题与习题列表（工具：调整序号 / 移除出卷 / 置顶 / 前移 / 后移 / 置底），右侧为单元（题库）下拉与习题列表（难度「简单 / 中等 / 较难」）配「添加入卷」。
+            <figure class="shot">
+                <img src="../docs/help/img/teacher/exam01.jpg" alt="教师添加题目" />
+                <figcaption>教师添加题目</figcaption>
+            </figure>
+        </li>
+        <li>新增试卷填「试卷标题」，选「试卷范围：<b>所有班级 / 任教班级</b>」与「试卷类型：<b>单元练习 / 综合复习</b>」；提示原文「新增试卷为无试题空白试卷，创建成功后请打开试卷选题入卷！」</li>
+        <li>「试卷指派」设<b>完卷总时间、提交准确率、优秀准确率</b>，可勾「允许重复提交」，再勾选班级后保存；试卷未打开或无题时不能指派。</li>
+        <li>试卷范围：<b>任教班级为个人自用，「全部班级」共享给其他教师</b>；管理员不受限制。</li>
+        <li><b>数据分析</b>：试卷整体分析（选试卷 + 勾班级，看已完成 / 准确率与首次 A1–D1、重刷 A2–D2）、单元数据分析（左列单元，点单元看数据）、随机数据分析（含数据清理与「次数&amp;平均设置」：全部 / 最近3次 / 最近5次 / 最近10次）
+            <figure class="shot">
+                <img src="../docs/help/img/teacher/exam02.jpg" alt="教师数据分析" />
+                <figcaption>教师数据分析</figcaption>
+            </figure>
+        </li>
+    </ul>
+
+    <h3>4.4 学生侧流程</h3>
+    <p>学生从同一入口进「学生在线学习」，二级菜单为：<b>在线测试 / 随机练习 / 数据浏览 / 单元分析 / 返回主菜单</b>。</p>
+    <ul>
+        <li><b>在线测试</b>：选择试卷 → 加载作答界面 <code>xexpand/stexam/stexamrunui.htm</code>（含<b>倒计时、上一题 / 下一题、交卷</b>）→ 交卷。提交前会<b>校验答题数量与最低正确率</b>，不满足不允许交卷；服务端在 <code>xexpand/stexam/stexamsubmit.ashx</code> 判分并按「允许重复提交」决定是否留存成绩。
+            <figure class="shot">
+                <img src="../docs/help/img/student/exam_dati.jpg" alt="学生答题" />
+                <figcaption>学生答题</figcaption>
+            </figure>
+        </li>
+        <li><b>题库自主复习</b>（<code>xexpand/stfree/</code>）：三种模式，由 4.3 的「题库自主复习设置」决定可用范围。
+            <ul>
+                <li><b>题库浏览复习</b>：复习模式，有提示、不批改；</li>
+                <li><b>题库遍历练习</b>：练习模式，随机乱序，答满设定数量才批改；</li>
+                <li><b>题库随机练习</b>：测试模式，随机抽题，全部完成后批改。</li>
+            </ul>
+            批改接口为 <code>stfree/stfreesubmit.ashx</code>。
+        </li>
+        <li><b>数据浏览</b>：学生查看自己的成绩，页 <code>xexpand/anal/analexamui.htm</code>。</li>
+        <li><b>单元分析</b>：按单元查看自己的掌握情况。</li>
+    </ul>
+
+    <h3>4.5 判分口径与支持题型</h3>
+    <ul>
+        <li>服务端统一判分（<code>App_Code/Utility/ExamGrader.cs</code>），<b>前端不下发答案</b>。</li>
+        <li>可自动判分题型：<b>1 单选、2 多选、3 判断、4 填空、9 多项填空、10 下拉选择、15 拖拽题</b>。</li>
+        <li>其余题型（5 简答、6 连线、7 分类、8 组合、11 打分、12 / 13 矩阵、14 NPS）<b>不在自动判分范围</b>。</li>
+        <li>除拖拽题外均为全对得分、全错不得分；<b>拖拽题按热区分值比例给分</b>。</li>
+        <li>拖拽题目前只在 examext 练习 / 测试链路可用，主站其它做题链路未支持。</li>
+    </ul>
+
+    <h3>4.6 权限与数据边界</h3>
+    <ul>
+        <li>「系统数据处理」「题库自主复习设置」「在线随机练习设置」等设置类操作<b>教师仅查看，更改需管理员</b>。</li>
+        <li>examext 的试卷 / 随机练习，与主站学案内「测验」、主站「考试中心」是<b>三套互不相通</b>的数据与判分。</li>
+    </ul>
+</section>
+
+<section id="flow">
+    <h2>五、典型使用流程</h2>
+    <h3>流程 A：为学案测验备题</h3>
+    <ol>
+        <li>进 <code>exam/examdashboard.aspx</code> → 点「题库管理」</li>
+        <li>新建题库（3.3），进「管理题目」录入或批量导入题目（见 <a href="teacher-question-bank.html">题库建设</a>）</li>
+        <li>回到备课的学案编辑，添加课堂内容「测验」，用工具栏「题库导入」取题</li>
+    </ol>
+    <h3>流程 B：examext 在线检测</h3>
+    <ol>
+        <li>先按流程 A 建好题库</li>
+        <li>进入「检测」<code>exam/examdashboard.aspx</code> →「检测功能2」→ 教师管理分析</li>
+        <li>试卷管理 → 新增试卷 → 选题入卷 → 试卷指派（设时长 / 准确率、勾班级）</li>
+        <li>学生从导航里的检测练习 <code>student/examlist.aspx</code> 进入检测练习入口作答、交卷</li>
+        <li>回到教师菜单「数据分析」看整体 / 单元 / 班级数据</li>
+    </ol>
+    <h3>流程 C：题库维护与跨站迁移</h3>
+    <ol>
+        <li>题库管理 → 管理题目 → 在题目列表里导出（ZIP 含 <code>questions.txt</code> 与 <code>images/</code>）</li>
+        <li>到目标站点导入该 ZIP</li>
+    </ol>
+</section>
+
+<section id="notes">
+    <h2>六、注意事项</h2>
+    <ul>
+        <li><b>先建题库再用题库</b>：三条链路都依赖平台题库，题库为空时「题库导入」「组卷选题」都是空的。</li>
+        <li><b>别混淆三条链路</b>：成绩不通用，检测看板的数据与 examext 的成绩不会互相汇总。</li>
+        <li><b>看板的空白是正常的</b>：除「检测功能2」「题库管理」外的入口都是灰显占位。</li>
+        <li><b>设置类需管理员</b>：教师登录只能查看，改不动是权限设计，不是故障。</li>
+        <li><b>随机练习的出题量</b>：总题数 = 入选单元数 × 每单元习题，须落在 10–30 之间，否则自动禁止。</li>
+        <li><b>判分题型有限</b>：非自动判分题型不会计分，出卷时注意题型搭配。</li>
+    </ul>
+</section>
+
+<section id="faq">
+    <h2>七、常见问题</h2>
+    <table>
+        <thead><tr><th>现象</th><th>可能原因</th><th>处理</th></tr></thead>
+        <tbody>
+            <tr><td>看板统计全为 0、列表为空</td><td>检测 / 考试中心链路尚未完成</td><td>属正常，当前只用其「题库管理」</td></tr>
+            <tr><td>检测列表、检测监控等点不动</td><td>这些入口为灰显占位</td><td>使用「检测功能2」或「题库管理」</td></tr>
+            <tr><td>学案测验「题库导入」里没有题目</td><td>题库未建或未录题</td><td>到题库管理创建题库并添加题目</td></tr>
+            <tr><td>题库管理页被踢回首页</td><td>教师登录已过期</td><td>重新登录教师账号</td></tr>
+            <tr><td>examext 提示「教师分析管理请先登录LearnSite平台！」</td><td>未登录主站或登录过期</td><td>先登录主站教师账号再进 examext</td></tr>
+            <tr><td>examext 设置项灰色不能改</td><td>当前为教师身份</td><td>改用管理员账号</td></tr>
+            <tr><td>学生随机练习提示禁止 / 无题</td><td>每单元习题为 0、单元未选，或总题数不在 10–30</td><td>由管理员在「在线随机练习设置」中调整</td></tr>
+            <tr><td>学生交卷被拦下</td><td>答题数量不足或未达最低正确率</td><td>按页面提示补齐题目或提高正确率</td></tr>
+            <tr><td>某题型不计分</td><td>该题型不在自动判分范围</td><td>参见 4.5，调整出卷题型</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section id="pages">
+    <h2>八、本章页面</h2>
+    <table>
+        <thead><tr><th>页面</th><th>作用</th></tr></thead>
+        <tbody>
+            <tr><td><code>exam/examdashboard.aspx</code></td><td>检测管理仪表盘（当前仅「题库管理」可用）</td></tr>
+            <tr><td><code>exam/question/banklist.aspx</code></td><td>题库管理：新建 / 编辑 / 删除题库，从课堂测验导入</td></tr>
+            <tr><td><code>exam/question/questionlist.aspx</code>、<code>questionadd.aspx</code>、<code>questionimport.aspx</code></td><td>题目录入、批量导入导出（见 <a href="teacher-question-bank.html">题库建设</a>）</td></tr>
+            <tr><td><code>examext/index.htm</code></td><td>examext 扩展检测入口（需手输网址）</td></tr>
+            <tr><td><code>examext/xexpand/xteachmenu.htm</code></td><td>examext 教师菜单（系统设置 / 试卷管理 / 数据分析）</td></tr>
+            <tr><td><code>examext/xexpand/xstudentmenu.htm</code></td><td>examext 学生菜单（在线测试 / 随机练习 / 数据浏览 / 单元分析）</td></tr>
+            <tr><td><code>examext/xexpand/stexam/stexamrunui.htm</code>、<code>stexamsubmit.ashx</code></td><td>在线测试作答界面与交卷判分接口</td></tr>
+            <tr><td><code>examext/xexpand/stfree/stfreetestui.htm</code>、<code>stfreesubmit.ashx</code></td><td>题库自主复习界面与批改接口</td></tr>
+            <tr><td><code>examext/xexpand/anal/analexamui.htm</code></td><td>学生「数据浏览」成绩页</td></tr>
+            <tr><td><code>App_Code/Utility/ExamGrader.cs</code></td><td>服务端判分器（可判分 1 / 2 / 3 / 4 / 9 / 10 / 15）</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<footer>检测与题库 使用帮助 · 本页由检测管理入口打开</footer>
+
+</div>
+</body>
+</html>
