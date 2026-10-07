@@ -128,7 +128,11 @@ public partial class UpGrade : System.Web.UI.Page
         }
         else
         {
-            string ch = "很抱歉您创建的数据库为空，不存在数据表，请仔细查看或请求帮助！";
+            // 空库：没有任何业务表，说明还没有导入建库脚本。升级只会给已有表补字段/索引，
+            // 表不存在时所有变更都无处可加，因此这里直接拒绝执行，并提示先导入建库脚本。
+            string ch = "当前数据库为空，尚未导入建库脚本 sql/learnsite.sql，已停止升级。\\n请先导入该脚本（或点击“创建数据表并初始化”由本站自动导入），导入完成后再回到本页执行升级。";
+            Labelmsg.Text = ch.Replace("\\n", " ");
+            Labelmsg.ForeColor = System.Drawing.Color.Red;
             LearnSite.Common.WordProcess.Alert(ch, this.Page);
         }
     }
@@ -543,24 +547,26 @@ public partial class UpGrade : System.Web.UI.Page
                 BtnCreateTable.Text = "创建数据表并初始化";
                 Btnupgrade.Visible = false;
                 Panel1.Visible = false;
-                UpgradeMode = "空库 / 未初始化数据库";
-                UpgradeDecision = "可以初始化新库";
-                RiskLevel = "中";
+                UpgradeMode = "空库 / 未导入建库脚本";
+                UpgradeDecision = "请先导入 sql/learnsite.sql";
+                RiskLevel = "高";
                 CurrentDbVersion = "未初始化";
                 UpgradeSummaryHtml = BuildListHtml(new List<string>
                 {
-                    "当前数据库已经存在，但还是空库，没有任何业务数据表。",
-                    "点击“创建数据表并初始化”后，系统会导入基础表结构，并自动执行当前版本初始化迁移。"
+                    "当前数据库已经存在，但没有任何业务数据表，说明还没有导入建库脚本 sql/learnsite.sql。",
+                    "此时不能执行升级：升级只负责给已有表补字段、补索引，表本身不存在时这些变更都会无处可加，执行后仍然是空库。",
+                    "在导入建库脚本之前，本页不会执行任何数据库升级操作。"
                 }, "upgrade-check-list");
                 UpgradeRiskHtml = BuildListHtml(new List<string>
                 {
-                    "初始化前仍建议确认当前连接的是目标数据库，避免误操作到其他空库。",
-                    "初始化过程中需要建表和写入默认数据权限。"
+                    "请先导入 sql/learnsite.sql 建库脚本，再回本页执行升级。",
+                    "导入前请确认当前连接的是目标数据库，避免把表建到别的空库上。",
+                    "建表和写入默认数据需要相应权限（建议使用 sa 账号）。"
                 }, "upgrade-risk-list");
                 PendingMigrationHtml = BuildListHtml(new List<string>
                 {
-                    "导入 `sql/learnsite.sql` 基础表结构。",
-                    "执行当前版本所需初始化迁移与默认数据补齐。"
+                    "第一步：导入 `sql/learnsite.sql` 基础表结构（可用 SQL Server 管理工具直接执行，或点下方“创建数据表并初始化”由本站自动导入）。",
+                    "第二步：导入完成后回到本页，点击“重新检查数据库”，再执行升级以补齐迁移。"
                 }, "upgrade-pending-list");
                 PendingStructureHtml = BuildListHtml(new List<string>
                 {
@@ -575,7 +581,7 @@ public partial class UpGrade : System.Web.UI.Page
                 {
                     "补齐当前版本要求的索引与性能优化项。"
                 }, "upgrade-pending-list");
-                Labelmsg.Text = "数据库连接正常！当前是空库，可以直接点击“创建数据表并初始化”。";
+                Labelmsg.Text = "当前数据库为空，尚未导入建库脚本 sql/learnsite.sql。请先导入该脚本（或点击下方“创建数据表并初始化”由本站自动导入），导入完成后点击“重新检查数据库”，再执行升级。";
             }
         }
     }

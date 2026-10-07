@@ -742,7 +742,9 @@ namespace LearnSite.DBUtility
                     if (!varLine.Trim().Equals("GO", StringComparison.OrdinalIgnoreCase))
                     {
                         str.Append(varLine);
-                        str.Append(" ");
+                        // 必须保留换行：若拼接成一行，批次开头的 "--" 注释会把整批 SQL 一起注释掉，
+                        // 导致注释头后面的建表/加列语句被静默跳过。保留换行后注释只作用于本行。
+                        str.Append("\n");
                     }
                     else
                     {

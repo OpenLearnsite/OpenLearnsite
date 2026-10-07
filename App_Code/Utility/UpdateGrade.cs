@@ -3870,6 +3870,57 @@ namespace LearnSite.DBUtility
         }
 
         /// <summary>
+        /// 补丁 1940 — 登录链高并发 CPU 优化：为热点表补充缺失索引
+        /// Signin 约 200 万行，登录签到按 Qsid+日期 查询/更新原先走全表扫描
+        /// </summary>
+        public static void UpdateTable1940()
+        {
+            if (DbHelperSQL.TabExists("Signin"))
+            {
+                if (!DbHelperSQL.IndexExists("Signin", "IX_Signin_Qsid_Date"))
+                    DbHelperSQL.ExecuteSql("create nonclustered index IX_Signin_Qsid_Date on Signin (Qsid asc, Qyear asc, Qmonth asc, Qday asc)");
+                if (!DbHelperSQL.IndexExists("Signin", "IX_Signin_Date"))
+                    DbHelperSQL.ExecuteSql("create nonclustered index IX_Signin_Date on Signin (Qyear asc, Qmonth asc, Qday asc) include (Qsid)");
+                if (!DbHelperSQL.IndexExists("Signin", "IX_Signin_Qnum_Qdate"))
+                    DbHelperSQL.ExecuteSql("create nonclustered index IX_Signin_Qnum_Qdate on Signin (Qnum asc, Qdate asc)");
+            }
+            if (DbHelperSQL.TabExists("Students") && !DbHelperSQL.IndexExists("Students", "IX_Students_Snum"))
+                DbHelperSQL.ExecuteSql("create nonclustered index IX_Students_Snum on Students (Snum asc)");
+            if (DbHelperSQL.TabExists("Computers") && !DbHelperSQL.IndexExists("Computers", "IX_Computers_Pip"))
+                DbHelperSQL.ExecuteSql("create nonclustered index IX_Computers_Pip on Computers (Pip asc)");
+        }
+
+        /// <summary>
+        /// 补丁 1941 — 教室表增加"教师推送栏目"标记 Room.Rlid / Rpushtime
+        /// 教师在上课页点击某个栏目推送给学生后，学生端轮询按本班读取并统一跳转到该栏目
+        /// </summary>
+        public static void UpdateTable1941()
+        {
+            if (!DbHelperSQL.TabExists("Room")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Room' AND c.name='Rlid') " +
+                "ALTER TABLE Room ADD [Rlid] int NOT NULL DEFAULT 0");
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Room' AND c.name='Rpushtime') " +
+                "ALTER TABLE Room ADD [Rpushtime] datetime NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1942 — 教室表增加"学生导航栏目位置"标记 Room.Rnavpos
+        /// 0=顶部（默认，学案导航条在顶部），1=左侧（悬浮固定在活动内容左侧）
+        /// </summary>
+        public static void UpdateTable1942()
+        {
+            if (!DbHelperSQL.TabExists("Room")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Room' AND c.name='Rnavpos') " +
+                "ALTER TABLE Room ADD [Rnavpos] int NOT NULL DEFAULT 0");
+        }
+
+        /// <summary>
         /// 补丁 1932 — 新增学生AI对话记录表 AIChatLog（按学生+天一天一条）与管控状态表 AIChatGuard（按学生一条）
         /// </summary>
         public static void UpdateTable1932()

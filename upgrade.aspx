@@ -50,7 +50,7 @@
                                 </div>
                                 <div class="upgrade-tip">
                                     <span class="upgrade-tip__title">全新安装说明</span>
-                                    <div class="upgrade-tip__text">首次安装也需要执行本页，用于创建基础词典和初始化默认数据。</div>
+                                    <div class="upgrade-tip__text">首次安装请先导入建库脚本 <code>sql/learnsite.sql</code>（或点击本页“创建数据表并初始化”由系统自动导入）；数据库为空时本页不会执行升级。</div>
                                 </div>
                             </div>
                         </div>
