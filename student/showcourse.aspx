@@ -16,7 +16,7 @@ ResponseEncoding="utf-8" %>
     .student-doc-head {
       background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
       border-bottom: 1px solid #f1f5f9;
-      padding: 40px 30px;
+      padding: 20px 24px;
       text-align: center;
       position: relative;
     }
@@ -69,7 +69,7 @@ ResponseEncoding="utf-8" %>
     }
     /* Intelligent Content Rendering Rules */
     .student-doc-body {
-      padding: 40px 10% 80px 10%;
+      padding: 20px 24px 32px;
       font-size: 1.05rem;
       color: #334155;
       line-height: 1.9;
@@ -77,7 +77,7 @@ ResponseEncoding="utf-8" %>
     }
     @media (max-width: 640px) {
       .student-doc-body {
-        padding: 30px 20px 60px 20px;
+        padding: 16px 16px 24px;
       }
       .student-doc-title {
         font-size: 1.5rem;

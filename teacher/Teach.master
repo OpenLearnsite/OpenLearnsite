@@ -12,6 +12,8 @@
     <asp:Literal ID="css2" runat="server" />
     <asp:Literal ID="css3" runat="server" />
     <asp:Literal ID="css4" runat="server" />
+    <!-- 垂直空间密度修正：页面容器不再二次撑满视口，须置于页面 CSS 之后 -->
+    <link href="~/css/theme/shared/shell-density.css" runat="server" rel="stylesheet" type="text/css" />
     <script type="text/javascript">
         (function () {
             try {
@@ -305,10 +307,12 @@
                     </nav>
                 </aside>
 
-                <!-- Content Area -->
-                <main class="flex-1 overflow-y-auto bg-slate-50/50 p-4 md:p-6 lg:p-8 relative custom-scrollbar" style="background: var(--shell-surface);">
+                <!-- Content Area — padding 由 p-4/p-6/p-8 收敛到 p-3/p-4/p-5：
+                     页面根容器自身已有约 20px padding，两层叠加原本上下各留 60px 空白。
+                     卡片 min-height 同步由 8rem 改为 6.5rem（头部 64px + main padding 20px×2）。 -->
+                <main class="flex-1 overflow-y-auto bg-slate-50/50 p-3 md:p-4 lg:p-5 relative custom-scrollbar" style="background: var(--shell-surface);">
                     <div class="mx-auto min-h-full w-full max-w-full">
-                        <div class="bg-white shadow-sm ring-1 ring-slate-200/50 rounded-2xl min-h-[calc(100vh-8rem)] overflow-hidden" style="background: var(--ui-surface); box-shadow: var(--shell-card-shadow); border-radius: var(--shell-card-radius);">
+                        <div class="bg-white shadow-sm ring-1 ring-slate-200/50 rounded-2xl min-h-[calc(100vh-6.5rem)] overflow-hidden" style="background: var(--ui-surface); box-shadow: var(--shell-card-shadow); border-radius: var(--shell-card-radius);">
                             <asp:ContentPlaceHolder id="Content" runat="server">
                             </asp:ContentPlaceHolder>
                         </div>

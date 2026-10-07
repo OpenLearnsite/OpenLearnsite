@@ -1,0 +1,119 @@
+/*
+ * shell-density.css — 垂直空间密度修正层
+ *
+ * 问题一（第一轮已修）：教师端母版 Teach.master 的内容卡片已经设置了
+ *       min-height: calc(100vh - 8rem)，与 main 的实际可用高度精确吻合；
+ *       但各页面的根容器又在卡片内部二次声明了 min-height（100vh 或
+ *       calc(100vh - Nrem)）。两层叠加后会超出可用高度 16~176px，
+ *       导致内容再少也出现滚动条，滚到底是一片空白。
+ *
+ * 修正一：页面根容器不再自行撑高，满屏效果统一由母版卡片提供。
+ *
+ * 问题二（第二轮）：母版 main 有 32px padding，页面根容器又有 28px padding，
+ *       两者叠加后内容区上下各留出 60px 纯空白，横向同理。
+ *
+ * 修正二：页面根容器的垂直 padding 收敛为变量 --shell-page-pad-y，
+ *       只调整上下，左右留白保持不变（避免表格/表单宽度变化带来布局风险）。
+ *
+ * 为什么选择器要带 body 前缀：
+ *       部分页面（如 teacher/aiconfig.aspx）把自己的 <link> 写在
+ *       <asp:Content ContentPlaceHolderID="Content"> 里，也就是出现在 body 内部。
+ *       按 CSS 层叠规则，body 里的样式表排在 head 里的之后，同特异性时会覆盖本文件。
+ *       加上 body 前缀后特异性为 (0,1,1)，高于页面样式的 (0,1,0)，
+ *       无论加载顺序如何都能稳定生效。
+ *
+ * 作用域：本文件只在 Teach.master 中引入，不使用该母版的独立页
+ *        （如 webform/Analysis.aspx、teacher/workshow.aspx 等）不受影响。
+ * 回退：删除 Teach.master 中本文件的 <link> 即可完全还原。
+ */
+
+:root {
+    /* 第一档：原 28px 的容器 */
+    --shell-page-pad-y: 1.25rem;
+    /* 第二档：原 24px / 1.5rem 的容器 */
+    --shell-page-pad-y-2: 1.125rem;
+}
+
+/*
+ * 窄屏降级：断点必须沿用各页面 CSS 原有的 768px（它们在该断点把 padding 降到
+ * 16px / 1rem）。若这里写成 640px，则 641~768px 区间会从 16px 反弹到 20px。
+ */
+@media (max-width: 768px) {
+    :root {
+        --shell-page-pad-y: 0.75rem;   /* 12px（原 16px） */
+        --shell-page-pad-y-2: 0.75rem; /* 12px（原 1rem） */
+    }
+}
+
+/* ── 修正一：页面根容器不再二次撑满视口 ────────────────────────────── */
+body .admin-form-page,
+body .ai-config,
+body .co-wrap,
+body .comp-page,
+body .content-add-page,
+body .course-page,
+body .course-old-page,
+body .course-create-page,
+body .course-import-page,
+body .course-edit-page,
+body .room-page,
+body .gauge-page,
+body .gaugeitem-page,
+body .helper-page,
+body .myth-page,
+body .signin-page,
+body .soft-page,
+body .soft-add-page,
+body .cate-page,
+body .stu-page,
+body .sys-info,
+body .typing-admin-page,
+body .mgr-page {
+    min-height: 0;
+}
+
+/* ── 修正二：垂直 padding 收敛（原 28px → 20px，原 24px → 18px）────── */
+body .ai-config,
+body .co-wrap,
+body .comp-page,
+body .course-edit-page,
+body .room-page,
+body .gauge-page,
+body .gaugeitem-page,
+body .helper-page,
+body .myth-page,
+body .signin-page,
+body .soft-page,
+body .stu-page,
+body .sys-info,
+body .mgr-page {
+    padding-top: var(--shell-page-pad-y);
+    padding-bottom: var(--shell-page-pad-y);
+}
+
+body .soft-add-page,
+body .cate-page,
+body .admin-form-page,
+body .content-add-page,
+body .course-page,
+body .course-old-page,
+body .course-create-page,
+body .course-import-page,
+body .typing-admin-page {
+    padding-top: var(--shell-page-pad-y-2);
+    padding-bottom: var(--shell-page-pad-y-2);
+}
+
+/*
+ * 有意不覆盖的两类：
+ *  1. exam.css 中 .exam-editor-main .edit-area 的 min-height: calc(100vh - 140px)
+ *     —— 编辑器工作区需要满屏，属于合理设计。
+ *  2. 各页面 CSS 里的 body / html 规则
+ *     —— 影响面过大，且部分独立页依赖它铺满背景，本轮不动。
+ */
+
+/*
+ * 本轮遗留问题（记录在 artifacts/ui-vertical-space-audit.md）：
+ *  - Scm.master 双层 sticky 导航条共占 108px，尚未合并，本轮只压缩了 lessonav 高度。
+ *  - 教师端滚动模型（main 内滚动而非整页滚动）未改动，结构性调整需单独回归验证。
+ */
