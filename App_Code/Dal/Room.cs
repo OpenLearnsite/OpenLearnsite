@@ -659,6 +659,79 @@ namespace LearnSite.DAL
 
             DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
         }
+
+        /// <summary>
+        /// 教师推送栏目给学生：记录栏目Id并刷新推送时间，学生端轮询比对"栏目Id@推送时间"是否为新一次推送
+        /// </summary>
+        public void UpdateRlid(int Rgrade, int Rclass, int Rlid)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("update Room set ");
+            strSql.Append("Rlid=@Rlid, Rpushtime=getdate() ");
+            strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4),
+					new SqlParameter("@Rlid", SqlDbType.Int,4)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            parameters[2].Value = Rlid;
+
+            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
+
+        /// <summary>
+        /// 读取本班推送状态：Rlid(推送栏目Id)、Rcid(本次课学案Id，为空表示未上课)、Rpushtime(推送时间)
+        /// </summary>
+        public DataSet GetRlidState(int Rgrade, int Rclass)
+        {
+            string mysql = "select top 1 Rlid,Rcid,Rpushtime from Room where Rgrade=" + Rgrade + " and Rclass=" + Rclass;
+            return DbHelperSQL.Query(mysql);
+        }
+
+        /// <summary>
+        /// 读取本班"学生导航栏目位置"：0=顶部（默认），1=左侧
+        /// 未执行迁移（Rnavpos 列不存在）时按默认值 0 处理
+        /// </summary>
+        public int GetRnavpos(int Rgrade, int Rclass)
+        {
+            if (!DbHelperSQL.ColumnExists("Room", "Rnavpos"))
+            {
+                return 0;
+            }
+            string mysql = "select Rnavpos from Room where Rgrade=" + Rgrade + " and Rclass=" + Rclass;
+            string findstr = DbHelperSQL.FindString(mysql);
+            int navpos;
+            if (int.TryParse(findstr, out navpos))
+            {
+                return navpos;
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// 更新本班"学生导航栏目位置"：0=顶部，1=左侧
+        /// </summary>
+        public void UpdateRnavpos(int Rgrade, int Rclass, int Rnavpos)
+        {
+            if (!DbHelperSQL.ColumnExists("Room", "Rnavpos"))
+            {
+                return;
+            }
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("update Room set ");
+            strSql.Append("Rnavpos=@Rnavpos ");
+            strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4),
+					new SqlParameter("@Rnavpos", SqlDbType.Int,4)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            parameters[2].Value = Rnavpos;
+
+            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
         /// <summary>
         /// 获取互评控制值
         /// </summary>
@@ -1268,8 +1341,13 @@ namespace LearnSite.DAL
         /// <returns>true:已开启固定IP登录; false:未开启</returns>
         public bool IsLoginLock(int Rgrade, int Rclass)
         {
-            string mysql = "select count(1) from Room where Rlock=1 and Rgrade=" + Rgrade + " and Rclass=" + Rclass;
-            return DbHelperSQL.Exists(mysql);
+            string mysql = "select count(1) from Room where Rlock=1 and Rgrade=@Rgrade and Rclass=@Rclass";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            return DbHelperSQL.Exists(mysql, parameters);
         }
         /// <summary>
         /// 初始化
@@ -1377,8 +1455,13 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public string GetRcid(int Rgrade, int Rclass)
         {
-            string mysql = "select Rcid from Room where Rset=1 and Rgrade=" + Rgrade + " and Rclass=" + Rclass;
-            return DbHelperSQL.FindString(mysql);
+            string mysql = "select Rcid from Room where Rset=1 and Rgrade=@Rgrade and Rclass=@Rclass";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            return DbHelperSQL.FindString(mysql, parameters);
         }
 
         /// <summary>
@@ -1422,8 +1505,13 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public string IsRopenRcid(int Rgrade, int Rclass)
         {
-            string mysql = "select Rcid from Room where Ropen=1 and Rgrade=" + Rgrade + " and Rclass=" + Rclass;
-            return DbHelperSQL.FindString(mysql);
+            string mysql = "select Rcid from Room where Ropen=1 and Rgrade=@Rgrade and Rclass=@Rclass";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            return DbHelperSQL.FindString(mysql, parameters);
         }
         public int initRshare()
         {

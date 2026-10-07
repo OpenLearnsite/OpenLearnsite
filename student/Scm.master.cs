@@ -9,6 +9,10 @@ public partial class Student_Scm : System.Web.UI.MasterPage
     protected string Cbanner = "";
     protected string SiteTitle = "";
     protected string ComposedLessonSummaryHtml = "";
+    // 已完成活动的栏目 id 数组（JSON），供前端给对应导航按钮加绿色底色
+    protected string ScmDoneLids = "[]";
+    // 学生导航栏目位置：top=顶部（默认），left=活动内容左侧悬浮固定
+    protected string ScmNavPos = "top";
     // 学习状态上报所需的学生信息
     protected string LsSnum = "";
     protected string LsSname = "";
@@ -34,6 +38,10 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                 LsSgrade = cook.Sgrade.ToString();
                 LsSclass = cook.Sclass.ToString();
                 LsSid = cook.Sid.ToString();
+
+                // 本班导航栏目位置由教师端"导航栏目"开关决定（Room.Rnavpos）
+                LearnSite.BLL.Room rnavbll = new LearnSite.BLL.Room();
+                ScmNavPos = (rnavbll.GetRnavpos(cook.Sgrade, cook.Sclass) == 1) ? "left" : "top";
             }
         if (!IsPostBack)
         {
@@ -150,13 +158,13 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                 string urllocker = "~/images/locker.png";
                 string urlfinish = "~/images/finish.png";
                 LearnSite.BLL.Works wbll = new LearnSite.BLL.Works();
+                LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();
                 bool ispass = false;
                 LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
                 ispass = rbll.GetRpass(cook.Sgrade, cook.Sclass);
                 int lcount = dcount;
                 if (ispass)
                 {
-                    LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();
                     string lidall = "";
                     for (int i = 0; i < dcount; i++)
                     {
@@ -166,6 +174,22 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                             lidall = lidall + ",";
                     }
                     lcount = kbll.GetMyLidCount(cook.Sid, lidall);
+                }
+
+                // 已完成活动的栏目 id 集合：MenuWorks 存在该生该栏目的记录即视为已完成，
+                // 用于学生导航按钮的绿色底色（与闯关模式无关，普通模式同样生效）
+                HashSet<int> doneLids = new HashSet<int>();
+                if (cook.Sid > 0)
+                {
+                    System.Collections.ArrayList myLids = kbll.GetMyListLid(cook.Sid);
+                    foreach (object myLid in myLids)
+                    {
+                        int lidValue;
+                        if (int.TryParse(Convert.ToString(myLid), out lidValue))
+                        {
+                            doneLids.Add(lidValue);
+                        }
+                    }
                 }
                 for (int i = 0; i < dcount; i++)
                 {
@@ -357,7 +381,11 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                         {
                             ma.ImageUrl = urllocker;
                             if (cook.Sid > 0)
+                            {
                                 ma.NavigateUrl = "#";
+                                // 闯关模式：未解锁的环节提示"请先完成前一环节"
+                                ma.ToolTip = "请先完成前一环节";
+                            }
                         }
                     }
 
@@ -368,6 +396,8 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                     {
                         ma.ImageUrl = urllocker;
                         ma.NavigateUrl = "#";
+                        // 被老师在 start.aspx 隐藏的栏目：提示"等待老师开启活动"
+                        ma.ToolTip = "等待老师开启活动";
                     }
 
                     if (Lidstr == Lid)
@@ -382,6 +412,26 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                     }
                     Menuact.Items.Add(ma);
                 }
+
+                // 整课活动计划中标记为"已完成"的环节，同样纳入绿色底色集合
+                if (composedSummaries != null)
+                {
+                    for (int s = 0; s < composedSummaries.Count; s++)
+                    {
+                        LearnSite.Common.AIActivityPlanComposedRuntimeBlockSummary composedSummary = composedSummaries[s];
+                        if (composedSummary != null && composedSummary.CompletionState == "completed" && composedSummary.ListMenuId > 0)
+                        {
+                            doneLids.Add(composedSummary.ListMenuId);
+                        }
+                    }
+                }
+
+                List<string> doneLidTexts = new List<string>();
+                foreach (int doneLid in doneLids)
+                {
+                    doneLidTexts.Add(doneLid.ToString());
+                }
+                ScmDoneLids = "[" + string.Join(",", doneLidTexts.ToArray()) + "]";
             }
             dt.Dispose();
             AddReturn();

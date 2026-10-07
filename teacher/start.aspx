@@ -54,6 +54,19 @@
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
             border-color: #cbd5e1;
         }
+        .unlineflex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .unlineflex .divunline {
+            flex: 0 1 auto;
+            min-width: 76px;
+            max-width: 100%;
+        }
         .labelname {
             font-size: 16px;
             font-weight: 600;
@@ -63,11 +76,32 @@
             font-size: 13px !important;
             color: #64748b;
         }
+        .qf-help {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            background: #C8A200;
+            border: 1px solid #B08E00;
+            color: #fff;
+        }
+        .qf-help:hover { background: #B08E00; color: #fff; }
+        .starthelpbar { text-align: right; margin-bottom: 8px; }
     </style>
     <div  class="placehold" >
+    <div class="starthelpbar">
+        <asp:HyperLink ID="HLHelp" runat="server" NavigateUrl="~/help/teacher-start.html"
+            Target="_blank" CssClass="qf-help" Text="使用帮助"
+            ToolTip="打开上课开始页操作说明" />
+    </div>
     <div  class="startdiv">
-        <div style="margin-bottom: 10px;">
+        <div style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
             <asp:Label ID="lblScheduleInfo" runat="server" ForeColor="Blue"></asp:Label>
+            <asp:HyperLink ID="HLOverview" runat="server" NavigateUrl="~/help/05-overview.html"
+                Target="_blank" ForeColor="Blue" Text="平台简要说明"
+                ToolTip="打开平台简要说明" />
         </div>
         <div id="weekendSelector" style="margin-bottom: 10px; display: none;">
             周末上课，请选择按哪天的课表：
@@ -123,6 +157,10 @@
             <ItemTemplate>
                 <asp:ImageButton ID="imgBtn" runat="server"  ImageUrl='<%# Eval("Limgurl") %>'  CommandArgument="Lid"   CommandName="H" />
                 <asp:Label ID="lableTitle" runat="server" Text='<%# Eval("Ltitle") %>'></asp:Label>
+                <asp:LinkButton ID="lnkPush" runat="server" CommandName="P" CommandArgument='<%# Eval("Lid") %>'
+                    Text='<%# Convert.ToBoolean(Eval("Lpushed")) ? "推送中" : "推送" %>'
+                    style="margin-right:14px;font-size:12px;text-decoration:underline;"
+                    ToolTip="点击后让本班学生统一跳转到该栏目（仅上课中生效，可再次点击重新推送）"></asp:LinkButton>
                 <asp:CheckBox ID="CheckBoxHide" Checked='<%# Eval("Lhide") %>' runat="server" Visible="false" />
             </ItemTemplate>
         </asp:DataList>
@@ -148,6 +186,10 @@
              &nbsp;
         <asp:Label ID="Labelmore" runat="server" BackColor="#BCADE4" Width="12px" 
              Height="12px" EnableViewState="False" ToolTip="多个作品"></asp:Label>
+         &nbsp;<asp:DropDownList ID="DDLWorkActivity" runat="server" AutoPostBack="True"
+             Width="150px" ToolTip="选择活动后，签到名单只显示该活动的学生作品完成情况"
+             onselectedindexchanged="DDLWorkActivity_SelectedIndexChanged">
+         </asp:DropDownList>
          &nbsp;<asp:Label ID="Labelcount" runat="server" Width="290px" 
              Font-Names="Arial" EnableViewState="False"></asp:Label>
          今天已签到情况：<asp:Label ID="Labelsigin" runat="server" Width="60px"></asp:Label>位
@@ -216,6 +258,10 @@
             Text="快速模式" AutoPostBack="True" 
             oncheckedchanged="CheckBoxOpen_CheckedChanged" 
             ToolTip="提示：本班学生登录后，直接进入当前学案学案导航！" />
+        <anthem:CheckBox ID="CheckBoxNavPos" runat="server" 
+            Text="导航栏目" AutoPostBack="True" 
+            oncheckedchanged="CheckBoxNavPos_CheckedChanged" 
+            ToolTip="提示：选中表示学生导航活动栏目固定在活动内容左侧（悬浮跟随，不随滚动消失）；未选表示导航栏目在顶部！" />
         <anthem:CheckBox ID="CheckBoxPwd" runat="server" 
             Text="班级密码" AutoPostBack="True" 
             oncheckedchanged="CheckBoxPwd_CheckedChanged" 
@@ -266,8 +312,9 @@
             今天未签到情况：<asp:Label ID="Labelsigno" runat="server" Width="60px"></asp:Label>位
             <br />
             <br />
+        <div class="unlineflex">
         <asp:DataList ID="DLnotline" runat="server" RepeatColumns="20" 
-            RepeatDirection="Horizontal" onitemdatabound="DLnotline_ItemDataBound" 
+            RepeatDirection="Horizontal" RepeatLayout="Flow" onitemdatabound="DLnotline_ItemDataBound" 
                 HorizontalAlign="Center" CellSpacing="1">
                     <ItemTemplate>
                         <div class="divunline"> 
@@ -281,6 +328,7 @@
                         </div>
                     </ItemTemplate>
                 </asp:DataList>
+        </div>
         </div>
         <asp:Label ID="Labelfresh" runat="server" Font-Names="Arial"></asp:Label> 
         <br />

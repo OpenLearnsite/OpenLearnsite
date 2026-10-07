@@ -202,6 +202,22 @@ namespace LearnSite.BLL
         {
             dal.UpdateRpass(Rgrade, Rclass, Rpass);
         }
+
+        /// <summary>
+        /// 教师推送栏目给学生（学生端轮询后统一跳转到该栏目）
+        /// </summary>
+        public void UpdateRlid(int Rgrade, int Rclass, int Rlid)
+        {
+            dal.UpdateRlid(Rgrade, Rclass, Rlid);
+        }
+
+        /// <summary>
+        /// 读取本班推送状态（Rlid/Rcid/Rpushtime）
+        /// </summary>
+        public DataSet GetRlidState(int Rgrade, int Rclass)
+        {
+            return dal.GetRlidState(Rgrade, Rclass);
+        }
         /// <summary>
         /// 获取互评控制值
         /// </summary>
@@ -628,6 +644,22 @@ namespace LearnSite.BLL
         public string IsRopenRcid(int Rgrade, int Rclass)
         {
             return dal.IsRopenRcid(Rgrade, Rclass);
+        }
+
+        /// <summary>
+        /// 读取本班"学生导航栏目位置"：0=顶部，1=左侧
+        /// </summary>
+        public int GetRnavpos(int Rgrade, int Rclass)
+        {
+            return dal.GetRnavpos(Rgrade, Rclass);
+        }
+
+        /// <summary>
+        /// 更新本班"学生导航栏目位置"：0=顶部，1=左侧
+        /// </summary>
+        public void UpdateRnavpos(int Rgrade, int Rclass, int Rnavpos)
+        {
+            dal.UpdateRnavpos(Rgrade, Rclass, Rnavpos);
         }
         public int initRshare()
         {
