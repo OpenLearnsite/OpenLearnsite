@@ -44,6 +44,10 @@ var editor;
             KindEditor.ready(function (K) {
                 editor = K.create('textarea[name="ctl00$Content$mcontent"]', {
                     resizeType: 1,
+                    // 未传 width 时 KindEditor 会回退读 textarea 实际宽度，取不到则落到内置默认 minWidth:650，使 ke-container 被写成固定 width:650px。传 '100%' 可自适应容器。
+                    width: '100%',
+                    // 显式指定高度：不传时 KindEditor 读不到 textarea 高度会回退到内置 minHeight:100，编辑区只有约 100px
+                    height: '400px',
                     newlineTag: "br",
                     uploadJson: upjs,
                     fileManagerJson: fmjs,

@@ -44,6 +44,8 @@ function initializeTopicKindEditorToolbarHooks(kEditor) {
 KindEditor.ready(function (K) {
     editor = K.create('textarea[name="textareaItem"]', {
         width: '100%',
+        // 显式指定高度：不传时 KindEditor 读不到 textarea 高度会回退到内置 minHeight:100，编辑区只有约 100px
+        height: '500px',
         resizeType: 1,
         newlineTag: "br",
         uploadJson: upjs,
