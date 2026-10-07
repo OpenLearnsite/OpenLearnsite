@@ -1,5 +1,40 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-10-07
+
+### 新功能
+- **教师栏目推送（学生统一跳转）**：教师在上课页每个栏目旁新增「推送」按钮，点击后把栏目写入本班 `Room.Rlid` 并刷新推送时间；学生端母版每 5 秒轮询新接口 `student/navpush.ashx`，以「栏目Id@推送时间」作为一次推送标识，命中后统一跳转到该栏目，同一栏目可重复推送；仅上课中（`Rcid` 有值）下发，避免下课后把学生拉走。
+- **学生导航栏目左侧悬浮**：上课页新增「导航栏目」开关，按班级保存到 `Room.Rnavpos`；学生端导航条默认在顶部，开启后可竖排在活动内容左侧悬浮跟随（sticky，宽度随栏目文字自适应，上限约 16 个中文宽），窄屏自动回退顶部。
+- **已完成活动绿色标记**：学生导航按钮对已完成栏目显示绿色底色与右侧对勾，覆盖闯关模式与整课活动计划（`MenuWorks` 有该生记录即视为完成）。
+- **编辑器「iframe 结构」插入**：教师内容编辑的文件上传弹窗与 KindEditor 插入文件插件新增「iframe结构」按钮，当文件链接为 `.htm/.html` 时一键插入带「全屏 / 还原」按钮的 iframe 结构，便于嵌入在线网页或演示。
+- **教师使用帮助入口与单功能帮助页**：上课开始页、备课学案页、检测仪表盘、课堂管理中心新增「使用帮助」按钮，并新增四篇教师单功能帮助页（上课开始、备课、检测与题库、课堂管理中心），同步产出 `help/teacher-*.html`。
+
+### 问题修复
+- **登录/签到链路高并发优化**：`Signin`、`Students`、`Computers`、`Room` 的热点查询改为具名参数化 SQL，消除字符串拼接并让查询走索引；`index.aspx` 版本自检结果在进程内缓存，避免每次访问登录页都执行元数据查询，降低高并发下的 CPU 占用。
+- **KindEditor 弹窗重复与遮罩残留**：修复编辑器 `clickToolbar` 处理器被原生插件重复注册、懒加载插件在加载期间被重复点击导致一次弹出多个对话框、以及文件管理器关闭后遮罩残留与 `body` 滚动锁死的问题。
+- **编辑器尺寸异常**：为各内容编辑器补齐 `width:'100%'` 与显式高度，修复编辑区固定 650px 宽、仅约 100px 高的问题。
+- **迁移回填「一刀切」**：「标记已完成」改为只回填到「当前检测版本」及之前，之后的迁移保留为待执行，避免把未真正执行的迁移误标为已完成。
+- **历史迁移未登记导致旧库缺列**：将原先只挂在旧库升级分支的 `Quiz/QuizGrade/Result/Room/Signin/Survey/SurveyFeedback/SurveyItem/SurveyQuestion` 补字段迁移补登记到统一迁移链（1.9.4.3–1.9.4.11），修复全新安装或已通过升级的库缺失这些列的问题。
+- **空库升级误导**：升级页明确空库（无任何业务表）时必须先导入 `sql/learnsite.sql`，并停止执行升级、给出清晰提示，避免用户误以为升级可替代建库脚本。
+- **SQL 批次注释吞语句**：`SqlHelper` 执行多语句脚本时保留换行，修复批次开头 `--` 注释把整批 SQL 一起注释掉、导致建表/加列被静默跳过的问题。
+- **快速模式学案漂移**：上课页勾选或切换「快速模式」时同步固化当前学案到 `Room.Rcid`，修复学生登录后进入「我的课程」或上一次旧学案的问题。
+- **课堂活动作品统计**：上课签到页新增「活动」下拉，可按当前学案的具体栏目统计作品完成情况。
+- **界面细节**：学生学案内容页、活动页、学号查询页头部与留白收敛，学号卡片改为响应式网格并固定清晰；教师端内容编辑按钮统一为 `content-add-primary/secondary` 等样式。
+
+### 升级增强
+- **数据库迁移 1.9.4.0**：为 `Signin`（`Qsid+日期`、`日期` 含 `Qsid`、`Qnum+Qdate`）、`Students.Snum`、`Computers.Pip` 补充非聚集索引，优化登录/签到热点查询。
+- **数据库迁移 1.9.4.1 / 1.9.4.2**：`Room` 表新增 `Rlid`/`Rpushtime`（栏目推送）与 `Rnavpos`（学生导航位置）。
+- **数据库迁移 1.9.4.3–1.9.4.11**：补登记 Quiz、QuizGrade、Result、Room、Signin、Survey、SurveyFeedback、SurveyItem、SurveyQuestion 等历史缺列迁移，均幂等并带表/列存在性守卫。
+- 以上迁移由 `upgrade.aspx` 自动补建，并同步 `sql/learnsite.sql` 覆盖全新安装。
+
+### 涉及文件
+- 登录与性能：`index.aspx.cs`、`App_Code/Dal/Signin.cs`、`Students.cs`、`Computers.cs`、`Room.cs`、`App_Code/Utility/SqlHelper.cs`
+- 导航推送与学生端：`App_Code/Bll/Room.cs`、`teacher/start.aspx(.cs)`、`student/Scm.master(.cs)`、`student/navpush.ashx`
+- 编辑器：`teacher/editor-upload-modal.js`、`js/courseedit.js`、`js/missionadd.js`、`js/missionedit.js`、`js/kitymindedit.js` 等编辑器脚本、`kindeditor/plugins/insertfile/insertfile.js`
+- 数据库与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`manager/dbupgrade.aspx(.cs)`、`upgrade.aspx(.cs)`、`sql/learnsite.sql`
+- 帮助文档：`docs/help/teacher-start.md`、`teacher-course.md`、`teacher-exam.md`、`teacher-manage.md`、`docs/help/README.md`、`docs/help/02-teacher.md`、`docs/help/img/`、`help/teacher-*.html`、`teacher/course.aspx`、`teacher/teachermanage.aspx`、`teacher/qfmanage.aspx`、`teacher/helper.aspx`、`exam/examdashboard.aspx`
+- 界面样式：`css/theme/shared/shell-density.css`、`css/theme/student/StyleSheet.css`、`css/theme/student/showmission.css`、`css/theme/teacher/htmladd.css`、`student/Stud.master`、`student/mynum.aspx`、`student/showcourse.aspx`、`student/showmission.aspx`、`teacher/Teach.master`、`teacher/*edit.aspx`、`teacher/reorder.aspx`、`teacher/worknoscore.aspx`
+
 ## 2026-10-02
 
 ### 新功能
