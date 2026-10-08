@@ -88,7 +88,7 @@
                     window.parent.postMessage(JSON.stringify(message), "*"); // 向父页面发送消息
                 </code>
                 
-                <button type="button" onclick="copyIntegrationCode();" class="absolute top-2 right-2 bg-slate-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer border-0">
+                <button type="button" onclick="copyIntegrationCode();" style="background:#475569;color:#ffffff;" class="absolute top-2 right-2 bg-slate-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer border-0">
                     复制代码
                 </button>
             </div>

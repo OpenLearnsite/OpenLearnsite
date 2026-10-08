@@ -60,8 +60,8 @@
                 <asp:Button ID="BtnRunAll" runat="server" Text="一键升级数据库" CssClass="dbu-btn dbu-btn--primary"
                     OnClick="BtnRunAll_Click" OnClientClick="return confirm('确认执行所有待升级迁移？');" />
                 &nbsp;
-                <asp:Button ID="BtnBackfill" runat="server" Text="标记已完成（现有库）" CssClass="dbu-btn dbu-btn--slate"
-                    OnClick="BtnBackfill_Click" OnClientClick="return confirm('将把当前所有迁移标记为已完成（不会修改数据库结构）。仅在已经是最新版的数据库上使用。确定？');" />
+                <asp:Button ID="BtnBackfill" runat="server" Text="标记已完成（回填至检测版本）" CssClass="dbu-btn dbu-btn--slate"
+                    OnClick="BtnBackfill_Click" OnClientClick="return confirm('将把「当前检测版本」及之前的迁移标记为已完成（不会修改数据库结构），之后的迁移保留为待执行。仅在已经是最新版的数据库上使用。确定？');" />
                 <asp:Literal ID="LitRunResult" runat="server" />
             </div>
         </div>

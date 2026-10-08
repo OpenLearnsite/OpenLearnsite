@@ -39,8 +39,8 @@
                <asp:Label ID="Labelmsg" runat="server" ></asp:Label>
          <br />
                <asp:Button ID="Btnedit" runat="server"  Text="修改主题" OnClick="Btnedit_Click" OnClientClick="return syncContent();"
-                    CssClass="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition duration-300 shadow-md border-0" />&nbsp;&nbsp;&nbsp;
-              <asp:Button ID="BtnCourse" runat="server"  Text="主题返回" OnClick="BtnCourse_Click" CssClass="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition duration-300 shadow-md border-0" /><br />
+                    CssClass="content-add-primary" />&nbsp;&nbsp;&nbsp;
+              <asp:Button ID="BtnCourse" runat="server"  Text="主题返回" OnClick="BtnCourse_Click" CssClass="content-add-secondary" /><br />
          <br />
          </div>
            

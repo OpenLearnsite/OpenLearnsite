@@ -226,7 +226,8 @@
             align-items: center !important;
             gap: 0.375rem !important;
             white-space: nowrap !important;
-            padding: 0.3rem 0.75rem !important;
+            /* 左右留白统一：右侧预留 1.9rem，未完成项与已完成项宽度一致 */
+            padding: 0.3rem 1.9rem 0.3rem 0.75rem !important;
             border-radius: 6px !important;
             font-size: 1.0625rem !important;
             font-weight: 600 !important;
@@ -271,6 +272,38 @@
             background: #f8fafc !important;
             border-color: #e2e8f0 !important;
             transform: none !important;
+        }
+
+        /* 已完成活动 — 绿色底色（选中态的内联高亮优先，仍显示为蓝色） */
+        .scm-nav-items a.scm-nav-done,
+        .scm-nav-items a.scm-nav-done:link,
+        .scm-nav-items a.scm-nav-done:visited {
+            color: #15803d !important;
+            background: #dcfce7 !important;
+            border-color: #86efac !important;
+        }
+        .scm-nav-items a.scm-nav-done:hover {
+            color: #166534 !important;
+            background: #bbf7d0 !important;
+            border-color: #4ade80 !important;
+        }
+        /* 已完成活动 — 绿色 ✔ 落在右侧已预留的空白区（宽度与未完成项一致） */
+        .scm-nav-items a.scm-nav-done {
+            position: relative !important;
+        }
+        .scm-nav-items a.scm-nav-done::before {
+            content: "\2714";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;   /* 落在右侧预留的空白区 */
+            padding-right: 0.15rem;
+            font-size: 1.9rem;
+            line-height: 0.85;
+            font-weight: 800;
+            color: #15803d;
+            pointer-events: none;
         }
 
         /* ── 导航条右侧返回按钮 ── */
@@ -319,17 +352,97 @@
         .scm-lessonav[data-empty="1"] { display: none; }
 
         /* ================================================================
+           导航栏目位置：左侧悬浮固定（教师端"导航栏目"开关 → Room.Rnavpos=1）
+           顶部布局为默认；仅在 .scm-navpos-left 下切换为左侧竖排，窄屏仍用顶部
+           ================================================================ */
+        @media (min-width: 768px) {
+            /* 顶层容器改为两列网格：左列宽度由栏目文字自然宽度决定，右列是活动内容 */
+            .scm-navpos-left {
+                display: grid !important;
+                grid-template-columns: max-content 1fr;
+            }
+            .scm-navpos-left .scm-topbar { grid-column: 1 / -1; grid-row: 1; }
+
+            /* 侧栏：宽度随栏目文字自动伸缩（尽量显示全），上限约 14 个中文；
+               页面滚动时 sticky 悬浮在 topbar 下方，始终可见 */
+            .scm-navpos-left .scm-lessonav {
+                grid-column: 1;
+                grid-row: 2;
+                position: sticky;
+                top: 56px;
+                width: max-content;
+                min-width: 0;
+                /* 上限：容纳 16 个中文标签（17px×16=272px）+ 截断省略号 + 图标/间距 + 按钮与侧栏留白 */
+                max-width: 382px;
+                height: calc(100vh - 56px);
+                border-bottom: none;
+                border-right: 1px solid #e2e8f0;
+                box-shadow: 2px 0 12px rgba(15, 23, 42, 0.05);
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+            /* 竖排：每个栏目占满侧栏宽度 */
+            .scm-navpos-left .scm-lessonav-inner {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
+                min-height: 0;
+                padding: 0.75rem;
+                overflow: visible;
+            }
+            .scm-navpos-left .scm-nav-items,
+            .scm-navpos-left .scm-nav-items ul {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 4px;
+            }
+            /* asp:Menu 会给 ul/li 注入内联 float:left（使宽度收缩），侧栏内需清除并拉满 */
+            .scm-navpos-left .scm-nav-items ul,
+            .scm-navpos-left .scm-nav-items li {
+                float: none !important;
+                width: 100% !important;
+            }
+            .scm-navpos-left .scm-nav-items a,
+            .scm-navpos-left .scm-nav-items a:link,
+            .scm-navpos-left .scm-nav-items a:visited {
+                width: 100%;
+                box-sizing: border-box;
+                justify-content: flex-start !important;
+            }
+            .scm-navpos-left .scm-nav-home { margin-right: 0; }
+            .scm-navpos-left .scm-nav-return { margin-left: 0; padding-left: 0; margin-top: 8px; }
+            /* 主内容占据右列（宽度自适应，无需手写侧栏宽度） */
+            .scm-navpos-left .scm-main {
+                grid-column: 2;
+                grid-row: 2;
+                width: auto;
+                min-width: 0;
+            }
+            /* "整课活动进度"块不参与侧栏宽度计算（宽度按 0 计，实际仍撑满侧栏） */
+            .scm-navpos-left #scmComposedSummary {
+                width: 0;
+                min-width: 100%;
+                padding: 0 0.75rem 0.75rem 0.75rem !important;
+            }
+            .scm-navpos-left #scmComposedSummary span { font-size: 11px !important; }
+        }
+
+        /* ================================================================
            MAIN CONTENT — 适配双层 sticky 头部
            ================================================================ */
         .scm-main {
             flex: 1;
+            display: flex;
+            flex-direction: column;
             width: 100%;
-            padding: 1rem;
+            padding: 0.75rem;
             box-sizing: border-box;
             z-index: 10;
         }
-        @media (min-width: 640px)  { .scm-main { padding: 1.5rem; } }
-        @media (min-width: 1024px) { .scm-main { padding: 2rem; } }
+        /* 双层 padding 收敛：原 lg 档 main 32px + 卡片 20px = 每边 52px，
+           现收敛为 main 20px + 卡片 20px = 每边 40px。 */
+        @media (min-width: 640px)  { .scm-main { padding: 1rem; } }
+        @media (min-width: 1024px) { .scm-main { padding: 1.25rem; } }
 
         .scm-content-card {
             background: var(--ui-surface);
@@ -337,7 +450,9 @@
             box-shadow: var(--shell-card-shadow);
             border: 1px solid var(--ui-border);
             padding: 1.25rem;
-            min-height: calc(100vh - 14rem);
+            /* 原为 min-height: calc(100vh - 14rem)，与实际头部高度（108px）不匹配，
+               内容不足时底部恒定留 52~84px 死白。改为由 flex 撑满剩余空间，自动精确。 */
+            flex: 1 1 auto;
             position: relative;
             width: 100%;
         }
@@ -383,9 +498,9 @@
         .scm-topbar-inner td { padding: 0 2px; }
     </style>
 </head>
-<body onload="prettyPrint();" class="student-shell ui-tint-<%= LearnSite.Common.XmlHelp.GetUITheme() %>" style="margin:0; background:var(--shell-surface); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans SC',sans-serif; color:var(--ui-foreground); overflow-x:hidden; overflow-y:auto !important; height:auto !important;">
+<body onload="prettyPrint();" class="student-shell ui-tint-<%= LearnSite.Common.XmlHelp.GetUITheme() %>" style="margin:0; background:var(--shell-surface); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans SC',sans-serif; color:var(--ui-foreground); overflow-x:hidden; overflow-x:clip; overflow-y:visible !important; height:auto !important;">
     <form id="form1" runat="server">
-        <div style="min-height:100vh; display:flex; flex-direction:column; position:relative; width:100%; max-width:100vw;">
+        <div class="scm-navpos-<%= ScmNavPos %>" style="min-height:100vh; display:flex; flex-direction:column; position:relative; width:100%; max-width:100vw;">
 
             <!-- ── Subtle Banner (decorative, behind content) ── -->
             <div class="banner" style="position:absolute; top:0; left:0; right:0; height:192px; background:linear-gradient(to bottom, rgba(219,234,254,0.4), transparent); z-index:0; background-size:cover; background-position:center; opacity:0.35; mix-blend-mode:multiply;"></div>
@@ -468,6 +583,9 @@
     </form>
 
     <script type="text/javascript">
+        /* 已完成活动的栏目 id（服务端注入），供导航按钮加绿色底色 */
+        window.__scmDoneLids = <%= ScmDoneLids %>;
+
         /* ── Banner 背景 ── */
         var cbanner = "<%=Cbanner %>";
         if (cbanner !== "") {
@@ -485,6 +603,31 @@
             var inner = document.getElementById("scm-lessonav-inner");
             var items = document.getElementById("scm-nav-items");
             if (!nav || !items) return;
+
+            /* 已完成活动的栏目：命中服务端注入的 lid 列表则加绿色底色 */
+            var doneLids = window.__scmDoneLids || [];
+            function isDoneLink(link) {
+                var href = link.getAttribute("href") || "";
+                if (href === "#") return false;
+                var m = href.match(/[?&]lid=(\d+)/i);
+                if (!m) return false;
+                var lidNum = parseInt(m[1], 10);
+                for (var di = 0; di < doneLids.length; di++) {
+                    if (doneLids[di] === lidNum) return true;
+                }
+                return false;
+            }
+
+            /* 服务端把"隐藏/未解锁"项渲染为 NavigateUrl="#"；但在 /webform/ 等子目录下，
+               asp:Menu 会按母版目录把 "#" 解析成 "../student/#"，导致 href="#" 的锁定样式与判断失效。
+               这里统一把以 "#" 结尾的链接还原为 "#"，保证任意目录下隐藏/锁定表现一致。 */
+            var navAnchors = items.querySelectorAll("a");
+            for (var na = 0; na < navAnchors.length; na++) {
+                var rawHref = navAnchors[na].getAttribute("href") || "";
+                if (rawHref.length > 1 && rawHref.charAt(rawHref.length - 1) === "#") {
+                    navAnchors[na].setAttribute("href", "#");
+                }
+            }
 
             /*
              * ASP.NET 4.x asp:Menu (controlRenderingCompatibilityVersion="4.x")
@@ -623,7 +766,8 @@
                 for (var mi = 0; mi < mediaNodes.length; mi++) {
                     mediaHtml += mediaNodes[mi].outerHTML;
                 }
-                var labelResult = truncateNavLabel(link.textContent || "", 10);
+                /* 导航标签统一按 16 个中文截断（横排顶部栏、竖排左侧栏一致） */
+                var labelResult = truncateNavLabel(link.textContent || "", 16);
                 if (!labelResult.text) {
                     return;
                 }
@@ -684,6 +828,10 @@
                     continue;
                 }
 
+                if (isDoneLink(link)) {
+                    link.classList.add("scm-nav-done");
+                }
+
                 var linkMeta = buildLinkMeta(link.href);
                 var isCurrentByLid = currentMeta.lid !== "" && linkMeta.lid !== "" && currentMeta.lid === linkMeta.lid;
                 var isCurrentByPath = currentMeta.lid === "" && linkMeta.lid === "" && currentMeta.path !== "" && currentMeta.path === linkMeta.path;
@@ -716,7 +864,19 @@
             for (var j = 0; j < allLinks.length; j++) {
                 if (allLinks[j].getAttribute("href") === "#") {
                     var fullLabel = allLinks[j].getAttribute("data-full-label");
-                    allLinks[j].title = fullLabel ? (fullLabel + "（请先完成前一环节）") : "请先完成前一环节";
+                    /* 锁定原因由服务端给出：被老师隐藏=等待老师开启活动，闯关未解锁=请先完成前一环节。
+                       首次读取后缓存到 data-nav-reason，避免重复渲染时前缀叠加。 */
+                    var reason = allLinks[j].getAttribute("data-nav-reason");
+                    if (!reason) {
+                        var serverTip = allLinks[j].getAttribute("title") || "";
+                        if (serverTip.indexOf("等待老师开启活动") >= 0) {
+                            reason = "等待老师开启活动";
+                        } else {
+                            reason = "请先完成前一环节";
+                        }
+                        allLinks[j].setAttribute("data-nav-reason", reason);
+                    }
+                    allLinks[j].title = fullLabel ? (fullLabel + "（" + reason + "）") : reason;
                     /* 移除服务端渲染的活动图标，替换为锁图标 */
                     var existingMedia = allLinks[j].querySelectorAll("img, svg");
                     for (var em = 0; em < existingMedia.length; em++) {
@@ -796,6 +956,63 @@
                     currentLids = freshLids;
                     nav.innerHTML = fresh.innerHTML;
                     if (typeof window.scmEnhanceNav === "function") window.scmEnhanceNav();
+                };
+                xhr.send(null);
+            }, pollInterval);
+        })();
+
+        /* ── 教师推送跳转：教师在上课页点击某个栏目后，本班学生页面统一跳转到该栏目 ── */
+        (function () {
+            var nav = document.getElementById("scm-lessonav");
+            if (!nav) return;
+            /* navrender.aspx 是轮询取回片段用的，自身不再轮询，避免自我请求循环 */
+            if (location.pathname.toLowerCase().indexOf("navrender.aspx") >= 0) return;
+
+            var pushUrl = "<%= ResolveUrl("~/student/navpush.ashx") %>";
+            var pollInterval = 5000;
+
+            function currentLid() {
+                return (window.__learnStatus && window.__learnStatus.lid) ? String(window.__learnStatus.lid) : "0";
+            }
+            function ackKey() {
+                var cid = (window.__learnStatus && window.__learnStatus.cid) ? window.__learnStatus.cid : "";
+                return "scm_push_ack_" + cid;
+            }
+            function getAck() {
+                try { return sessionStorage.getItem(ackKey()) || ""; } catch (e) { return ""; }
+            }
+            function setAck(v) {
+                try { sessionStorage.setItem(ackKey(), v); } catch (e) { }
+            }
+            /* 在导航条中查找同 lid 的栏目链接（隐藏栏目的 href 为 #，跳过） */
+            function findLink(lid) {
+                var links = nav.querySelectorAll("#scm-nav-items a");
+                for (var i = 0; i < links.length; i++) {
+                    var href = links[i].getAttribute("href") || "";
+                    if (href === "#") continue;
+                    var m = href.match(/[?&]lid=(\d+)/i);
+                    if (m && m[1] === String(lid)) return links[i];
+                }
+                return null;
+            }
+
+            setInterval(function () {
+                if (document.hidden) return;
+                var xhr = new XMLHttpRequest();
+                xhr.open("GET", pushUrl + "?_=" + new Date().getTime(), true);
+                xhr.onreadystatechange = function () {
+                    if (xhr.readyState !== 4 || xhr.status !== 200) return;
+                    var data = null;
+                    try { data = JSON.parse(xhr.responseText); } catch (e) { return; }
+                    if (!data || !data.lid || !data.ms) return;
+                    /* 用"栏目Id@推送时间"作为一次推送的标识：可重复推送同一栏目（时间会刷新） */
+                    var token = String(data.lid) + "@" + data.ms;
+                    if (token === getAck()) return;
+                    if (String(data.lid) === currentLid()) { setAck(token); return; }
+                    var link = findLink(data.lid);
+                    if (!link) { setAck(token); return; }
+                    setAck(token);
+                    location.href = link.href;
                 };
                 xhr.send(null);
             }, pollInterval);

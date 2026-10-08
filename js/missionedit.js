@@ -33,6 +33,44 @@ function initializeMissionEditKindEditorToolbarHooks(editor) {
   
   initializeEditorUploadModal();
   editor.__missionEditKindEditorHooksBound = true;
+
+  // KindEditor 的 clickToolbar 处理器是「追加」语义：原生插件（如右键表格属性）后续加载时
+  // 会再注册同名处理器，导致一次点击同时打开原生对话框和页面弹窗并残留遮罩。
+  // 这里让页面弹窗独占这些按钮：先清空，再屏蔽后续同名注册。
+  var missionEditHookNames = ['image', 'flv', 'table'];
+  var missionEditOrigHandler = editor.handler;
+  editor.handler = function (name, fn) {
+    if (typeof fn === 'function'
+      && missionEditHookNames.indexOf(String(name).replace('clickToolbar', '')) > -1
+      && (editor._handlers[name] || []).length > 0) {
+      return editor;
+    }
+    return missionEditOrigHandler.apply(this, arguments);
+  };
+  missionEditHookNames.forEach(function (name) {
+    editor._handlers['clickToolbar' + name] = [];
+  });
+
+  // 插件是懒加载的：在插件脚本加载完成前重复点击同一按钮，会让插件被重复执行、
+  // 注册多个处理器，一次点击弹出多个对话框（如“超级链接”“scratch”）。
+  // 加载期间忽略重复点击，只保留首次点击的回调。
+  var missionEditPendingClick = {};
+  var missionEditOrigClickToolbar = editor.clickToolbar;
+  editor.clickToolbar = function (name, fn) {
+    if (typeof fn === 'function' || this._handlers['clickToolbar' + name]) {
+      return missionEditOrigClickToolbar.apply(this, arguments);
+    }
+    if (missionEditPendingClick[name]) {
+      return this;
+    }
+    missionEditPendingClick[name] = true;
+    var self = this;
+    this.loadPlugin(name, function () {
+      missionEditPendingClick[name] = false;
+      self.handler('clickToolbar' + name);
+    });
+    return this;
+  };
   
   editor.clickToolbar('image', function () {
     uploadModal.open('image');

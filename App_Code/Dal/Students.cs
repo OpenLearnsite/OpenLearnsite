@@ -28,8 +28,11 @@ namespace LearnSite.DAL
 
         public bool isRlogin(string Snum)
         {
-            string strSql = "select count(1) from Students,Room where Students.Snum='" + Snum + "' and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass and Room.Rlogin=1";
-            object obj = DbHelperSQL.GetSingle(strSql);
+            string strSql = "select count(1) from Students,Room where Students.Snum=@Snum and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass and Room.Rlogin=1";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Snum", SqlDbType.NVarChar,50)};
+            parameters[0].Value = Snum;
+            object obj = DbHelperSQL.GetSingle(strSql, parameters);
             return obj != null && int.Parse(obj.ToString()) > 0;
         }
 
@@ -905,8 +908,14 @@ namespace LearnSite.DAL
 
         public bool ExistsLogin(string Snum, string Rpwd)
         {
-            string strSql = "select count(1) from Students,Room where Students.Snum='" + Snum + "' and Room.Rpwd='" + Rpwd + "' and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass";
-            object obj = DbHelperSQL.GetSingle(strSql);
+            string strSql = "select count(1) from Students,Room where Students.Snum=@Snum and Room.Rpwd=@Rpwd and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass";
+            SqlParameter[] parameters = {
+                new SqlParameter("@Snum", SqlDbType.NVarChar,50),
+                new SqlParameter("@Rpwd", SqlDbType.NVarChar,50)
+            };
+            parameters[0].Value = Snum;
+            parameters[1].Value = Rpwd;
+            object obj = DbHelperSQL.GetSingle(strSql, parameters);
             return obj != null && int.Parse(obj.ToString()) > 0;
         }
 
@@ -937,6 +946,7 @@ namespace LearnSite.DAL
         {
             ClearAllScores(hid);
             InitSidle();
+            UpdateSdetect();
             UpdateBestSquiz();
             ThisTeamScoresNew(hid);
             ThisTeamGroupScores(hid);
@@ -984,8 +994,9 @@ namespace LearnSite.DAL
                     if (useDiscuss) workScoreFormula.Append("+ISNULL(Spscore,0)");
                     if (useForm) workScoreFormula.Append("+ISNULL(Stxtform,0)");
                     if (useSurvey) workScoreFormula.Append("+ISNULL(Svscore,0)");
-                    if (useWeb) workScoreFormula.Append("+ISNULL(Swebscore,0)");
-                    if (usePeer) workScoreFormula.Append("+ISNULL(Speerscore,0)");
+                    //「网页」列实际字段为 Swebstudy、「互评」列实际字段为 Speerevalscore（原 Swebscore / Speerscore 不存在，会导致整条折算报错）
+                    if (useWeb) workScoreFormula.Append("+ISNULL(Swebstudy,0)");
+                    if (usePeer) workScoreFormula.Append("+ISNULL(Speerevalscore,0)");
                     if (useAutonomic) workScoreFormula.Append("+ISNULL(ISNULL(Sautonomic,0),0)");
                     if (useLearn) workScoreFormula.Append("+ISNULL(ISNULL(Slearnscore,0),0)");
 
@@ -994,7 +1005,8 @@ namespace LearnSite.DAL
                     StringBuilder strSql = new StringBuilder();
                     strSql.Append("UPDATE Students SET Sallscore = ");
                     strSql.Append("CASE WHEN (" + workScoreExpr + ")>100 THEN 100 ELSE (" + workScoreExpr + ") END*@perscore/100.0 + ");
-                    strSql.Append("ISNULL(CASE WHEN ISNULL(Sidle,0)>100 THEN 100 ELSE ISNULL(Sidle,0) END,0)*@persidle/100.0 + ");
+                    //「检测」权重作用于 Sdetect（examext 试卷每次准确率的累计），不再作用于「解答」Sidle
+                    strSql.Append("ISNULL(CASE WHEN ISNULL(Sdetect,0)>100 THEN 100 ELSE ISNULL(Sdetect,0) END,0)*@persidle/100.0 + ");
                     strSql.Append("ISNULL(CASE WHEN ISNULL(Squiz,0)>100 THEN 100 ELSE ISNULL(Squiz,0) END,0)*@persquiz/100.0 + ");
                     strSql.Append("ISNULL(CASE WHEN ISNULL(Sattitude,0)>100 THEN 100 ELSE ISNULL(Sattitude,0) END,0)*@perattitude/100.0 + ");
                     strSql.Append("ISNULL(CASE WHEN (ISNULL(Stscore,0)+ISNULL(Sfscore,0)+ISNULL(Schinese,0))>100 THEN 100 ELSE (ISNULL(Stscore,0)+ISNULL(Sfscore,0)+ISNULL(Schinese,0)) END,0)*@perstscore/100.0 + ");
@@ -1323,6 +1335,48 @@ namespace LearnSite.DAL
                                  WHERE Status > 0
                                  GROUP BY StudentId
                              ) examScores ON CAST(Students.Sid AS NVARCHAR(50)) = examScores.StudentId";
+            return DbHelperSQL.ExecuteSql(mysql);
+        }
+
+        /// <summary>
+        /// 统计 examext 试卷（examid&gt;0）每一次准确率（xztstscore.testcj）的累计，写入 Students.Sdetect。
+        /// 只统计当前学期：以签到表 Signin 中 Qterm=当前学期 的实际日期区间为边界；无签到数据时不按日期过滤。
+        /// examext 未安装（无 xztstscore 表）时跳过。
+        /// </summary>
+        public int UpdateSdetect()
+        {
+            if (!DbHelperSQL.TabExists("xztstscore"))
+            {
+                return 0;
+            }
+
+            string dateFilter = "";
+            int termNum;
+            if (DbHelperSQL.ColumnExists("Signin", "Qterm")
+                && int.TryParse(LearnSite.Common.XmlHelp.GetTerm(), out termNum))
+            {
+                DataSet rangeDs = DbHelperSQL.Query(
+                    "SELECT MIN(Qdate) AS d1, MAX(Qdate) AS d2 FROM Signin WHERE Qterm=" + termNum);
+                if (rangeDs.Tables[0].Rows.Count > 0)
+                {
+                    object d1 = rangeDs.Tables[0].Rows[0]["d1"];
+                    object d2 = rangeDs.Tables[0].Rows[0]["d2"];
+                    if (d1 != null && d1 != DBNull.Value && d2 != null && d2 != DBNull.Value)
+                    {
+                        dateFilter = " AND s.testdate >= '" + Convert.ToDateTime(d1).ToString("yyyy-MM-dd")
+                                   + "' AND s.testdate < DATEADD(DAY, 1, '" + Convert.ToDateTime(d2).ToString("yyyy-MM-dd") + "')";
+                    }
+                }
+            }
+
+            string mysql = @"UPDATE Students SET Sdetect = ISNULL(ds.DetectSum, 0)
+                             FROM Students
+                             LEFT JOIN (
+                                 SELECT s.stid, SUM(s.testcj) AS DetectSum
+                                 FROM xztstscore s
+                                 WHERE s.examid > 0" + dateFilter + @"
+                                 GROUP BY s.stid
+                             ) ds ON CAST(ds.stid AS NVARCHAR(50)) = Students.Snum";
             return DbHelperSQL.ExecuteSql(mysql);
         }
 

@@ -18,11 +18,12 @@
             min-height: 100vh;
         }
         .bg-pattern {
-            background-color: #f3f4f6;
-            background-image: url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%239C92AC" fill-opacity="0.08"%3E%3Cpath d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
+            background-color: #374151;
+            background-image: url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23FFFFFF" fill-opacity="0.04"%3E%3Cpath d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
         }
         .compact-shell {
             min-height: 100vh;
+            min-height: 100svh;
         }
         .index-header {
             display: block;
@@ -175,16 +176,23 @@
             font-size: 0.82rem;
             letter-spacing: 0.04em;
         }
+        .mynum-title-row {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 0.4rem 1rem;
+            margin-top: 0.9rem;
+        }
         .mynum-title {
-            margin: 1rem 0 0.6rem;
+            margin: 0;
             font-size: 2rem;
             font-weight: 800;
             line-height: 1.15;
             color: #ffffff;
+            white-space: nowrap;
         }
         .mynum-subtitle {
             margin: 0;
-            max-width: 36rem;
             color: rgba(255, 255, 255, 0.88);
             font-size: 0.96rem;
             line-height: 1.8;
@@ -254,7 +262,9 @@
         }
         .mynum-list-card {
             padding: 1.25rem;
-            overflow-x: auto;
+            max-height: 50vh;
+            overflow-y: auto;
+            overflow-x: hidden;
         }
         .mynum-list-head {
             display: flex;
@@ -279,36 +289,53 @@
             grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
             gap: 0.9rem;
         }
+        /* 将 DataList 渲染的固定列表表格改为单个响应式网格：整表作为一个网格，所有学生卡片随页面宽度
+           自动决定每行列数、自动换行并整体居中；名册框超出高度时自动呈现滚动条 */
+        .mynum-list-card table {
+            display: grid;
+            width: 100%;
+            grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+            gap: 0.6rem;
+            justify-content: center;
+        }
+        .mynum-list-card table tbody,
+        .mynum-list-card table tr {
+            display: contents;
+        }
+        .mynum-list-card table td {
+            padding: 0;
+            min-width: 0;
+        }
         .stunum {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 0.55rem;
-            padding: 0.95rem 0.7rem;
-            border-radius: 1.1rem;
+            gap: 0.3rem;
+            padding: 0.5rem 0.35rem;
+            border-radius: 0.9rem;
             border: 1px solid #e2e8f0;
-            background: linear-gradient(160deg, #ffffff 0%, #f8fafc 100%);
-            opacity: 1;
+            background: linear-gradient(160deg, #87CEFA 0%, #f8fafc 100%);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+			opacity: 1 !important; /* 强制固定不透明，覆盖主题的0.5 */
         }
         .stunum:hover {
-            opacity: 1;
-            transform: none;
-            box-shadow: none;
+            transform: translateY(-1px);
+            border-color: #c7d2fe;
+            box-shadow: 0 16px 28px -24px rgba(79, 70, 229, 0.3);
         }
         .stuimg {
-            width: 54px;
-            height: 54px;
+            width: 38px;
+            height: 38px;
             border-radius: 9999px;
             object-fit: cover;
             border: 2px solid #dbeafe;
-            background: #ffffff;
-            opacity: 1;
+            background: #FFA07A;
         }
         .stulink {
             color: #1e293b;
-            font-size: 0.84rem;
+            font-size: 0.72rem;
             font-weight: 700;
-            line-height: 1.5;
+            line-height: 1.35;
             text-align: center;
             text-decoration: none;
             word-break: break-word;
@@ -393,8 +420,10 @@
             <section class="mynum-hero">
                 <div class="mynum-hero-body">
                     <div class="mynum-eyebrow">Student Finder</div>
-                    <h1 class="mynum-title">学号查询</h1>
-                    <p class="mynum-subtitle">点击密码可直接复制，点击学生卡片可进入登录入口。</p>
+                    <div class="mynum-title-row">
+                        <h1 class="mynum-title">学号查询</h1>
+                        <p class="mynum-subtitle">点击密码可直接复制，点击学生卡片可进入登录入口。</p>
+                    </div>
                 </div>
             </section>
 

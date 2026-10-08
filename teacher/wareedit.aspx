@@ -87,7 +87,7 @@
                     const message = { name: "测验名称", value: score }; // 消息字典为测验名称和score成绩<br/>
                     window.parent.postMessage(JSON.stringify(message), "*"); // 向父页面发送消息
                 </code>
-                <button type="button" onclick="navigator.clipboard.writeText('const message = { name: \'测验名称\', value: score };\nwindow.parent.postMessage(JSON.stringify(message), \'*\');'); alert('代码已复制到剪贴板');" class="absolute top-2 right-2 bg-slate-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 focus-visible:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-800 transition-opacity cursor-pointer border-0">
+                <button type="button" onclick="navigator.clipboard.writeText('const message = { name: \'测验名称\', value: score };\nwindow.parent.postMessage(JSON.stringify(message), \'*\');'); alert('代码已复制到剪贴板');" style="background:#475569;color:#ffffff;" class="absolute top-2 right-2 bg-slate-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus:opacity-100 focus-visible:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-800 transition-opacity cursor-pointer border-0">
                     复制代码
                 </button>
             </div>
@@ -96,8 +96,8 @@
             </p>
         </div>
          <br />
-              <asp:Button ID="Btnedit" runat="server"  Text="修改主题" OnClick="Btnedit_Click"  SkinID="BtnNormal"  CssClass="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition duration-300 shadow-md border-0" />&nbsp;&nbsp;&nbsp;
-              <asp:Button ID="BtnCourse" runat="server"  Text="学案返回" OnClick="BtnCourse_Click"  SkinID="BtnNormal"  CssClass="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition duration-300 shadow-md border-0" /><br />
+              <asp:Button ID="Btnedit" runat="server"  Text="修改主题" OnClick="Btnedit_Click" CssClass="admin-form-btn admin-form-btn--primary" />&nbsp;&nbsp;&nbsp;
+              <asp:Button ID="BtnCourse" runat="server"  Text="学案返回" OnClick="BtnCourse_Click" CssClass="admin-form-btn admin-form-btn--secondary" /><br />
          <br />
          </div>
            

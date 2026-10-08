@@ -90,13 +90,22 @@ public partial class Manager_DbUpgrade : System.Web.UI.Page
     }
 
     // ------------------------------------------------------------------
-    // Button: backfill (mark all as applied without re-running)
+    // Button: backfill (mark migrations up to the detected version as applied)
     // ------------------------------------------------------------------
     protected void BtnBackfill_Click(object sender, EventArgs e)
     {
-        DbMigration.BackfillApplied();
-        LitRunResult.Text = "<div class='dbu-divider'></div>" +
-            "<div class='dbu-alert dbu-alert--ok'>已将所有迁移标记为完成。</div>";
+        string cutoff = DbMigration.BackfillApplied();
+        if (cutoff == null)
+        {
+            LitRunResult.Text = "<div class='dbu-divider'></div>" +
+                "<div class='dbu-alert dbu-alert--warn'>未执行回填：当前数据库不是最新版，或检测不到明确的版本。</div>";
+        }
+        else
+        {
+            LitRunResult.Text = "<div class='dbu-divider'></div>" +
+                "<div class='dbu-alert dbu-alert--ok'>已把 " + System.Web.HttpUtility.HtmlEncode(cutoff) +
+                " 及之前的迁移标记为完成，之后的迁移仍保留为待执行。</div>";
+        }
         RefreshUI();
     }
 

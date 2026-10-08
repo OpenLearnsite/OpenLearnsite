@@ -18,6 +18,10 @@
 | 附录 · 术语表 | [GLOSSARY.md](GLOSSARY.md) | 全部 | 已建 |
 | 编写用模板 | [_TEMPLATE.md](_TEMPLATE.md) | 编写者 | 已建 |
 | **样例：题库建设** | [teacher-question-bank.md](teacher-question-bank.md) | 编写者 / 教师 | **已填写，作为样板** |
+| 单功能页 · 上课开始页 | [teacher-start.md](teacher-start.md) | 教师 | 正文（模拟学生 / 栏目隐藏推送 / 开关 / 签到评价） |
+| 单功能页 · 备课（学案管理） | [teacher-course.md](teacher-course.md) | 教师 | 正文（学案列表 / 添加课堂内容 / 内容类型全表 / 学案仓库） |
+| 单功能页 · 检测与题库 | [teacher-exam.md](teacher-exam.md) | 教师 | 正文（三条链路 / 检测仪表盘 / 题库管理 / examext 教师与学生侧） |
+| 单功能页 · 课堂管理中心 | [teacher-manage.md](teacher-manage.md) | 教师 | 正文（四区块入口 / 内嵌学生名册 12 列 / 分组与权限 / 典型流程） |
 
 ## 命名与发布约定
 

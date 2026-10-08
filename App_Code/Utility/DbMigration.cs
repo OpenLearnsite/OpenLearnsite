@@ -160,6 +160,24 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.3.7", Description = "加宽 xztstscore.examdata 至 nvarchar(4000)（题库试卷逐题明细）", Apply = UpdateGrade.UpdateTable1937 },
             new MigrationEntry { Version = "1.9.3.8", Description = "题库增加单元字段 ExamQuestionBank.Unit", Apply = UpdateGrade.UpdateTable1938 },
             new MigrationEntry { Version = "1.9.3.9", Description = "导航表增加隐藏标记 ListMenu.Lhide（学生可见名称但不可进入）", Apply = UpdateGrade.UpdateTable1939 },
+            new MigrationEntry { Version = "1.9.4.0", Description = "登录链高并发优化：Signin/Students/Computers 热点表补充索引", Apply = UpdateGrade.UpdateTable1940 },
+            new MigrationEntry { Version = "1.9.4.1", Description = "教室表增加教师推送栏目标记 Room.Rlid/Rpushtime", Apply = UpdateGrade.UpdateTable1941 },
+            new MigrationEntry { Version = "1.9.4.2", Description = "教室表增加学生导航栏目位置标记 Room.Rnavpos", Apply = UpdateGrade.UpdateTable1942 },
+            // 以下为历史遗漏登记的补题迁移：这些方法原先只挂在旧库升级 Oldupdate() 分支里，
+            // 全新安装（BtnCreateTable_Click）与已通过的库都不会执行，导致 Quiz/QuizGrade/Result/
+            // Room/Signin/Survey/SurveyFeedback/SurveyItem/SurveyQuestion 相关列缺失。此处补登记后
+            // 由 RunAllPending() 统一按版本执行（方法内部均为 ColumnExists 幂等判断）。
+            new MigrationEntry { Version = "1.9.4.3",  Description = "补题：Quiz 表补齐题库关联与配置字段（BankId/Difficulty/Tags/OptionsJson/QuestionConfig/KnowledgePoint/UseCount）", Apply = UpdateGrade.UpdateTable1825 },
+            new MigrationEntry { Version = "1.9.4.4",  Description = "补题：QuizGrade 表补齐按题型计分开关字段（Qfill/Qmatch/Qcategory/Qessay/Qnpfield/Qselectfield/Qscorefield/Qmatrixfield/Qmultiblankfield）", Apply = UpdateGrade.UpdateTable1826 },
+            new MigrationEntry { Version = "1.9.4.5",  Description = "补题：Result 表补齐主观题作答字段 Ranswer", Apply = UpdateGrade.UpdateTable1827 },
+            new MigrationEntry { Version = "1.9.4.6",  Description = "补题：Room 表补齐班级名称/校区/联网标记字段（ClassName/Campus/Rinternet）", Apply = UpdateGrade.UpdateTable1828 },
+            new MigrationEntry { Version = "1.9.4.7",  Description = "补题：Signin 表补齐随堂提问字段（Qtitle/Qsession/Qonline）", Apply = UpdateGrade.UpdateTable1829 },
+            new MigrationEntry { Version = "1.9.4.8",  Description = "补题：Survey 表补齐学生出题与问卷题型开关字段（YunXuXueShengChuTi/Qscorefield/Qnpfield/Qmatrixfield/Qselectfield）", Apply = UpdateGrade.UpdateTable1831 },
+            new MigrationEntry { Version = "1.9.4.9",  Description = "补题：SurveyFeedback 表补齐填空/错题/次数字段（FBlanks/FError/FCiShu）", Apply = UpdateGrade.UpdateTable1832 },
+            new MigrationEntry { Version = "1.9.4.10", Description = "补题：SurveyItem 表补齐图片与排序字段（Image/SortOrder）", Apply = UpdateGrade.UpdateTable1833 },
+            new MigrationEntry { Version = "1.9.4.11", Description = "补题：SurveyQuestion 表补齐出题人/状态/配置/长度等字段（ChuTiRen/ChuTiRenID/ZhuangTai/DianZan/CanKaoYe/Qtype/QuestionConfig/MinLength/MaxLength/Required/SortOrder）", Apply = UpdateGrade.UpdateTableSurveyQuestionFields },
+            new MigrationEntry { Version = "1.9.4.12", Description = "教师表增加评分权重设置字段 Teacher.Hscoreweight（pingjia.aspx 权重/勾选持久化）", Apply = UpdateGrade.UpdateTable1943 },
+            new MigrationEntry { Version = "1.9.4.13", Description = "把 examext 附加表纳入统一迁移自动补建（xztunit/xztquesdb/xztimgdb/xztexam/xztqutestrec/xztstscore/xztsysset/xztrandqu）", Apply = UpdateGrade.UpdateTable1944 },
         };
 
         // ---------------------------------------------------------------
@@ -291,22 +309,64 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
         }
 
         /// <summary>
-        /// Backfill: marks all migrations up to the current DB state as applied
-        /// without re-running them. Call this once on an existing production DB
-        /// so pending list starts clean. Only records versions not already tracked.
+        /// Backfill: 把「当前检测版本」及之前的迁移标记为已应用（不修改数据库结构），
+        /// 之后的迁移保持为待执行，避免把没真正执行过的迁移误标为已完成。
+        /// 仅在数据库已是最新版（VersionCheck 通过）时执行。
+        /// 返回实际回填到的版本号；返回 null 表示未执行。
         /// </summary>
-        public static void BackfillApplied()
+        public static string BackfillApplied()
         {
             EnsureMigrationsTable();
             // Only backfill if the DB is already fully up-to-date (VersionCheck passes)
-            if (!UpdateGrade.VersionCheck()) return;
+            if (!UpdateGrade.VersionCheck()) return null;
+
+            int cutoffIndex = GetBackfillCutoffIndex();
+            if (cutoffIndex < 0) return null;
 
             HashSet<string> applied = GetAppliedVersions();
-            foreach (MigrationEntry m in AllMigrations)
+            for (int i = 0; i <= cutoffIndex; i++)
             {
+                MigrationEntry m = AllMigrations[i];
                 if (!applied.Contains(m.Version))
                     RecordMigration(m.Version, m.Description, true);
             }
+            return AllMigrations[cutoffIndex].Version;
+        }
+
+        /// <summary>
+        /// 回填上限在 AllMigrations 中的下标：把 UpdateGrade.GetCurrentVersion() 检测出的
+        /// 历史版本编码（如 1919 / 1800 / 1500）换算成 AllMigrations 的版本号后定位。
+        /// 返回 -1 表示检测不到明确版本，此时不做任何回填。
+        /// </summary>
+        private static int GetBackfillCutoffIndex()
+        {
+            string mapped;
+            switch (UpdateGrade.GetCurrentVersion())
+            {
+                case "1919": mapped = "1.9.1.9"; break;
+                case "1918": mapped = "1.9.1.8"; break;
+                case "1916": mapped = "1.9.1.6"; break;
+                case "1914": mapped = "1.9.1.4"; break;
+                case "1913": mapped = "1.9.1.3"; break;
+                case "1912": mapped = "1.9.1.2"; break;
+                case "1911": mapped = "1.9.1.1"; break;
+                case "1910": mapped = "1.9.1.0"; break;
+                case "1900": mapped = "1.9.0";   break;
+                case "1800": mapped = "1.8.0";   break;
+                case "1700": mapped = "1.7.0";   break;
+                case "1600": mapped = "1.6.0";   break;
+                case "1500": mapped = "1.5.0";   break;
+                case "1365": mapped = "1.3.65";  break;
+                default:     mapped = null;      break;
+            }
+            if (mapped == null) return -1;
+
+            for (int i = 0; i < AllMigrations.Count; i++)
+            {
+                if (string.Equals(AllMigrations[i].Version, mapped, StringComparison.OrdinalIgnoreCase))
+                    return i;
+            }
+            return -1;
         }
     }
 }

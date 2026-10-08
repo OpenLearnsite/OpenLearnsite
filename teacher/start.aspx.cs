@@ -43,6 +43,7 @@ public partial class Teacher_start : System.Web.UI.Page
                 showCid();//放在签到显示前，以便绑定
                 Showkc();
                 showhouse();
+                showWorkActivity();//绑定"活动名称"筛选下拉，放在签到显示前，以便按选中活动统计作品
                 ShowSigin();
                 ShowNoSigin();
                 HowManyWork();
@@ -159,6 +160,8 @@ public partial class Teacher_start : System.Web.UI.Page
         CheckBoxScratch.Checked = rmodel.Rscratch;
         CheckBoxLogin.Checked = rmodel.Rlogin;
         CheckBoxPass.Checked = rmodel.Rpass;
+        // 学生导航栏目位置：1=左侧悬浮，0=顶部（列不存在时按 0 处理）
+        CheckBoxNavPos.Checked = (rm.GetRnavpos(Rgrade, Rclass) == 1);
 
         // 初始化课前检查开关状态
         string preClassCheckSetting = LearnSite.Common.XmlHelp.GetTypeName("EnablePreClassCheck");
@@ -638,6 +641,32 @@ public partial class Teacher_start : System.Web.UI.Page
             lblNoData.Visible = (((DataTable)DLonline.DataSource).Rows.Count == 0);
         }
     }
+
+    /// <summary>
+    /// 绑定"活动名称"筛选下拉：可选"全部活动"或当前学案的某个具体栏目，
+    /// 选定具体栏目后签到名单只统计该活动的学生作品完成情况
+    /// </summary>
+    private void showWorkActivity()
+    {
+        DDLWorkActivity.Items.Clear();
+        DDLWorkActivity.Items.Add(new ListItem("全部活动", ""));
+        string cid = DDLCid.SelectedValue;
+        if (!String.IsNullOrEmpty(cid))
+        {
+            LearnSite.BLL.ListMenu lbll = new LearnSite.BLL.ListMenu();
+            System.Data.DataTable dt = lbll.GetShowedMenu(Int32.Parse(cid)).Tables[0];
+            for (int i = 0; i < dt.Rows.Count; i++)
+            {
+                DDLWorkActivity.Items.Add(new ListItem(dt.Rows[i]["Ltitle"].ToString(), dt.Rows[i]["Lid"].ToString()));
+            }
+        }
+    }
+
+    protected void DDLWorkActivity_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        ShowSigin();
+        HowManyWork();
+    }
     /// <summary>
     /// 设置作品展示和汇总表、座位表 链接
     /// </summary>
@@ -777,6 +806,27 @@ public partial class Teacher_start : System.Web.UI.Page
                 string checkSql = "SELECT TOP 1 Wcheck FROM Works WHERE Wnum = '" + myqnum + "' AND Wcid = " + Wcid + " ORDER BY Wid DESC";
                 bool isChecked = LearnSite.DBUtility.DbHelperSQL.FindNum(checkSql) > 0;
                 cbgrade.Checked = isChecked;
+            }
+            
+            // 若教师选择了具体活动，作品完成情况只统计该活动（栏目 Lxid 对应）的作品数量
+            if (DDLWorkActivity != null && !string.IsNullOrEmpty(DDLWorkActivity.SelectedValue)
+                && !string.IsNullOrEmpty(DDLCid.SelectedValue))
+            {
+                int lidVal;
+                if (int.TryParse(DDLWorkActivity.SelectedValue, out lidVal) && lidVal > 0)
+                {
+                    int lxid = LearnSite.DBUtility.DbHelperSQL.FindNum("SELECT Lxid FROM ListMenu WHERE Lid=" + lidVal);
+                    if (lxid > 0)
+                    {
+                        string workSql = "SELECT COUNT(*) FROM Works WHERE Wnum='" + myqnum + "' AND Wcid=" + DDLCid.SelectedValue + " AND Wmid=" + lxid;
+                        Qwork = LearnSite.DBUtility.DbHelperSQL.FindNum(workSql);
+                    }
+                    else
+                    {
+                        Qwork = 0;
+                    }
+                    lb.Text = Qwork.ToString();
+                }
             }
             
             switch (Qwork)
@@ -1040,6 +1090,34 @@ public partial class Teacher_start : System.Web.UI.Page
         LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
         bool ropen = CheckBoxOpen.Checked;
         rm.UpdateRopen(Rgrade, Rclass, ropen);
+
+        // 勾选快速模式时，同步固化"当前所选学案"到 Rcid。
+        // 否则 Rcid 只由"开始上课"写入：从未上课的班级 Rcid 为空，学生登录后只会进入
+        // "我的课程"而进不了具体学案；残留旧值时则会进入上一次上课的旧学案。
+        if (ropen)
+        {
+            string cid = DDLCid.SelectedValue;
+            int cidValue;
+            if (!string.IsNullOrEmpty(cid) && int.TryParse(cid, out cidValue) && cidValue > 0)
+            {
+                // 仅在校验学案仍存在时写入（DDLCid 列表本身已过滤未发布/已删除的学案）
+                LearnSite.BLL.Courses cbll = new LearnSite.BLL.Courses();
+                if (cbll.Exists(cidValue))
+                {
+                    rm.UpdateRcid(Rgrade, Rclass, cidValue);
+                }
+            }
+        }
+    }
+    /// <summary>
+    /// 学生导航栏目位置：顶部 / 左侧悬浮 切换（按班级保存到 Room.Rnavpos）
+    /// </summary>
+    protected void CheckBoxNavPos_CheckedChanged(object sender, EventArgs e)
+    {
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
+        rm.UpdateRnavpos(Rgrade, Rclass, CheckBoxNavPos.Checked ? 1 : 0);
     }
     protected void Btnrefresh_Click(object sender, ImageClickEventArgs e)
     {
@@ -1114,8 +1192,25 @@ public partial class Teacher_start : System.Web.UI.Page
             HLworkshow.NavigateUrl = "~/teacher/workshow.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLtotal.NavigateUrl = "~/teacher/coursetotal.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLrate.NavigateUrl = "~/teacher/learnrate.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
+            showWorkActivity();//换学案后重新绑定活动筛选下拉，重置为"全部活动"
             ShowSigin();
             showMenu();
+
+            // 快速模式已勾选时，换学案需同步更新 Rcid，
+            // 否则快速模式虽已开启，学生登录后仍会进入上一个旧学案
+            if (CheckBoxOpen.Checked)
+            {
+                int cidValue;
+                if (int.TryParse(Rcid, out cidValue) && cidValue > 0)
+                {
+                    LearnSite.BLL.Courses cbll = new LearnSite.BLL.Courses();
+                    if (cbll.Exists(cidValue))
+                    {
+                        LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
+                        rm.UpdateRcid(Int32.Parse(Rgrade), Int32.Parse(Rclass), cidValue);
+                    }
+                }
+            }
         }
     }
     protected void DDLhouse_SelectedIndexChanged(object sender, EventArgs e)
@@ -1231,6 +1326,22 @@ public partial class Teacher_start : System.Web.UI.Page
                 }
             }
             int dcount = dt.Rows.Count;
+            // 当前本班正在推送的栏目（教师点击"推送"后学生端统一跳转）；迁移未执行时按未推送处理
+            dt.Columns.Add("Lpushed", typeof(bool));
+            int pushedLid = 0;
+            if (DbHelperSQL.ColumnExists("Room", "Rlid"))
+            {
+                try
+                {
+                    LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+                    System.Data.DataSet dsPush = rbll.GetRlidState(Int32.Parse(DDLgrade.SelectedValue), Int32.Parse(DDLclass.SelectedValue));
+                    if (dsPush != null && dsPush.Tables[0].Rows.Count > 0 && dsPush.Tables[0].Rows[0]["Rlid"].ToString() != "")
+                    {
+                        Int32.TryParse(dsPush.Tables[0].Rows[0]["Rlid"].ToString(), out pushedLid);
+                    }
+                }
+                catch { pushedLid = 0; }
+            }
             if (dcount > 0)
             {
                 for (int i = 0; i < dcount; i++)
@@ -1359,6 +1470,7 @@ public partial class Teacher_start : System.Web.UI.Page
                         imgurl = "~/images/locker.png";
                     }
                     dt.Rows[i]["Limgurl"] = imgurl;
+                    dt.Rows[i]["Lpushed"] = (pushedLid != 0 && dt.Rows[i]["Lid"].ToString() == pushedLid.ToString());
                 }
             }
             DataListMenu.DataSource = dt;
@@ -1378,7 +1490,15 @@ public partial class Teacher_start : System.Web.UI.Page
         ImageButton imgbtn = new ImageButton();
         imgbtn = (ImageButton)e.Item.FindControl("imgBtn");
         Label lt = new Label();
-        lt = (Label)e.Item.FindControl("lableTitle");
+            lt = (Label)e.Item.FindControl("lableTitle");
+            // 推送按钮：已推送的栏目用绿色区分，方便教师一眼看出当前推送给学生的是哪一个
+            LinkButton lnkPush = (LinkButton)e.Item.FindControl("lnkPush");
+            if (lnkPush != null)
+            {
+                System.Data.DataRowView drv = e.Item.DataItem as System.Data.DataRowView;
+                bool pushed = drv != null && drv["Lpushed"] != DBNull.Value && Convert.ToBoolean(drv["Lpushed"]);
+                lnkPush.ForeColor = pushed ? Color.FromArgb(21, 128, 61) : Color.FromArgb(29, 78, 216);
+            }
         // CheckBoxHide 绑定的是隐藏标记 Lhide：勾选=已隐藏（学生看得到名称但点不进去）
         if (cb.Checked)
         {
@@ -1406,6 +1526,21 @@ public partial class Teacher_start : System.Web.UI.Page
             }
             LearnSite.BLL.ListMenu lbll = new LearnSite.BLL.ListMenu();
             lbll.UpdateLhide(Lid);
+            System.Threading.Thread.Sleep(200);
+            showMenu();
+        }
+        else if (e.CommandName == "P")
+        {
+            // 教师推送栏目给本班学生：写入 Room.Rlid 并刷新推送时间，学生端轮询后统一跳转到该栏目
+            // 旧库尚未执行迁移 1.9.4.1 时自动补齐列，否则下面会静默失败
+            if (!DbHelperSQL.ColumnExists("Room", "Rlid"))
+            {
+                UpdateGrade.UpdateTable1941();
+            }
+            int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+            int Rclass = Int32.Parse(DDLclass.SelectedValue);
+            LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+            rbll.UpdateRlid(Rgrade, Rclass, Lid);
             System.Threading.Thread.Sleep(200);
             showMenu();
         }

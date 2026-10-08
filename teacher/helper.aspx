@@ -34,7 +34,7 @@
                     </div>
                     <div class="lesson-card__body">
                         <div class="helper-notice-list">
-                            <div class="helper-notice-item">1. 安装和使用请先仔细阅读说明必读目录中的相关资料。</div>
+                            <div class="helper-notice-item">1. 安装和使用请先仔细阅读说明必读目录中的相关资料。<a href="../help/05-overview.html" target="_blank" class="helper-inline-link">平台简要说明（初学者版）</a></div>
                             <div class="helper-notice-item">2. LearnSite 学习平台 QQ 群：5847120。</div>
                             <div class="helper-notice-item">3. LearnSite 帮助网站：<a href="http://www.openlearnsite.com" target="_blank" class="helper-inline-link">www.openlearnsite.com</a>（上海 倪老师）。</div>
                         </div>

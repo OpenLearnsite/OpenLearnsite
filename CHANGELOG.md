@@ -1,5 +1,60 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-10-08
+
+### 新功能
+- **评分权重设置按教师持久化**：`pingjia.aspx` 的 7 项评分权重与 16 个计分项勾选改为保存到 `Teacher.Hscoreweight`，改动即存、进入页面自动套用；教师更换设备或浏览器后无需重新配置（旧库缺该字段时自动跳过，降级为不记忆，不影响页面主流程）。
+
+### 问题修复
+- **学生总评折算字段错误**：总分折算的「网页」「互评」两项原先引用不存在的 `Swebscore` / `Speerscore`，使整条折算 SQL 报错、总评无法更新；现改为实际字段 `Swebstudy`、`Speerevalscore`。
+- **「检测」权重口径修正**：折算中「检测」权重由误作用于「解答」`Sidle` 改为作用于 `Sdetect`（examext 试卷每次准确率累计），并在折算前先刷新 `Sdetect`：只统计当前学期（以 `Signin.Qterm=当前学期` 的实际日期区间为界），未安装 examext 时跳过，避免影响未启用检测的部署。
+- **未签到名单错位/溢出**：教师上课页与签到管理页的未签到名单由固定 20 列 `DataList` 改为等宽自适应网格（`RepeatLayout=Flow` + Grid），自动换行、每行撑满、长姓名换行不溢出。
+
+### 升级增强
+- **数据库迁移 1.9.4.12**：`Teacher` 表新增 `Hscoreweight`，保存 `pingjia.aspx` 的评分权重与勾选设置，教师跨设备复用。
+- **数据库迁移 1.9.4.13**：把 examext 附加表纳入统一迁移，`upgrade.aspx` 升级/全新安装时自动补建 `xztunit`、`xztquesdb`、`xztimgdb`、`xztexam`、`xztqutestrec`、`xztstscore`、`xztsysset`、`xztrandqu`，不再需要手工执行 `examext/帮助说明/Createxztdb.sql`；逐表「不存在才建」，对已装 examext 的库无副作用。建表结构取 examext 现有最新形态（含 `exsource`、`optstats`、`xztstscore.examdata nvarchar(4000)`），并在建表后重跑 1935/1936/1937 兜底补列，避免全新装库时补列先于建表被跳过。
+- 以上迁移同步进 `sql/learnsite.sql`，覆盖全新安装。
+
+### 涉及文件
+- 评分与总评：`pingjia/pingjia.aspx.cs`、`App_Code/Bll/Teacher.cs`、`App_Code/Dal/Teacher.cs`、`App_Code/Dal/Students.cs`
+- 教师端布局：`teacher/start.aspx`、`teacher/signinmanage.aspx`
+- 数据库与升级：`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`、`sql/learnsite.sql`
+
+## 2026-10-07
+
+### 新功能
+- **教师栏目推送（学生统一跳转）**：教师在上课页每个栏目旁新增「推送」按钮，点击后把栏目写入本班 `Room.Rlid` 并刷新推送时间；学生端母版每 5 秒轮询新接口 `student/navpush.ashx`，以「栏目Id@推送时间」作为一次推送标识，命中后统一跳转到该栏目，同一栏目可重复推送；仅上课中（`Rcid` 有值）下发，避免下课后把学生拉走。
+- **学生导航栏目左侧悬浮**：上课页新增「导航栏目」开关，按班级保存到 `Room.Rnavpos`；学生端导航条默认在顶部，开启后可竖排在活动内容左侧悬浮跟随（sticky，宽度随栏目文字自适应，上限约 16 个中文宽），窄屏自动回退顶部。
+- **已完成活动绿色标记**：学生导航按钮对已完成栏目显示绿色底色与右侧对勾，覆盖闯关模式与整课活动计划（`MenuWorks` 有该生记录即视为完成）。
+- **编辑器「iframe 结构」插入**：教师内容编辑的文件上传弹窗与 KindEditor 插入文件插件新增「iframe结构」按钮，当文件链接为 `.htm/.html` 时一键插入带「全屏 / 还原」按钮的 iframe 结构，便于嵌入在线网页或演示。
+- **教师使用帮助入口与单功能帮助页**：上课开始页、备课学案页、检测仪表盘、课堂管理中心新增「使用帮助」按钮，并新增四篇教师单功能帮助页（上课开始、备课、检测与题库、课堂管理中心），同步产出 `help/teacher-*.html`。
+
+### 问题修复
+- **登录/签到链路高并发优化**：`Signin`、`Students`、`Computers`、`Room` 的热点查询改为具名参数化 SQL，消除字符串拼接并让查询走索引；`index.aspx` 版本自检结果在进程内缓存，避免每次访问登录页都执行元数据查询，降低高并发下的 CPU 占用。
+- **KindEditor 弹窗重复与遮罩残留**：修复编辑器 `clickToolbar` 处理器被原生插件重复注册、懒加载插件在加载期间被重复点击导致一次弹出多个对话框、以及文件管理器关闭后遮罩残留与 `body` 滚动锁死的问题。
+- **编辑器尺寸异常**：为各内容编辑器补齐 `width:'100%'` 与显式高度，修复编辑区固定 650px 宽、仅约 100px 高的问题。
+- **迁移回填「一刀切」**：「标记已完成」改为只回填到「当前检测版本」及之前，之后的迁移保留为待执行，避免把未真正执行的迁移误标为已完成。
+- **历史迁移未登记导致旧库缺列**：将原先只挂在旧库升级分支的 `Quiz/QuizGrade/Result/Room/Signin/Survey/SurveyFeedback/SurveyItem/SurveyQuestion` 补字段迁移补登记到统一迁移链（1.9.4.3–1.9.4.11），修复全新安装或已通过升级的库缺失这些列的问题。
+- **空库升级误导**：升级页明确空库（无任何业务表）时必须先导入 `sql/learnsite.sql`，并停止执行升级、给出清晰提示，避免用户误以为升级可替代建库脚本。
+- **SQL 批次注释吞语句**：`SqlHelper` 执行多语句脚本时保留换行，修复批次开头 `--` 注释把整批 SQL 一起注释掉、导致建表/加列被静默跳过的问题。
+- **快速模式学案漂移**：上课页勾选或切换「快速模式」时同步固化当前学案到 `Room.Rcid`，修复学生登录后进入「我的课程」或上一次旧学案的问题。
+- **课堂活动作品统计**：上课签到页新增「活动」下拉，可按当前学案的具体栏目统计作品完成情况。
+- **界面细节**：学生学案内容页、活动页、学号查询页头部与留白收敛，学号卡片改为响应式网格并固定清晰；教师端内容编辑按钮统一为 `content-add-primary/secondary` 等样式。
+
+### 升级增强
+- **数据库迁移 1.9.4.0**：为 `Signin`（`Qsid+日期`、`日期` 含 `Qsid`、`Qnum+Qdate`）、`Students.Snum`、`Computers.Pip` 补充非聚集索引，优化登录/签到热点查询。
+- **数据库迁移 1.9.4.1 / 1.9.4.2**：`Room` 表新增 `Rlid`/`Rpushtime`（栏目推送）与 `Rnavpos`（学生导航位置）。
+- **数据库迁移 1.9.4.3–1.9.4.11**：补登记 Quiz、QuizGrade、Result、Room、Signin、Survey、SurveyFeedback、SurveyItem、SurveyQuestion 等历史缺列迁移，均幂等并带表/列存在性守卫。
+- 以上迁移由 `upgrade.aspx` 自动补建，并同步 `sql/learnsite.sql` 覆盖全新安装。
+
+### 涉及文件
+- 登录与性能：`index.aspx.cs`、`App_Code/Dal/Signin.cs`、`Students.cs`、`Computers.cs`、`Room.cs`、`App_Code/Utility/SqlHelper.cs`
+- 导航推送与学生端：`App_Code/Bll/Room.cs`、`teacher/start.aspx(.cs)`、`student/Scm.master(.cs)`、`student/navpush.ashx`
+- 编辑器：`teacher/editor-upload-modal.js`、`js/courseedit.js`、`js/missionadd.js`、`js/missionedit.js`、`js/kitymindedit.js` 等编辑器脚本、`kindeditor/plugins/insertfile/insertfile.js`
+- 数据库与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`manager/dbupgrade.aspx(.cs)`、`upgrade.aspx(.cs)`、`sql/learnsite.sql`
+- 帮助文档：`docs/help/teacher-start.md`、`teacher-course.md`、`teacher-exam.md`、`teacher-manage.md`、`docs/help/README.md`、`docs/help/02-teacher.md`、`docs/help/img/`、`help/teacher-*.html`、`teacher/course.aspx`、`teacher/teachermanage.aspx`、`teacher/qfmanage.aspx`、`teacher/helper.aspx`、`exam/examdashboard.aspx`
+- 界面样式：`css/theme/shared/shell-density.css`、`css/theme/student/StyleSheet.css`、`css/theme/student/showmission.css`、`css/theme/teacher/htmladd.css`、`student/Stud.master`、`student/mynum.aspx`、`student/showcourse.aspx`、`student/showmission.aspx`、`teacher/Teach.master`、`teacher/*edit.aspx`、`teacher/reorder.aspx`、`teacher/worknoscore.aspx`
+
 ## 2026-10-02
 
 ### 新功能

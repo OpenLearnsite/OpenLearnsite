@@ -33,7 +33,11 @@ KindEditor.plugin('insertfile', function (K) {
         //title
 			'<div class="ke-dialog-row">',
 			'<label for="keTitle" style="width:60px;">' + lang.title + '</label>',
-			'<input type="text" id="keTitle" class="ke-input-text" name="title" value="" style="width:160px;" /></div>',
+			'<input type="text" id="keTitle" class="ke-input-text" name="title" value="" style="width:160px;" />',
+			//文件说明右侧：把 html 网页地址转成 iframe 结构插入编辑区
+			'<span class="ke-button-common ke-button-outer" style="margin-left:6px;">',
+			'<input type="button" class="ke-button-common ke-button" name="iframeStruct" value="iframe结构" />',
+			'</span></div>',
 			'</div>',
         //form end
 			'</form>',
@@ -65,7 +69,31 @@ KindEditor.plugin('insertfile', function (K) {
 
         var urlBox = K('[name="url"]', div),
 			viewServerBtn = K('[name="viewServer"]', div),
+			iframeBtn = K('[name="iframeStruct"]', div),
 			titleBox = K('[name="title"]', div);
+
+        //iframe结构：仅当 URL 是 html 网页地址时，转为 iframe 代码插入编辑区
+        iframeBtn.click(function (e) {
+            var url = K.trim(urlBox.val());
+            if (!/\.html?([?#].*)?$/i.test(url)) {
+                alert('请先在“URL”中填写以 .htm 或 .html 结尾的网页文件地址');
+                urlBox[0].focus();
+                return;
+            }
+            // iframe 带唯一 id，配合行内 onclick 实现全屏 / 还原；上下各一个居中按钮
+            var frameId = 'olframe' + (new Date()).getTime().toString(36) + Math.floor(Math.random() * 1000),
+				script = "var f=document.getElementById('" + frameId + "');"
+					+ 'var d=document,e=d.fullscreenElement||d.webkitFullscreenElement||d.msFullscreenElement;'
+					+ 'if(e){if(d.exitFullscreen){d.exitFullscreen();}else if(d.webkitExitFullscreen){d.webkitExitFullscreen();}else if(d.msExitFullscreen){d.msExitFullscreen();}}'
+					+ 'else if(f.requestFullscreen){f.requestFullscreen();}else if(f.webkitRequestFullscreen){f.webkitRequestFullscreen();}else if(f.msRequestFullscreen){f.msRequestFullscreen();}',
+				buttonBar = '<div style="text-align:center;margin:6px 0;">\n'
+					+ '<button type="button" onclick="' + script + '" style="padding:4px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#334155;font-size:13px;cursor:pointer;">全屏 / 还原</button>\n'
+					+ '</div>',
+				html = buttonBar + '\n'
+					+ '<iframe id="' + frameId + '" src="' + url + '" width="100%" height="800" allowfullscreen="allowfullscreen"></iframe>\n'
+					+ buttonBar;
+            self.insertHtml(html).hideDialog().focus();
+        });
 
         if (allowFileUpload) {
             var uploadbutton = K.uploadbutton({

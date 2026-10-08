@@ -18,19 +18,25 @@
             overflow-x: hidden;
         }
 
+        /* shell 仅作纵向布局容器，卡片外观交给各 section（与 course-content-add.css 的
+           通用约定一致）。原在此给 shell 加背景/边框/圆角/阴影，会在母版内容卡片之上
+           再叠出一张大卡片，与其他 add 页面不一致。 */
         .html-add-page .content-add-shell {
-            background: rgba(255, 255, 255, 0.95);
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 1rem;
-            padding: 1.5rem;
-            box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.25);
-            max-width: 100% !important;
-            width: auto !important;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            padding: 0;
+            box-shadow: none;
+            max-width: 100%;
+            width: auto;
         }
 
+        /* 本站未引入 Tailwind preflight，box-sizing 默认为 content-box，
+           width:100% 再叠加 padding/border 会超出父容器，故显式声明 border-box。 */
         .html-add-page .content-add-editor {
             max-width: 100% !important;
             width: 100% !important;
+            box-sizing: border-box;
         }
 
         .html-add-page .content-add-section-title {
@@ -159,6 +165,8 @@
             font-size: 0.9rem;
             color: #1e293b;
             width: 100%;
+        }
+
         .html-add-page .content-add-field-item .content-add-select:focus {
             outline: none;
             border-color: #ea580c;
@@ -418,11 +426,13 @@
         .html-add-page .content-add-editor-stage {
             width: 100%;
             min-height: 400px;
+            box-sizing: border-box;
         }
 
         .html-add-page .content-add-editor-stage textarea {
             width: 100% !important;
             min-height: 400px;
+            box-sizing: border-box;
             border: 1px solid #e2e8f0;
             border-radius: 0.5rem;
             padding: 0.75rem;
