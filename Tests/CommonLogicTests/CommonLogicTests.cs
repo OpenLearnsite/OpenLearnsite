@@ -1039,6 +1039,47 @@ public class CommonLogicTests : IDisposable
     }
 
     [Fact]
+    public void ReleaseLogHelper_ReadCurrentVersion_KeepsTimestampedFivePartVersion()
+    {
+        var releaseLogPath = Path.Combine(_tempDir, "timestamped-release.log");
+        File.WriteAllText(releaseLogPath, "v2.0.0.7.20260928163932\n");
+
+        var version = ReleaseLogHelper.ReadCurrentVersion(releaseLogPath);
+
+        Assert.Equal("v2.0.0.7.20260928163932", version);
+    }
+
+    [Fact]
+    public void ReleaseLogHelper_ReadCurrentVersion_ParsesTimestampedNamedVersionLine()
+    {
+        var releaseLogPath = Path.Combine(_tempDir, "named-timestamped-release.log");
+        File.WriteAllText(releaseLogPath, "# generated during release\nversion=v2.0.0.7.20260928163932\n");
+
+        var version = ReleaseLogHelper.ReadCurrentVersion(releaseLogPath);
+
+        Assert.Equal("v2.0.0.7.20260928163932", version);
+    }
+
+    [Fact]
+    public void ReleaseLogHelper_NormalizeVersion_PreservesFivePartVersionAndAddsLeadingV()
+    {
+        Assert.Equal("v2.0.0.7.20260928163932", ReleaseLogHelper.NormalizeVersion("2.0.0.7.20260928163932"));
+        Assert.Equal("v2.0.0.7.20260928163932", ReleaseLogHelper.NormalizeVersion("v2.0.0.7.20260928163932"));
+    }
+
+    [Fact]
+    public void SiteBuildInfo_GetVersionLabel_ShowsFullVersion()
+    {
+        var buildInfo = new SiteBuildInfo
+        {
+            Version = "v2.0.0.7.20260928163932"
+        };
+
+        Assert.Equal(" 版本v2.0.0.7.20260928163932", buildInfo.GetVersionLabel());
+        Assert.Equal("v2.0.0.7.20260928163932", buildInfo.Version);
+    }
+
+    [Fact]
     public void GitBuildInfo_ReadFromWorkingTree_UsesHeadRefBranchAndLooseRefCommit()
     {
         string repoDir = Path.Combine(_tempDir, "repo-loose");

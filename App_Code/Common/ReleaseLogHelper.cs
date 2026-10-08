@@ -8,8 +8,8 @@ namespace LearnSite.Common
     {
         public const string ReleaseLogFallbackVersion = "v1.6.0.0";
 
-        private static readonly Regex VersionLineRegex = new Regex(@"^(version|release|tag|tag_name)\s*[:=]\s*(?<version>v?\d+(?:\.\d+){0,3})$", RegexOptions.IgnoreCase);
-        private static readonly Regex VersionTokenRegex = new Regex(@"(?<version>v?\d+(?:\.\d+){0,3})", RegexOptions.IgnoreCase);
+        private static readonly Regex VersionLineRegex = new Regex(@"^(version|release|tag|tag_name)\s*[:=]\s*(?<version>v?\d+(?:\.\d+)*)$", RegexOptions.IgnoreCase);
+        private static readonly Regex VersionTokenRegex = new Regex(@"(?<version>v?\d+(?:\.\d+)*)", RegexOptions.IgnoreCase);
 
         public static string ReadCurrentVersion(string releaseLogPath)
         {
