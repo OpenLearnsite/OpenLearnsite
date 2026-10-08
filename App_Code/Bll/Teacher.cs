@@ -38,6 +38,20 @@ namespace LearnSite.BLL
         {
             dal.initHnick();
         }
+        /// <summary>
+        /// 读取该教师的评分权重设置串（pingjia.aspx 用），无则返回空串
+        /// </summary>
+        public string GetScoreWeight(int Hid)
+        {
+            return dal.GetScoreWeight(Hid);
+        }
+        /// <summary>
+        /// 保存该教师的评分权重设置串（pingjia.aspx 用）
+        /// </summary>
+        public void SetScoreWeight(int Hid, string json)
+        {
+            dal.SetScoreWeight(Hid, json);
+        }
 		/// <summary>
 		/// 是否存在该记录
 		/// </summary>

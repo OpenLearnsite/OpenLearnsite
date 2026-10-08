@@ -40,6 +40,30 @@ namespace LearnSite.DAL
             string mysql = "update Teacher set Hnick=Hname where Hnick is null";
             DbHelperSQL.ExecuteSql(mysql);
         }
+        /// <summary>
+        /// 读取该教师的评分权重设置串（pingjia.aspx 用），无则返回空串
+        /// </summary>
+        public string GetScoreWeight(int Hid)
+        {
+            if (!DbHelperSQL.ColumnExists("Teacher", "Hscoreweight")) { return ""; }
+            object obj = DbHelperSQL.GetSingle("select Hscoreweight from Teacher where Hid=" + Hid);
+            if (obj == null || obj == DBNull.Value) { return ""; }
+            return obj.ToString();
+        }
+        /// <summary>
+        /// 保存该教师的评分权重设置串（pingjia.aspx 用）
+        /// </summary>
+        public void SetScoreWeight(int Hid, string json)
+        {
+            if (!DbHelperSQL.ColumnExists("Teacher", "Hscoreweight")) { return; }
+            SqlParameter[] parameters = {
+                new SqlParameter("@Hscoreweight", SqlDbType.NVarChar, 500),
+                new SqlParameter("@Hid", SqlDbType.Int, 4)
+            };
+            parameters[0].Value = json;
+            parameters[1].Value = Hid;
+            DbHelperSQL.ExecuteSql("update Teacher set Hscoreweight=@Hscoreweight where Hid=@Hid", parameters);
+        }
 		/// <summary>
 		/// 是否存在该记录
 		/// </summary>
