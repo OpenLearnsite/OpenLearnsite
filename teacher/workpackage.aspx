@@ -41,14 +41,14 @@
                     <div class="admin-form-field">
                         <label class="admin-form-label" for="<%= DDLgrade.ClientID %>">年级</label>
                         <asp:DropDownList ID="DDLgrade" runat="server" Font-Size="9pt"
-                            Width="50px" EnableTheming="True" AutoPostBack="True"
+                            EnableTheming="True" AutoPostBack="True"
                             onselectedindexchanged="DDLgrade_SelectedIndexChanged" CssClass="admin-form-select">
                         </asp:DropDownList>
                     </div>
                     <div class="admin-form-field">
                         <label class="admin-form-label" for="<%= DDLclass.ClientID %>">班级</label>
                         <asp:DropDownList ID="DDLclass" runat="server" Font-Size="9pt"
-                            Width="50px" EnableTheming="True" AutoPostBack="True"
+                            EnableTheming="True" AutoPostBack="True"
                             onselectedindexchanged="DDLclass_SelectedIndexChanged" CssClass="admin-form-select">
                         </asp:DropDownList>
                     </div>

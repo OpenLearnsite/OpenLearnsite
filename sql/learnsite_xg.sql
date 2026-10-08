@@ -512,6 +512,7 @@ CREATE TABLE [dbo].[ExamQuestionBank] (
   [BankName] nvarchar(100) COLLATE Chinese_PRC_CI_AS  NOT NULL,
   [SubjectId] int  NULL,
   [GradeId] int  NULL,
+  [Unit] nvarchar(100) COLLATE Chinese_PRC_CI_AS  NULL,
   [Description] nvarchar(500) COLLATE Chinese_PRC_CI_AS  NULL,
   [QuestionCount] int DEFAULT 0 NULL,
   [Status] int DEFAULT 1 NULL,
@@ -938,6 +939,7 @@ CREATE TABLE [dbo].[ListMenu] (
   [Ltype] int  NULL,
   [Lxid] int  NULL,
   [Lshow] bit DEFAULT 1 NULL,
+  [Lhide] bit NOT NULL DEFAULT 0,
   [Ltitle] nvarchar(50) COLLATE Chinese_PRC_CI_AS  NULL
 )  
 ON [PRIMARY]

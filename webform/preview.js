@@ -294,6 +294,14 @@ function setStudentAnswers(answerData) {
                     });
                 }
                 break;
+
+            case 'drag_question':
+                // 拖拽题：{ 热区id: 素材value, ... }
+                var dragQuestion = examData.questions.find(function (q) { return q.id === questionId; });
+                if (dragQuestion) {
+                    applyDragAnswer(dragQuestion, userAnswer);
+                }
+                break;
         }
     }
 }
@@ -386,9 +394,14 @@ function renderExam() {
 
     questionsContainer.innerHTML = html;
 
+    // 执行模板内脚本（交互式模板）
+    activateTemplateScripts(questionsContainer);
+
     // 初始化交互式题型
     setTimeout(() => {
         initMatchingQuestions();
+        // 初始化拖拽题作答区
+        initDragPlayAreas(questionsContainer);
         // 渲染完成后恢复自动保存的答案
         restoreLocalAnswers();
         // 添加自动保存事件监听（每次渲染后重新绑定）
@@ -426,11 +439,67 @@ function renderQuestion(question, index) {
         case 'short_answer':
             html = renderShortAnswer(question, questionNumber);
             break;
+        case 'drag_question':
+            html = renderDragQuestion(question, questionNumber);
+            break;
         default:
             html = `<div class="question-item">未知题型</div>`;
     }
 
+    // 套用 HTML 模板（单题优先，其次整卷默认）；无模板则用系统默认渲染
+    var tpl = getQuestionTemplate(question);
+    if (tpl) {
+        html = applyQuestionTemplate(tpl, question, questionNumber, html);
+    }
+
     return html;
+}
+
+// ================= HTML 模板渲染 =================
+var QUESTION_TYPE_LABELS = {
+    single_choice: '单选题',
+    multiple_choice: '多选题',
+    fill_blank: '填空题',
+    true_false: '判断题',
+    matching: '连线题',
+    sort_question: '排序题',
+    table_question: '表格题',
+    short_answer: '简答题',
+    drag_question: '拖拽题'
+};
+
+// 题目最终生效的模板：单题优先，其次整卷默认
+function getQuestionTemplate(question) {
+    if (question && question.htmlTemplate && String(question.htmlTemplate).trim()) { return question.htmlTemplate; }
+    if (examData && examData.htmlTemplate && String(examData.htmlTemplate).trim()) { return examData.htmlTemplate; }
+    return '';
+}
+
+// 用模板包裹题目正文；{{question}} 为正文插入点，缺省则追加到末尾
+function applyQuestionTemplate(tpl, question, number, bodyHtml) {
+    var hasSlot = /\{\{\s*question\s*\}\}/i.test(tpl);
+    var out = tpl
+        .replace(/\{\{\s*number\s*\}\}/gi, String(number))
+        .replace(/\{\{\s*score\s*\}\}/gi, String(question.score != null ? question.score : ''))
+        .replace(/\{\{\s*title\s*\}\}/gi, formatRichTextForPreview(question.title || ''))
+        .replace(/\{\{\s*type\s*\}\}/gi, QUESTION_TYPE_LABELS[question.type] || '题目');
+    out = hasSlot ? out.replace(/\{\{\s*question\s*\}\}/gi, bodyHtml) : out + bodyHtml;
+    return '<div class="question-template-wrapper">' + out + '</div>';
+}
+
+// innerHTML 插入的 <script> 不会自动执行，这里重新实例化以支持交互式模板
+function activateTemplateScripts(root) {
+    if (!root) { return; }
+    var scripts = Array.prototype.slice.call(root.querySelectorAll('script:not([data-tpl-ran])'));
+    scripts.forEach(function (old) {
+        var s = document.createElement('script');
+        for (var i = 0; i < old.attributes.length; i++) {
+            s.setAttribute(old.attributes[i].name, old.attributes[i].value);
+        }
+        s.setAttribute('data-tpl-ran', '1');
+        s.text = old.textContent || '';
+        old.parentNode.replaceChild(s, old);
+    });
 }
 
 // 渲染单选题
@@ -694,6 +763,207 @@ function renderSortQuestion(question, questionNumber) {
             </div>
         </div>
     `;
+}
+
+// ================= 拖拽题 =================
+
+// 渲染拖拽题
+function renderDragQuestion(question, questionNumber) {
+    var items = (question.dragItems || []).slice();
+    // 答题时按设置打乱素材顺序
+    if (question.randomOrder !== false) {
+        items.sort(function () { return Math.random() - 0.5; });
+    }
+
+    var hotspotsHtml = '';
+    (question.hotspots || []).forEach(function (h, index) {
+        hotspotsHtml += `
+            <div class="drag-play-hotspot" data-hotspot-id="${h.id}"
+                 style="left:${h.x}%;top:${h.y}%;width:${h.width}%;height:${h.height}%;">
+                <span class="drag-play-num">${index + 1}</span>
+                <div class="drag-play-drop"></div>
+            </div>
+        `;
+    });
+
+    var itemsHtml = '';
+    items.forEach(function (item) {
+        itemsHtml += `
+            <div class="drag-play-item" draggable="true" data-item-value="${escapeDragAttr(item.value)}">
+                ${item.type === 'image'
+                    ? `<img src="${getImageUrl(item.value)}" alt="素材">`
+                    : `<span>${escapeHtml(item.value)}</span>`}
+            </div>
+        `;
+    });
+
+    return `
+        <div class="preview-question" data-question-id="${question.id}">
+            <div class="question-header-modern">
+                <div class="question-number-left">${questionNumber}</div>
+                <div class="question-content-center">
+                    <div class="question-title-preview">${formatRichTextForPreview(question.title)}</div>
+                </div>
+                <div class="question-score-right">${question.score}分</div>
+            </div>
+            <div class="drag-play" data-drag-qid="${question.id}"${typeof question.dragTargetScale === 'number' ? ` data-drag-scale="${question.dragTargetScale}"` : ''}>
+                <div class="drag-play-stage">
+                    <div class="drag-play-canvas">
+                        ${question.targetImage ? `<img class="drag-play-img" src="${getImageUrl(question.targetImage)}" alt="目标图">` : ''}
+                        ${hotspotsHtml}
+                    </div>
+                </div>
+                <div class="drag-play-pool">${itemsHtml}</div>
+                <div class="drag-play-hint">请将下方素材拖到图上对应的位置，点击已放置的素材可退回</div>
+            </div>
+        </div>
+    `;
+}
+
+// 属性转义（escapeHtml 不处理引号，会破坏 HTML 属性）
+function escapeDragAttr(text) {
+    return String(text == null ? '' : text)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+// 初始化所有拖拽题作答区
+function initDragPlayAreas(root) {
+    var scope = root || document;
+    scope.querySelectorAll('.drag-play').forEach(function (area) {
+        if (area.dataset.dragReady === '1') { return; }
+        area.dataset.dragReady = '1';
+        initDragPlayArea(area);
+    });
+}
+
+// 应用目标图显示宽度：跟随编辑端写入题目的 dragTargetScale（字段不存在时按「适应宽度」自适应：
+// 小图 1:1、大图缩到容器宽）。热区坐标为百分比，缩放不影响拖动命中与判分。
+function applyDragPlayScale(area) {
+    var stage = area.querySelector('.drag-play-stage');
+    var canvas = area.querySelector('.drag-play-canvas');
+    var img = canvas ? canvas.querySelector('.drag-play-img') : null;
+    if (!stage || !canvas || !img) { return; }
+    if (!img.complete || !img.naturalWidth) {
+        img.addEventListener('load', function () { applyDragPlayScale(area); });
+        return;
+    }
+    var scale = parseFloat(area.dataset.dragScale);
+    if (!scale) {
+        var avail = stage.clientWidth;
+        scale = avail > 0 ? Math.min(1, avail / img.naturalWidth) : 1;
+    }
+    // 向下取整，避免取整后比容器宽 1px 而出现多余滚动条
+    canvas.style.width = Math.floor(img.naturalWidth * scale) + 'px';
+}
+
+// 窗口尺寸变化时，只重算未固定比例的画布（跟随编辑端比例的不动）
+window.addEventListener('resize', function () {
+    document.querySelectorAll('.drag-play[data-drag-qid]').forEach(function (area) {
+        if (!parseFloat(area.dataset.dragScale)) { applyDragPlayScale(area); }
+    });
+});
+
+// 初始化单个拖拽题作答区（HTML5 拖放）
+function initDragPlayArea(area) {
+    var pool = area.querySelector('.drag-play-pool');
+    var dragging = null;
+
+    applyDragPlayScale(area);
+
+    area.addEventListener('dragstart', function (e) {
+        var item = closestByClass(e.target, 'drag-play-item', area);
+        if (!item) { return; }
+        dragging = item;
+        if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', item.dataset.itemValue || '');
+        }
+        item.classList.add('dragging');
+    });
+
+    area.addEventListener('dragend', function (e) {
+        var item = closestByClass(e.target, 'drag-play-item', area);
+        if (item) { item.classList.remove('dragging'); }
+        dragging = null;
+    });
+
+    area.querySelectorAll('.drag-play-hotspot').forEach(function (hs) {
+        hs.addEventListener('dragover', function (e) {
+            e.preventDefault();
+            if (e.dataTransfer) { e.dataTransfer.dropEffect = 'move'; }
+            hs.classList.add('over');
+        });
+        hs.addEventListener('dragleave', function () { hs.classList.remove('over'); });
+        hs.addEventListener('drop', function (e) {
+            e.preventDefault();
+            hs.classList.remove('over');
+            if (!dragging) { return; }
+            var drop = hs.querySelector('.drag-play-drop');
+            if (!drop) { return; }
+            // 一个热区只放一个素材，原有素材退回素材池
+            var existing = drop.querySelector('.drag-play-item');
+            if (existing && pool) { pool.appendChild(existing); }
+            drop.appendChild(dragging);
+            dragging = null;
+            autoSaveDebounced();
+        });
+    });
+
+    // 点击已放置的素材，退回素材池
+    area.addEventListener('click', function (e) {
+        var item = closestByClass(e.target, 'drag-play-item', area);
+        if (!item || !pool || item.parentElement === pool) { return; }
+        pool.appendChild(item);
+        autoSaveDebounced();
+    });
+}
+
+// 把答案回填到拖拽题作答区（答案回显 / 本地草稿恢复共用）
+function applyDragAnswer(question, answerMap) {
+    if (!answerMap || typeof answerMap !== 'object') { return; }
+    var area = document.querySelector('.drag-play[data-drag-qid="' + question.id + '"]');
+    if (!area) { return; }
+    var pool = area.querySelector('.drag-play-pool');
+    Object.keys(answerMap).forEach(function (hotspotId) {
+        var value = answerMap[hotspotId];
+        if (!value) { return; }
+        var hs = area.querySelector('.drag-play-hotspot[data-hotspot-id="' + hotspotId + '"]');
+        var drop = hs ? hs.querySelector('.drag-play-drop') : null;
+        if (!drop) { return; }
+        var item = Array.prototype.slice.call(area.querySelectorAll('.drag-play-item'))
+            .find(function (el) { return el.dataset.itemValue === value; });
+        if (!item) { return; }
+        var existing = drop.querySelector('.drag-play-item');
+        if (existing && pool) { pool.appendChild(existing); }
+        drop.appendChild(item);
+    });
+}
+
+// 从元素向上查找最近的指定 class 祖先（可指定停止边界）
+function closestByClass(el, className, stopAt) {
+    while (el && el !== stopAt) {
+        if (el.classList && el.classList.contains(className)) { return el; }
+        el = el.parentElement;
+    }
+    return null;
+}
+
+// 按素材 value 查找素材
+function findDragItem(question, value) {
+    if (!value || !question || !question.dragItems) { return null; }
+    return question.dragItems.find(function (item) { return item.value === value; }) || null;
+}
+
+// 素材展示文案
+function getDragItemLabel(item) {
+    if (!item) { return ''; }
+    if (item.type === 'image') {
+        return '图片：' + (item.value || '').replace(/^.*[\\/]/, '');
+    }
+    return item.value || '';
 }
 
 // 渲染表格题
@@ -1043,6 +1313,13 @@ function restoreLocalAnswers() {
                             }
                         }
                     }
+                }
+                break;
+            case 'drag_question':
+                // 拖拽题：把素材重新放回对应热区
+                var dragQuestion = examData.questions.find(function (q) { return q.id === questionId; });
+                if (dragQuestion) {
+                    applyDragAnswer(dragQuestion, answer);
                 }
                 break;
         }
@@ -1875,6 +2152,10 @@ function checkUnansweredQuestions() {
                 case 'sort_question':
                     isAnswered = Array.isArray(userAnswer) && userAnswer.length > 0;
                     break;
+                case 'drag_question':
+                    // 拖拽题：至少有一个热区放置了素材
+                    isAnswered = Object.keys(userAnswer).some(key => (userAnswer[key] || '') !== '');
+                    break;
                 default:
                     isAnswered = true;
             }
@@ -2040,6 +2321,13 @@ function collectSubmissionData() {
                     threshold: question.keywordThreshold || 60
                 };
                 break;
+            case 'drag_question':
+                // 拖拽题：把各热区的正确答案整理为 { 热区id: 素材value }
+                correctAnswer = {};
+                (question.hotspots || []).forEach(h => {
+                    correctAnswer[h.id] = h.answer || '';
+                });
+                break;
             case 'matching':
             case 'sort_question':
             case 'table_question':
@@ -2074,6 +2362,10 @@ function collectSubmissionData() {
                     break;
                 case 'table_question':
                     isAnswered = Object.values(userAnswer).some(value => value.trim() !== '');
+                    break;
+                case 'drag_question':
+                    // 拖拽题：至少有一个热区放置了素材
+                    isAnswered = Object.keys(userAnswer).some(key => (userAnswer[key] || '') !== '');
                     break;
                 case 'short_answer':
                     isAnswered = userAnswer && userAnswer.toString().trim().length > 0;
@@ -2144,6 +2436,18 @@ function getUserAnswer(question) {
         case 'short_answer':
             const shortAnswerInput = document.getElementById(`short-answer-${question.id}`);
             return shortAnswerInput ? shortAnswerInput.value : '';
+            
+        case 'drag_question':
+            // 拖拽题：读取每个热区里放置的素材 value
+            const dragAnswers = {};
+            const dragArea = document.querySelector(`.drag-play[data-drag-qid="${question.id}"]`);
+            if (dragArea) {
+                dragArea.querySelectorAll('.drag-play-hotspot').forEach(hs => {
+                    const placed = hs.querySelector('.drag-play-drop .drag-play-item');
+                    dragAnswers[hs.dataset.hotspotId] = placed ? (placed.dataset.itemValue || '') : '';
+                });
+            }
+            return dragAnswers;
             
         default:
             return null;
@@ -2254,6 +2558,16 @@ function checkAnswer(question, userAnswer) {
         case 'short_answer':
             // 简答题使用关键词匹配评分，这里只是检查是否有答案
             return userAnswer && userAnswer.toString().trim().length > 0;
+            
+        case 'drag_question':
+            // 拖拽题：所有热区都放对才算答对
+            const dragHotspots = question.hotspots || [];
+            if (dragHotspots.length === 0) { return false; }
+            for (const dh of dragHotspots) {
+                const placed = (userAnswer || {})[dh.id] || '';
+                if (!dh.answer || placed !== dh.answer) { return false; }
+            }
+            return true;
             
         default:
             return false;
@@ -2387,6 +2701,19 @@ function calculateEarnedScore(question, userAnswer, isCorrect) {
     if (question.type === 'short_answer') {
         const scoreResult = scoreShortAnswer(userAnswer, question);
         return scoreResult.score;
+    }
+    
+    if (question.type === 'drag_question') {
+        // 拖拽题：按热区独立计分，放对几个得几分
+        const dragUserAnswers = userAnswer || {};
+        let dragScore = 0;
+        (question.hotspots || []).forEach(h => {
+            const placed = dragUserAnswers[h.id] || '';
+            if (h.answer && placed === h.answer) {
+                dragScore += (parseInt(h.score, 10) || 0);
+            }
+        });
+        return dragScore;
     }
     
     return isCorrect ? question.score : 0;
@@ -2535,6 +2862,13 @@ function formatAnswer(answer, questionType, question) {
                 tableAnswers.push(`${question.tableData.headers[col]}: ${answer[key]}`);
             });
             return tableAnswers.join('； ') || '未填写';
+        case 'drag_question':
+            if (typeof answer !== 'object') return '未作答';
+            const dragTexts = (question.hotspots || []).map((h, index) => {
+                const item = findDragItem(question, answer[h.id]);
+                return `热区${index + 1}: ${item ? getDragItemLabel(item) : '未放置'}`;
+            });
+            return dragTexts.join('； ') || '未作答';
         case 'short_answer':
             return answer ? answer.toString() : '未作答';
         default:

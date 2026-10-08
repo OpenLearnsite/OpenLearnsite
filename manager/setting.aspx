@@ -87,6 +87,16 @@
 
                     <div class="mgr-section">
                         <div class="mgr-section__head">
+                            <span class="mgr-section__title">检测练习</span>
+                            <span class="mgr-section__hint">进入检测练习管理端，维护题库、随机练习、试卷与单元数据分析。</span>
+                        </div>
+                        <div class="mgr-field">
+                            <asp:HyperLink ID="HLinkExamext" runat="server" NavigateUrl="~/examext/?mode=teacher" Target="_blank" CssClass="mgr-btn mgr-btn--primary" ToolTip="打开检测练习管理端（题库、随机练习、试卷与数据分析）">检测练习管理端入口链接</asp:HyperLink>
+                        </div>
+                    </div>
+
+                    <div class="mgr-section">
+                        <div class="mgr-section__head">
                             <span class="mgr-section__title">资源与作品策略</span>
                             <span class="mgr-section__hint">配置资源下载、作品查看开放时间和提交限制。</span>
                         </div>
@@ -147,6 +157,23 @@
                                 <asp:DropDownList ID="DDLUploadMode" runat="server" AutoPostBack="True" CssClass="mgr-select" onselectedindexchanged="DDLUploadMode_SelectedIndexChanged">
                                     <asp:ListItem Value="0">普通无刷新方式上传</asp:ListItem>
                                     <asp:ListItem Value="1">Plupload方式上传</asp:ListItem>
+                                </asp:DropDownList>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mgr-section">
+                        <div class="mgr-section__head">
+                            <span class="mgr-section__title">界面外观</span>
+                            <span class="mgr-section__hint">选择全站护眼底色，降低长时间备课、上课时的白色刺眼感；保存后立即对教师端、学生端和管理端生效。</span>
+                        </div>
+                        <div class="mgr-field-grid">
+                            <div class="mgr-field-card">
+                                <span class="mgr-label">平台底色</span>
+                                <asp:DropDownList ID="DDLUITheme" runat="server" CssClass="mgr-select" AutoPostBack="True" onselectedindexchanged="DDLUITheme_SelectedIndexChanged" ToolTip="选择平台整体背景的护眼配色">
+                                    <asp:ListItem Value="green">淡豆沙绿（护眼推荐）</asp:ListItem>
+                                    <asp:ListItem Value="warm">米杏暖白（最柔和）</asp:ListItem>
+                                    <asp:ListItem Value="cool">浅灰蓝（最协调）</asp:ListItem>
                                 </asp:DropDownList>
                             </div>
                         </div>

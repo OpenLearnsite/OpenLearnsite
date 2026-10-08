@@ -121,6 +121,16 @@ namespace LearnSite.DAL
             string mysql = " update Mission set Mpublish=Lshow from Mission,ListMenu where Mcid=Lcid and Mid=Lxid and Lid=" + Lid;
             DbHelperSQL.ExecuteSql(mysql);
         }
+        /// <summary>
+        /// 切换导航栏目的隐藏标记（Lhide）：隐藏后学生仍看得到栏目名称，但点不进去
+        /// </summary>
+        /// <param name="Lid"></param>
+        public void UpdateLhide(int Lid)
+        {
+            if (!DbHelperSQL.ColumnExists("ListMenu", "Lhide")) { return; }
+            string strSql = "update ListMenu set Lhide=Lhide^1 where Lid=" + Lid;
+            DbHelperSQL.ExecuteSql(strSql);
+        }
         public void OpenLshow(int Lid)
         {
             string strSql = "update ListMenu set Lshow=1 where Lid=" + Lid;
@@ -402,7 +412,9 @@ namespace LearnSite.DAL
 		{
 			
 			StringBuilder strSql=new StringBuilder();
-			strSql.Append("select  top 1 Lid,Lcid,Lsort,Ltype,Lxid,Lshow,Ltitle from ListMenu ");
+			// Lhide 由迁移 1.9.3.9 引入：旧库尚未执行迁移时不查该列，避免 SQL 报错
+			string hideCol = DbHelperSQL.ColumnExists("ListMenu", "Lhide") ? ",Lhide" : "";
+			strSql.Append("select  top 1 Lid,Lcid,Lsort,Ltype,Lxid,Lshow" + hideCol + ",Ltitle from ListMenu ");
 			strSql.Append(" where Lid=@Lid");
 			SqlParameter[] parameters = {
 					new SqlParameter("@Lid", SqlDbType.Int,4)
@@ -443,6 +455,10 @@ namespace LearnSite.DAL
 					{
 						model.Lshow=false;
 					}
+				}
+				if(ds.Tables[0].Columns.Contains("Lhide") && ds.Tables[0].Rows[0]["Lhide"]!=null && ds.Tables[0].Rows[0]["Lhide"].ToString()!="")
+				{
+					model.Lhide = (ds.Tables[0].Rows[0]["Lhide"].ToString()=="1")||(ds.Tables[0].Rows[0]["Lhide"].ToString().ToLower()=="true");
 				}
 				if(ds.Tables[0].Rows[0]["Ltitle"]!=null && ds.Tables[0].Rows[0]["Ltitle"].ToString()!="")
 				{
@@ -496,6 +512,10 @@ namespace LearnSite.DAL
                         {
                             model.Lshow = false;
                         }
+                    }
+                    if (dt.Columns.Contains("Lhide") && dt.Rows[Tsort]["Lhide"] != null && dt.Rows[Tsort]["Lhide"].ToString() != "")
+                    {
+                        model.Lhide = (dt.Rows[Tsort]["Lhide"].ToString() == "1") || (dt.Rows[Tsort]["Lhide"].ToString().ToLower() == "true");
                     }
                     if (dt.Rows[Tsort]["Ltitle"] != null && dt.Rows[Tsort]["Ltitle"].ToString() != "")
                     {

@@ -94,10 +94,6 @@ public partial class Teacher_works : System.Web.UI.Page
         CourseList();
         GVCourse.DataBind();
     }
-    protected void Btnterm_Click(object sender, EventArgs e)
-    {
-        Response.Redirect("~/teacher/termscores.aspx", false);
-    }
     protected void GVCourse_RowDataBound(object sender, GridViewRowEventArgs e)
     {
         if (e.Row.RowType == DataControlRowType.DataRow)

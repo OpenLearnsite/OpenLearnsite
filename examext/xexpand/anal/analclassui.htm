@@ -1,0 +1,99 @@
+﻿<!--数据分析-班级汇总分析界面，请不要编辑内容-->
+<div class="d-flex flex-row" style="width:100%; margin:0 auto 15px auto;padding-left:15px;padding-right:15px;">
+    <!--左-->
+    <div id="analgcarea" class="d-flex  flex-column" style="flex:1;min-height:85vh;max-height:100%; text-align:center;">
+        <div class="d-flex" style="margin-top:0;padding:3px 10px 3px 10px; border:solid 1px #17A2B8 ;">
+            <div style="flex: 1; margin: 10px ; text-align: center;" class="input-group-prepend">
+                <span class="input-group-text">
+                    班级
+                </span>
+                <select class='form-control custom-select' id='analgcsel'>
+                    <option value="0">请选择班级</option>
+                </select>
+            </div>
+            <div style="flex:1; margin:10px ; text-align: center;" class="input-group-prepend">
+                <span class="input-group-text">
+                    试卷
+                </span>
+                <select class='form-control custom-select' id='analexamsel'>
+                    <option value="0">请选择可用试卷</option>
+                </select>
+            </div>
+            <div style="padding-top:15px;width:100px;">
+                <button type="button" id="anastdatareload" class="btn btn-warning btn-sm" disabled>刷新数据</button>
+            </div>
+        </div>
+        <div class="d-flex" style="min-height:5em;max-height:20vh; margin:5px 0;padding:3px; background-color:#94D9FB; border: 1px solid #ccc;">
+            <div id="anaexaminfo" style="flex:1; min-width:300px;font-size:14px; border:solid 1px #ccc;">
+                选择班级，选择班级可分析试卷，察看相关数据<br />
+                试卷列表为选择班级指派试卷及历史完成试卷
+            </div>
+            <div style="flex:1;min-width:300px;border:solid 1px #ccc;">
+
+            </div>
+        </div>
+        <div id="anapic" style="flex:1; max-height:70vh; text-align:center; border: 1px solid #ccc;word-wrap:break-word;overflow-y:auto;">
+            <table id="gcscjtb" class="table-hover table-condensed table-bordered"
+                   style="min-width:500px;max-width:95%;margin:5px auto;text-align:center;font-size:12px;">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">序号</th>
+                        <th style="width:60px;">班级</th>
+                        <th style="width:80px;">学号</th>
+                        <th style="width:80px;">姓名</th>
+                        <th style="width:80px;">正确率<tm data-hide="0"></tm></th>
+                        <th style="width:70px;">Star <em data-sort="0"></em></th>
+                        <th style="min-width:100px;">分析</th>
+                        <th style="width:60px;">
+                            <input id="isresub" type="checkbox" checked/>重刷2
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <!--右-->
+    <div id="anarightarea" style=" flex:1;min-height:85vh;max-height:100%;overflow-y:auto; ">
+        <div style= "flex: 1; min-height: 30vh; max-height: 50vh; margin: 5px; padding: 3px; word-wrap: break-word; overflow-y: auto;">
+            <table id="tbexamqulist" class="table-hover table-condensed table-bordered"
+                   style="width:100%; min-width:450px;margin:5px auto;text-align:center;font-size:12px;">
+                <thead>
+                    <tr style="font-size:12px;">
+                        <th style="min-width:30px;">类型</th>
+                        <th style="min-width:30px;">编号</th>
+                        <th style="min-width:30px;">答案</th>
+                        <th style="min-width:30px;">难度</th>
+                        <th>正确率1</th>
+                        <th> A1 </th>
+                        <th> B1 </th>
+                        <th> C1 </th>
+                        <th> D1 </th>
+                        <th>正确率2</th>
+                        <th> A2 </th>
+                        <th> B2 </th>
+                        <th> C2 </th>
+                        <th> D2 </th>
+                        <th>-</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+        <div id="anaexamdata" style="min-height:30vh;max-height:40vh; margin:5px;padding:3px;border: 1px solid #ccc;
+                word-wrap:break-word;overflow-y:auto;">
+            <p class="perr text-danger">
+                选择班级后再选择可分析试卷<br />
+                选择试卷后点击题号查看习题内容<br />
+                班级练习数据中点击【分析】分析个体学生全部习题答题数据(右查)。<br>
+                习题分析数据中点击【编号】分析全班学生本题答题正确情况(左查)。
+            </p>
+        </div>
+    </div>
+</div>
+
+
+
+

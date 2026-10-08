@@ -1,0 +1,102 @@
+﻿<!--系统后台数据处理界面，请不要编辑内容--><!--栅格改flex弹性盒子，确保预览宽度不变-->
+
+<div class="d-flex flex-row" style="width:100%; margin:0 auto 5px auto;padding-left:15px;">
+    <!--左侧-->
+    <div class="d-flex  flex-column" style="flex:1; min-width: 650px;min-height:80vh; ">
+        <table id="datacleartb" style="width:1000px; font-size:14px;margin:5px auto;" class="table table-hover table-condensed ">
+            <thead>
+                <tr>
+                    <th style="width:150px;">数据类型</th>
+                    <th style="width:80px;"></th>
+                    <th>
+                        系统后台数据处理说明  (<span style="color:red;">清理数据请慎重！清理数据需管理员权限！</span>)
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>学生已提交习题答题数据</td>
+                    <td><button type="button" data-val="sqd" class="btn btn-primary btn-sm">进入清理</button></td>
+                    <td>
+                        清除所有学生已提交练习卷及随机练习相关习题的各题答题数据，
+                        该数据供学生随机练习时(优先排序)筛选未练习或答题正确率较低的习题。同时供数据单元分析所有学生的各题答题正确率情况。
+                        当前清理不影响提交的随机练习成绩数据与练习卷成绩数据。数据清理后将无法进行单元分析。
+                    </td>
+                </tr>
+                <tr>
+                    <td>随机练习成绩数据</td>
+                    <td><button type="button" data-val="srd" class="btn btn-primary btn-sm">进入清理</button></td>
+                    <td>
+                        清除所有学生已提交随机练习数据。如需仅清理个体班级(指定时间节点)数据，请于数据分析模块操作。
+                        当前清理不影响学生已提交习题答题数据，随机练习将根据已有答题数据排序筛选。
+                    </td>
+                </tr>
+                <tr>
+                    <td>练习卷成绩数据</td>
+                    <td><button type="button" data-val="sed" class="btn btn-primary btn-sm">进入清理</button></td>
+                    <td>
+                        清除所有学生已提交练习卷成绩数据(指定练习卷成绩数据)。如试卷为指派状态（未删除）相当于清除成绩数据重新练习。
+                        当前清理不影响学生已提交习题答题数据，新随机练习将根据已有答题数据排序筛选。
+                    </td>
+                </tr>
+                <tr>
+                    <td>练习试卷</td>
+                    <td><button type="button" data-val="exp" class="btn btn-primary btn-sm">进入清理</button></td>
+                    <td>
+                        清除指定试卷（试卷管理模块中删除仅为标记隐藏），同时清除所有学生已提交的相应练习卷成绩数据。
+                        清理练习试卷不影响已有题库习题。当前清理不影响学生已提交习题答题数据。
+                    </td>
+                </tr>
+                <tr>
+                    <td>题库习题</td>
+                    <td><button type="button" data-val="qul" class="btn btn-primary btn-sm">进入清理</button></td>
+                    <td>
+                        清除题库中已标记删除习题数据（题库编辑模块中删除仅为标记隐藏），
+                        同时清理学生已提交习题数据中相关习题数据。 
+                        如需清除其他习题，请先于题库编辑模块删除标记（题库习题为练习卷基础，不支持网页端批量删除）。
+                    </td>
+                </tr>
+                <tr>
+                    <td>单元/知识点</td>
+                    <td></td>
+                    <td>清除单元或知识点，请于题库编辑模式清除相关习题后于单元设置模块删除清理（需先清理题库习题）。</td>
+                </tr>
+                <tr>
+                    <td>图像文件</td>
+                    <td><button type="button" data-val="pic" class="btn btn-primary btn-sm">进入清理</button></td>
+                    <td>
+                        清理习题中使用的图像文件(无效图像或错误上传)，
+                        如错误删除可能导致已使用相关图像的习题内容显示时图像缺失。(注意图像清理后有本地缓存！！)
+                    </td>
+                </tr>
+            </tbody>
+            <tfoot><tr><td colspan="3">&nbsp;</td></tr></tfoot>
+        </table>
+        <div id="sysclsModal" class="modal fade">
+            <div class="modal-dialog" style="max-width:1000px;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">&nbsp;</h5><button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div style="padding:0 15px;">
+                            <span id="scrutitle">
+                                &nbsp;
+                            </span>
+                        </div>
+                        <div id="scrucontent" style="margin:5px;padding:5px; border:solid 1px #ff6a00;
+                            min-height:30vh;display:flex;align-items:center;">
+                            &nbsp;
+                        </div>
+                    </div>
+                    <div class="modal-footer"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+
+
+

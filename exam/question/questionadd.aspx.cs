@@ -88,6 +88,7 @@ public partial class exam_question_questionadd : System.Web.UI.Page
             pnlMatrix.Visible = false;
             pnlMatching.Visible = false;
             pnlSorting.Visible = false;
+            pnlDrag.Visible = false;
 
             // 根据题型显示对应面板并重建选项
             switch (type)
@@ -125,6 +126,9 @@ public partial class exam_question_questionadd : System.Web.UI.Page
                     break;
                 case 14: // NPS
                     pnlNps.Visible = true;
+                    break;
+                case 15: // 拖拽题
+                    pnlDrag.Visible = true;
                     break;
             }
         }
@@ -230,6 +234,12 @@ public partial class exam_question_questionadd : System.Web.UI.Page
                     }
                     catch { }
                 }
+                break;
+            case 15: // 拖拽题
+                pnlOptions.Visible = false;
+                pnlDrag.Visible = true;
+                // 编辑区由前端 JS 读取该隐藏域渲染（见页面 qadLoad）
+                hfDragConfig.Value = question.Options;
                 break;
         }
 
@@ -488,6 +498,7 @@ public partial class exam_question_questionadd : System.Web.UI.Page
         pnlMatrix.Visible = false;
         pnlMatching.Visible = false;
         pnlSorting.Visible = false;
+        pnlDrag.Visible = false;
 
         // 根据题型显示对应面板
         switch (type)
@@ -527,6 +538,9 @@ public partial class exam_question_questionadd : System.Web.UI.Page
             case 14: // NPS
                 pnlNps.Visible = true;
                 break;
+            case 15: // 拖拽题
+                pnlDrag.Visible = true;
+                break;
         }
     }
 
@@ -561,6 +575,7 @@ public partial class exam_question_questionadd : System.Web.UI.Page
         txtAnalysis.Text = "";
         txtTags.Text = "";
         txtKnowledge.Text = "";
+        hfDragConfig.Value = "";
         CreateOptions(4);
         
         // 清空编辑器内容
@@ -571,6 +586,16 @@ public partial class exam_question_questionadd : System.Web.UI.Page
     protected void btnCancel_Click(object sender, EventArgs e)
     {
         Response.Redirect(string.Format("questionlist.aspx?bankId={0}", BankId));
+    }
+
+    /// <summary>
+    /// 解析拖拽题提交的 Options JSON（前端 qadSerialize 生成）。
+    /// </summary>
+    private DragConfig ParseDragConfig(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonConvert.DeserializeObject<DragConfig>(json); }
+        catch { return null; }
     }
 
     private void SaveQuestion()
@@ -733,6 +758,42 @@ public partial class exam_question_questionadd : System.Web.UI.Page
                 };
                 optionsJson = JsonConvert.SerializeObject(npsConfig);
                 answer = "5";
+                break;
+
+            case 15: // 拖拽题
+                var dragConfig = ParseDragConfig(hfDragConfig.Value);
+                if (dragConfig == null || string.IsNullOrEmpty(dragConfig.TargetImage))
+                {
+                    ClientScript.RegisterStartupScript(this.GetType(), "alert",
+                        "alert('拖拽题请先上传背景图！');", true);
+                    return;
+                }
+                if (dragConfig.Items == null || dragConfig.Items.Count == 0)
+                {
+                    ClientScript.RegisterStartupScript(this.GetType(), "alert",
+                        "alert('拖拽题请至少添加一个可拖拽素材！');", true);
+                    return;
+                }
+                if (dragConfig.Hotspots == null || dragConfig.Hotspots.Count == 0)
+                {
+                    ClientScript.RegisterStartupScript(this.GetType(), "alert",
+                        "alert('拖拽题请至少绘制一个热区！');", true);
+                    return;
+                }
+                bool hasDragAnswer = false;
+                foreach (var hs in dragConfig.Hotspots)
+                {
+                    if (hs != null && !string.IsNullOrEmpty(hs.Answer)) { hasDragAnswer = true; break; }
+                }
+                if (!hasDragAnswer)
+                {
+                    ClientScript.RegisterStartupScript(this.GetType(), "alert",
+                        "alert('请为热区指定正确答案！');", true);
+                    return;
+                }
+                optionsJson = JsonConvert.SerializeObject(dragConfig);
+                // Answer 存热区数量摘要（真实答案在 Options.Hotspots），供 HasAnswerData 判定
+                answer = dragConfig.Hotspots.Count.ToString();
                 break;
         }
 

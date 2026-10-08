@@ -48,6 +48,7 @@ public class GetGradeList : IHttpHandler
             grades.Add(new { GradeId = 7, GradeName = "七年级" });
             grades.Add(new { GradeId = 8, GradeName = "八年级" });
             grades.Add(new { GradeId = 9, GradeName = "九年级" });
+            grades.Add(new { GradeId = 10, GradeName = "十年级" });
             
             // 构建JSON响应
             var response = new

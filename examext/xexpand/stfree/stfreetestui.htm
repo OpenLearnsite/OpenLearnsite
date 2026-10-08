@@ -1,0 +1,32 @@
+<div id="freemode" class="bg-info" style="width: 1200px; margin:-5px auto 5px auto;padding:5px;
+text-align: center;font-size:1.1em;font-weight:bold;color:#ffffff;">
+    请选择自主复习方式！
+</div>
+<div class="d-flex flex-row unsel" style="width:1200px;margin:0 auto;">
+    <div id="freelist" style="flex:1;padding:5px 8px;border:solid 1px #ccc;font-size:12px;">
+        习题列表未加载！
+    </div>
+    <div id="divfree" style="width:720px;min-height:50vh; max-height:80vh;margin-bottom:15px; border: #ccc solid 1px;overflow-y:auto; ">
+        <div class="d-flex flex-row" style="padding:3px 0 3px 15px;border-bottom:solid 1px #ccc;">
+            <div style="width:100px;">
+                <button type="button" id="qutime" class="btn btn-danger btn-sm" data-sid="-1" disabled="disabled">00:00</button>
+            </div>
+            <div style="width:170px;">
+                <button type="button" id="quprev" class="btn btn-primary btn-sm btn-fx">上一题</button>
+                <button type="button" id="qunext" class="btn btn-primary btn-sm btn-fx">下一题</button>
+            </div>
+            <div style="flex:1;">
+                <button type="button" id="qusumit" class="btn btn-primary btn-sm btn-fx">批改</button>
+            </div>
+            <div style="width:80px;">
+                <button type="button" id="quexit" class="btn btn-primary btn-sm btn-fx">退出</button>
+            </div>
+        </div>
+        <div style="padding:3px 0 3px 20px;border-bottom:solid 1px #ccc;">
+            进度：<span id="freecj">0/0</span>
+        </div>
+        <div id="freequs">习题未加载</div>
+        <div id="freeansw" class="d-flex flex-column"></div>
+
+    </div>
+</div>

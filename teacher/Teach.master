@@ -184,7 +184,7 @@
     <asp:ContentPlaceHolder id="head" runat="server">
     </asp:ContentPlaceHolder>
 </head>
-<body onload="prettyPrint();" class="teacher-shell bg-slate-50 font-sans text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900" style="background: var(--shell-surface); color: var(--ui-foreground);">
+<body onload="prettyPrint();" class="teacher-shell ui-tint-<%= LearnSite.Common.XmlHelp.GetUITheme() %> bg-slate-50 font-sans text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900" style="background: var(--shell-surface); color: var(--ui-foreground);">
     <form id="form1" runat="server">
         <!-- Header -->
         <header class="w-full h-16 text-slate-800 shadow-sm relative" style="box-sizing: border-box; background: var(--shell-header-gradient); border-bottom: 1px solid var(--shell-header-border); box-shadow: var(--shell-header-shadow); transition: all 0.3s ease; color: var(--shell-header-foreground); position: sticky; top: 0; z-index: 50;">

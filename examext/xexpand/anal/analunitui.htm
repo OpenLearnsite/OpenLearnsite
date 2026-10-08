@@ -1,0 +1,59 @@
+﻿<!--数据分析界面，请不要编辑内容-->
+<div class="d-flex flex-row" style="width:100%; margin:0 auto 5px auto;padding-left:15px;padding-right:15px;">
+    <!--左-->
+    <div id="analeftarea" class="d-flex  flex-column" style="min-width:200px; max-width:260px;min-height:80vh;background-color:#CCE5FF; text-align:center;">
+        <ul id="analunitlist" style="width: 100%; margin: 5px 0; padding: 0;font-size:12px;font-weight:bold; list-style: none; text-align: left;">
+        </ul>
+    </div>
+    <!--右-->
+    <div id="anarightarea" class=" d-flex  flex-row" style=" flex:1;text-align:left;max-height:85vh; word-wrap:break-word;overflow-y:auto; ">
+        <div style="min-width:550px;">
+            <div id="selanalunit" style="text-align:center;font-size:14px;font-weight:800;color:blue;">请点击单元名称加载单元习题列表</div>
+            <table id="unitqueslisttb" class="table-hover table-condensed table-bordered"
+                   style="max-width:95%;margin:10px auto 15px 15px;text-align:center;font-size:12px;">
+                <thead>
+                    <tr style="font-size:1.2em;">
+                        <td colspan="11" style="font-size:11px;">
+                            <a href="javascript:void(0);" class="text-info" data-toggle="tooltip" data-placement="left"
+                               data-html="true" style="font-size:12px;"
+                               title=
+"统计说明：&#10;
+当前统计数据源为已提交的练习卷及随机练习的各题批改记录。&#13;清除学生已提交数据记录后将影响当前分析。&#10;
+当前分析为所有学生答题分析，单独试卷请于试卷分析模块查看。&#10;
+人数统计：所有练习卷及随机练习提交批改的学生数（批改时保存相关数据），&#10;
+提交数：同一习题总提交数，&#13;显示格式：正确数 + 错误数。&#13;同一习题(不同试卷或随机练习)可能多次提交，&#13;
+同一学生也可能多次提交。&#10;
+正确率：正确提交数/所有提交总数。&#10;
+A-D%：各选项与总提交数的百分值。&#13;单选题各选项合计值为100%，&#13;复选题因选项不确定，各项合计值大于100%。&#13;
+&#10;*End*&#10;">统计说明</a>
+                        </td>
+                    </tr>
+                    <tr style="font-size:1.2em;">
+                        <th style="width:40px;">类型</th>
+                        <th style="width:60px;">编号</th>
+                        <th style="width:60px;">答案</th>
+                        <th style="width:60px;">难度</th>
+                        <th style="width:60px;">人数</th>
+                        <th style="width:60px;">提交数</th>
+                        <th style="width:60px;">正确率</th>
+                        <th style="width:50px;">A%</th>
+                        <th style="width:60px;">B%</th>
+                        <th style="width:50px;">C%</th>
+                        <th style="width:50px;">D%</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+        <div id="divunitquinfo" style="flex:1;min-width:650px; padding:10px 0 0 15px;margin:5px;background-color:#eee;">
+            <p class="perr text-danger">
+                请点击单元名称加载单元习题列表，<br /><br /> 然后点击习题序号查看习题内容，<br /><br />当前未选择习题
+            </p>
+        </div>
+    </div>
+</div>
+
+
+
+

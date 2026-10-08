@@ -33,7 +33,7 @@
     <link href="~/css/theme/shared/shadcn-b38ovusq4-baseline.css" runat="server" rel="stylesheet" type="text/css" />
     <asp:ContentPlaceHolder ID="HeadContent" runat="server"></asp:ContentPlaceHolder>
 </head>
-<body class="student-shell bg-slate-50 font-sans text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900" style="background: var(--shell-surface); color: var(--ui-foreground);">
+<body class="student-shell ui-tint-<%= LearnSite.Common.XmlHelp.GetUITheme() %> bg-slate-50 font-sans text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900" style="background: var(--shell-surface); color: var(--ui-foreground);">
     <form id="form1" runat="server">
       <div class="min-h-screen flex flex-col relative overflow-hidden">
             <!-- Abstract background shape -->
@@ -170,7 +170,7 @@
                         <asp:HyperLink ID="hlHonors" runat="server" NavigateUrl="~/student/myhonors.aspx" CssClass="stud-topbar-link">我的荣誉</asp:HyperLink>
                         <a href="../student/myfile.aspx" class="stud-topbar-link">在线资源</a>
                         <a onclick="showShare()" class="stud-topbar-link" style="cursor:pointer;">我的网盘</a>
-                        <a href="../student/examlist.aspx" class="stud-topbar-link">检测</a>
+                        <a href="../student/examlist.aspx" class="stud-topbar-link">检测练习</a>
                         <div class="stud-topbar-sep"></div>
                         <a href="../student/myinfo.aspx?action=logout" class="stud-topbar-logout">
                             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
@@ -191,7 +191,7 @@
                         <asp:HyperLink ID="hlHonorsMobile" runat="server" NavigateUrl="~/student/myhonors.aspx" CssClass="stud-mobile-link">我的荣誉</asp:HyperLink>
                         <a href="../student/myfile.aspx" class="stud-mobile-link">在线资源</a>
                         <a onclick="showShare()" class="stud-mobile-link" style="cursor:pointer;">我的网盘</a>
-                        <a href="../student/examlist.aspx" class="stud-mobile-link">检测</a>
+                        <a href="../student/examlist.aspx" class="stud-mobile-link">检测练习</a>
                         <div class="stud-mobile-sep"></div>
                         <a href="../student/myinfo.aspx?action=logout" class="stud-mobile-link" style="color:#fca5a5 !important;">退出登录</a>
                     </div>

@@ -390,9 +390,17 @@ namespace LearnSite.BLL
     {
         private readonly DAL.ExamQuestionBank dal = new DAL.ExamQuestionBank();
 
-        public List<Model.ExamQuestionBank> GetBankList(string teacherId)
+        public List<Model.ExamQuestionBank> GetBankList(string teacherId, int? subjectId = null, int? gradeId = null, string unit = null)
         {
-            return dal.GetBankList(teacherId);
+            return dal.GetBankList(teacherId, subjectId, gradeId, unit);
+        }
+
+        /// <summary>
+        /// 取该教师题库里已用过的单元列表（用于题库列表的单元筛选下拉）
+        /// </summary>
+        public List<string> GetUnits(string teacherId)
+        {
+            return dal.GetUnits(teacherId);
         }
 
         public Model.ExamQuestionBank GetBankById(int bankId)
@@ -456,9 +464,17 @@ namespace LearnSite.BLL
         /// <summary>
         /// 分页获取题目列表
         /// </summary>
-        public Tuple<List<Model.ExamQuestion>, int> GetQuestionList(int bankId, int pageIndex, int pageSize, int? questionType = null, int? difficulty = null, string keyword = null, int? gradeId = null, int? courseId = null)
+        public Tuple<List<Model.ExamQuestion>, int> GetQuestionList(int bankId, int pageIndex, int pageSize, int? questionType = null, int? difficulty = null, string keyword = null, int? gradeId = null, int? courseId = null, string knowledgePoint = null, string tag = null)
         {
-            return dal.GetQuestionList(bankId, pageIndex, pageSize, questionType, difficulty, keyword, gradeId, courseId);
+            return dal.GetQuestionList(bankId, pageIndex, pageSize, questionType, difficulty, keyword, gradeId, courseId, knowledgePoint, tag);
+        }
+
+        /// <summary>
+        /// 取题库内已使用的知识点列表（用于题目列表的知识点筛选下拉）
+        /// </summary>
+        public List<string> GetKnowledgePoints(int bankId)
+        {
+            return dal.GetKnowledgePoints(bankId);
         }
 
         public Model.ExamQuestion GetQuestionById(long questionId)

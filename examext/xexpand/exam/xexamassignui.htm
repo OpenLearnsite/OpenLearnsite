@@ -1,0 +1,69 @@
+﻿<!--试卷管理，试卷指派界面，请不要编辑内容-->
+<div style="width:540px; margin:0px auto;padding:0 0 10px 0; text-align:center; ">
+    <div style="text-align:center;">
+        试卷指派【班级&设置】
+        <a class="text-info" href="javascript:void(0);" data-toggle="tooltip" data-placement="left"
+           data-html="true" style="font-size:12px;"
+           title="指派后如更改试卷请检查原指派设置是否合理。&#10;
+           完卷总时间：倒计时时间，倒计时结束后自动交卷批改提交。&#13;
+           (设置值为总题数所需值！) &#13;
+           有效计算值：每题10秒-90秒。默认值：0=每题45秒。&#10;
+           提交准确率：最低准确率，确保学生进行有效练习，&#13;
+           默认值：最低40。最大值：85。&#13;
+           低于该值不保存提交内容(仅反馈批改结果)。&#13;
+           防止无效自动提交(学生开始练习但不答题，倒计时结束)。&#13;
+           总复习时建议值：60-70-80-85逐步提高。&#10;
+           优秀准确率：提交结果达到该准备率予以表扬，鼓励学生认真完成练习。&#13;
+           默认值：不低于80。最大值：98。&#10;
+           重复提交：全局总复习在线练习默认允许，记录各次达标结果，&#13;
+           其他试卷默认只允许一次(如允许重复提交，试卷练习数据记录为二条，&#13;
+           保留首次记录，后续覆盖保留最新数据到第二条记录。)&#10;*End*&#10;">
+            设置帮助
+        </a>
+    </div>
+    <div class="input-group" style="margin-top:10px;">
+        <div class="input-group-prepend">
+            <span class="input-group-text">完卷总时间</span>
+        </div>
+        <input id="txtexamtime" type="text" class="form-control" maxlength="4" placeholder="单位：秒，留空(或为0)时使用默认值=题数*每题45秒">
+    </div>
+    <div class="input-group" style="margin-top:10px;">
+        <div class="input-group-prepend">
+            <span class="input-group-text">提交准确率</span>
+        </div>
+        <input id="txtexamminbfb" type="text" class="form-control" maxlength="2" placeholder="达标准确率(默认值40，最小提交值)" />
+    </div>
+    <div class="input-group" style="margin-top:10px;">
+        <div class="input-group-prepend">
+            <span class="input-group-text">优秀准确率</span>
+        </div>
+        <input id="txtexamsupbfb" type="text" class="form-control" maxlength="2" placeholder="优秀准确率(默认值80，最小值)" />
+    </div>
+    <div class="input-group" style="margin-top:10px;text-align:left;padding-left:20px;">
+        <span style="width:250px;display:inline-block;padding-top:5px;">
+            <label class="form-check-label">
+                <input id="examresubmit" type="checkbox" class="form-check-input" name="retestthis" value="R">允许重复提交
+            </label>
+        </span>
+        <span style="width:400px;display:inline-block;padding-top:5px;">
+            <label class="form-check-label">
+                <input id="examqusort" type="checkbox" class="form-check-input"
+                       name="examqusort" value="R" checked="checked" disabled>习题乱序(习题显示顺序随机)
+            </label>
+        </span>
+        <span style="width:400px;display:inline-block;padding-top:5px;">
+            <label class="form-check-label">
+                <input id="examoption" type="checkbox" class="form-check-input"
+                       name="examoption" value="R" checked="checked" disabled>选项乱序(不能有类似【以上全对/错】D选项)
+            </label>
+        </span>
+    </div>
+    <div id="examgclist" style="margin-top:20px;padding:10px 10px 0 30px;">
+    </div>
+    <div style="margin-top:10px;margin-bottom:10px;">
+        <button type="button" id="examassignsave" class="btn btn-sm btn-primary">保存指派设置</button>
+    </div>
+    <div style="margin-top:10px;margin-bottom:10px;text-align:center;font-size:12px;">
+        <span id="examassmsg" style="font-size:12px;"></span>
+    </div>
+</div>
