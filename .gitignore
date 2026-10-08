@@ -64,3 +64,6 @@ graphify-out/
 Thumbs.db
 Desktop.ini
 /publish_output/
+
+# AI 辅助开发过程产物与测试日志
+/artifacts/
