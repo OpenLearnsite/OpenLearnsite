@@ -24,6 +24,11 @@
         .divonline { cursor: pointer; padding: 2px 3px; border: 1px solid #ddd; border-radius: 3px; margin: 1px; text-align: center; min-width: 40px; transition: all 0.2s ease; }
         .divonline:hover { background-color: #f0f0f0; border-color: #ccc; }
         .select-checkbox { width: 12px; height: 12px; vertical-align: middle; margin: 0 1px; }
+        .unlinegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; width: 100%; box-sizing: border-box; }
+        .unlinegrid > * { min-width: 0; }
+        .unlinegrid br { display: none; }
+        .unlinegrid .divunline { display: block; width: 100%; min-width: 0; max-width: 100%; max-height: none; margin: 0; box-sizing: border-box; text-align: center; }
+        .unlinegrid .divunline .labelname { display: inline-block; max-width: 100%; vertical-align: bottom; overflow-wrap: break-word; word-wrap: break-word; }
     </style>
 
     <div class="placehold">
@@ -153,7 +158,8 @@
             今天未签到情况：<asp:Label ID="Labelsigno" runat="server" Width="60px"></asp:Label>位
             <br />
             <br />
-            <asp:DataList ID="DLnotline" runat="server" RepeatColumns="20" RepeatDirection="Horizontal"
+            <div class="unlineflex">
+            <asp:DataList ID="DLnotline" runat="server" RepeatColumns="20" RepeatDirection="Horizontal" RepeatLayout="Flow" CssClass="unlinegrid"
                 onitemdatabound="DLnotline_ItemDataBound" HorizontalAlign="Center" CellSpacing="1">
                 <ItemTemplate>
                     <div class="divunline">
@@ -165,6 +171,7 @@
                     </div>
                 </ItemTemplate>
             </asp:DataList>
+            </div>
         </div>
 
         <asp:Label ID="LabelToday" runat="server" Font-Size="9pt" ToolTip="*服务器日期校准*"></asp:Label>

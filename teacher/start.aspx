@@ -55,17 +55,42 @@
             border-color: #cbd5e1;
         }
         .unlineflex {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            justify-content: center;
+            display: block;
             width: 100%;
             box-sizing: border-box;
         }
-        .unlineflex .divunline {
-            flex: 0 1 auto;
-            min-width: 76px;
+        /* 未签到名单：等宽列 Grid，自动换行、每行撑满、不溢出 */
+        .unlinegrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+            gap: 8px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .unlinegrid > * {
+            min-width: 0;
+        }
+        /* DataList 在 RepeatLayout=Flow 下每 RepeatColumns(20) 项会插入一个 <br> 分隔符；
+           在 grid 容器中它会变成一个占位子项（空位），这里隐藏掉 */
+        .unlinegrid br {
+            display: none;
+        }
+        .unlinegrid .divunline {
+            display: block;
+            width: 100%;
+            min-width: 0;
             max-width: 100%;
+            max-height: none;
+            margin: 0;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .unlinegrid .divunline .labelname {
+            display: inline-block;
+            max-width: 100%;
+            vertical-align: bottom;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
         }
         .labelname {
             font-size: 16px;
@@ -314,7 +339,7 @@
             <br />
         <div class="unlineflex">
         <asp:DataList ID="DLnotline" runat="server" RepeatColumns="20" 
-            RepeatDirection="Horizontal" RepeatLayout="Flow" onitemdatabound="DLnotline_ItemDataBound" 
+            RepeatDirection="Horizontal" RepeatLayout="Flow" CssClass="unlinegrid" onitemdatabound="DLnotline_ItemDataBound" 
                 HorizontalAlign="Center" CellSpacing="1">
                     <ItemTemplate>
                         <div class="divunline"> 
