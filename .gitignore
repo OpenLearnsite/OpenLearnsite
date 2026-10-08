@@ -63,3 +63,4 @@ graphify-out/
 # Windows 系统缩略图/文件夹缓存
 Thumbs.db
 Desktop.ini
+/publish_output/
