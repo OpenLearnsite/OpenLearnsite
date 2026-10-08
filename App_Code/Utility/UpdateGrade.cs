@@ -3921,6 +3921,122 @@ namespace LearnSite.DBUtility
         }
 
         /// <summary>
+        /// 补丁 1943 — 教师表增加"评分权重设置"字段 Teacher.Hscoreweight
+        /// 以逗号分隔的短串保存 pingjia.aspx 的 7 项权重与各项勾选，供该教师跨设备复用
+        /// </summary>
+        public static void UpdateTable1943()
+        {
+            if (!DbHelperSQL.TabExists("Teacher")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Teacher' AND c.name='Hscoreweight') " +
+                "ALTER TABLE Teacher ADD [Hscoreweight] nvarchar(500) NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1944 — 把 examext 附加表纳入统一迁移，升级/全新安装时自动补建，
+        /// 无需再手工执行 examext/帮助说明/Createxztdb.sql。
+        /// 结构取 examext 现有最新形态（含 xztexam.exsource、xztqutestrec.optstats、
+        /// xztstscore.examdata nvarchar(4000) 与 xztrandqu），逐表「不存在才建」，幂等可重复执行。
+        /// </summary>
+        public static void UpdateTable1944()
+        {
+            string[,] tables = new string[,] {
+                { "xztunit",
+                  "CREATE TABLE [dbo].[xztunit](" +
+                  "[unitid] [int] NOT NULL," +
+                  "[unitname] [nchar](20) NOT NULL," +
+                  "[isrand] [int] NOT NULL DEFAULT ((0))," +
+                  "[isfree] [int] NOT NULL DEFAULT ((0))," +
+                  "[memo] [nchar](200) NULL," +
+                  "CONSTRAINT [PK_xztunit] PRIMARY KEY CLUSTERED ([unitid] ASC))" },
+                { "xztquesdb",
+                  "CREATE TABLE [dbo].[xztquesdb](" +
+                  "[xztid] [int] IDENTITY(1,1) NOT NULL," +
+                  "[unitid] [int] NOT NULL," +
+                  "[xztques] [nchar](520) NOT NULL DEFAULT (N'题目数据待添加编辑')," +
+                  "[xztqa] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑')," +
+                  "[xztqb] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑')," +
+                  "[xztqc] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑')," +
+                  "[xztqd] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑')," +
+                  "[xztansw] [nchar](4) NOT NULL DEFAULT (N'A')," +
+                  "[isrand] [int] NOT NULL DEFAULT ((0))," +
+                  "[isdel] [int] NOT NULL DEFAULT ((0))," +
+                  "[xztmode] [int] NOT NULL DEFAULT ((1))," +
+                  "[xztlayer] [int] NOT NULL DEFAULT ((1))," +
+                  "[xztcreat] [int] NOT NULL DEFAULT ((0)))" },
+                { "xztimgdb",
+                  "CREATE TABLE [dbo].[xztimgdb](" +
+                  "[imgid] [int] IDENTITY(1,1) NOT NULL," +
+                  "[imgfile] [nchar](30) NOT NULL," +
+                  "[imgdate] [smalldatetime] NULL," +
+                  "[imguper] [nchar](10) NULL)" },
+                { "xztexam",
+                  "CREATE TABLE [dbo].[xztexam](" +
+                  "[examid] [int] IDENTITY(1,1) NOT NULL," +
+                  "[title] [nchar](30) NOT NULL DEFAULT (N'untitle')," +
+                  "[examdata] [nchar](808) NULL DEFAULT (N'0')," +
+                  "[exassign] [nchar](400) NULL DEFAULT ((0))," +
+                  "[exmaxtime] [int] NOT NULL DEFAULT ((0))," +
+                  "[exminpro] [int] NOT NULL DEFAULT ((50))," +
+                  "[exresub] [int] NOT NULL DEFAULT ((0))," +
+                  "[exunit] [int] NOT NULL DEFAULT ((0))," +
+                  "[exrange] [int] NOT NULL DEFAULT ((1))," +
+                  "[exsort] [int] NOT NULL DEFAULT ((1))," +
+                  "[exoption] [int] NOT NULL DEFAULT ((1))," +
+                  "[exsource] [int] NOT NULL DEFAULT ((0))," +
+                  "[isdel] [int] NOT NULL DEFAULT ((0))," +
+                  "[excreator] [int] NOT NULL DEFAULT ((1))," +
+                  "[exdate] [smalldatetime] NULL)" },
+                { "xztqutestrec",
+                  "CREATE TABLE [dbo].[xztqutestrec](" +
+                  "[stid] [int] NOT NULL," +
+                  "[xztquid] [int] NOT NULL DEFAULT ((0))," +
+                  "[oks] [int] NOT NULL DEFAULT ((0))," +
+                  "[ers] [int] NOT NULL DEFAULT ((0))," +
+                  "[asels] [int] NOT NULL DEFAULT ((0))," +
+                  "[bsels] [int] NOT NULL DEFAULT ((0))," +
+                  "[csels] [int] NOT NULL DEFAULT ((0))," +
+                  "[dsels] [int] NOT NULL DEFAULT ((0))," +
+                  "[optstats] [nvarchar](max) NULL)" },
+                { "xztstscore",
+                  "CREATE TABLE [dbo].[xztstscore](" +
+                  "[stid] [int] NOT NULL," +
+                  "[examid] [int] NOT NULL," +
+                  "[testdate] [smalldatetime] NULL," +
+                  "[testcj] [int] NOT NULL DEFAULT ((0))," +
+                  "[examdata] [nvarchar](4000) NOT NULL," +
+                  "[testbh] [int] NOT NULL DEFAULT ((1)))" },
+                { "xztsysset",
+                  "CREATE TABLE [dbo].[xztsysset](" +
+                  "[syssetid] [int] IDENTITY(1,1) NOT NULL," +
+                  "[setname] [nchar](20) NOT NULL," +
+                  "[setdata] [nchar](40) NOT NULL DEFAULT (N'-')," +
+                  "CONSTRAINT [PK_xztsysset] PRIMARY KEY CLUSTERED ([setname] ASC))" },
+                { "xztrandqu",
+                  "CREATE TABLE [dbo].[xztrandqu](" +
+                  "[bankid] [int] NOT NULL," +
+                  "[qid] [bigint] NOT NULL," +
+                  "CONSTRAINT [PK_xztrandqu] PRIMARY KEY CLUSTERED ([bankid] ASC, [qid] ASC))" }
+            };
+
+            for (int i = 0; i < tables.GetLength(0); i++)
+            {
+                if (!DbHelperSQL.TabExists(tables[i, 0]))
+                {
+                    DbHelperSQL.ExecuteSql(tables[i, 1]);
+                }
+            }
+
+            // 兜底：1935/1936/1937 的版本号小于 1944，在全新装库时会先于本迁移执行且因表不存在而被跳过。
+            // 建表完成后重新调用一次（各自带列/表存在性保护，幂等），确保「对这几个表加列」的动作
+            // 一定发生在建表之后，避免表已存在但迁移已被记为 applied 时缺列。
+            UpdateTable1935(); // xztexam.exsource、xztqutestrec.optstats
+            UpdateTable1936(); // xztrandqu
+            UpdateTable1937(); // xztstscore.examdata 加宽
+        }
+
+        /// <summary>
         /// 补丁 1932 — 新增学生AI对话记录表 AIChatLog（按学生+天一天一条）与管控状态表 AIChatGuard（按学生一条）
         /// </summary>
         public static void UpdateTable1932()

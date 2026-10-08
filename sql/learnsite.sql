@@ -2023,8 +2023,10 @@ GO
 -- === 迁移补齐（与 App_Code/Utility/UpdateGrade.cs 同步）===
 -- 说明：以下为 DbMigration.cs 中尚未并入本建库脚本的迁移变更，按版本顺序追加，全部写成幂等语句，可重复执行不报错。
 --       表/列定义、类型、主键、默认值、索引均严格照抄对应 UpdateGrade 静态方法中的真实 DDL。
--- 注意：Answers / Exams / xztexam / xztqutestrec / xztstscore 等表由 examext 等外部脚本创建，不在 learnsite.sql 中，
---       故对它们只追加「加列/改列」语句，并加 OBJECT_ID 存在性保护，避免表不存在时报错。
+-- 注意：Answers / Exams 等表由 UpdateGrade 旧升级分支创建；examext 附加表（xztunit/xztquesdb/xztimgdb/
+--       xztexam/xztqutestrec/xztstscore/xztsysset/xztrandqu）自 1.9.4.13 起由本脚本末尾的迁移段直接建表
+--       （不存在才建），不再依赖手工执行 examext 的外部脚本；对已存在的表仍只追加「加列/改列」并加
+--       OBJECT_ID 存在性保护，避免报错。
 GO
 
 -- ----------------------------------------------------------------
@@ -2974,6 +2976,126 @@ IF COL_LENGTH(N'[dbo].[SurveyQuestion]', N'Required') IS NULL
 GO
 IF COL_LENGTH(N'[dbo].[SurveyQuestion]', N'SortOrder') IS NULL
     ALTER TABLE [dbo].[SurveyQuestion] ADD [SortOrder] INT DEFAULT 0;
+GO
+
+-- ----------------------------------------------------------------
+-- 1.9.4.12 ← UpdateTable1943  Teacher 新增评分权重设置字段 Hscoreweight
+-- ----------------------------------------------------------------
+IF OBJECT_ID(N'[dbo].[Teacher]', N'U') IS NOT NULL AND COL_LENGTH(N'[dbo].[Teacher]', N'Hscoreweight') IS NULL
+    ALTER TABLE [dbo].[Teacher] ADD [Hscoreweight] NVARCHAR(500) NULL;
+GO
+
+-- ----------------------------------------------------------------
+-- 1.9.4.13 ← UpdateTable1944  把 examext 附加表纳入统一迁移，全新安装自动补建
+-- （原先这些表需手工执行 examext/帮助说明/Createxztdb.sql；此处逐表「不存在才建」，幂等）
+-- ----------------------------------------------------------------
+IF OBJECT_ID(N'[dbo].[xztunit]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[xztunit] (
+        [unitid] [int] NOT NULL,
+        [unitname] [nchar](20) NOT NULL,
+        [isrand] [int] NOT NULL DEFAULT ((0)),
+        [isfree] [int] NOT NULL DEFAULT ((0)),
+        [memo] [nchar](200) NULL,
+        CONSTRAINT [PK_xztunit] PRIMARY KEY CLUSTERED ([unitid] ASC)
+    )
+END
+GO
+IF OBJECT_ID(N'[dbo].[xztquesdb]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[xztquesdb] (
+        [xztid] [int] IDENTITY(1,1) NOT NULL,
+        [unitid] [int] NOT NULL,
+        [xztques] [nchar](520) NOT NULL DEFAULT (N'题目数据待添加编辑'),
+        [xztqa] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑'),
+        [xztqb] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑'),
+        [xztqc] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑'),
+        [xztqd] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑'),
+        [xztansw] [nchar](4) NOT NULL DEFAULT (N'A'),
+        [isrand] [int] NOT NULL DEFAULT ((0)),
+        [isdel] [int] NOT NULL DEFAULT ((0)),
+        [xztmode] [int] NOT NULL DEFAULT ((1)),
+        [xztlayer] [int] NOT NULL DEFAULT ((1)),
+        [xztcreat] [int] NOT NULL DEFAULT ((0))
+    )
+END
+GO
+IF OBJECT_ID(N'[dbo].[xztimgdb]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[xztimgdb] (
+        [imgid] [int] IDENTITY(1,1) NOT NULL,
+        [imgfile] [nchar](30) NOT NULL,
+        [imgdate] [smalldatetime] NULL,
+        [imguper] [nchar](10) NULL
+    )
+END
+GO
+IF OBJECT_ID(N'[dbo].[xztexam]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[xztexam] (
+        [examid] [int] IDENTITY(1,1) NOT NULL,
+        [title] [nchar](30) NOT NULL DEFAULT (N'untitle'),
+        [examdata] [nchar](808) NULL DEFAULT (N'0'),
+        [exassign] [nchar](400) NULL DEFAULT ((0)),
+        [exmaxtime] [int] NOT NULL DEFAULT ((0)),
+        [exminpro] [int] NOT NULL DEFAULT ((50)),
+        [exresub] [int] NOT NULL DEFAULT ((0)),
+        [exunit] [int] NOT NULL DEFAULT ((0)),
+        [exrange] [int] NOT NULL DEFAULT ((1)),
+        [exsort] [int] NOT NULL DEFAULT ((1)),
+        [exoption] [int] NOT NULL DEFAULT ((1)),
+        [exsource] [int] NOT NULL DEFAULT ((0)),
+        [isdel] [int] NOT NULL DEFAULT ((0)),
+        [excreator] [int] NOT NULL DEFAULT ((1)),
+        [exdate] [smalldatetime] NULL
+    )
+END
+GO
+IF OBJECT_ID(N'[dbo].[xztqutestrec]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[xztqutestrec] (
+        [stid] [int] NOT NULL,
+        [xztquid] [int] NOT NULL DEFAULT ((0)),
+        [oks] [int] NOT NULL DEFAULT ((0)),
+        [ers] [int] NOT NULL DEFAULT ((0)),
+        [asels] [int] NOT NULL DEFAULT ((0)),
+        [bsels] [int] NOT NULL DEFAULT ((0)),
+        [csels] [int] NOT NULL DEFAULT ((0)),
+        [dsels] [int] NOT NULL DEFAULT ((0)),
+        [optstats] [nvarchar](max) NULL
+    )
+END
+GO
+IF OBJECT_ID(N'[dbo].[xztstscore]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[xztstscore] (
+        [stid] [int] NOT NULL,
+        [examid] [int] NOT NULL,
+        [testdate] [smalldatetime] NULL,
+        [testcj] [int] NOT NULL DEFAULT ((0)),
+        [examdata] [nvarchar](4000) NOT NULL,
+        [testbh] [int] NOT NULL DEFAULT ((1))
+    )
+END
+GO
+IF OBJECT_ID(N'[dbo].[xztsysset]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[xztsysset] (
+        [syssetid] [int] IDENTITY(1,1) NOT NULL,
+        [setname] [nchar](20) NOT NULL,
+        [setdata] [nchar](40) NOT NULL DEFAULT (N'-'),
+        CONSTRAINT [PK_xztsysset] PRIMARY KEY CLUSTERED ([setname] ASC)
+    )
+END
+GO
+IF OBJECT_ID(N'[dbo].[xztrandqu]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[xztrandqu] (
+        [bankid] [int] NOT NULL,
+        [qid] [bigint] NOT NULL,
+        CONSTRAINT [PK_xztrandqu] PRIMARY KEY CLUSTERED ([bankid] ASC, [qid] ASC)
+    )
+END
 GO
 
 -- === 迁移补齐结束 ===

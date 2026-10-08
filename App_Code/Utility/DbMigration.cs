@@ -176,6 +176,8 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.9",  Description = "补题：SurveyFeedback 表补齐填空/错题/次数字段（FBlanks/FError/FCiShu）", Apply = UpdateGrade.UpdateTable1832 },
             new MigrationEntry { Version = "1.9.4.10", Description = "补题：SurveyItem 表补齐图片与排序字段（Image/SortOrder）", Apply = UpdateGrade.UpdateTable1833 },
             new MigrationEntry { Version = "1.9.4.11", Description = "补题：SurveyQuestion 表补齐出题人/状态/配置/长度等字段（ChuTiRen/ChuTiRenID/ZhuangTai/DianZan/CanKaoYe/Qtype/QuestionConfig/MinLength/MaxLength/Required/SortOrder）", Apply = UpdateGrade.UpdateTableSurveyQuestionFields },
+            new MigrationEntry { Version = "1.9.4.12", Description = "教师表增加评分权重设置字段 Teacher.Hscoreweight（pingjia.aspx 权重/勾选持久化）", Apply = UpdateGrade.UpdateTable1943 },
+            new MigrationEntry { Version = "1.9.4.13", Description = "把 examext 附加表纳入统一迁移自动补建（xztunit/xztquesdb/xztimgdb/xztexam/xztqutestrec/xztstscore/xztsysset/xztrandqu）", Apply = UpdateGrade.UpdateTable1944 },
         };
 
         // ---------------------------------------------------------------
