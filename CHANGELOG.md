@@ -1,5 +1,25 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-10-08
+
+### 新功能
+- **评分权重设置按教师持久化**：`pingjia.aspx` 的 7 项评分权重与 16 个计分项勾选改为保存到 `Teacher.Hscoreweight`，改动即存、进入页面自动套用；教师更换设备或浏览器后无需重新配置（旧库缺该字段时自动跳过，降级为不记忆，不影响页面主流程）。
+
+### 问题修复
+- **学生总评折算字段错误**：总分折算的「网页」「互评」两项原先引用不存在的 `Swebscore` / `Speerscore`，使整条折算 SQL 报错、总评无法更新；现改为实际字段 `Swebstudy`、`Speerevalscore`。
+- **「检测」权重口径修正**：折算中「检测」权重由误作用于「解答」`Sidle` 改为作用于 `Sdetect`（examext 试卷每次准确率累计），并在折算前先刷新 `Sdetect`：只统计当前学期（以 `Signin.Qterm=当前学期` 的实际日期区间为界），未安装 examext 时跳过，避免影响未启用检测的部署。
+- **未签到名单错位/溢出**：教师上课页与签到管理页的未签到名单由固定 20 列 `DataList` 改为等宽自适应网格（`RepeatLayout=Flow` + Grid），自动换行、每行撑满、长姓名换行不溢出。
+
+### 升级增强
+- **数据库迁移 1.9.4.12**：`Teacher` 表新增 `Hscoreweight`，保存 `pingjia.aspx` 的评分权重与勾选设置，教师跨设备复用。
+- **数据库迁移 1.9.4.13**：把 examext 附加表纳入统一迁移，`upgrade.aspx` 升级/全新安装时自动补建 `xztunit`、`xztquesdb`、`xztimgdb`、`xztexam`、`xztqutestrec`、`xztstscore`、`xztsysset`、`xztrandqu`，不再需要手工执行 `examext/帮助说明/Createxztdb.sql`；逐表「不存在才建」，对已装 examext 的库无副作用。建表结构取 examext 现有最新形态（含 `exsource`、`optstats`、`xztstscore.examdata nvarchar(4000)`），并在建表后重跑 1935/1936/1937 兜底补列，避免全新装库时补列先于建表被跳过。
+- 以上迁移同步进 `sql/learnsite.sql`，覆盖全新安装。
+
+### 涉及文件
+- 评分与总评：`pingjia/pingjia.aspx.cs`、`App_Code/Bll/Teacher.cs`、`App_Code/Dal/Teacher.cs`、`App_Code/Dal/Students.cs`
+- 教师端布局：`teacher/start.aspx`、`teacher/signinmanage.aspx`
+- 数据库与升级：`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`、`sql/learnsite.sql`
+
 ## 2026-10-07
 
 ### 新功能
