@@ -1,5 +1,25 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-10-12
+
+### 新功能
+- **AI API Key 按「教师账号 + 班级」绑定**：`teacher/aiconfig.aspx` 新增/编辑 AI 提供商时，配置自动归属当前登录教师账号（新增 `AIProvider.Hid`），教师只能看到、编辑、删除、设为默认自己账号下的配置，越权操作被拒绝。学生端按「年级/班级 → `Room.Rhid` → 教师账号」定位所用 Key：只有该教师账号配置过 Provider 的学生才能使用 AI（含课堂 AI 助手、学生测验 AI 评估）；其他班级的学生需其对应教师账号也完成配置后方可使用，未配置时助手不可用/测验自动降级为规则评估。教师侧 AI 生成（活动计划、量规）优先取本教师账号的默认 Provider，避免多教师各自设默认后误用他人 Key。
+- **入口页待执行迁移自动提示**：登录页与教师首页新增迁移检查，若 `_DbMigrations` 中仍有未执行的迁移记录，先提示再跳转 `upgrade.aspx`，避免旧库在缺列状态下继续进入业务页面引发连锁异常；迁移表读取异常时静默放行，不阻塞正常访问。
+
+### 问题修复
+- **收集表页面信息缺失 / 教师预览串号**：学生从学案菜单打开被绑定为收集页的网页节点时，iframe 原先直连 `~/store/{学案id}/qf{qid}.html` 静态文件，绕过 `student/qf.aspx`、拿不到 `QF_ID`/`QF_ME`，页面表现为「信息缺失」；现由 `student/ware.aspx` 识别该文件并改写为 `qf.aspx` 入口，自动注入身份并支持回填与提交。同时修复同一浏览器内教师与学生 cookie 共存时，教师端「学生详细收集页」显示的是同浏览器登录学生、而非下拉选中学生的问题：`qf.aspx` 与 `qfc.ashx` 在显式带 `sid` 且教师为收集表创建者时强制走教师预览分支，学生端提交身份仍只认 cookie，无法借 `sid` 越权。
+- **未签到名单姓名被主题样式压缩**：教师上课页与签到管理页的未签到卡片姓名原先受主题 `.divunline .labelname` 规则影响被压到 9px；改为直接命中元素的 `.unlinename` 类并加 `!important`，同时统一卡内字号，长姓名在窄卡片中仍清晰可读。
+
+### 升级增强
+- **数据库迁移 1.9.4.14**：`AIProvider` 表新增 `Hid`（归属教师账号）列；历史记录该列为空，不再对任何教师可见，需教师各自重新配置。同步进 `sql/learnsite.sql`，覆盖全新安装。
+
+### 涉及文件
+- AI 配置与绑定：`teacher/aiconfig.aspx`、`teacher/aiprovider_api.ashx`、`css/theme/teacher/aiconfig.css`、`App_Code/Bll/AIProvider.cs`、`App_Code/Dal/AIProvider.cs`、`App_Code/Model/AIProvider.cs`、`App_Code/Bll/BllDataTableMappers.cs`
+- 学生端 AI：`student/aichat.ashx`、`student/uploadexam.ashx`、`webform/uploadanswer.ashx`、`App_Code/Bll/AIActivityPlanDraftGenerator.cs`、`App_Code/Bll/AIGaugeGenerator.cs`、`App_Code/Bll/AIStudentExamGenerator.cs`
+- 收集表与学案网页：`student/ware.aspx.cs`、`student/qf.aspx.cs`、`student/qfc.ashx`
+- 迁移与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`sql/learnsite.sql`、`index.aspx.cs`、`teacher/index.aspx.cs`
+- 教师端布局：`teacher/start.aspx`、`teacher/signinmanage.aspx`
+
 ## 2026-10-08
 
 ### 新功能
