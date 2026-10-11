@@ -2588,7 +2588,8 @@ namespace LearnSite.DBUtility
                 aiStr.Append(" [ModelName] NVARCHAR(50) NULL, ");
                 aiStr.Append(" [ApiKey] NVARCHAR(200) NULL, ");
                 aiStr.Append(" [BaseUrl] NVARCHAR(200) NULL, ");
-                aiStr.Append(" [IsDefault] BIT DEFAULT 0 ");
+                aiStr.Append(" [IsDefault] BIT DEFAULT 0, ");
+                aiStr.Append(" [Hid] INT NULL ");
                 aiStr.Append(" )");
 
                 DbHelperSQL.ExecuteSql(aiStr.ToString());
@@ -3931,6 +3932,20 @@ namespace LearnSite.DBUtility
                 "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
                 "WHERE t.name='Teacher' AND c.name='Hscoreweight') " +
                 "ALTER TABLE Teacher ADD [Hscoreweight] nvarchar(500) NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1945 — AIProvider 增加 Hid（归属教师账号）字段：
+        /// API Key 与「教师账号 + 其管辖班级」绑定，学生按班级归到教师后取该教师的默认 Provider。
+        /// 历史记录 Hid 为 NULL，不再对任何教师可见（需教师各自重新配置）。
+        /// </summary>
+        public static void UpdateTable1945()
+        {
+            if (!DbHelperSQL.TabExists("AIProvider")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='AIProvider' AND c.name='Hid') " +
+                "ALTER TABLE AIProvider ADD [Hid] int NULL");
         }
 
         /// <summary>

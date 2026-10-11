@@ -28,6 +28,8 @@ namespace LearnSite.BLL
         public int Sid { get; set; }
         public string Snum { get; set; }
         public string Sname { get; set; }
+        public int Sgrade { get; set; }
+        public int Sclass { get; set; }
         public int Cid { get; set; }
         public int Lid { get; set; }
         public int Vid { get; set; }
@@ -66,13 +68,13 @@ namespace LearnSite.BLL
         public StudentExamAssessmentResult Generate(StudentExamAssessmentContext context, ExamProgressReporter reporter)
         {
             EnsureDefaultStudentExamSkill();
-            LearnSite.Model.AIProvider provider = GetDefaultProvider();
+            LearnSite.Model.AIProvider provider = GetProviderForStudent(context.Sgrade, context.Sclass);
             string providerName = BuildProviderDisplayName(provider);
 
             if (provider == null || string.IsNullOrEmpty(provider.BaseUrl) || string.IsNullOrEmpty(provider.ModelName))
             {
-                Report(reporter, "fallback", "未配置默认 AI Provider，改为使用规则化评估摘要。", providerName);
-                return BuildFallback(context, providerName, "未配置默认 AI Provider，已使用默认评估摘要。");
+                Report(reporter, "fallback", "未配置所属教师账号的 AI Provider，改为使用规则化评估摘要。", providerName);
+                return BuildFallback(context, providerName, "未配置所属教师账号的 AI Provider，已使用默认评估摘要。");
             }
 
             LearnSite.Model.AICustomSkill skill = GetStudentExamSkill();
@@ -155,6 +157,14 @@ namespace LearnSite.BLL
             return BuildProviderDisplayName(provider);
         }
 
+        /// <summary>
+        /// 按学生年级/班级定位归属教师账号后的 Provider 显示名（学生端用）。
+        /// </summary>
+        public static string GetDefaultProviderDisplayName(int sgrade, int sclass)
+        {
+            return BuildProviderDisplayName(GetProviderForStudent(sgrade, sclass));
+        }
+
         public StudentExamAssessmentResult GenerateRuleBasedAssessment(StudentExamAssessmentContext context)
         {
             return BuildFallback(context, "规则评估", "未启用 AI 评估，已使用规则评估摘要。");
@@ -183,6 +193,35 @@ namespace LearnSite.BLL
                 return null;
             LearnSite.Model.AIProvider provider = providers.FirstOrDefault(p => p.IsDefault);
             return provider ?? providers[0];
+        }
+
+        /// <summary>
+        /// 学生端 Provider 解析：按学生年级/班级定位归属教师账号（Room.Rhid），再取该教师的默认 Provider。
+        /// 未提供年级/班级时回退旧行为（全局默认）；教师未配置时返回 null（改用规则评估）。
+        /// </summary>
+        private static LearnSite.Model.AIProvider GetProviderForStudent(int sgrade, int sclass)
+        {
+            if (sgrade <= 0 && sclass <= 0)
+            {
+                return GetDefaultProvider();
+            }
+
+            int hid = 0;
+            try
+            {
+                string rhid = new LearnSite.BLL.Room().GetRoomRhid(sgrade, sclass);
+                int.TryParse(rhid, out hid);
+            }
+            catch
+            {
+                hid = 0;
+            }
+            if (hid <= 0)
+            {
+                return null;
+            }
+
+            return new LearnSite.BLL.AIProvider().GetDefaultProviderByHid(hid);
         }
 
         private LearnSite.Model.AICustomSkill GetStudentExamSkill()

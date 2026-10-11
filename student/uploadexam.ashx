@@ -1,4 +1,4 @@
-﻿<%@ WebHandler Language="C#" Class="uploadexam" %>
+<%@ WebHandler Language="C#" Class="uploadexam" %>
 
 using System;
 using System.Collections.Generic;
@@ -78,6 +78,8 @@ public class uploadexam : IHttpHandler
             assessContext.Sid = cook.Sid;
             assessContext.Snum = cook.Snum;
             assessContext.Sname = HttpUtility.UrlDecode(cook.Sname);
+            assessContext.Sgrade = cook.Sgrade;
+            assessContext.Sclass = cook.Sclass;
             assessContext.Cid = Int32.Parse(cidstr);
             assessContext.Lid = Int32.Parse(lidstr);
             assessContext.Vid = vid;
@@ -91,7 +93,7 @@ public class uploadexam : IHttpHandler
             if (enableAiAssessment)
             {
                 LearnSite.BLL.AIStudentExamGenerator.EnsureDefaultStudentExamSkill();
-                WriteProgress(context, 2, "正在调用 AI Provider “" + LearnSite.BLL.AIStudentExamGenerator.GetDefaultProviderDisplayName() + "” 生成测验评估...");
+                WriteProgress(context, 2, "正在调用 AI Provider “" + LearnSite.BLL.AIStudentExamGenerator.GetDefaultProviderDisplayName(cook.Sgrade, cook.Sclass) + "” 生成测验评估...");
                 result = generator.Generate(assessContext, delegate(string stage, string message)
                 {
                     if (stage == "ai" || stage == "fallback")

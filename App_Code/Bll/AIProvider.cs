@@ -55,11 +55,37 @@ namespace LearnSite.BLL
         }
         
         /// <summary>
-        /// 设置默认模型
+        /// 设置默认模型（仅在该教师账号的配置范围内重置默认标记）
         /// </summary>
-        public bool SetDefault(int Id)
+        public bool SetDefault(int Id, int hid)
         {
-            return dal.SetDefault(Id);
+            return dal.SetDefault(Id, hid);
+        }
+        
+        /// <summary>
+        /// 获得指定教师账号下的配置列表
+        /// </summary>
+        public List<LearnSite.Model.AIProvider> GetModelListByHid(int hid)
+        {
+            return GetModelList("Hid=" + hid);
+        }
+
+        /// <summary>
+        /// 取指定教师账号下的默认 Provider（无默认则取第一条）；该教师无配置时返回 null。
+        /// </summary>
+        public LearnSite.Model.AIProvider GetDefaultProviderByHid(int hid)
+        {
+            if (hid <= 0)
+            {
+                return null;
+            }
+            List<LearnSite.Model.AIProvider> list = GetModelListByHid(hid);
+            if (list == null || list.Count == 0)
+            {
+                return null;
+            }
+            LearnSite.Model.AIProvider provider = list.Find(p => p.IsDefault);
+            return provider ?? list[0];
         }
         
         /// <summary>

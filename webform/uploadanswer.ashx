@@ -140,6 +140,8 @@ public class uploadanswer : IHttpHandler
             assessContext.Sid = cook.Sid;
             assessContext.Snum = cook.Snum;
             assessContext.Sname = HttpUtility.UrlDecode(cook.Sname);
+            assessContext.Sgrade = cook.Sgrade;
+            assessContext.Sclass = cook.Sclass;
             assessContext.Cid = cid;
             assessContext.Lid = lid;
             assessContext.Vid = eid;
@@ -152,7 +154,7 @@ public class uploadanswer : IHttpHandler
             LearnSite.BLL.StudentExamAssessmentResult result;
             if (enableAiAssessment)
             {
-                WriteProgress(context, useJsonResponse, 2, "正在调用 AI Provider “" + LearnSite.BLL.AIStudentExamGenerator.GetDefaultProviderDisplayName() + "” 生成测验评估...");
+                WriteProgress(context, useJsonResponse, 2, "正在调用 AI Provider “" + LearnSite.BLL.AIStudentExamGenerator.GetDefaultProviderDisplayName(cook.Sgrade, cook.Sclass) + "” 生成测验评估...");
                 result = generator.Generate(assessContext, delegate(string stage, string message)
                 {
                     if (stage == "ai" || stage == "fallback")

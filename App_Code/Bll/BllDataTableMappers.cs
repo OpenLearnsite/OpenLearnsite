@@ -170,6 +170,14 @@ namespace LearnSite.BLL
                     {
                         model.IsDefault = dt.Rows[n]["IsDefault"].ToString() == "1" || dt.Rows[n]["IsDefault"].ToString().ToLower() == "true";
                     }
+                    if (dt.Columns.Contains("Hid") && dt.Rows[n]["Hid"].ToString() != "")
+                    {
+                        int hid;
+                        if (int.TryParse(dt.Rows[n]["Hid"].ToString(), out hid))
+                        {
+                            model.Hid = hid;
+                        }
+                    }
                     modelList.Add(model);
                 }
             }

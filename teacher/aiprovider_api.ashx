@@ -123,8 +123,10 @@ public class aiprovider_api : IHttpHandler {
 
     private void GetList(HttpContext context)
     {
+        int hid = GetCurrentTeacherHid();
         LearnSite.BLL.AIProvider bll = new LearnSite.BLL.AIProvider();
-        List<LearnSite.Model.AIProvider> list = bll.GetModelList("");
+        // 只返回当前教师账号名下的配置：API Key 与「教师账号 + 其管辖班级」绑定
+        List<LearnSite.Model.AIProvider> list = bll.GetModelList("Hid=" + hid);
         
         // Obscure API keys before sending to the client
         foreach (var item in list)
@@ -167,6 +169,9 @@ public class aiprovider_api : IHttpHandler {
         model.ModelName = modelName;
         model.BaseUrl = baseUrl;
 
+        int hid = GetCurrentTeacherHid();
+        model.Hid = hid;
+
         LearnSite.BLL.AIProvider bll = new LearnSite.BLL.AIProvider();
         
         if (string.IsNullOrEmpty(idStr) || idStr == "0")
@@ -174,9 +179,9 @@ public class aiprovider_api : IHttpHandler {
             // Add
             model.ApiKey = apiKey;
             model.IsDefault = false;
-            if (bll.GetModelList("").Count == 0)
+            if (bll.GetModelList("Hid=" + hid).Count == 0)
             {
-                model.IsDefault = true; // Make default if it's the first one
+                model.IsDefault = true; // Make default if it's the first one of this teacher
             }
             int id = bll.Add(model);
             if (id > 0)
@@ -193,24 +198,28 @@ public class aiprovider_api : IHttpHandler {
             // Update
             int id = int.Parse(idStr);
             LearnSite.Model.AIProvider oldModel = bll.GetModel(id);
-            if (oldModel != null)
+            if (oldModel == null)
             {
-                model.ApiKey = ResolveApiKeyForUpdate(apiKey, oldModel.ApiKey);
-                
-                model.Id = id;
-                model.IsDefault = oldModel.IsDefault;
-                if (bll.Update(model))
-                {
-                    context.Response.Write("{\"success\":true,\"msg\":\"Updated successfully.\"}");
-                }
-                else
-                {
-                    context.Response.Write("{\"success\":false,\"msg\":\"Failed to update.\"}");
-                }
+                context.Response.Write("{\"success\":false,\"msg\":\"Record not found.\"}");
+                return;
+            }
+            // 越权保护：只能修改归属本教师账号的配置
+            if (!oldModel.Hid.HasValue || oldModel.Hid.Value != hid)
+            {
+                context.Response.Write("{\"success\":false,\"msg\":\"无权修改其他教师账号的配置。\"}");
+                return;
+            }
+            model.ApiKey = ResolveApiKeyForUpdate(apiKey, oldModel.ApiKey);
+            model.Id = id;
+            model.IsDefault = oldModel.IsDefault;
+            model.Hid = oldModel.Hid;
+            if (bll.Update(model))
+            {
+                context.Response.Write("{\"success\":true,\"msg\":\"Updated successfully.\"}");
             }
             else
             {
-                context.Response.Write("{\"success\":false,\"msg\":\"Record not found.\"}");
+                context.Response.Write("{\"success\":false,\"msg\":\"Failed to update.\"}");
             }
         }
     }
@@ -221,7 +230,15 @@ public class aiprovider_api : IHttpHandler {
         if (!string.IsNullOrEmpty(idStr))
         {
             int id = int.Parse(idStr);
+            int hid = GetCurrentTeacherHid();
             LearnSite.BLL.AIProvider bll = new LearnSite.BLL.AIProvider();
+            LearnSite.Model.AIProvider oldModel = bll.GetModel(id);
+            // 越权保护：只能删除归属本教师账号的配置
+            if (oldModel == null || !oldModel.Hid.HasValue || oldModel.Hid.Value != hid)
+            {
+                context.Response.Write("{\"success\":false,\"msg\":\"无权删除该配置。\"}");
+                return;
+            }
             if (bll.Delete(id))
             {
                 context.Response.Write("{\"success\":true,\"msg\":\"Deleted successfully.\"}");
@@ -243,8 +260,10 @@ public class aiprovider_api : IHttpHandler {
         if (!string.IsNullOrEmpty(idStr))
         {
             int id = int.Parse(idStr);
+            int hid = GetCurrentTeacherHid();
             LearnSite.BLL.AIProvider bll = new LearnSite.BLL.AIProvider();
-            if (bll.SetDefault(id))
+            // 仅允许把自己账号名下的配置设为默认
+            if (bll.SetDefault(id, hid))
             {
                 context.Response.Write("{\"success\":true,\"msg\":\"Default provider set successfully.\"}");
             }
@@ -389,6 +408,13 @@ public class aiprovider_api : IHttpHandler {
             return apiKey;
         }
 
+        // 越权保护：仅本教师账号名下的配置才回填其 API Key 进行测试
+        int hid = GetCurrentTeacherHid();
+        if (!existing.Hid.HasValue || existing.Hid.Value != hid)
+        {
+            return apiKey;
+        }
+
         return existing.ApiKey;
     }
 
@@ -435,11 +461,15 @@ public class aiprovider_api : IHttpHandler {
             if (providers != null && providers.Count > 0)
             {
                 LearnSite.BLL.AIProvider bll = new LearnSite.BLL.AIProvider();
+                int hid = GetCurrentTeacherHid();
                 int successCount = 0;
                 foreach (var provider in providers)
                 {
                     if (!string.IsNullOrEmpty(provider.DisplayName) && !string.IsNullOrEmpty(provider.ModelName))
                     {
+                        // 导入的配置同样归属当前教师账号
+                        provider.Hid = hid;
+                        provider.IsDefault = false;
                         bll.Add(provider);
                         successCount++;
                     }
@@ -2172,7 +2202,9 @@ public class aiprovider_api : IHttpHandler {
     private LearnSite.Model.AIProvider GetDefaultProvider()
     {
         LearnSite.BLL.AIProvider bll = new LearnSite.BLL.AIProvider();
-        List<LearnSite.Model.AIProvider> providers = bll.GetModelList("");
+        // 教师端 AI 功能优先使用当前教师账号名下的配置，避免多教师各自设默认后误用他人 Key
+        int hid = GetCurrentTeacherHid();
+        List<LearnSite.Model.AIProvider> providers = hid > 0 ? bll.GetModelList("Hid=" + hid) : bll.GetModelList("");
         LearnSite.Model.AIProvider defaultProvider = providers.FirstOrDefault(p => p.IsDefault);
 
         if (defaultProvider == null && providers.Count > 0)
@@ -2181,6 +2213,21 @@ public class aiprovider_api : IHttpHandler {
         }
 
         return defaultProvider;
+    }
+
+    /// <summary>
+    /// 读取当前登录教师的 Hid（Teacher 主键）。未登录或解析失败返回 0。
+    /// </summary>
+    private int GetCurrentTeacherHid()
+    {
+        try
+        {
+            return new LearnSite.Model.TeaCook().Hid;
+        }
+        catch
+        {
+            return 0;
+        }
     }
 
     private void GetSkillList(HttpContext context)

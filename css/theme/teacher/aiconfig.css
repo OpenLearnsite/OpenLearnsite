@@ -939,6 +939,12 @@ body {
   color: var(--ls-muted);
 }
 
+/* API Key 与教师账号绑定的提示说明 */
+.ai-config .lesson-card__desc.ai-bind-note {
+  color: #b45309;
+  font-weight: 600;
+}
+
 .ai-config .lesson-card__body {
   padding: 24px;
 }

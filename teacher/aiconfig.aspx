@@ -33,6 +33,7 @@
                     <div>
                         <h2 class="lesson-card__title">AI 提供商</h2>
                         <p class="lesson-card__desc">配置连接到不同 AI 服务的 API 参数，可设置默认提供商。</p>
+                        <p class="lesson-card__desc ai-bind-note">该 API Key 与您的教师账号绑定，仅对您名下班级的学生生效；其他班级的学生需其对应教师账号也完成配置后才能使用。</p>
                     </div>
                     <div class="ai-head-actions">
                         <button type="button" onclick="openImportModal()" class="ai-btn ai-btn--green ai-btn--import">

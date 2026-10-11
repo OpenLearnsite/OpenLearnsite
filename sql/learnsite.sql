@@ -1826,6 +1826,8 @@ CREATE TABLE [dbo].[AIProvider](
 
 	[IsDefault] [bit] DEFAULT ((0)) NULL,
 
+	[Hid] [int] NULL,
+
 PRIMARY KEY CLUSTERED 
 
 (
