@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -52,6 +53,10 @@ public partial class Student_ware : System.Web.UI.Page
                 if (!String.IsNullOrEmpty(model.Mback))
                 {
                     WareUrl = AppendRuntimeLocator(model.Mback, Lid, Mid);
+                    // Mback 指向本学案收集表的学生收集页（~/store/{学案id}/qf{qid}.html）时，
+                    // 必须改走 qf.aspx：直接打开静态文件不会注入 QF_ID/QF_ME，
+                    // H5 里的 qf-client.js 拿不到收集表 id 和学生信息（表现为“信息缺失”）。
+                    WareUrl = RouteQfCollectionPage(WareUrl, Cid);
                 }
             }
             LearnSite.BLL.Works bll = new LearnSite.BLL.Works();
@@ -72,6 +77,32 @@ public partial class Student_ware : System.Web.UI.Page
             }
 
         }
+    }
+
+    /// <summary>
+    /// 识别 url 是否为本学案某张收集表的学生收集页（文件名固定为 qf{qid}.html，
+    /// 由 QfTemplateHelper 保存在 ~/store/{学案id}/ 下）。是则返回 qf.aspx 地址，
+    /// 由该页完成鉴权与 QF_ID/QF_ME 注入；不是则原样返回。
+    /// 仅当数据库里确有该收集表且绑定的就是本学案才改写，避免误伤同名普通课件。
+    /// </summary>
+    private string RouteQfCollectionPage(string url, string cid)
+    {
+        if (string.IsNullOrEmpty(url))
+            return url;
+
+        Match m = Regex.Match(url, @"(^|[\\/])qf(\d+)\.html($|[?#])", RegexOptions.IgnoreCase);
+        if (!m.Success)
+            return url;
+
+        int qid;
+        if (!int.TryParse(m.Groups[2].Value, out qid) || qid <= 0)
+            return url;
+
+        LearnSite.Model.QfTask task = new LearnSite.BLL.QfTask().GetModel(qid);
+        if (task == null || task.Qcid <= 0 || task.Qcid.ToString() != cid)
+            return url;
+
+        return ResolveUrl("~/student/qf.aspx") + "?qid=" + qid;
     }
 
     private static string AppendRuntimeLocator(string url, string lid, string mid)
