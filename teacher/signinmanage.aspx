@@ -29,6 +29,9 @@
         .unlinegrid br { display: none; }
         .unlinegrid .divunline { display: block; width: 100%; min-width: 0; max-width: 100%; max-height: none; margin: 0; box-sizing: border-box; text-align: center; }
         .unlinegrid .divunline .labelname { display: inline-block; max-width: 100%; vertical-align: bottom; overflow-wrap: break-word; word-wrap: break-word; }
+        /* 未签到卡片姓名：类名直接命中元素并加 !important，
+           不依赖 .unlinegrid/.divunline 祖先链，避免被主题 .divunline .labelname(9px) 覆盖 */
+        .unlinename { font-size: 16px !important; }
     </style>
 
     <div class="placehold">
@@ -128,8 +131,8 @@
                 <ItemTemplate>
                     <div class="divonline" data-qid='<%# Eval("Qid") %>' onclick="toggleSelect(this)" style="padding: 2px 3px; margin: 1px; min-width: 40px;">
                         <asp:CheckBox ID="CBSelect" runat="server" CssClass="select-checkbox" style="width:12px;height:12px;" />
-                        <div style="line-height:1.1;"><asp:Label ID="Labelqnum" runat="server" Text='<%# Eval("Qnum") %>' Font-Size="7pt"></asp:Label></div>
-                        <div style="line-height:1.1;"><asp:Label ID="HyperSname" runat="server" Text='<%# Eval("Qname") %>' CssClass="labelname" Font-Size="8pt"></asp:Label></div>
+                        <div style="line-height:1.1;"><asp:Label ID="Labelqnum" runat="server" Text='<%# Eval("Qnum") %>' Font-Size="16px"></asp:Label></div>
+                        <div style="line-height:1.1;"><asp:Label ID="HyperSname" runat="server" Text='<%# Eval("Qname") %>' CssClass="labelname" Font-Size="16px"></asp:Label></div>
                         <div style="line-height:1.1;"><asp:Label ID="LabelQmachine" runat="server" Text='<%# Eval("QmachineShort") %>' Font-Size="9pt"
                             ToolTip="座位号" ForeColor='<%# string.IsNullOrEmpty(Eval("Qname").ToString()) ? System.Drawing.Color.Black : System.Drawing.Color.Red %>'></asp:Label></div>
                         <div style="line-height:1.1;">
@@ -163,8 +166,8 @@
                 onitemdatabound="DLnotline_ItemDataBound" HorizontalAlign="Center" CellSpacing="1">
                 <ItemTemplate>
                     <div class="divunline">
-                        <div><asp:Label ID="LabelNnum" runat="server" Text='<%# Eval("Snum") %>' Font-Size="7pt"></asp:Label></div>
-                        <div><asp:Label ID="lbQname" runat="server" Text='<%# Eval("Sname") %>' CssClass="labelname"></asp:Label></div>
+                        <div><asp:Label ID="LabelNnum" runat="server" Text='<%# Eval("Snum") %>' Font-Size="16px"></asp:Label></div>
+                        <div><asp:Label ID="lbQname" runat="server" Text='<%# Eval("Sname") %>' CssClass="labelname unlinename"></asp:Label></div>
                         <div>
                             <asp:Label ID="LabelSscore" runat="server" Text='<%# Eval("Sscore") %>' Font-Size="7pt" Width="30px" ToolTip="总学分"></asp:Label>
                         </div>
