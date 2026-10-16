@@ -796,5 +796,5 @@
         };
     </script>
     <script type="text/javascript" src="/js/course-banner-modal.js"></script>
-    <script type="text/javascript" src="../js/courseedit.js"></script>
+    <script type="text/javascript" src="../js/courseedit.js?v=20261012"></script>
 </asp:Content>

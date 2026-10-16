@@ -123,6 +123,6 @@
     </script>
     <link href="../css/theme/teacher/editor-upload-modal.css" rel="stylesheet" />
     <script type="text/javascript" src="../teacher/editor-upload-modal.js"></script>
-    <script type="text/javascript" src="../js/missionedit.js"></script>
+    <script type="text/javascript" src="../js/missionedit.js?v=20261012"></script>
 
 </asp:Content>

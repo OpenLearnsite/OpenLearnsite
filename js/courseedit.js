@@ -150,7 +150,49 @@ var kindEditorObj;
                              || /^#{1,6}\s/m.test(content)
                              || /^\s*[-*+]\s/m.test(content)
                              || /^\s*\d+\.\s/m.test(content)
-                             || /\[[^\]]+\]\([^)]+\)/.test(content);
+                             || /\[[^\]]+\]\([^)]+\)/.test(content)
+                             || /!\[[^\]]*\]\([^)]+\)/.test(content)
+                             || /^\s*>\s/m.test(content)
+                             || /\*\*[^*\n]+\*\*/.test(content)
+                             || /^\s*\|.+\|\s*$/m.test(content)
+                             || /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/m.test(content);
+                     }
+
+                     // 学案正文可能被 KindEditor 用 <p>/<br> 包裹后存回，先还原成纯文本再判定，
+                     // 避免“用 Vditor 保存的 Markdown 再次编辑时被判断成非 Markdown”。
+                     function looksLikeMarkdownContent(content) {
+                         if (!content) return false;
+                         if (isLikelyMarkdown(content)) return true;
+                         var normalized = String(content)
+                             .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+                             .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+                             .replace(/<br\s*\/?>/gi, '\n')
+                             .replace(/<\/(?:p|div|li|h[1-6]|tr|blockquote|pre|section|article)>/gi, '\n')
+                             .replace(/<[^>]*>/g, '');
+                         return isLikelyMarkdown(normalized);
+                     }
+
+                     function normalizedEditorChoiceStorageKey() {
+                         var cid = window.__courseeditConfig && window.__courseeditConfig.myCid;
+                         return cid ? 'courseedit_editor_' + cid : '';
+                     }
+
+                     function readEditorChoice() {
+                         var key = normalizedEditorChoiceStorageKey();
+                         if (!key) return '';
+                         try {
+                             return window.localStorage.getItem(key) || '';
+                         } catch (e) {
+                             return '';
+                         }
+                     }
+
+                     function rememberEditorChoice(type) {
+                         var key = normalizedEditorChoiceStorageKey();
+                         if (!key || !type) return;
+                         try {
+                             window.localStorage.setItem(key, type);
+                         } catch (e) {}
                      }
 
                      function normalizeEditorContent(content) {
@@ -176,12 +218,17 @@ var kindEditorObj;
                      }
 
                      function autoSelectInitialEditor() {
-                         if (window.__courseeditConfig.myCid) return;
                          var selector = document.getElementById('editorSelector');
                          var field = document.getElementById(window.__courseeditConfig.mcontentId);
                          if (!selector || !field) return;
-                         var contentForDetection = field.value.replace(/<style[\s\S]*?<\/style>/gi, '');
-                        if (isLikelyMarkdown(contentForDetection)) {
+                         // 优先恢复该学案上次保存时使用的编辑器，避免只靠正文启发式判断。
+                         var remembered = readEditorChoice();
+                         if (remembered === 'kindeditor' || remembered === 'wangeditor' || remembered === 'vditor') {
+                             selector.value = remembered;
+                             switchEditor(remembered);
+                             return;
+                         }
+                         if (looksLikeMarkdownContent(field.value)) {
                              selector.value = 'vditor';
                              switchEditor('vditor');
                          }
@@ -508,6 +555,7 @@ function syncContent() {
                               return true;
                           }
 
+                          rememberEditorChoice(currentEditor);
                           return applyEditorSyncState(syncState);
                       }
 
