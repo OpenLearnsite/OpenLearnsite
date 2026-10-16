@@ -453,6 +453,7 @@ CREATE TABLE [dbo].[Mission](
 	[Microworld] [bit] NULL,
 	[Mback] [nvarchar](200) NULL,
 	[Mhelp] [bit] NULL,
+	[Mdatacollect] [bit] NULL,
 	[Mcase] [ntext] NULL,
  CONSTRAINT [PK_Mission] PRIMARY KEY CLUSTERED 
 (
@@ -1533,6 +1534,8 @@ GO
 ALTER TABLE [dbo].[Mission] ADD  DEFAULT ((0)) FOR [Microworld]
 GO
 ALTER TABLE [dbo].[Mission] ADD  DEFAULT ((0)) FOR [Mhelp]
+GO
+ALTER TABLE [dbo].[Mission] ADD  DEFAULT ((0)) FOR [Mdatacollect]
 GO
 ALTER TABLE [dbo].[Pchinese] ADD  DEFAULT ((0)) FOR [Papple]
 GO

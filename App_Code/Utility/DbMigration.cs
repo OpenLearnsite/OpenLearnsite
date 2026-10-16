@@ -179,6 +179,7 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.12", Description = "教师表增加评分权重设置字段 Teacher.Hscoreweight（pingjia.aspx 权重/勾选持久化）", Apply = UpdateGrade.UpdateTable1943 },
             new MigrationEntry { Version = "1.9.4.13", Description = "把 examext 附加表纳入统一迁移自动补建（xztunit/xztquesdb/xztimgdb/xztexam/xztqutestrec/xztstscore/xztsysset/xztrandqu）", Apply = UpdateGrade.UpdateTable1944 },
             new MigrationEntry { Version = "1.9.4.14", Description = "AIProvider 增加归属教师字段 Hid（API Key 与教师账号+班级绑定）", Apply = UpdateGrade.UpdateTable1945 },
+            new MigrationEntry { Version = "1.9.4.15", Description = "Mission 增加完成方式标记 Mdatacollect（0=普通记录，1=数据收集）", Apply = UpdateGrade.UpdateTable1946 },
         };
 
         // ---------------------------------------------------------------

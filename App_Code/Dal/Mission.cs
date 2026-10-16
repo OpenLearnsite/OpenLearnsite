@@ -85,9 +85,9 @@ namespace LearnSite.DAL
 		{
             StringBuilder strSql = new StringBuilder();
             strSql.Append("insert into Mission(");
-            strSql.Append("Mtitle,Mcid,Mcontent,Mdate,Mhit,Mfiletype,Mupload,Msort,Mpublish,Mgroup,Mgid,Mexample,Mcategory,Microworld,Mback,Mhelp)");
+            strSql.Append("Mtitle,Mcid,Mcontent,Mdate,Mhit,Mfiletype,Mupload,Msort,Mpublish,Mgroup,Mgid,Mexample,Mcategory,Microworld,Mback,Mhelp,Mdatacollect)");
             strSql.Append(" values (");
-            strSql.Append("@Mtitle,@Mcid,@Mcontent,@Mdate,@Mhit,@Mfiletype,@Mupload,@Msort,@Mpublish,@Mgroup,@Mgid,@Mexample,@Mcategory,@Microworld,@Mback,@Mhelp)");
+            strSql.Append("@Mtitle,@Mcid,@Mcontent,@Mdate,@Mhit,@Mfiletype,@Mupload,@Msort,@Mpublish,@Mgroup,@Mgid,@Mexample,@Mcategory,@Microworld,@Mback,@Mhelp,@Mdatacollect)");
             strSql.Append(";select @@IDENTITY");
             SqlParameter[] parameters = {
 					new SqlParameter("@Mtitle", SqlDbType.NVarChar,50),
@@ -105,7 +105,8 @@ namespace LearnSite.DAL
 					new SqlParameter("@Mcategory", SqlDbType.Int,4),
 					new SqlParameter("@Microworld", SqlDbType.Bit,1),
 					new SqlParameter("@Mback", SqlDbType.NVarChar,200),
-					new SqlParameter("@Mhelp", SqlDbType.Bit,1)};
+					new SqlParameter("@Mhelp", SqlDbType.Bit,1),
+					new SqlParameter("@Mdatacollect", SqlDbType.Bit,1)};
             parameters[0].Value = model.Mtitle;
             parameters[1].Value = model.Mcid;
             parameters[2].Value = model.Mcontent;
@@ -122,6 +123,7 @@ namespace LearnSite.DAL
             parameters[13].Value = model.Microworld;
             parameters[14].Value = model.Mback;
             parameters[15].Value = model.Mhelp;
+            parameters[16].Value = model.Mdatacollect;
 
             object obj = DbHelperSQL.GetSingle(strSql.ToString(), parameters);
 			if (obj == null)
@@ -153,7 +155,8 @@ namespace LearnSite.DAL
             strSql.Append("Mcategory=@Mcategory,");
             strSql.Append("Microworld=@Microworld,");
             strSql.Append("Mback=@Mback,");
-            strSql.Append("Mhelp=@Mhelp");
+            strSql.Append("Mhelp=@Mhelp,");
+            strSql.Append("Mdatacollect=@Mdatacollect");
 			strSql.Append(" where Mid=@Mid ");
             SqlParameter[] parameters = {
 					new SqlParameter("@Mid", SqlDbType.Int,4),
@@ -170,7 +173,8 @@ namespace LearnSite.DAL
 					new SqlParameter("@Mcategory", SqlDbType.Int,4),
 					new SqlParameter("@Microworld", SqlDbType.Bit,1),
 					new SqlParameter("@Mback", SqlDbType.NVarChar,200),
-					new SqlParameter("@Mhelp", SqlDbType.Bit,1)};
+					new SqlParameter("@Mhelp", SqlDbType.Bit,1),
+					new SqlParameter("@Mdatacollect", SqlDbType.Bit,1)};
 			parameters[0].Value = model.Mid;
 			parameters[1].Value = model.Mtitle;
 			parameters[2].Value = model.Mcontent;
@@ -186,6 +190,7 @@ namespace LearnSite.DAL
             parameters[12].Value = model.Microworld;
             parameters[13].Value = model.Mback;
             parameters[14].Value = model.Mhelp;
+            parameters[15].Value = model.Mdatacollect;
 
 			DbHelperSQL.ExecuteSql(strSql.ToString(),parameters);
 		}
@@ -335,6 +340,17 @@ namespace LearnSite.DAL
                         model.Mhelp = false;
                     }
                 }
+                if (ds.Tables[0].Columns.Contains("Mdatacollect") && ds.Tables[0].Rows[0]["Mdatacollect"].ToString() != "")
+                {
+                    if ((ds.Tables[0].Rows[0]["Mdatacollect"].ToString() == "1") || (ds.Tables[0].Rows[0]["Mdatacollect"].ToString().ToLower() == "true"))
+                    {
+                        model.Mdatacollect = true;
+                    }
+                    else
+                    {
+                        model.Mdatacollect = false;
+                    }
+                }
                 return model;
             }
             else
@@ -440,6 +456,20 @@ namespace LearnSite.DAL
                             else
                             {
                                 model.Mhelp = false;
+                            }
+                        }
+                    }
+                    if (dt.Columns.Contains("Mdatacollect"))
+                    {
+                        if (dt.Rows[Tsort]["Mdatacollect"].ToString() != "")
+                        {
+                            if ((dt.Rows[Tsort]["Mdatacollect"].ToString() == "1") || (dt.Rows[Tsort]["Mdatacollect"].ToString().ToLower() == "true"))
+                            {
+                                model.Mdatacollect = true;
+                            }
+                            else
+                            {
+                                model.Mdatacollect = false;
                             }
                         }
                     }

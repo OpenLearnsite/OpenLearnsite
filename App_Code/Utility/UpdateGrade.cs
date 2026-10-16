@@ -3949,6 +3949,20 @@ namespace LearnSite.DBUtility
         }
 
         /// <summary>
+        /// 补丁 1946 — 活动表增加"完成方式"标记 Mission.Mdatacollect
+        /// 0=普通记录（默认，学生点「保存」上传作品后算完成课堂活动任务）；
+        /// 1=数据收集（学生在其收集页提交数据后即算完成课堂活动任务）
+        /// </summary>
+        public static void UpdateTable1946()
+        {
+            if (!DbHelperSQL.TabExists("Mission")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Mission' AND c.name='Mdatacollect') " +
+                "ALTER TABLE Mission ADD [Mdatacollect] bit NOT NULL DEFAULT 0");
+        }
+
+        /// <summary>
         /// 补丁 1944 — 把 examext 附加表纳入统一迁移，升级/全新安装时自动补建，
         /// 无需再手工执行 examext/帮助说明/Createxztdb.sql。
         /// 结构取 examext 现有最新形态（含 xztexam.exsource、xztqutestrec.optstats、

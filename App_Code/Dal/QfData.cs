@@ -160,6 +160,25 @@ namespace LearnSite.DAL
             return DbHelperSQL.Query(strSql.ToString(), parameters);
         }
 
+        /// <summary>
+        /// 取某收集表最新的 N 条提交（按提交时间倒序，同一时间再按 Did 倒序）
+        /// </summary>
+        public DataSet GetLatestByQid(int Qid, int top)
+        {
+            if (top <= 0)
+                top = 3;
+
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("select top ").Append(top)
+                  .Append(" Did,Qid,Dsid,Dsnum,Dsname,Dgrade,Dclass,Dgroup,Ddata,Dtime,Dip,Dscore from QfData ");
+            strSql.Append(" where Qid=@Qid order by Dtime desc,Did desc");
+            SqlParameter[] parameters = {
+                    new SqlParameter("@Qid", SqlDbType.Int, 4)};
+            parameters[0].Value = Qid;
+
+            return DbHelperSQL.Query(strSql.ToString(), parameters);
+        }
+
         public int CountByQid(int Qid)
         {
             StringBuilder strSql = new StringBuilder();
