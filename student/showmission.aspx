@@ -245,6 +245,9 @@
         revealToggleId: '<%= revealToggle.ClientID %>',
         revealToggleStatusId: '<%= revealToggleStatus.ClientID %>'
     };
+    window.__contentShowMarkdown = {
+        contentId: '<%= Mcontent.ClientID %>'
+    };
 </script>
 <script type="text/javascript" src="../js/content-show-markdown.js"></script>
 <script type="text/javascript" src="../js/content-renderer.js"></script>
