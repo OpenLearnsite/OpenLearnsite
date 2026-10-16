@@ -61,7 +61,11 @@ namespace LearnSite.DAL
 
         public long GetMaxSnum(int Sgrade, int Sclass)
         {
-            string strSql = "select max(Snum) from Students where Sgrade=" + Sgrade + " and Sclass=" + Sclass;
+            // Snum 是 nvarchar 列，直接 max(Snum) 得到的是字符串比较结果（如 '9' 会大于 '10'），
+            // 这里只取纯数字学号并按数值取最大，保证新学号接在班级最后一个学号之后
+            string strSql = "select max(cast(Snum as bigint)) from Students where Sgrade=" + Sgrade
+                + " and Sclass=" + Sclass
+                + " and Snum is not null and Snum <> '' and Snum not like '%[^0-9]%'";
             object obj = DbHelperSQL.GetSingle(strSql);
             if (obj == null) return 0;
             return long.Parse(obj.ToString());

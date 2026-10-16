@@ -116,14 +116,14 @@ public partial class Teacher_studentadd : System.Web.UI.Page
         DDLsex.Items.Add(liw);
     }
     /// <summary>
-    /// 自动设置学号最大值
+    /// 自动设置学号：取班级最后一个学号的后一位
     /// </summary>
     private void SetSnum()
     {
         int Sgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Sclass = Int32.Parse(DDLclass.SelectedValue);
         LearnSite.BLL.Students stubbl = new LearnSite.BLL.Students();
-        long NewSnum = stubbl.GetMaxSnum(Sgrade,Sclass);
+        long NewSnum = stubbl.GetMaxSnum(Sgrade,Sclass) + 1;
         LearnSite.BLL.DelStudents dbll = new LearnSite.BLL.DelStudents();
         Tsnum.Text = dbll.GetNewSnum(NewSnum);//获取删除列表中不存在的新学号
     }

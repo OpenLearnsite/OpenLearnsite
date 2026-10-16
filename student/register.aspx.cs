@@ -127,7 +127,7 @@ public partial class Student_register : System.Web.UI.Page
                 int Sgrade = Int32.Parse(g);
                 int Sclass = Int32.Parse(c);
                 LearnSite.BLL.Students stubll = new LearnSite.BLL.Students();
-                long NewSnum = stubll.GetMaxSnum(Sgrade, Sclass);
+                long NewSnum = stubll.GetMaxSnum(Sgrade, Sclass) + 1;
                 LearnSite.BLL.DelStudents dbll = new LearnSite.BLL.DelStudents();
                 string mySyear = stubll.GetYear(Sgrade);
                 int Syear = Int32.Parse(mySyear);
