@@ -8,10 +8,15 @@
 
 ### 问题修复
 - **新增学生页预填学号不是「班级最后一个学号的后一位」**：`teacher/studentadd.aspx` 预填学号原先取 `Students.Snum` 的最大值，而 `Snum` 是 `nvarchar` 列，`max()` 按字符串比较（如 `'9'` 会大于 `'10'`），取到的并不是数值最大；同时调用处没有 +1，`DelStudents.GetNewSnum` 仅跳过「已删除学号」列表，在正常班级里会原样返回班里最大的学号本身，导致预填学号与已有学号重复、提交时被「该学号已经存在」拦下。现 `Dal.Students.GetMaxSnum` 只统计纯数字学号并按数值取最大，调用处改为「最大值 + 1」，学生注册页 `student/register.aspx` 的同源问题一并修正。
+- **「锁定成员退组」勾选无效**：`teacher/grouping.aspx` 的「锁定成员退组」原先只是页面临时勾选框，不落库、刷新即回到默认状态，也不约束学生端操作，因此看起来「无效」。现在该开关按年级+班级持久化到 `Room.Rquitlock`（默认 1 锁定，与页面默认勾选一致）：勾选/取消会立即保存并提示，若该班级暂无 `Room` 记录会自动补插一条，保证「取消锁定」也能生效；学生端「我的小组」(`profile/mygroup.aspx`) 自行退组时读取同一状态，锁定时提示「老师已锁定本班成员退组」并阻止退组；教师端手动退组时若未解锁也会提示先取消锁定，且组长（`Sleader=1`）不能直接退组，需先撤销组长任命。
+
+### 升级增强
+- **数据库迁移 1.9.4.16：`Room` 表新增 `Rquitlock` 列**：为让「锁定成员退组」按班级持久化生效，`Room` 新增 `Rquitlock bit`，默认值 `1`（锁定）。新装/空库由 `sql/learnsite.sql`、`sql/learnsite_xg.sql` 建表语句直接带该列；老库升级由 `DbMigration` 注册的 `1.9.4.16`（`UpdateGrade.UpdateTable1947`，幂等判断 `sys.columns`）自动补齐。**注意**：升级后默认即为「锁定」状态，学生不能自行退组；如需默认放行，教师端在 `teacher/grouping.aspx` 取消勾选即可，或将迁移默认值 `DEFAULT` 改为 `0`。
 
 ### 涉及文件
 - 学号生成流程：`App_Code/Dal/Students.cs`、`teacher/studentadd.aspx.cs`、`student/register.aspx.cs`
 - Markdown 与编辑器：`js/courseedit.js`、`js/missionedit.js`、`teacher/courseedit.aspx`、`teacher/missionedit.aspx`、`student/showmission.aspx`、`student/showcourse.aspx`、`student/description.aspx`
+- 分组与退组：`teacher/grouping.aspx`、`teacher/grouping.aspx.cs`、`profile/mygroup.aspx.cs`、`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
 
 ## 2026-10-15
 
