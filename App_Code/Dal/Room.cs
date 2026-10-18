@@ -1385,6 +1385,37 @@ namespace LearnSite.DAL
                 return Convert.ToInt32(obj);
             }
         }
+
+        /// <summary>
+        /// 读取班级「锁定成员退组」标记：1=锁定（学生不能自行退组），0=允许退组
+        /// 未配置教室记录的班级按 1（锁定）处理，与教师端分组页默认勾选保持一致
+        /// </summary>
+        public int GetRquitlock(int Rgrade, int Rclass)
+        {
+            string mysql = "select top 1 Rquitlock from Room where  Rgrade=" + Rgrade + " and Rclass=" + Rclass;
+            object obj = DbHelperSQL.GetSingle(mysql);
+            if (obj == null || obj == DBNull.Value)
+            {
+                return 1;
+            }
+            return Convert.ToInt32(obj) == 0 ? 0 : 1;
+        }
+
+        /// <summary>
+        /// 保存班级「锁定成员退组」标记，按年级+班级持久化，
+        /// 供教师端分组页与学生端「我的小组」退组校验共用。
+        /// 若该班级尚无 Room 记录（正常流程不会出现，但历史数据可能缺行），
+        /// 则补插一条，避免 UPDATE 影响 0 行导致「取消锁定」看似无效。
+        /// </summary>
+        public void SetRquitlock(int Rgrade, int Rclass, bool locked)
+        {
+            int val = locked ? 1 : 0;
+            string mysql = "if not exists (select 1 from Room where Rgrade=" + Rgrade + " and Rclass=" + Rclass + ") "
+                + "insert into Room(Rgrade,Rclass,RgroupMax,Rquitlock) values(" + Rgrade + "," + Rclass + ",6," + val + ") "
+                + "else update Room set Rquitlock=" + val
+                + " where Rgrade=" + Rgrade + " and Rclass=" + Rclass;
+            DbHelperSQL.ExecuteSql(mysql);
+        }
         public void SetRclassedit(int Rgrade, int Rclass,bool Rclassedit)
         {
             string mysql = "update Room set Rclassedit='" + Rclassedit + "' where  Rgrade=" + Rgrade + " and Rclass=" + Rclass;

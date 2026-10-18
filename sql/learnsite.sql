@@ -678,6 +678,7 @@ CREATE TABLE [dbo].[Room](
 	[Rip] [nvarchar](50) NULL,
 	[Rgauge] [bit] NULL,
 	[RgroupMax] [int] NULL,
+	[Rquitlock] [bit] NULL,
 	[Rclassedit] [bit] NULL,
 	[Rphotoedit] [bit] NULL,
 	[Rsexedit] [bit] NULL,
@@ -1588,6 +1589,8 @@ GO
 ALTER TABLE [dbo].[Room] ADD  DEFAULT ((1)) FOR [Rgauge]
 GO
 ALTER TABLE [dbo].[Room] ADD  DEFAULT ((0)) FOR [RgroupMax]
+GO
+ALTER TABLE [dbo].[Room] ADD  DEFAULT ((1)) FOR [Rquitlock]
 GO
 ALTER TABLE [dbo].[Room] ADD  DEFAULT ((0)) FOR [Rclassedit]
 GO
@@ -3101,6 +3104,14 @@ BEGIN
         CONSTRAINT [PK_xztrandqu] PRIMARY KEY CLUSTERED ([bankid] ASC, [qid] ASC)
     )
 END
+GO
+
+-- ----------------------------------------------------------------
+-- 1.9.4.16 ← UpdateTable1947  Room 新增成员退组锁定标记 Rquitlock
+-- 默认 1（锁定）：学生在「我的小组」不能自行退组；教师端分组页取消勾选即放行
+-- ----------------------------------------------------------------
+IF OBJECT_ID(N'[dbo].[Room]', N'U') IS NOT NULL AND COL_LENGTH(N'[dbo].[Room]', N'Rquitlock') IS NULL
+    ALTER TABLE [dbo].[Room] ADD [Rquitlock] BIT NOT NULL DEFAULT 1;
 GO
 
 -- === 迁移补齐结束 ===

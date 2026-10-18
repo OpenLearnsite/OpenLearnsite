@@ -3963,6 +3963,20 @@ namespace LearnSite.DBUtility
         }
 
         /// <summary>
+        /// 补丁 1947 — 教室表增加「锁定成员退组」标记 Room.Rquitlock
+        /// 默认 1（与分组页「锁定成员退组」默认勾选一致）：锁定时学生不能在「我的小组」自行退组，
+        /// 教师可在 teacher/grouping.aspx 取消勾选放行；状态按年级+班级持久化，不再是页面临时状态。
+        /// </summary>
+        public static void UpdateTable1947()
+        {
+            if (!DbHelperSQL.TabExists("Room")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Room' AND c.name='Rquitlock') " +
+                "ALTER TABLE Room ADD [Rquitlock] bit NOT NULL DEFAULT 1");
+        }
+
+        /// <summary>
         /// 补丁 1944 — 把 examext 附加表纳入统一迁移，升级/全新安装时自动补建，
         /// 无需再手工执行 examext/帮助说明/Createxztdb.sql。
         /// 结构取 examext 现有最新形态（含 xztexam.exsource、xztqutestrec.optstats、
