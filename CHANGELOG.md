@@ -9,6 +9,7 @@
 
 ### 问题修复
 - **收集表提交未计入课堂参与统计**：`student/qfc.ashx` 提交成功后补登 `Bll.MenuWorks.MarkDone`（按 `Ltype=40` 与收集表 id 反查 `Lid`），使 `teacher/learnrate.aspx` 的参与统计包含收集表；补登失败被捕获，不影响提交结果。
+- **评价控件在部分部署环境解析失败**：为使用 `GaugeSetup` / `GaugePanel` 的 32 个页面补页面级 `<%@ Register %>` 指令，不再只依赖 `web.config` 的 `<pages><controls>` 全局注册；当目标环境未加载该配置节（如沿用旧 `web.config` 或 Mono/XSP 覆盖配置）时，页面不会再因未知前缀抛解析异常。
 
 ### 升级增强
 - **Qf 计分补列脚本**：新增 `database/upgrade_qfscore_1931.sql`，提供 `QfTask.Qaswork/Qfull`、`QfData.Dscore/Dfull` 的幂等补列与核对查询，内容与迁移 1.9.4.19 等价，便于运维手动执行或排查。
@@ -16,7 +17,8 @@
 
 ### 涉及文件
 - 学生端：`student/Scm.master`、`student/Scm.master.cs`、`student/qfc.ashx`、`student/mycoursegauge.aspx(.cs)`、`css/theme/student/course-card.css`
-- 教师端：`pingjia/pingjia.aspx(.cs)`、`teacher/gaugesum.aspx.cs`、`teacher/gaugeterm.aspx.cs`
+- 教师端：`pingjia/pingjia.aspx(.cs)`、`teacher/gaugesum.aspx.cs`、`teacher/gaugeterm.aspx.cs`、`teacher/{ware,console,program,html,graph,kitymind,pixel,python,qrcode,topic,txtform,mission,excel}add|edit.aspx`、`teacher/qfshow.aspx`
+- 学生端补充：`student/{console,program,qfshow,showmission,topicdiscuss,txtform,ware}.aspx`（页面级控件注册）
 - 公共类：`App_Code/Common/CourseCard.cs`、`App_Code/Common/CoursePick.cs`（新增）
 - 脚本/文档：`database/upgrade_qfscore_1931.sql`、`docs/help/README.md`、`docs/help/teacher-gauge.md`、`docs/help/teacher-qf.md`、`help/teacher-gauge.html`、`website.xml`
 

@@ -1,5 +1,6 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher"
     AutoEventWireup="true" CodeFile="qfshow.aspx.cs" Inherits="teacher_qfshow" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGauge" TagName="GaugeSetup" Src="~/teacher/controls/GaugeSetup.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link href="../css/theme/teacher/admin-form.css" rel="stylesheet" />

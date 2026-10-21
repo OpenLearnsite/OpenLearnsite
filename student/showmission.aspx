@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" AutoEventWireup="true"  StylesheetTheme="Student"  CodeFile="showmission.aspx.cs" Inherits="Student_showmission" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGaugePanel" TagName="GaugePanel" Src="~/student/controls/GaugePanel.ascx" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="HeadContent" Runat="Server">
 <link rel="stylesheet" href="../js/vendors/vditor/index.css" />

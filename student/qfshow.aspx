@@ -1,5 +1,6 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" StylesheetTheme="Student"
     AutoEventWireup="true" CodeFile="qfshow.aspx.cs" Inherits="Student_qfshow" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGaugePanel" TagName="GaugePanel" Src="~/student/controls/GaugePanel.ascx" %>
 
 <%-- 本页专用样式：清掉母版给正文加的两层内边距（.scm-main 2rem、.scm-content-card 2rem），
      让收集表尽量往屏幕上方排。带 !important 是因为母版的 <style> 排在本块之后。
