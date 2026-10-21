@@ -56,7 +56,15 @@ namespace LearnSite.BLL
         {
             return dal.Update(model);
         }
-        
+
+        /// <summary>
+        /// 取该教师最近一次上课登记的时间（不限日期，v62 / T1 上课超时自动释放用）
+        /// </summary>
+        public bool GetLastDate(int Sstid, out DateTime last)
+        {
+            return dal.GetLastDate(Sstid, out last);
+        }
+
         /// <summary>
         /// 获取今日课程记录
         /// </summary>

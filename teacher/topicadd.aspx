@@ -31,6 +31,8 @@
                         </div>
                     </div>
                 </div>
+
+                <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
             </section>
 
             <section class="content-add-editor">

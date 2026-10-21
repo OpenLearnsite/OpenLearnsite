@@ -10,6 +10,10 @@
                     <i class="bi bi-ui-checks-grid" style="color: #c7d2fe;"></i> 自定义量化评价标准
                 </h1>
                 <p class="gauge-hero__subtitle">创建和管理作品互评的量化指标库，支持多种作品类型的评价维度配置</p>
+                <div style="margin-top:12px;">
+                    <a href="gaugeset.aspx" style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:9px;padding:7px 15px;font-size:13px;font-weight:700;text-decoration:none;">素养维度设置</a>
+                    <span style="font-size:12px;opacity:.85;margin-left:10px;">雷达图与成长档案用哪几个维度轴、以及新建学案的默认评价条目</span>
+                </div>
             </div>
 
             <div class="gauge-card">

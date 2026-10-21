@@ -48,6 +48,8 @@
                     <asp:DropDownList ID="DDLMgid" runat="server" Font-Size="9pt" Width="160px" Font-Names="Arial" CssClass="content-add-select"></asp:DropDownList>
                 </div>
             </div>
+
+            <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
         </section>
 
         <section class="content-add-editor">

@@ -17,6 +17,7 @@ public partial class Teacher_programedit : System.Web.UI.Page
                 Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "编程修改页面";
                 ShowMgid();
                 missionview();
+                ctlGauge.LoadByLxid(Int32.Parse(Request.QueryString["mcid"].ToString()), 5, Int32.Parse(Request.QueryString["mid"].ToString()));
             }
         }
         else
@@ -84,6 +85,7 @@ public partial class Teacher_programedit : System.Web.UI.Page
                 lmodel.Lshow = CheckPublish.Checked;
                 lmodel.Ltitle = Texttitle.Text.Trim();
                 lbll.UpdateMenuThree(lmodel);
+                ctlGauge.SaveByLxid(Int32.Parse(Mcid), lmodel.Ltype, Int32.Parse(Mid));
                 System.Threading.Thread.Sleep(500);
                 string url = "~/teacher/programshow.aspx?mcid=" + Mcid + "&mid=" + Mid;
                 Response.Redirect(url, false);

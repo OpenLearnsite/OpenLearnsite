@@ -9,6 +9,8 @@ public partial class teacher_excelshow : System.Web.UI.Page
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
+        if (Request.QueryString["mcid"] != null)
+            LinkGauge.NavigateUrl = "~/teacher/gaugeshow.aspx?cid=" + Request.QueryString["mcid"].ToString();
         if (!IsPostBack)
         {
             Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "表格处理主题页面";

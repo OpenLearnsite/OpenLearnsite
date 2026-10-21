@@ -35,6 +35,7 @@
                             OnClick="BtnEdit_Click" CssClass="admin-form-btn admin-form-btn--primary" />
                         <asp:Button ID="BtnReturnSmall" runat="server" Text="返回学案" ToolTip="返回"
                             OnClick="BtnReturnSmall_Click" CssClass="admin-form-btn admin-form-btn--secondary" />
+                        <asp:HyperLink ID="LinkGauge" runat="server" CssClass="admin-form-link" Text="查看学生自评" ToolTip="查看本班学生对本环节的自评" />
                     </div>
                 </div>
                 <div class="admin-form-kv">

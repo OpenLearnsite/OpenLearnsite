@@ -34,6 +34,8 @@
                         <asp:CheckBox ID="Publish" runat="server" Text="立即发布" CssClass="content-add-checkbox" />
                     </div>
                 </div>
+
+                <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
             </section>
 
             <!-- Editor Panel -->

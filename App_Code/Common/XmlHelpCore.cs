@@ -14,6 +14,7 @@ namespace LearnSite.Common
             XmlNodeList nodeList = xmlDoc.SelectSingleNode("/LearnSite/website").ChildNodes;
             foreach (XmlNode node in nodeList)
             {
+                if (node.NodeType != XmlNodeType.Element) continue;//跳过注释等非元素节点，否则强转会抛 XmlComment
                 XmlElement element = (XmlElement)node;
                 if (element.GetAttribute("key") == key)
                 {
@@ -32,6 +33,7 @@ namespace LearnSite.Common
             XmlNodeList nodeList = xmlDoc.SelectSingleNode("/LearnSite/website").ChildNodes;
             foreach (XmlNode node in nodeList)
             {
+                if (node.NodeType != XmlNodeType.Element) continue;//跳过注释等非元素节点，否则强转会抛 XmlComment
                 XmlElement element = (XmlElement)node;
                 if (element.GetAttribute("key") == key)
                 {

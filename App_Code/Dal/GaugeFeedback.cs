@@ -98,9 +98,9 @@ namespace LearnSite.DAL
 		{
 			StringBuilder strSql=new StringBuilder();
 			strSql.Append("insert into GaugeFeedback(");
-			strSql.Append("Fnum,Fgrade,Fclass,Fcid,Fmid,Fwid,Fgid,Fselect,Fscore,Fgood,Fdate,Fsid)");
+			strSql.Append("Fnum,Fgrade,Fclass,Fcid,Fmid,Fwid,Fgid,Fselect,Fscore,Fgood,Fdate,Fsid,Frole,Fterm,Flid)");
 			strSql.Append(" values (");
-			strSql.Append("@Fnum,@Fgrade,@Fclass,@Fcid,@Fmid,@Fwid,@Fgid,@Fselect,@Fscore,@Fgood,@Fdate,@Fsid)");
+			strSql.Append("@Fnum,@Fgrade,@Fclass,@Fcid,@Fmid,@Fwid,@Fgid,@Fselect,@Fscore,@Fgood,@Fdate,@Fsid,@Frole,@Fterm,@Flid)");
 			strSql.Append(";select @@IDENTITY");
 			SqlParameter[] parameters = {
 					new SqlParameter("@Fnum",  SqlDbType.NVarChar,50),
@@ -110,11 +110,14 @@ namespace LearnSite.DAL
 					new SqlParameter("@Fmid", SqlDbType.Int,4),
 					new SqlParameter("@Fwid", SqlDbType.Int,4),
 					new SqlParameter("@Fgid", SqlDbType.Int,4),
-					new SqlParameter("@Fselect", SqlDbType.NVarChar,50),
+					new SqlParameter("@Fselect", SqlDbType.NVarChar,500),
 					new SqlParameter("@Fscore", SqlDbType.Int,4),
 					new SqlParameter("@Fgood", SqlDbType.Bit,1),
 					new SqlParameter("@Fdate", SqlDbType.DateTime),
-					new SqlParameter("@Fsid", SqlDbType.Int,4)};
+					new SqlParameter("@Fsid", SqlDbType.Int,4),
+					new SqlParameter("@Frole", SqlDbType.Int,4),
+					new SqlParameter("@Fterm", SqlDbType.Int,4),
+					new SqlParameter("@Flid", SqlDbType.Int,4)};
 			parameters[0].Value = model.Fnum;
 			parameters[1].Value = model.Fgrade;
 			parameters[2].Value = model.Fclass;
@@ -127,6 +130,9 @@ namespace LearnSite.DAL
 			parameters[9].Value = model.Fgood;
 			parameters[10].Value = model.Fdate;
             parameters[11].Value = model.Fsid;
+            parameters[12].Value = (object)model.Frole ?? DBNull.Value;
+            parameters[13].Value = (object)model.Fterm ?? DBNull.Value;
+            parameters[14].Value = (object)model.Flid ?? DBNull.Value;
 
 			object obj = DbHelperSQL.GetSingle(strSql.ToString(),parameters);
 			if (obj == null)
@@ -155,7 +161,10 @@ namespace LearnSite.DAL
 			strSql.Append("Fselect=@Fselect,");
 			strSql.Append("Fscore=@Fscore,");
 			strSql.Append("Fgood=@Fgood,");
-			strSql.Append("Fdate=@Fdate");
+			strSql.Append("Fdate=@Fdate,");
+			strSql.Append("Frole=@Frole,");
+			strSql.Append("Fterm=@Fterm,");
+			strSql.Append("Flid=@Flid");
 			strSql.Append(" where Fid=@Fid");
 			SqlParameter[] parameters = {
 					new SqlParameter("@Fnum", SqlDbType.NVarChar,50),
@@ -165,10 +174,13 @@ namespace LearnSite.DAL
 					new SqlParameter("@Fmid", SqlDbType.Int,4),
 					new SqlParameter("@Fwid", SqlDbType.Int,4),
 					new SqlParameter("@Fgid", SqlDbType.Int,4),
-					new SqlParameter("@Fselect", SqlDbType.NVarChar,50),
+					new SqlParameter("@Fselect", SqlDbType.NVarChar,500),
 					new SqlParameter("@Fscore", SqlDbType.Int,4),
 					new SqlParameter("@Fgood", SqlDbType.Bit,1),
 					new SqlParameter("@Fdate", SqlDbType.DateTime),
+					new SqlParameter("@Frole", SqlDbType.Int,4),
+					new SqlParameter("@Fterm", SqlDbType.Int,4),
+					new SqlParameter("@Flid", SqlDbType.Int,4),
 					new SqlParameter("@Fid", SqlDbType.Int,4)};
 			parameters[0].Value = model.Fnum;
 			parameters[1].Value = model.Fgrade;
@@ -181,7 +193,10 @@ namespace LearnSite.DAL
 			parameters[8].Value = model.Fscore;
 			parameters[9].Value = model.Fgood;
 			parameters[10].Value = model.Fdate;
-			parameters[11].Value = model.Fid;
+			parameters[11].Value = (object)model.Frole ?? DBNull.Value;
+			parameters[12].Value = (object)model.Fterm ?? DBNull.Value;
+			parameters[13].Value = (object)model.Flid ?? DBNull.Value;
+			parameters[14].Value = model.Fid;
 
 			int rows=DbHelperSQL.ExecuteSql(strSql.ToString(),parameters);
 			if (rows > 0)
@@ -237,6 +252,70 @@ namespace LearnSite.DAL
 			}
 		}
 
+		/// <summary>
+		/// 删除某环节下同一评价人对同一被评人的评价（自评/互评重交时先删后插，保证可修改）
+		/// </summary>
+		public bool DeleteByLid(int Flid, int Frole, string Fnum, int Fsid)
+		{
+			StringBuilder strSql = new StringBuilder();
+			strSql.Append("delete from GaugeFeedback ");
+			strSql.Append(" where Flid=@Flid and Frole=@Frole and Fnum=@Fnum and Fsid=@Fsid");
+			SqlParameter[] parameters = {
+					new SqlParameter("@Flid", SqlDbType.Int,4),
+					new SqlParameter("@Frole", SqlDbType.Int,4),
+					new SqlParameter("@Fnum", SqlDbType.NVarChar,50),
+					new SqlParameter("@Fsid", SqlDbType.Int,4)};
+			parameters[0].Value = Flid;
+			parameters[1].Value = Frole;
+			parameters[2].Value = Fnum == null ? "" : Fnum;
+			parameters[3].Value = Fsid;
+
+			int rows = DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+			return rows > 0;
+		}
+
+        /// <summary>
+        /// 删除某环节（含整课评价 Lid）下的全部评价记录。
+        /// 只在「删除整课评价 / 删除环节」这类整体清理时使用。
+        /// </summary>
+        public bool DeleteByFlid(int Flid)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("delete from GaugeFeedback ");
+            strSql.Append(" where Flid=@Flid");
+            SqlParameter[] parameters = {
+					new SqlParameter("@Flid", SqlDbType.Int,4)};
+            parameters[0].Value = Flid;
+
+            int rows = DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+            return rows > 0;
+        }
+
+        /// <summary>
+        /// 某环节某角色下的全部评价记录
+        /// </summary>
+        public DataSet GetListByLidRole(int Flid, int Frole)
+		{
+			return GetList("Flid=" + Flid + " and Frole=" + Frole);
+		}
+
+		/// <summary>
+		/// 某学生某学期收到/给出的评价记录
+		/// </summary>
+		public DataSet GetListByNum(string Fnum, int Fterm, int Frole)
+		{
+			string where = "Fnum='" + (Fnum == null ? "" : Fnum.Replace("'", "''")) + "'";
+			if (Frole >= 0)
+			{
+				where = where + " and Frole=" + Frole;
+			}
+			if (Fterm > 0)
+			{
+				where = where + " and Fterm=" + Fterm;
+			}
+			return GetList(where);
+		}
+
 
 		/// <summary>
 		/// 得到一个对象实体
@@ -245,7 +324,7 @@ namespace LearnSite.DAL
 		{
 			
 			StringBuilder strSql=new StringBuilder();
-			strSql.Append("select  top 1 Fid,Fnum,Fgrade,Fclass,Fcid,Fmid,Fwid,Fgid,Fselect,Fscore,Fgood,Fdate from GaugeFeedback ");
+			strSql.Append("select  top 1 Fid,Fnum,Fgrade,Fclass,Fcid,Fmid,Fwid,Fgid,Fselect,Fscore,Fgood,Fdate,Fsid,Frole,Fterm,Flid from GaugeFeedback ");
 			strSql.Append(" where Fid=@Fid");
 			SqlParameter[] parameters = {
 					new SqlParameter("@Fid", SqlDbType.Int,4)
@@ -311,6 +390,22 @@ namespace LearnSite.DAL
 				{
 					model.Fdate=DateTime.Parse(ds.Tables[0].Rows[0]["Fdate"].ToString());
 				}
+				if(ds.Tables[0].Rows[0]["Fsid"]!=null && ds.Tables[0].Rows[0]["Fsid"].ToString()!="")
+				{
+					model.Fsid=int.Parse(ds.Tables[0].Rows[0]["Fsid"].ToString());
+				}
+				if(ds.Tables[0].Rows[0]["Frole"]!=null && ds.Tables[0].Rows[0]["Frole"].ToString()!="")
+				{
+					model.Frole=int.Parse(ds.Tables[0].Rows[0]["Frole"].ToString());
+				}
+				if(ds.Tables[0].Rows[0]["Fterm"]!=null && ds.Tables[0].Rows[0]["Fterm"].ToString()!="")
+				{
+					model.Fterm=int.Parse(ds.Tables[0].Rows[0]["Fterm"].ToString());
+				}
+				if(ds.Tables[0].Rows[0]["Flid"]!=null && ds.Tables[0].Rows[0]["Flid"].ToString()!="")
+				{
+					model.Flid=int.Parse(ds.Tables[0].Rows[0]["Flid"].ToString());
+				}
 				return model;
 			}
 			else
@@ -349,7 +444,7 @@ namespace LearnSite.DAL
 		public DataSet GetList(string strWhere)
 		{
 			StringBuilder strSql=new StringBuilder();
-			strSql.Append("select Fid,Fnum,Fgrade,Fclass,Fcid,Fmid,Fwid,Fgid,Fselect,Fscore,Fgood,Fdate ");
+			strSql.Append("select Fid,Fnum,Fgrade,Fclass,Fcid,Fmid,Fwid,Fgid,Fselect,Fscore,Fgood,Fdate,Fsid,Frole,Fterm,Flid ");
 			strSql.Append(" FROM GaugeFeedback ");
 			if(strWhere.Trim()!="")
 			{
@@ -379,7 +474,7 @@ namespace LearnSite.DAL
 			{
 				strSql.Append(" top "+Top.ToString());
 			}
-			strSql.Append(" Fid,Fnum,Fgrade,Fclass,Fcid,Fmid,Fwid,Fgid,Fselect,Fscore,Fgood,Fdate ");
+			strSql.Append(" Fid,Fnum,Fgrade,Fclass,Fcid,Fmid,Fwid,Fgid,Fselect,Fscore,Fgood,Fdate,Fsid,Frole,Fterm,Flid ");
 			strSql.Append(" FROM GaugeFeedback ");
 			if(strWhere.Trim()!="")
 			{

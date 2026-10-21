@@ -66,6 +66,15 @@ Inherits="pingjia_pingjia" %>
       />
       &nbsp;&nbsp;
       <asp:Button
+        ID="BtnGaugeTerm"
+        runat="server"
+        Text="学期汇总"
+        OnClick="BtnGaugeTerm_Click"
+        SkinID="BtnNormal"
+        ToolTip="打开课堂评价的学期汇总"
+      />
+      &nbsp;&nbsp;
+      <asp:Button
         ID="Btnback"
         runat="server"
         Text="返回"

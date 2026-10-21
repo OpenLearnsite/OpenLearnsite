@@ -61,6 +61,8 @@
                     </div>
                 </div>
                 <asp:Label ID="LabelLtype" runat="server" Text="8" Visible="false"></asp:Label>
+
+                <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
             </section>
 
             <section class="content-add-editor">

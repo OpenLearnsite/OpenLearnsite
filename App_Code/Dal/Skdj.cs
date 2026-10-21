@@ -256,6 +256,24 @@ private LearnSite.Model.Skdj DataRowToModel(DataRow row)
 }
 
 /// <summary>
+/// 取该教师最近一次上课登记的时间（MAX(Ssdate)，带时分秒）。v62 / T1。
+/// ⚠️ 不限日期 —— 因为 Room.Rset 只要不点「下课」就跨天残留，
+///    必须能取到"昨天 14:56"这种历史时间才能判出超时。
+/// 返回 false = 该教师从没登记过（此时调用方不释放，维持现状）。
+/// </summary>
+public bool GetLastDate(int Sstid, out DateTime last)
+{
+    last = DateTime.MinValue;
+    string sql = "SELECT MAX(Ssdate) FROM Skdj WHERE Sstid=" + Sstid;
+    object obj = DbHelperSQL.GetSingle(sql);
+    if (obj == null || obj == DBNull.Value)
+    {
+        return false;
+    }
+    return DateTime.TryParse(obj.ToString(), out last);
+}
+
+/// <summary>
 /// 获取今日课程记录
 /// </summary>
 public DataTable GetTodayRecords()

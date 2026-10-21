@@ -48,6 +48,8 @@
                 </div>
 
             </div>
+
+            <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
         </section>
 
         <!-- Editor panel -->

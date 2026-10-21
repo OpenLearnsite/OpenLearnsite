@@ -41,6 +41,8 @@
                     <asp:TextBox ID="TextBoxHtml" runat="server" Width="300px" CssClass="admin-form-input"></asp:TextBox>
                 </div>
             </div>
+
+            <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
         </section>
 
         <section class="admin-form-panel">

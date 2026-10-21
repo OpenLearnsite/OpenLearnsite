@@ -1,0 +1,307 @@
+@charset "utf-8";
+/* ═══════════════════════════════════════════════════════════════════
+   学生端 · 我的学案（卡片网格 + 学期选项卡）
+   --------------------------------------------------------------------
+   用在 student/myinfo.aspx（「我的学案」入口也指向它）。
+   设计取自 评价界面样板/学案评价汇总-页面预览图.html 的第 ③ 屏。
+
+   命名一律加 cc- 前缀，避免和母版 / StyleSheet.css 里的通用类撞车。
+   ═══════════════════════════════════════════════════════════════════ */
+
+.cc-wrap {
+    --cc-bg: #f5f6fb;
+    --cc-card: #ffffff;
+    --cc-line: #e3e8f0;
+    --cc-line-soft: #eef2f8;
+    --cc-ink: #0f172a;
+    --cc-ink-2: #475569;
+    --cc-ink-3: #94a3b8;
+    --cc-primary: #4f46e5;
+    --cc-primary-soft: #eef2ff;
+    --cc-primary-line: #c7d2fe;
+    --cc-ok: #059669;
+    --cc-ok-soft: #ecfdf5;
+    --cc-warn: #f59e0b;
+    --cc-warn-soft: #fffbeb;
+    --cc-radius: 16px;
+}
+
+/* ── 学期选项卡 ───────────────────────────────────────────────── */
+.cc-tabs {
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    background: #fff; border: 1px solid #e6ecf5; border-radius: 13px;
+    padding: 10px 14px; margin-bottom: 13px;
+}
+.cc-tabs-l {
+    font-size: 12.5px; font-weight: 800; color: #475569;
+    flex-shrink: 0; margin-right: 3px;
+}
+.cc-tab {
+    border: 1px solid var(--cc-line, #e3e8f0); background: #fff; color: #475569;
+    border-radius: 9px; padding: 6px 13px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; font-family: inherit; line-height: 1.4;
+    transition: border-color .16s, color .16s, background .16s;
+}
+.cc-tab:hover { border-color: #c7d2fe; color: #4f46e5; }
+.cc-tab.on {
+    background: #4f46e5; border-color: #4f46e5; color: #fff;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, .24);
+}
+.cc-tab.future {
+    color: #cbd5e1; border-style: dashed; cursor: default;
+}
+.cc-tab.future:hover { border-color: #e3e8f0; color: #cbd5e1; }
+.cc-cur { font-size: 10.5px; font-weight: 700; margin-left: 4px; opacity: .9; }
+
+/* ── 每个学期一块；默认只显示当前那块 ─────────────────────────── */
+.cc-pane { display: none; }
+.cc-pane.on { display: block; }
+
+/* ── 分段标题（未学 / 已学） ──────────────────────────────────── */
+.cc-sec {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 800; color: #1e293b;
+    margin: 2px 0 11px; padding-bottom: 8px;
+    border-bottom: 1px solid #eef2f8;
+}
+.cc-sec .cc-dot {
+    width: 6px; height: 18px; border-radius: 999px;
+    display: inline-block; flex-shrink: 0;
+}
+.cc-sec .cc-cnt {
+    font-size: 11px; font-weight: 800; color: #64748b;
+    background: #f1f5f9; border-radius: 999px; padding: 1px 8px;
+}
+
+/* ── 正方形卡片网格 ───────────────────────────────────────────── */
+.cc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+    gap: 13px;
+    margin-bottom: 20px;
+}
+.cc-card {
+    display: flex; flex-direction: column;
+    aspect-ratio: 1 / 1;
+    /* 默认高度：即使浏览器不认 aspect-ratio，卡片也不会塌成一条 */
+    min-height: 186px;
+    background: #fff; border: 1px solid #e6ecf5; border-radius: 14px;
+    overflow: hidden; position: relative;
+    transition: border-color .16s, box-shadow .16s, transform .16s;
+}
+.cc-card:hover {
+    border-color: #c7d2fe;
+    box-shadow: 0 10px 24px rgba(79, 70, 229, .13);
+    transform: translateY(-2px);
+}
+.cc-card.new { background: #fcfdff; }
+.cc-card.now { border-color: #c7d2fe; background: #f9faff; }
+
+.cc-link { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; text-decoration: none; color: inherit; }
+
+/* 封面区：固定占卡片 38% 高（学案没有缩略图，用彩色底 + 大图标撑住这块，
+   否则标题/进度会一路挤到顶上，卡片下半截空一大片）。 */
+.cc-bar {
+    position: relative;
+    height: 40%; min-height: 62px; flex: 0 0 auto;
+    background: linear-gradient(150deg, #fffbeb, #ffedd5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; line-height: 1;
+}
+.cc-card.now  .cc-bar { background: linear-gradient(150deg, #f5f3ff, #e0e7ff); }
+.cc-card.done .cc-bar { background: linear-gradient(150deg, #ecfdf5, #d1fae5); }
+.cc-ico { line-height: 1; }
+
+/* 状态角标：浮在封面区左上角 */
+.cc-st {
+    position: absolute; left: 9px; top: 8px;
+    font-size: 10.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px;
+    background: #fff; color: #b45309; border: 1px solid #fde68a;
+    white-space: nowrap; box-shadow: 0 1px 3px rgba(15, 23, 42, .07);
+}
+.cc-card.now  .cc-st { color: #4f46e5; border-color: #c7d2fe; }
+.cc-card.done .cc-st { color: #047857; border-color: #a7f3d0; }
+
+/* 卡身 */
+.cc-body { padding: 10px 12px 6px; flex: 1 1 auto; min-height: 0; }
+.cc-title {
+    font-size: 14px; font-weight: 800; color: #0f172a; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.cc-card:hover .cc-title { color: #4f46e5; }
+.cc-meta { font-size: 11.5px; color: #94a3b8; margin-top: 4px; font-weight: 600; }
+
+/* 作业完成情况 */
+.cc-prog {
+    display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-shrink: 0;
+    font-size: 10.5px; font-weight: 800; color: #64748b;
+}
+.cc-prog .cc-pb {
+    flex: 1 1 auto; height: 5px; background: #eef2f8;
+    border-radius: 999px; overflow: hidden; display: block;
+}
+.cc-prog .cc-pb i {
+    display: block; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #fcd34d, #f59e0b);
+}
+.cc-prog.done { color: #047857; }
+.cc-prog.done .cc-pb i { background: linear-gradient(90deg, #86efac, #22c55e); }
+.cc-prog.none { color: #b6c2d4; }
+
+/* 卡脚：等第角标 + 我的评价入口 */
+.cc-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 8px 12px 10px; flex-shrink: 0;
+    border-top: 1px solid #f1f5f9; background: #fcfdff;
+}
+.cc-card.done .cc-foot { background: #fbfefc; }
+.cc-empty { font-size: 11.5px; color: #b6c2d4; font-weight: 700; }
+
+.cc-entry {
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 7px;
+    border: 1px solid #c7d2fe; background: #eef2ff; color: #4f46e5;
+    white-space: nowrap; text-decoration: none;
+}
+.cc-entry:hover { background: #e0e7ff; }
+/* 尚未上线：位置先占住，不可点，也不显示成假链接 */
+.cc-entry.is-off {
+    border-style: dashed; border-color: #e2e8f0;
+    background: #f8fafc; color: #b6c2d4; cursor: not-allowed;
+}
+
+/* 等第小标签（与教师端同一套配色） */
+.cc-gr {
+    display: inline-block; font-size: 11px; font-weight: 800;
+    padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+}
+.cc-gr-1 { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.cc-gr-2 { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+.cc-gr-3 { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.cc-gr-4 { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+
+/* 空状态 */
+.cc-none {
+    grid-column: 1 / -1;
+    border: 1px dashed #e2e8f0; border-radius: 13px; background: #fbfcfe;
+    padding: 26px 16px; text-align: center;
+    font-size: 12.5px; color: #b6c2d4; font-weight: 600;
+}
+
+/* ── 右侧人物信息栏（统一成样板风格，不再用蓝色渐变小卡） ──────── */
+.cc-me {
+    border: 1px solid #e6ecf5; background: #fff;
+    border-radius: 16px; padding: 18px 16px;
+    display: flex; flex-direction: column; align-items: center;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, .05);
+}
+.cc-me-avatar { position: relative; width: 108px; height: 108px; margin-bottom: 14px; }
+.cc-me-avatar img {
+    width: 108px; height: 108px; border-radius: 50%;
+    object-fit: cover; border: 3px solid #fff;
+    box-shadow: 0 6px 16px rgba(79, 70, 229, .18);
+    position: relative; z-index: 1; background: #eef2ff;
+}
+.cc-me-rank {
+    position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%);
+    background: linear-gradient(135deg, #f59e0b, #ec4899);
+    color: #fff; font-size: 11px; font-weight: 800;
+    padding: 3px 8px; border-radius: 999px; z-index: 2;
+    border: 2px solid #fff; white-space: nowrap;
+    box-shadow: 0 3px 8px rgba(236, 72, 153, .28);
+    /* 内容其实是「个人等级图 + 换行 + 小组等级图」两张 16px 图标 ——
+       必须横排、且把 <br/> 去掉，否则会竖着顶破胶囊 */
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    line-height: 0; min-height: 20px;
+}
+.cc-me-rank br { display: none; }
+.cc-me-rank img {
+    display: block; width: 15px; height: 15px;
+    border: 0; vertical-align: middle;
+}
+.cc-me-name {
+    font-size: 15px; font-weight: 800; color: #0f172a;
+    text-align: center; line-height: 1.4;
+}
+.cc-me-rows {
+    width: 100%; margin-top: 15px;
+    display: flex; flex-direction: column; gap: 7px;
+}
+.cc-me-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 8px 11px;
+    border: 1px solid #eef2f8; border-radius: 10px; background: #fcfdff;
+    font-size: 12.5px;
+}
+.cc-me-k {
+    display: flex; align-items: center; gap: 6px;
+    color: #64748b; font-weight: 700; white-space: nowrap;
+}
+.cc-me-k i {
+    width: 6px; height: 6px; border-radius: 2px;
+    display: inline-block; flex-shrink: 0;
+}
+.cc-me-v {
+    color: #1e293b; font-weight: 800; text-align: right;
+    word-break: break-all; min-width: 0;
+}
+.cc-me-v.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px; font-weight: 600; color: #64748b; }
+
+/* 积分 / 行为习惯 双列小卡 */
+.cc-me-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 9px; }
+.cc-me-mini {
+    border: 1px solid #eef2f8; border-radius: 11px; background: #fcfdff;
+    padding: 9px 10px; text-align: center;
+}
+.cc-me-mini .k { font-size: 11px; color: #94a3b8; font-weight: 700; }
+.cc-me-mini .v { font-size: 19px; font-weight: 800; color: #4f46e5; line-height: 1.25; }
+.cc-me-mini .v small { font-size: 11px; color: #94a3b8; font-weight: 700; }
+.cc-me-mini.ok .v { color: #059669; }
+.cc-me-mini.warn .v { color: #b45309; }
+
+/* ── 今天签到的同学：多列小卡片（一个一行太占高度，一屏放得下全班） ── */
+.cc-online {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+    gap: 9px; width: 100%;
+}
+/* ⚠️ `DataList` 用 `RepeatLayout="Flow"` 时，ASP.NET 会在**每个 item 之间插一个 `<br />`**，
+   而 grid 里 `<br>` 也是一个网格项 → 23 个学生会变成 45 个网格项、
+   卡片之间一格一格空着（用户报的「上下左右都要空一个位置」）。
+   `display:none` 的元素不生成盒子、不参与 grid，直接干掉即可 ——
+   `.aspx` 里的标记与控件 ID 一个字都不用动。 */
+.cc-online br { display: none; }
+
+.cc-online-row {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 9px 6px 10px; border: 1px solid #eef2f8; border-radius: 11px;
+    background: #fcfdff; text-align: center; min-width: 0;
+    transition: border-color .14s, background .14s, box-shadow .14s;
+}
+.cc-online-row:hover {
+    border-color: #c7d2fe; background: #f8faff;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, .1);
+}
+.cc-online-row .cc-on-name {
+    font-weight: 700; color: #1e293b; font-size: 12.5px;
+    width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cc-online-row .cc-on-seat {
+    margin-top: 3px; font-size: 10.5px; font-weight: 600;
+    color: #94a3b8; white-space: nowrap;
+}
+.cc-online-head {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 800; color: #1e293b;
+    margin: 2px 0 11px; padding-bottom: 8px; border-bottom: 1px solid #eef2f8;
+}
+.cc-online-head .cc-cnt {
+    font-size: 11px; font-weight: 800; color: #64748b;
+    background: #f1f5f9; border-radius: 999px; padding: 1px 8px;
+}
+
+@media (max-width: 640px) {
+    .cc-grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
+    .cc-online { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 7px; }
+    .cc-card { min-height: 164px; }
+}

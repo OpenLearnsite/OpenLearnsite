@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>课堂评价 使用帮助</title>
+<style>
+    :root { --ink:#0f172a; --sub:#64748b; --line:#e2e8f0; --blue:#2563eb; --blue-bg:#eff6ff; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:0 20px 60px; background:#f8fafc; color:var(--ink);
+           font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif;
+           font-size:15px; line-height:1.85; }
+    .wrap { max-width:900px; margin:0 auto; }
+    header { padding:34px 0 18px; border-bottom:1px solid var(--line); }
+    header h1 { margin:0 0 8px; font-size:26px; }
+    header p { margin:0; color:var(--sub); font-size:14px; }
+    nav { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 20px; margin:22px 0 26px; }
+    nav b { display:block; font-size:13px; color:var(--sub); margin-bottom:6px; font-weight:700; }
+    nav a { display:inline-block; margin:0 14px 6px 0; color:var(--blue); text-decoration:none; font-size:14px; }
+    nav a:hover { text-decoration:underline; }
+    section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px 24px; margin-bottom:18px; }
+    section h2 { margin:0 0 14px; font-size:19px; padding-bottom:10px; border-bottom:1px solid #f1f5f9; }
+    section h3 { margin:22px 0 8px; font-size:16px; }
+    section h3:first-of-type { margin-top:6px; }
+    p { margin:8px 0; }
+    ul, ol { margin:8px 0; padding-left:22px; }
+    li { margin:5px 0; }
+    code { background:#f1f5f9; border-radius:5px; padding:1px 6px; font-family:Consolas,"Courier New",monospace; font-size:13px; color:#0f172a; }
+    table { width:100%; border-collapse:collapse; margin:10px 0; }
+    th, td { border:1px solid var(--line); padding:8px 12px; font-size:14px; text-align:left; vertical-align:top; }
+    th { background:#f8fafc; font-weight:700; color:#334155; white-space:nowrap; }
+    .tip { background:var(--blue-bg); border:1px solid #bfdbfe; color:#1d4ed8; border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; }
+    .warn { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; }
+    footer { text-align:center; color:#94a3b8; font-size:13px; margin-top:26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+    <h1>课堂评价（教师 / 学生）</h1>
+    <p>环节自评、组内互评与整课评价：教师在备课页开启评价，学生在活动页填写，教师再查看与汇总。</p>
+</header>
+
+<nav>
+    <b>目录</b>
+    <a href="#flow">一 整体流程</a>
+    <a href="#setup">二 全局设置与量规库</a>
+    <a href="#open">三 开启环节评价</a>
+    <a href="#student">四 学生完成评价</a>
+    <a href="#view">五 评价反馈浏览</a>
+    <a href="#faq">六 常见问题</a>
+    <a href="#pages">七 本章页面</a>
+</nav>
+
+<section id="intro">
+    <table>
+        <tr><th>项</th><th>内容</th></tr>
+        <tr>
+            <td>适用角色</td>
+            <td>教师、学生（量规与全局设置仅教师可改）</td>
+        </tr>
+        <tr>
+            <td>入口</td>
+            <td>
+                教师：备课 → 学案 / 活动<b>增改页</b>的「基础设置」区；母版导航「<b>量规 / 自评</b>」；<br />
+                学案评价汇总在<b>上课页</b>（<code>teacher/start.aspx</code>）「学习汇总」右侧的「<b>课堂评价</b>」链接；<br />
+                学期评价汇总在<b>学生评价页</b>（<code>pingjia/pingjia.aspx</code>）「学期查询」右侧的「<b>学期汇总</b>」按钮。
+            </td>
+        </tr>
+    </table>
+</section>
+
+<section id="flow">
+    <h2>一、整体流程</h2>
+    <p><b>教师设计量规库 → 开启自评或整课评价 → 学生端出现卡片 → 学生提交 → 教师查看 / 汇总。</b></p>
+</section>
+
+<section id="setup">
+    <h2>二、教师：全局设置与量规库</h2>
+    <ul>
+        <li>
+            <b>课堂评价全局设置</b> <code>teacher/gaugeset.aspx</code>：<br />
+            教师后台侧边导航「量规」→ <code>teacher/gauge.aspx</code> → 页面顶部蓝色按钮「<b>素养维度设置</b>」→ <code>teacher/gaugeset.aspx</code>。<br />
+            配置素养维度轴与默认评价条目，写入 <code>website.xml</code>。备课前配置。
+        </li>
+        <li>
+            <b>量规项管理</b> <code>teacher/gaugeitem.aspx</code>：<br />
+            教师后台侧边导航「量规」→ <code>gauge.aspx</code> 量规列表，点「添加量规」并让 AI 生成完成后，会自动跳到维护评价条目（素养类型 / 描述 / 分值 / 排序），支持 AI「追加生成」或「重新生成」。<br />
+            素养类型写成条目文本行首方括号（形如 <code>【计算思维】…</code>），雷达图靠它归轴；<b>无类型不影响评分</b>，只是不进雷达图。
+        </li>
+    </ul>
+</section>
+
+<section id="open">
+    <h2>三、教师：开启环节评价</h2>
+    <h3>1. 活动环节中的评价</h3>
+    <p>进入任一学案活动中的课堂内容<b>增 / 改页</b>（<code>teacher/{ware,console,program,html,graph,kitymind,pixel,python,qrcode,topic,txtform,mission,excel}add|edit</code> 等 24 个）。</p>
+    <p>在「活动设置」开启「<b>学生自评</b>」，默认关闭。开启后，学生在本环节页面的右边栏完成提交自评。</p>
+
+    <h3>2. 整课评价</h3>
+    <p>进入任一学案活动中，添加新课堂内容 ——「<b>整课评价</b>」内容（<code>teacher/gaugewhole.aspx</code>，新建时预填默认条目）。</p>
+</section>
+
+<section id="student">
+    <h2>四、学生：完成评价</h2>
+
+    <h3>1. 完成环节自评</h3>
+    <p>学生进入已开启评价的活动页（<code>student/{console,ware,program,showmission,topicdiscuss,txtform,qfshow}</code> 等）。</p>
+    <p>页面在完成活动任务后出现评价面板，按条目逐项选档位评分。</p>
+
+    <h3>2. 完成整课评价</h3>
+    <p>学生在导航栏目中整课评价里一次提交<b>自评 + 组内互评</b>，<b>已提交即拒绝修改</b>。</p>
+
+    <h3>3. 查看总体评价</h3>
+    <p>可以进入查看评价的本课视角的「我的评价」汇总。</p>
+</section>
+
+<section id="view">
+    <h2>五、教师：评价反馈浏览</h2>
+    <ol>
+        <li>上课页（<code>start.aspx</code>）「学习汇总」右侧的「课堂评价」链接，直接查看评价情况。</li>
+        <li>上课页 <code>start.aspx</code> → 课堂评价（<code>gaugesum.aspx</code>）→ 学期汇总（<code>gaugeterm.aspx</code>）。</li>
+    </ol>
+
+    <table>
+        <tr><th>页面</th><th>作用</th><th>入口 / 参数</th></tr>
+        <tr>
+            <td><code>teacher/gaugeshow.aspx</code></td>
+            <td>按<b>环节</b>查看学生自评（名单 / 应交人数 / 未填名单 / 撤销重评）</td>
+            <td>母版导航「自评」；9 个 <code>*show.aspx</code> 的「查看学生自评」；<code>?lid=</code> / <code>?cid=</code> / <code>?grade=</code> / <code>?class=</code></td>
+        </tr>
+        <tr>
+            <td><code>teacher/gaugesum.aspx</code></td>
+            <td><b>学案评价汇总 / 课堂评价</b>（取数走 <code>Bll/GaugeReport.cs</code>）</td>
+            <td>上课页 <code>start.aspx</code> 的「课堂评价」链接（位于「学习汇总」右侧），自动带 <code>?wgrade=&amp;wclass=&amp;wcid=</code>；也兼容旧的 <code>?grade=&amp;class=&amp;term=&amp;cid=</code></td>
+        </tr>
+        <tr>
+            <td><code>teacher/gaugeterm.aspx</code></td>
+            <td><b>学期评价汇总 / 学期汇总</b>（成绩查看 + 计分设置）</td>
+            <td>学生评价页 <code>pingjia/pingjia.aspx</code> 的「学期汇总」按钮（位于「学期查询」右侧），自动带 <code>?grade=&amp;class=</code></td>
+        </tr>
+        <tr>
+            <td><code>teacher/gaugewhole.aspx</code></td>
+            <td><b>整课评价</b>内容编辑（<code>Ltype=41</code>）</td>
+            <td><code>courseedit</code> / <code>courseshow</code> 增改内容；<code>?cid=&amp;lid=</code></td>
+        </tr>
+        <tr>
+            <td><code>teacher/courseshow.aspx</code></td>
+            <td>学案页「整课评价」入口（<code>HeroGaugeLink</code> / <code>LinkBtnWholeGauge</code>）及 40 / 41 类型分支</td>
+            <td>学案浏览页</td>
+        </tr>
+        <tr>
+            <td><code>teacher/workcheck.aspx</code></td>
+            <td>作品检查，含「环节自评分」列（<code>Labelself</code>）</td>
+            <td><code>?grade=&amp;cid=</code></td>
+        </tr>
+    </table>
+</section>
+
+<section id="faq">
+    <h2>六、常见问题</h2>
+    <table>
+        <tr><th>现象</th><th>可能原因</th><th>处理</th></tr>
+        <tr><td>学生端没有评价卡片</td><td>该环节未开启自评（<code>Tself</code>）</td><td>回内容增 / 改页的基础设置开启</td></tr>
+        <tr><td>打开评价页提示升级</td><td>数据库迁移未执行</td><td>先运行 <code>upgrade.aspx</code>（1.9.4.19–21）</td></tr>
+        <tr><td>名单为空</td><td>未选中年级 / 班级</td><td>页面上选好班级（支持 <code>?grade=&amp;class=</code> 预选）</td></tr>
+        <tr><td>学生无法重新评价</td><td>已有自评记录未撤销</td><td>教师在 <code>gaugeshow</code> 点「撤销」</td></tr>
+    </table>
+</section>
+
+<section id="pages">
+    <h2>七、本章页面</h2>
+    <table>
+        <tr><th>页面</th><th>作用</th></tr>
+        <tr><td><code>teacher/gaugeset.aspx</code></td><td>课堂评价全局设置（素养维度 / 默认条目）</td></tr>
+        <tr><td><code>teacher/gaugeitem.aspx</code></td><td>量规项管理（素养类型 / 描述 / 分值，支持 AI）</td></tr>
+        <tr><td><code>teacher/gaugeshow.aspx</code></td><td>按环节查看学生自评（母版导航「自评」）</td></tr>
+        <tr><td><code>teacher/gaugesum.aspx</code></td><td>学案评价汇总（上课页「课堂评价」链接进入）</td></tr>
+        <tr><td><code>teacher/gaugeterm.aspx</code></td><td>学期评价汇总 + 计分设置（评价页「学期汇总」按钮进入）</td></tr>
+        <tr><td><code>teacher/gaugewhole.aspx</code></td><td>整课评价内容编辑（<code>Ltype=41</code>）</td></tr>
+        <tr><td><code>student/gauge.aspx</code></td><td>学生整课评价卡片</td></tr>
+        <tr><td><code>student/mycoursegauge.aspx</code></td><td>学生「我的评价」汇总</td></tr>
+        <tr><td><code>student/controls/GaugePanel.ascx</code></td><td>学生端评价卡片控件</td></tr>
+        <tr><td><code>student/gauge-save.ashx</code></td><td>环节自评保存接口</td></tr>
+        <tr><td><code>student/gaugewhole-save.ashx</code></td><td>整课评价提交接口</td></tr>
+    </table>
+</section>
+
+<footer>课堂评价 使用帮助 · 本页由「学生自评查看」页右上角「使用帮助」打开</footer>
+
+</div>
+</body>
+</html>

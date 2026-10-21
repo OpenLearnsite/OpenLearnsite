@@ -29,6 +29,12 @@ namespace LearnSite.BLL
             return dal.GetListByQid(Qid, grade, classNum);
         }
 
+        /// <summary>取某学生已提交过的收集表 id 集合（学生端导航完成标识用）</summary>
+        public DataSet GetSubmittedQidsBySid(int Dsid)
+        {
+            return dal.GetSubmittedQidsBySid(Dsid);
+        }
+
         /// <summary>取某收集表最新的 N 条提交（按提交时间倒序）</summary>
         public DataSet GetLatestByQid(int Qid, int top)
         {
@@ -126,7 +132,38 @@ namespace LearnSite.BLL
             model.Dtime = DateTime.Now;
             model.Dip = Dip ?? "";
 
+            // 现行教学支架会在 Ddata 里带 score.total / score.max，提交即解析成数据分；
+            // 解析不出来（老支架 / 非支架问卷）保持 NULL = 未判分。
+            int got, full;
+            if (LearnSite.Common.QfScore.TryParse(model.Ddata, out got, out full) && got >= 0)
+            {
+                model.Dscore = got;
+                model.Dfull = full > 0 ? full : 0;
+            }
+
             return dal.Upsert(model, out Did);
+        }
+
+        /// <summary>
+        /// 某学案下所有「计入课堂评价」收集表的逐生得分（课堂评价结算用）。
+        /// </summary>
+        public DataSet GetScoreByCid(int Qcid, int grade, int classNum)
+        {
+            return dal.GetScoreByCid(Qcid, grade, classNum);
+        }
+
+        /// <summary>
+        /// 老师改了某张表的满分后，把该表尚未记满分的历史行 Dfull 补上（不追改已有快照）。
+        /// </summary>
+        public int FillFullByQid(int Qid, int Qfull)
+        {
+            return dal.FillFullByQid(Qid, Qfull);
+        }
+
+        /// <summary>某收集表已解析出的最高得分（给管理页做「建议满分」）。</summary>
+        public int MaxScoreByQid(int Qid)
+        {
+            return dal.MaxScoreByQid(Qid);
         }
 
         /// <summary>

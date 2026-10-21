@@ -70,8 +70,8 @@
                     <div class="score-options-container">
                         <asp:Repeater ID="rptAddOptions" runat="server">
                             <ItemTemplate>
-                                <button type="button" class="score-option-btn add" data-score="<%# Eval("score") %>" data-reason="<%# Eval("name") %>" onclick="toggleScoreOption(this)" autocomplete="off">
-                                <%# Eval("name") %> +<%# Eval("score") %>
+                                <button type="button" class="score-option-btn add" data-score="<%# Math.Abs(Convert.ToInt32(Eval("score"))) %>" data-reason="<%# Eval("name") %>" onclick="toggleScoreOption(this)" autocomplete="off">
+                                <%# Eval("name") %> +<%# Math.Abs(Convert.ToInt32(Eval("score"))) %>
                             </button>
                             </ItemTemplate>
                         </asp:Repeater>
@@ -84,8 +84,8 @@
                     <div class="score-options-container">
                         <asp:Repeater ID="rptSubOptions" runat="server">
                             <ItemTemplate>
-                                <button type="button" class="score-option-btn sub" data-score="<%# Eval("score") %>" data-reason="<%# Eval("name") %>" onclick="toggleScoreOption(this)" autocomplete="off">
-                                <%# Eval("name") %> -<%# Eval("score") %>
+                                <button type="button" class="score-option-btn sub" data-score="<%# Math.Abs(Convert.ToInt32(Eval("score"))) %>" data-reason="<%# Eval("name") %>" onclick="toggleScoreOption(this)" autocomplete="off">
+                                <%# Eval("name") %> -<%# Math.Abs(Convert.ToInt32(Eval("score"))) %>
                             </button>
                             </ItemTemplate>
                         </asp:Repeater>

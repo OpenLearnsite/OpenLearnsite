@@ -17,6 +17,13 @@ public partial class Student_program : System.Web.UI.Page
                 {
                     ShowMission();
                     ShowIpWorkDone();
+                    // 环节自评：提交作品后（MenuWorks 有记录）才在右边栏出现
+                    if (LearnSite.Common.WordProcess.IsNum(LabelLid.Text)
+                        && LearnSite.Common.WordProcess.IsNum(LabelMcid.Text)
+                        && LearnSite.Common.WordProcess.IsNum(LabelMid.Text))
+                    {
+                        ctlGauge.Bind(Int32.Parse(LabelLid.Text), Int32.Parse(LabelMcid.Text), Int32.Parse(LabelMid.Text), true);
+                    }
                 }
             }
         }

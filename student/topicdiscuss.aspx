@@ -159,6 +159,8 @@
     <div class="text-sm text-slate-400 mt-4">
         <anthem:Label ID="Labelnostu" runat="server"></anthem:Label>    
     </div>
+
+    <ucGaugePanel:GaugePanel ID="ctlGauge" runat="server" />
 </div>
 
 <!-- Image Lightbox Overlay -->

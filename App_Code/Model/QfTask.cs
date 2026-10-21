@@ -19,6 +19,8 @@ namespace LearnSite.Model
         private int _qowner;
         private int _qpublish;
         private DateTime _qdate;
+        private int _qaswork;
+        private int _qfull;
 
         /// <summary>
         /// 收集表ID（自增，对外即 qid）
@@ -81,6 +83,24 @@ namespace LearnSite.Model
         {
             set { _qdate = value; }
             get { return _qdate; }
+        }
+
+        /// <summary>
+        /// 这张表算不算「本学案的一件作品」（计入课堂评价）：0=不算 1=算
+        /// </summary>
+        public int Qaswork
+        {
+            set { _qaswork = value; }
+            get { return _qaswork; }
+        }
+
+        /// <summary>
+        /// 这张表的标准满分（老师填写；支架 JSON 通常只有得分没有满分）
+        /// </summary>
+        public int Qfull
+        {
+            set { _qfull = value; }
+            get { return _qfull; }
         }
         #endregion Model
     }

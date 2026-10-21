@@ -881,7 +881,9 @@ namespace LearnSite.DAL
         public DataTable GetCurrentTeachingClass(int Rhid)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select Rgrade,Rclass ");
+            // v62 / T2：必须带出 Rcid（本班正在上的学案），否则 start.aspx 只能落回列表第一项，
+            //           表现为「切页回来班级对、学案不对」。
+            strSql.Append("select Rgrade,Rclass,Rcid ");
             strSql.Append(" FROM Room ");
             strSql.Append(" where Rhid=@Rhid and Rset=1 order by Rgrade,Rclass");
             SqlParameter[] parameters = {

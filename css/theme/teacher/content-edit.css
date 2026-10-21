@@ -1,0 +1,96 @@
+/* ============================================================
+   环节编辑页统一视觉 —— 与对应「创建页」保持同一观感
+   ------------------------------------------------------------
+   基础结构样式来自 course-content-add.css（由 Teach.master.cs 全局引入），
+   本文件只做两件事：
+     1) 按环节覆盖 content-add-* 的主题色，使编辑页与创建页配色一致；
+     2) 统一正文编辑区尺寸，替换掉旧页面里硬编码的 780/800/830px。
+
+   适用页面：exceledit / htmledit / topicedit / txtformedit
+   ============================================================ */
+
+/* ---- 表格处理：对齐 exceladd.css 的绿色系 ---- */
+.excel-edit-page {
+    --content-add-page-bg: linear-gradient(180deg, #f8fafc 0%, #ecfdf5 100%);
+    --content-add-hero-bg: linear-gradient(135deg, #065f46 0%, #059669 52%, #34d399 100%);
+    --content-add-hero-shadow: 0 22px 45px -28px rgba(5, 150, 105, 0.65);
+    --content-add-primary-bg: #059669;
+    --content-add-primary-hover: #047857;
+    --content-add-primary-shadow: 0 14px 24px -18px rgba(5, 150, 105, 0.85);
+    --content-add-secondary-bg: #ecfdf5;
+    --content-add-secondary-hover: #d1fae5;
+    --content-add-secondary-border: #6ee7b7;
+    --content-add-secondary-fg: #064e3b;
+    --content-add-focus: #059669;
+    --content-add-focus-ring: rgba(5, 150, 105, 0.14);
+}
+
+/* ---- 网页：对齐 htmladd.css 的橙色系 ---- */
+.html-edit-page {
+    --content-add-page-bg: linear-gradient(180deg, #f8fafc 0%, #fff7ed 100%);
+    --content-add-hero-bg: linear-gradient(135deg, #9a3412 0%, #ea580c 55%, #fb923c 100%);
+    --content-add-hero-shadow: 0 22px 45px -28px rgba(234, 88, 12, 0.7);
+    --content-add-primary-bg: #ea580c;
+    --content-add-primary-hover: #c2410c;
+    --content-add-primary-shadow: 0 14px 24px -18px rgba(234, 88, 12, 0.8);
+    --content-add-secondary-bg: #fff7ed;
+    --content-add-secondary-fg: #9a3412;
+    --content-add-secondary-border: #fdba74;
+    --content-add-secondary-hover: #ffedd5;
+    --content-add-focus: #ea580c;
+    --content-add-focus-ring: rgba(234, 88, 12, 0.14);
+}
+
+/* ---- 讨论：对齐 topicadd.css 的靛蓝系 ---- */
+.topic-edit-page {
+    --content-add-page-bg: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+    --content-add-hero-bg: linear-gradient(135deg, #4338ca 0%, #4f46e5 55%, #818cf8 100%);
+    --content-add-hero-shadow: 0 22px 45px -28px rgba(79, 70, 229, 0.6);
+    --content-add-primary-bg: #4f46e5;
+    --content-add-primary-hover: #4338ca;
+    --content-add-primary-shadow: 0 14px 24px -18px rgba(79, 70, 229, 0.85);
+    --content-add-secondary-bg: #eef2ff;
+    --content-add-secondary-fg: #3730a3;
+    --content-add-secondary-border: #a5b4fc;
+    --content-add-secondary-hover: #e0e7ff;
+    --content-add-focus: #4f46e5;
+    --content-add-focus-ring: rgba(79, 70, 229, 0.14);
+}
+
+/* ---- 填表：对齐 txtformadd.css 的青色系 ---- */
+.txtform-edit-page {
+    --content-add-page-bg: linear-gradient(180deg, #f8fafc 0%, #ecfeff 100%);
+    --content-add-hero-bg: linear-gradient(135deg, #0f766e 0%, #0891b2 55%, #38bdf8 100%);
+    --content-add-hero-shadow: 0 22px 45px -28px rgba(8, 145, 178, 0.7);
+    --content-add-primary-bg: #0891b2;
+    --content-add-primary-hover: #0e7490;
+    --content-add-primary-shadow: 0 14px 24px -18px rgba(8, 145, 178, 0.72);
+    --content-add-secondary-bg: #ecfeff;
+    --content-add-secondary-fg: #0f766e;
+    --content-add-secondary-border: #a5f3fc;
+    --content-add-secondary-hover: #cffafe;
+    --content-add-focus: #0891b2;
+    --content-add-focus-ring: rgba(8, 145, 178, 0.14);
+}
+
+/* ---- 编辑区正文：统一宽度与高度（替换旧的 780/800/830px 硬编码）---- */
+.excel-edit-page .content-add-editor-stage textarea,
+.html-edit-page .content-add-editor-stage textarea,
+.topic-edit-page .content-add-editor-stage textarea,
+.txtform-edit-page .content-add-editor-stage textarea {
+    width: 100%;
+    height: 460px;
+    box-sizing: border-box;
+}
+
+/* ---- 「当前实例」链接：与内容区按钮同风格 ---- */
+.excel-edit-page .content-add-field .content-add-secondary,
+.html-edit-page .content-add-field .content-add-secondary,
+.topic-edit-page .content-add-field .content-add-secondary,
+.txtform-edit-page .content-add-field .content-add-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    text-decoration: none;
+}

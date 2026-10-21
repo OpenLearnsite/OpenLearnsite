@@ -16,6 +16,13 @@ public partial class Student_console : System.Web.UI.Page
             if (!IsPostBack)
             {
                 showConsole();
+                // 测评环节没有作品上传，学生自评直接显示（该环节开启时才渲染）
+                if (LearnSite.Common.WordProcess.IsNum(LabelLid.Text)
+                    && LearnSite.Common.WordProcess.IsNum(LabelCid.Text)
+                    && LearnSite.Common.WordProcess.IsNum(LabelNid.Text))
+                {
+                    ctlGauge.BindReady(Int32.Parse(LabelLid.Text), Int32.Parse(LabelCid.Text), Int32.Parse(LabelNid.Text));
+                }
             }
         }
         else

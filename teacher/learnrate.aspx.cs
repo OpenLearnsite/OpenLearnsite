@@ -100,6 +100,17 @@ public partial class teacher_learnrate : System.Web.UI.Page
             int count = e.Row.Cells.Count;
             for (int i = 2; i < count; i++)
             {
+                // int.MinValue：数据收集表 / 整课评价已提交，但没有停留时长（不写 MenuWorks）
+                int rawValue;
+                if (int.TryParse(e.Row.Cells[i].Text, out rawValue) && rawValue == int.MinValue)
+                {
+                    e.Row.Cells[i].BackColor = ColorTranslator.FromHtml("#dbeafe");
+                    e.Row.Cells[i].ToolTip = "已提交（未记录停留时长）";
+                    e.Row.Cells[i].BorderColor = ColorTranslator.FromHtml("#FFFFFF");
+                    e.Row.Cells[i].Text = "";
+                    continue;
+                }
+
                 if (e.Row.Cells[i].Text != "-1")
                 {                    
                     int sptime = Int32.Parse(e.Row.Cells[i].Text);
@@ -172,10 +183,17 @@ public partial class teacher_learnrate : System.Web.UI.Page
             for (int r = 0; r < dt.Rows.Count; r++)
             {
                 int spent;
-                if (int.TryParse(dt.Rows[r][c].ToString(), out spent) && spent > 0)
+                if (int.TryParse(dt.Rows[r][c].ToString(), out spent))
                 {
-                    completed++;
-                    totalSeconds += spent;
+                    // int.MinValue 是「已提交但无时长」，算完成人数，不参与平均时长
+                    if (spent == int.MinValue || spent > 0)
+                    {
+                        completed++;
+                    }
+                    if (spent > 0)
+                    {
+                        totalSeconds += spent;
+                    }
                 }
             }
 

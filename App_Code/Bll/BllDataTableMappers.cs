@@ -1999,6 +1999,22 @@ namespace LearnSite.BLL
                     {
                         model.Fdate = DateTime.Parse(dt.Rows[n]["Fdate"].ToString());
                     }
+                    if (dt.Columns.Contains("Fsid") && dt.Rows[n]["Fsid"] != null && dt.Rows[n]["Fsid"].ToString() != "")
+                    {
+                        model.Fsid = int.Parse(dt.Rows[n]["Fsid"].ToString());
+                    }
+                    if (dt.Columns.Contains("Frole") && dt.Rows[n]["Frole"] != null && dt.Rows[n]["Frole"].ToString() != "")
+                    {
+                        model.Frole = int.Parse(dt.Rows[n]["Frole"].ToString());
+                    }
+                    if (dt.Columns.Contains("Fterm") && dt.Rows[n]["Fterm"] != null && dt.Rows[n]["Fterm"].ToString() != "")
+                    {
+                        model.Fterm = int.Parse(dt.Rows[n]["Fterm"].ToString());
+                    }
+                    if (dt.Columns.Contains("Flid") && dt.Rows[n]["Flid"] != null && dt.Rows[n]["Flid"].ToString() != "")
+                    {
+                        model.Flid = int.Parse(dt.Rows[n]["Flid"].ToString());
+                    }
                     modelList.Add(model);
                 }
             }

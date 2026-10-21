@@ -231,6 +231,8 @@
                 </asp:Panel>
             </div>
         </div>
+
+        <ucGaugePanel:GaugePanel ID="ctlGauge" runat="server" />
     </div>
 
 </div>

@@ -22,6 +22,8 @@
 | 单功能页 · 备课（学案管理） | [teacher-course.md](teacher-course.md) | 教师 | 正文（学案列表 / 添加课堂内容 / 内容类型全表 / 学案仓库） |
 | 单功能页 · 检测与题库 | [teacher-exam.md](teacher-exam.md) | 教师 | 正文（三条链路 / 检测仪表盘 / 题库管理 / examext 教师与学生侧） |
 | 单功能页 · 课堂管理中心 | [teacher-manage.md](teacher-manage.md) | 教师 | 正文（四区块入口 / 内嵌学生名册 12 列 / 分组与权限 / 典型流程） |
+| 单功能页 · 课堂评价 | [teacher-gauge.md](teacher-gauge.md) | 教师 / 学生 | 正文（环节自评 / 整课评价 / 汇总） |
+| 单功能页 · 数据收集表 | [teacher-qf.md](teacher-qf.md) | 教师 / 学生 | 正文（建表 / 填报 / 逐生打分 / 大屏） |
 
 ## 命名与发布约定
 

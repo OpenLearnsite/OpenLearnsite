@@ -7,7 +7,7 @@
     <style type="text/css">
         * { margin:0; padding:0; box-sizing:border-box; }
         body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:#f8fafc; }
-        .att-page { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+        .att-page { display:flex; flex-direction:column; min-height:100vh; }
         /* 头部 */
         .att-hero {
             padding:16px 20px;
@@ -19,7 +19,7 @@
         .att-hero-sub { font-size:13px; opacity:.88; }
         .att-hero-sub strong { font-weight:700; }
         /* 内容 */
-        .att-content { flex:1; padding:12px 18px; display:flex; flex-direction:column; gap:10px; overflow:hidden; }
+        .att-content { flex:1; padding:12px 18px; display:flex; flex-direction:column; gap:10px; overflow:visible; }
         .att-row { display:flex; align-items:center; gap:10px; }
         .att-lbl { font-size:12px; font-weight:700; color:#475569; min-width:56px; flex-shrink:0; }
         .att-select {
@@ -28,11 +28,11 @@
             outline:none; cursor:pointer;
         }
         .att-select:focus { border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.12); }
-        /* 快捷评语 - 表格布局 */
-        .att-tags { border-collapse:separate; border-spacing:5px; width:100%; }
+        /* 快捷评语 - 表格布局（3 列）。fixed 布局 = 三列平分，400 宽时第 3 列不会被挤出屏幕 */
+        .att-tags { border-collapse:separate; border-spacing:4px; width:100%; table-layout:fixed; }
         .att-tags td {
-            padding:6px 10px; border-radius:8px; border:1.5px solid #e2e8f0;
-            background:#fff; font-size:12px; font-weight:600; color:#475569;
+            padding:4px 6px; border-radius:8px; border:1.5px solid #e2e8f0;
+            background:#fff; font-size:11.5px; font-weight:600; color:#475569;
             cursor:pointer; transition:all .12s; white-space:nowrap;
         }
         .att-tags td:hover { border-color:#93c5fd; background:#eff6ff; }
@@ -60,6 +60,31 @@
             transition:background .15s;
         }
         .att-btn:hover { background:#1d4ed8; }
+        /* v65：本课表现分明细（逐条可删；不限高、不出现内部滚动条） */
+        .att-hist { border:1px solid #e2e8f0; border-radius:10px; background:#fff; }
+        .att-hist-h {
+            display:flex; align-items:center; justify-content:space-between;
+            padding:5px 10px; background:#f8fafc; border-bottom:1px solid #eef2f7;
+            font-size:11.5px; font-weight:800; color:#475569;
+        }
+        .att-hist-h b { color:#2563eb; font-size:13px; }
+        .att-hist-item {
+            display:flex; align-items:center; gap:7px;
+            padding:5px 10px; border-bottom:1px dashed #eef2f7; font-size:12px;
+        }
+        .att-hist-item:last-of-type { border-bottom:0; }
+        .att-hist-item .h-score { flex:0 0 32px; font-weight:800; color:#64748b; }
+        .att-hist-item .h-score.p { color:#15803d; }
+        .att-hist-item .h-score.n { color:#b91c1c; }
+        .att-hist-item .h-note { flex:1 1 auto; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .att-hist-item .h-time { flex:0 0 auto; font-size:10.5px; color:#94a3b8; }
+        .att-hist-item .h-del {
+            flex:0 0 auto; width:18px; height:18px; line-height:15px; text-align:center;
+            border-radius:50%; background:#fee2e2; color:#b91c1c; font-size:13px; font-weight:800;
+            text-decoration:none; display:inline-block;
+        }
+        .att-hist-item .h-del:hover { background:#fecaca; }
+        .att-hist-empty { display:block; padding:10px; text-align:center; font-size:11.5px; color:#94a3b8; }
     </style>
 </head>
 <body>
@@ -71,46 +96,56 @@
             <div class="att-hero-sub">对 <strong><asp:Label ID="Labelname" runat="server"></asp:Label></strong> 同学进行评价</div>
         </div>
         <div class="att-content">
+            <%-- v64：本课表现分明细（最新的在最上面，× 可单条删除） --%>
+            <div class="att-hist">
+                <div class="att-hist-h">
+                    <span>本课表现分</span>
+                    <span>合计 <b><asp:Label ID="LabelhistTotal" runat="server" Text="0"></asp:Label></b></span>
+                </div>
+                <asp:Repeater ID="RptScore" runat="server" OnItemCommand="RptScore_ItemCommand">
+                    <ItemTemplate>
+                        <div class="att-hist-item">
+                            <span class='h-score <%# Convert.ToInt32(Eval("Sscore")) > 0 ? "p" : (Convert.ToInt32(Eval("Sscore")) < 0 ? "n" : "") %>'><%# Convert.ToInt32(Eval("Sscore")) > 0 ? "+" : "" %><%# Eval("Sscore") %></span>
+                            <span class="h-note" title='<%# Eval("Snote") %>'><%# Eval("Snote") %></span>
+                            <span class="h-time"><%# Eval("Scdate", "{0:HH:mm}") %></span>
+                            <asp:LinkButton ID="BtnDelHist" runat="server" CssClass="h-del" CommandName="Del"
+                                CommandArgument='<%# Eval("Scid") %>' ToolTip="删除这一条（分值一起退回）"
+                                OnClientClick="return confirm('删除这条评价？分值和评语会一起退回。');">×</asp:LinkButton>
+                        </div>
+                    </ItemTemplate>
+                </asp:Repeater>
+                <asp:Label ID="LabelNoHist" runat="server" Text="本课还没有加减分记录" CssClass="att-hist-empty"></asp:Label>
+            </div>
             <div class="att-row">
                 <span class="att-lbl">评分</span>
-                <asp:DropDownList ID="DDLatt" runat="server" Font-Size="9pt" CssClass="att-select">
-                    <asp:ListItem>5</asp:ListItem>
-                    <asp:ListItem>4</asp:ListItem>
-                    <asp:ListItem>3</asp:ListItem>
-                    <asp:ListItem>2</asp:ListItem>
-                    <asp:ListItem>1</asp:ListItem>
-                    <asp:ListItem>0</asp:ListItem>
-                    <asp:ListItem>-1</asp:ListItem>
-                    <asp:ListItem>-2</asp:ListItem>
-                    <asp:ListItem>-3</asp:ListItem>
-                    <asp:ListItem>-4</asp:ListItem>
-                    <asp:ListItem>-5</asp:ListItem>
+                <asp:DropDownList ID="DDLatt" runat="server" CssClass="att-select" style="font-size:9pt;">
+                    <asp:ListItem Value="5">5</asp:ListItem>
+                    <asp:ListItem Value="4">4</asp:ListItem>
+                    <asp:ListItem Value="3">3</asp:ListItem>
+                    <asp:ListItem Value="2">2</asp:ListItem>
+                    <asp:ListItem Value="1">1</asp:ListItem>
+                    <asp:ListItem Value="0" Selected="True">0</asp:ListItem>
+                    <asp:ListItem Value="-1">-1</asp:ListItem>
+                    <asp:ListItem Value="-2">-2</asp:ListItem>
+                    <asp:ListItem Value="-3">-3</asp:ListItem>
+                    <asp:ListItem Value="-4">-4</asp:ListItem>
+                    <asp:ListItem Value="-5">-5</asp:ListItem>
                 </asp:DropDownList>
             </div>
             <div>
-                <div class="att-lbl" style="margin-bottom:4px;">快捷评语</div>
-                <asp:RadioButtonList ID="RBLattitude" runat="server"
-                    onselectedindexchanged="RBLattitude_SelectedIndexChanged"
-                    RepeatColumns="3" AutoPostBack="True" CssClass="att-tags">
-                    <asp:ListItem Value="2">乐于助人</asp:ListItem>
-                    <asp:ListItem Value="1">表现优秀</asp:ListItem>
-                    <asp:ListItem Value="-1">有开小差</asp:ListItem>
-                    <asp:ListItem Value="-2">乱扔垃圾</asp:ListItem>
-                    <asp:ListItem Value="-3">上课迟到</asp:ListItem>
-                    <asp:ListItem Value="-4">损坏公物</asp:ListItem>
-                </asp:RadioButtonList>
+                <div class="att-lbl" style="margin-bottom:4px;">快捷评语<span style="font-weight:400;color:#94a3b8;">（计分设置）</span></div>
+                <asp:RadioButtonList ID="RBLattitude" runat="server" CssClass="att-tags" RepeatColumns="4" RepeatDirection="Horizontal"
+                    AutoPostBack="True" OnSelectedIndexChanged="RBLattitude_SelectedIndexChanged"></asp:RadioButtonList>
             </div>
             <div>
                 <div class="att-lbl" style="margin-bottom:4px;">自定义评语</div>
-                <asp:TextBox ID="TextBox2" runat="server" TextMode="MultiLine"
-                    ToolTip="填写好自定义评语后，请手动选择评分！"
-                    CssClass="att-textarea"></asp:TextBox>
+                <asp:TextBox ID="TextBox2" runat="server" TextMode="MultiLine" Rows="2" CssClass="att-textarea"
+                    ToolTip="填写好自定义评语后，请手动选择评分！"></asp:TextBox>
             </div>
         </div>
         <div class="att-footer">
             <span class="att-msg"><asp:Label ID="Labelmsg" runat="server"></asp:Label></span>
-            <asp:Button ID="Btnattitude" runat="server" Text="确定"
-                onclick="Btnattitude_Click" CssClass="att-btn" />
+            <asp:Button ID="Btnattitude" runat="server" Text="确定" CssClass="att-btn" onclick="Btnattitude_Click" />
         </div>
     </div>
     </form>

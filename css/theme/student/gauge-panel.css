@@ -1,0 +1,178 @@
+/* 环节评价 · 学生自评卡片（学生端右边栏） */
+
+.gauge-panel {
+    background: linear-gradient(160deg, #ffffff 0%, #f5f9ff 100%);
+    border: 1px solid #dbe6f5;
+    border-radius: 0.75rem;
+    padding: 14px 14px 12px;
+    margin-top: 12px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.gauge-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed #dbe6f5;
+    margin-bottom: 8px;
+}
+
+.gauge-panel-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+}
+
+.gauge-panel-state {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
+
+.gauge-panel-state.is-done {
+    color: #15803d;
+    background: #ecfdf5;
+    border-color: #bbf7d0;
+}
+
+.gauge-panel-sub {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #64748b;
+    margin-bottom: 10px;
+}
+
+.gauge-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.gauge-item {
+    padding: 8px 0;
+    border-bottom: 1px solid #eef2f7;
+}
+
+.gauge-item:last-child {
+    border-bottom: 0;
+}
+
+.gauge-item-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #1e293b;
+    margin-bottom: 6px;
+    word-break: break-word;
+}
+
+.gauge-item-no {
+    font-weight: 700;
+    color: #2563eb;
+    margin-right: 2px;
+}
+
+.gauge-levels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.gauge-level {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 3px 8px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+}
+
+.gauge-level:hover {
+    border-color: #bfdbfe;
+    background: #eff6ff;
+}
+
+.gauge-level.is-on {
+    color: #1d4ed8;
+    background: #dbeafe;
+    border-color: #93c5fd;
+    font-weight: 700;
+}
+
+.gauge-level input {
+    margin: 0;
+    accent-color: #2563eb;
+}
+
+.gauge-panel-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.gauge-panel-tip {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.gauge-panel-tip b {
+    color: #2563eb;
+    font-size: 13px;
+}
+
+.gauge-panel-submit {
+    margin-left: auto;
+    border: 0;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    cursor: pointer;
+    transition: filter 0.15s ease, opacity 0.15s ease;
+    white-space: nowrap;
+}
+
+.gauge-panel-submit:hover {
+    filter: brightness(1.06);
+}
+
+.gauge-panel-submit:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.gauge-panel-msg {
+    display: none;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.gauge-panel-msg.is-ok,
+.gauge-panel-msg.is-err {
+    display: block;
+}
+
+.gauge-panel-msg.is-ok {
+    color: #15803d;
+}
+
+.gauge-panel-msg.is-err {
+    color: #b91c1c;
+}

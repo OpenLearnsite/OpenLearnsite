@@ -8,6 +8,7 @@ public partial class Student_txtform : System.Web.UI.Page
 {
     protected string Mid = "0";
     protected string Lid = "0";
+    protected string Cid = "0";
     protected string Done = "false";
     protected string Snum = "";
     protected string Sname = "";
@@ -27,6 +28,12 @@ public partial class Student_txtform : System.Web.UI.Page
                 {
                     showMid();
                     ShowTxtForm();
+                    // 填表环节：提交后（Done=true）才在右边栏显示学生自评；
+                    // 模拟学生（教师预览）不受此限制，否则教师端无法预览自评卡片
+                    if ((Done == "true" || ctlGauge.IsPreviewStudent) && LearnSite.Common.WordProcess.IsNum(Lid) && LearnSite.Common.WordProcess.IsNum(Mid))
+                    {
+                        ctlGauge.BindReady(Int32.Parse(Lid), Int32.Parse(Cid), Int32.Parse(Mid));
+                    }
                 }
             }
         }
@@ -45,6 +52,10 @@ public partial class Student_txtform : System.Web.UI.Page
              LearnSite.Model.ListMenu lmodel = new LearnSite.Model.ListMenu();
              lmodel = lbll.GetModel(Int32.Parse(Lid));
              Mid = lmodel.Lxid.ToString();
+             if (lmodel.Lcid.HasValue)
+             {
+                 Cid = lmodel.Lcid.Value.ToString();
+             }
          }
     }
 

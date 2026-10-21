@@ -182,6 +182,7 @@ public partial class Student_showmission : System.Web.UI.Page
                 }
 
                 ImageType.ImageUrl = "~/images/filetype/" + LabelMfiletype.Text.ToLower() + ".gif";
+                ctlGauge.Bind(Int32.Parse(Lid), lmodel.Lcid.Value, lmodel.Lxid.Value, isupload);
                 ShowIpWorkDone();
             }
             else
@@ -523,12 +524,15 @@ public partial class Student_showmission : System.Web.UI.Page
     {
         if (LabelMid.Text != "")
         {
-            LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
-            int aaSgroup = sbll.GetSgroup(cook.Sid);
-            if (aaSgroup <= 0)
-                aaSgroup = cook.Sgroup;
+            // 第 1 参传的是**该生自己的 Sid**（不是组号）。
+            // Dal.Works.GetGroupWorks 会用这个 Sid 反查所属 Sgroup 值与该生的 Sgrade/Sclass，
+            // 再做「Sgrade + Sclass + Sgroup」三收口：
+            //   · 对老数据（Sgroup 存的是组长 Sid）成立
+            //   · 对新数据（Sgroup 存的是组号 1..n）也成立
+            // 早先 Dal 拿这个值直接去匹配 Sgroup 列，恒不相等 ⇒ 组长一个组员都看不到。
+            int aaSid = cook.Sid;
             LearnSite.BLL.Works wbll = new LearnSite.BLL.Works();
-            GVgwork.DataSource = wbll.GetGroupWorks(aaSgroup, Int32.Parse(LabelMid.Text));
+            GVgwork.DataSource = wbll.GetGroupWorks(aaSid, Int32.Parse(LabelMid.Text));
             GVgwork.DataBind();
         }
     }

@@ -91,6 +91,39 @@ namespace LearnSite.BLL
 		}
 
 		/// <summary>
+		/// 删除某环节下同一评价人对同一被评人的评价（自评/互评重交时先删后插）
+		/// </summary>
+		public bool DeleteByLid(int Flid, int Frole, string Fnum, int Fsid)
+		{
+			return dal.DeleteByLid(Flid, Frole, Fnum, Fsid);
+		}
+
+		/// <summary>
+		/// 删除某环节（含整课评价 Lid）下的全部评价记录。
+		/// 只在「删除整课评价 / 删除环节」这类整体清理时使用。
+		/// </summary>
+		public bool DeleteByFlid(int Flid)
+		{
+			return dal.DeleteByFlid(Flid);
+		}
+
+		/// <summary>
+		/// 某环节某角色下的全部评价记录
+		/// </summary>
+		public DataSet GetListByLidRole(int Flid, int Frole)
+		{
+			return dal.GetListByLidRole(Flid, Frole);
+		}
+
+		/// <summary>
+		/// 某学生某学期收到/给出的评价记录
+		/// </summary>
+		public DataSet GetListByNum(string Fnum, int Fterm, int Frole)
+		{
+			return dal.GetListByNum(Fnum, Fterm, Frole);
+		}
+
+		/// <summary>
 		/// 得到一个对象实体
 		/// </summary>
 		public LearnSite.Model.GaugeFeedback GetModel(int Fid)

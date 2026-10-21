@@ -9,6 +9,8 @@
             Width="300px"  CssClass="px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300"></asp:TextBox>
         <asp:CheckBox ID="CheckPublish" runat="server" Text="是否发布"  Checked="True" />
 </div>
+
+    <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
     <div  >
         <div style="margin:0 0 10px 0; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span style="font-size:13px;font-weight:700;color:#334155;">编辑器：</span>

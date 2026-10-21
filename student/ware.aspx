@@ -71,6 +71,9 @@
 
             <div id="msg" class="text-red-500 font-bold text-sm min-h-[1.5rem]"></div>
         </div>
+
+        <!-- 环节自评：保存作品后（MenuWorks 有记录）才出现 -->
+        <ucGaugePanel:GaugePanel ID="ctlGauge" runat="server" />
     </div>
 </div>
 

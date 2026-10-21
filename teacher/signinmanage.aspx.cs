@@ -44,7 +44,7 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
 
     private void LoadScoreOptions()
     {
-        string optionsJson = LearnSite.Common.XmlHelp.GetScoreOptions();
+        string optionsJson = new LearnSite.BLL.GaugeScoreOption().GetJson();
         if (string.IsNullOrEmpty(optionsJson) || optionsJson == "0")
         {
             InitDefaultOptions();
@@ -91,9 +91,29 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
 
     private void SaveScoreOptions()
     {
-        var options = new ScoreOptions { add = AddOptions, sub = SubOptions };
-        string json = JsonConvert.SerializeObject(options);
-        LearnSite.Common.XmlHelp.SetScoreOptions(json);
+        // 快捷评语已入库（GaugeScoreOption 结构表）：整表替换
+        List<LearnSite.Model.GaugeScoreOption> rows = new List<LearnSite.Model.GaugeScoreOption>();
+        foreach (ScoreOption o in AddOptions)
+        {
+            rows.Add(new LearnSite.Model.GaugeScoreOption
+            {
+                Okind = "add",
+                Oname = o.name,
+                Oscore = o.score,
+                Oicon = o.icon
+            });
+        }
+        foreach (ScoreOption o in SubOptions)
+        {
+            rows.Add(new LearnSite.Model.GaugeScoreOption
+            {
+                Okind = "sub",
+                Oname = o.name,
+                Oscore = o.score,
+                Oicon = o.icon
+            });
+        }
+        new LearnSite.BLL.GaugeScoreOption().SaveAll(rows);
     }
 
     private void BindScoreOptions()
