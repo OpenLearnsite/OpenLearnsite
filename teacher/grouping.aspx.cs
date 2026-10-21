@@ -16,10 +16,41 @@ public partial class Teacher_grouping : System.Web.UI.Page
             if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
             {
                 showStudents();
-                showGroups();                
+                showGroups();
+                BindQuitLock();                
             }
         }
     }
+
+    /// <summary>
+    /// 按班级读取持久化的「锁定成员退组」标记，页面打开时回显真实状态
+    /// </summary>
+    private void BindQuitLock()
+    {
+        if (Request.QueryString["sgrade"] != null && Request.QueryString["sclass"] != null)
+        {
+            int sgrade = Int32.Parse(Request.QueryString["sgrade"].ToString());
+            int sclass = Int32.Parse(Request.QueryString["sclass"].ToString());
+            LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+            CkQuit.Checked = rbll.GetRquitlock(sgrade, sclass) == 1;
+        }
+    }
+
+    /// <summary>
+    /// 勾选/取消「锁定成员退组」时立即按班级持久化，避免离开页面后状态丢失
+    /// </summary>
+    protected void CkQuit_CheckedChanged(object sender, EventArgs e)
+    {
+        if (Request.QueryString["sgrade"] != null && Request.QueryString["sclass"] != null)
+        {
+            int sgrade = Int32.Parse(Request.QueryString["sgrade"].ToString());
+            int sclass = Int32.Parse(Request.QueryString["sclass"].ToString());
+            LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+            rbll.SetRquitlock(sgrade, sclass, CkQuit.Checked);
+            LearnSite.Common.WordProcess.Alert(CkQuit.Checked ? "已锁定本班成员退组。" : "已允许本班成员自行退组。", Page);
+        }
+    }
+
     private void showStudents()
     {
         if (Request.QueryString["sgrade"] != null && Request.QueryString["sclass"] != null)
@@ -78,16 +109,24 @@ public partial class Teacher_grouping : System.Web.UI.Page
         {
             if (CkQuit.Checked)
             {
-                LearnSite.Common.WordProcess.Alert("请先将下面选中的成员锁定退组取消打勾后再尝试！", this.Page);
+                LearnSite.Common.WordProcess.Alert("本班已锁定成员退组，请先取消「锁定成员退组」勾选后再尝试！", this.Page);
             }
             else
             {
                 int sid = Int32.Parse(e.CommandArgument.ToString());
                 LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
-                sbll.QuitThitGroup(sid);
-                System.Threading.Thread.Sleep(300);
-                showStudents();
-                showGroups();
+                if (sbll.IsLeaderSid(sid))
+                {
+                    LearnSite.Common.WordProcess.Alert("该同学是本组组长，不能直接退组，请先撤销其组长任命。", this.Page);
+                }
+                else
+                {
+                    sbll.QuitThitGroup(sid);
+                    System.Threading.Thread.Sleep(300);
+                    showStudents();
+                    showGroups();
+                    LearnSite.Common.WordProcess.Alert("已将该同学退组。", this.Page);
+                }
             }
         }
     }
@@ -168,6 +207,7 @@ public partial class Teacher_grouping : System.Web.UI.Page
                     showStudents();
                     showGroups();
                     CkQuit.Checked = true;
+                    rbll.SetRquitlock(sgrade, sclass, true);
                 }
                 else
                 {

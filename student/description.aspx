@@ -1,12 +1,14 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" AutoEventWireup="true" StylesheetTheme="Student"  CodeFile="description.aspx.cs" Inherits="Student_description" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
+<script src="../markdown/lib/marked.min.js"></script>
+<link href="../css/theme/teacher/content-show-markdown.css" rel="stylesheet" />
 <style>
     #Mcontent.mission-show-content img,
     #Mcontent img {
-        max-width: 500px !important;
-        width: auto !important;
+        max-width: 100% !important;
         height: auto !important;
+        border-radius: 0.75rem;
     }
 </style>
 <div class="w-full mx-auto space-y-6" style="max-width:none;">
@@ -32,7 +34,7 @@
         <!-- Content Area -->
         <div id="Mcontent" class="mt-8 text-slate-700 leading-loose text-lg mission-show-content" style="word-wrap:break-word; word-break:break-word;" runat="server">	
         </div>
-        <style>#Mcontent img { max-width: 500px !important; width: auto !important; height: auto !important; }</style>
+        <style>#Mcontent img { max-width: 100% !important; height: auto !important; border-radius: 0.75rem; }</style>
         
         <!-- Star Rating Section -->
         <div class="mt-8 pt-6 border-t border-slate-100">
@@ -115,39 +117,11 @@
              document.getElementById(btnid).disabled = false;
         }
     }
-        
-    (function() {
-        function fixImages() {
-            var mcontent = document.getElementById('<%= Mcontent.ClientID %>');
-            if (!mcontent) {
-                mcontent = document.querySelector('[id$="Mcontent"]') || document.getElementById('Mcontent');
-            }
-            if (!mcontent) {
-                return;
-            }
-            
-            var imgs = mcontent.getElementsByTagName('img');
-            
-            for (var i = 0; i < imgs.length; i++) {
-                var img = imgs[i];
-
-                img.removeAttribute('width');
-                img.removeAttribute('height');
-                img.style.maxWidth = '500px';
-                img.style.width = 'auto';
-                img.style.height = 'auto';
-            }
-        }
-
-        fixImages();
-        setTimeout(fixImages, 100);
-        setTimeout(fixImages, 300);
-        setTimeout(fixImages, 500);
-
-        window.addEventListener('load', function() {
-            fixImages();
-            setTimeout(fixImages, 200);
-        });
-    })();
 </script>
+<script type="text/javascript">
+    window.__contentShowMarkdown = {
+        contentId: '<%= Mcontent.ClientID %>'
+    };
+</script>
+<script type="text/javascript" src="../js/content-show-markdown.js"></script>
 </asp:Content>

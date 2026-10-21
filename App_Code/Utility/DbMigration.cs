@@ -178,6 +178,9 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.11", Description = "补题：SurveyQuestion 表补齐出题人/状态/配置/长度等字段（ChuTiRen/ChuTiRenID/ZhuangTai/DianZan/CanKaoYe/Qtype/QuestionConfig/MinLength/MaxLength/Required/SortOrder）", Apply = UpdateGrade.UpdateTableSurveyQuestionFields },
             new MigrationEntry { Version = "1.9.4.12", Description = "教师表增加评分权重设置字段 Teacher.Hscoreweight（pingjia.aspx 权重/勾选持久化）", Apply = UpdateGrade.UpdateTable1943 },
             new MigrationEntry { Version = "1.9.4.13", Description = "把 examext 附加表纳入统一迁移自动补建（xztunit/xztquesdb/xztimgdb/xztexam/xztqutestrec/xztstscore/xztsysset/xztrandqu）", Apply = UpdateGrade.UpdateTable1944 },
+            new MigrationEntry { Version = "1.9.4.14", Description = "AIProvider 增加归属教师字段 Hid（API Key 与教师账号+班级绑定）", Apply = UpdateGrade.UpdateTable1945 },
+            new MigrationEntry { Version = "1.9.4.15", Description = "Mission 增加完成方式标记 Mdatacollect（0=普通记录，1=数据收集）", Apply = UpdateGrade.UpdateTable1946 },
+            new MigrationEntry { Version = "1.9.4.16", Description = "Room 增加成员退组锁定标记 Rquitlock（锁定状态按班级持久化）", Apply = UpdateGrade.UpdateTable1947 },
         };
 
         // ---------------------------------------------------------------
@@ -233,6 +236,23 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
                     pending.Add(m);
             }
             return pending;
+        }
+
+        /// <summary>
+        /// 是否存在尚未执行的迁移（供入口页判断是否提示升级）。
+        /// 检测过程中任何异常都返回 false，避免因读取迁移表失败而阻塞正常访问。
+        /// </summary>
+        public static bool HasPendingMigrations()
+        {
+            try
+            {
+                List<MigrationEntry> pending = GetPendingMigrations();
+                return pending != null && pending.Count > 0;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>

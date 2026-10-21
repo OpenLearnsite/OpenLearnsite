@@ -176,6 +176,11 @@ namespace LearnSite.Common
                 case "dae":
                     str = WordProcess.daehtml(Wurl);
                     break;
+                case "glb":
+                case "gltf":
+                case "stl":
+                    str = WordProcess.model3dhtml(Wurl, Wtype);
+                    break;
                 case "dxf":
                     str = WordProcess.dxfhtml(Wurl);
                     break;

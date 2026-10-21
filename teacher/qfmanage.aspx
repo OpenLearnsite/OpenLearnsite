@@ -147,6 +147,15 @@
                 <asp:Literal ID="LitAccess" runat="server" />
             </div>
         </div>
+
+        <div class="qf-card">
+            <div class="qf-card-head">
+                <span class="qf-card-title">最新提交（3 条）</span>
+            </div>
+            <div class="qf-card-body">
+                <asp:Literal ID="LitRecentSubmits" runat="server" />
+            </div>
+        </div>
     </asp:Panel>
 </div>
 </asp:Content>

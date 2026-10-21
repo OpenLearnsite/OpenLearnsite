@@ -227,6 +227,44 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         LitClientJs.Text = Html(ResolveUrl("~/js/qf-client.js"));
 
         BindAccessInfo(task);
+        BindRecentSubmits(task.Qid);
+    }
+
+    /// <summary>展示该收集表最新提交的 3 条记录：序号 / json内容 / 时间</summary>
+    private void BindRecentSubmits(int qid)
+    {
+        DataSet ds = dataBll.GetLatestByQid(qid, 3);
+        DataTable dt = ds == null ? null : ds.Tables[0];
+
+        if (dt == null || dt.Rows.Count == 0)
+        {
+            LitRecentSubmits.Text = "<div class=\"qf-empty\">还没有学生提交记录。</div>";
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.Append("<table class=\"qf-table\"><thead><tr>");
+        sb.Append("<th style=\"width:60px;\">序号</th><th>json内容</th><th style=\"width:170px;\">时间</th>");
+        sb.Append("</tr></thead><tbody>");
+
+        int index = 1;
+        foreach (DataRow row in dt.Rows)
+        {
+            string ddata = row["Ddata"] == null ? "" : row["Ddata"].ToString();
+            string time = row["Dtime"] == DBNull.Value
+                ? ""
+                : Convert.ToDateTime(row["Dtime"]).ToString("yyyy-MM-dd HH:mm:ss");
+
+            sb.Append("<tr>");
+            sb.Append("<td>").Append(index).Append("</td>");
+            sb.Append("<td><span class=\"qf-json\">").Append(Html(ddata)).Append("</span></td>");
+            sb.Append("<td>").Append(Html(time)).Append("</td>");
+            sb.Append("</tr>");
+            index++;
+        }
+
+        sb.Append("</tbody></table>");
+        LitRecentSubmits.Text = sb.ToString();
     }
 
     private void BindAccessInfo(LearnSite.Model.QfTask task)

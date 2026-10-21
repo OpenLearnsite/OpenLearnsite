@@ -116,6 +116,23 @@
     }
 
     /**
+     * 提交成功后通知外层页面。学生课件页（student/ware.aspx）内嵌收集页时，
+     * 用它自动刷新一次，使「已提交/完成课堂活动任务」状态即时更新。
+     * 收集页直接作为顶层页面打开时 window.parent === window，不发送。
+     */
+    function notifyParentSubmitted(err, res) {
+        if (err || !res || !res.success) {
+            return;
+        }
+        try {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage(JSON.stringify({ qfSubmitted: true, qid: QF.id }), "*");
+            }
+        } catch (e) {
+        }
+    }
+
+    /**
      * 提交数据。data 必须是普通对象；同一 qid 同一学生重复提交是“修改”，不会新增。
      * cb(err, res)：成功时 res.updated 为 true 表示改的是已有记录。
      */
@@ -133,7 +150,12 @@
             }
             return;
         }
-        request("POST", buildUrl(""), { action: "submit", data: data || {} }, cb);
+        request("POST", buildUrl(""), { action: "submit", data: data || {} }, function (err, res) {
+            notifyParentSubmitted(err, res);
+            if (typeof cb === "function") {
+                cb(err, res);
+            }
+        });
     };
 
     /** 读取上次提交（回填表单用）。cb(err, res)，res.mine 为空表示还没提交过。

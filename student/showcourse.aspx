@@ -3,6 +3,8 @@ EnableTheming="false" Validaterequest="false" AutoEventWireup="true"
 CodeFile="showcourse.aspx.cs" Inherits="Student_showcourse"
 ResponseEncoding="utf-8" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
+  <script src="../markdown/lib/marked.min.js"></script>
+  <link href="../css/theme/teacher/content-show-markdown.css" rel="stylesheet" />
   <style type="text/css">
     .student-doc-wrap {
       background: transparent;
@@ -184,4 +186,11 @@ ResponseEncoding="utf-8" %>
       ></div>
     </div>
   </div>
+
+  <script type="text/javascript">
+    window.__contentShowMarkdown = {
+      contentId: '<%= Ccontent.ClientID %>'
+    };
+  </script>
+  <script type="text/javascript" src="../js/content-show-markdown.js"></script>
 </asp:Content>

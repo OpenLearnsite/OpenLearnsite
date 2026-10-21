@@ -204,6 +204,15 @@ public class qfc : IHttpHandler
     /// </summary>
     private void ReadMine(HttpContext context, LearnSite.Model.QfTask task)
     {
+        // 同一浏览器同时有教师和学生 cookie 时，显式带 sid 说明是教师端「详细收集页」
+        // 在读取上方选中的学生：必须走教师预览，否则会按学生 cookie 返回同浏览器登录的那个学生。
+        // ReadForTeacherPreview 内部会再次校验教师身份、sid 与收集表归属，学生无法用 sid 越权。
+        if (ParsePositiveInt(context.Request["sid"]) > 0 && LearnSite.Common.CookieHelp.IsTeacherLogin())
+        {
+            ReadForTeacherPreview(context, task);
+            return;
+        }
+
         if (!LearnSite.Common.CookieHelp.IsStudentLogin())
         {
             ReadForTeacherPreview(context, task);

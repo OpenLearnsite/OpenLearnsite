@@ -1253,6 +1253,7 @@ CREATE TABLE [dbo].[Room] (
   [Rip] nvarchar(50) COLLATE Chinese_PRC_CI_AS  NULL,
   [Rgauge] bit DEFAULT 0 NULL,
   [RgroupMax] int DEFAULT 0 NULL,
+  [Rquitlock] bit DEFAULT 1 NULL,
   [Rclassedit] bit DEFAULT 0 NULL,
   [Rphotoedit] bit DEFAULT 0 NULL,
   [Rsexedit] bit DEFAULT 0 NULL,

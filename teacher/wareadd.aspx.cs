@@ -49,6 +49,8 @@ public partial class teacher_wareadd : System.Web.UI.Page
                 mission.Mdate = DateTime.Now;
                 mission.Mhit = 0;
                 mission.Mgroup = false;
+                // 完成方式：普通记录=点保存算完成；数据收集=学生在收集页提交即算完成
+                mission.Mdatacollect = RBLcollect.SelectedValue == "1";
                 
                 int mid = missionbll.Add(mission);
                 LearnSite.Model.ListMenu lmodel = new LearnSite.Model.ListMenu();

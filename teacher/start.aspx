@@ -92,6 +92,11 @@
             overflow-wrap: break-word;
             word-wrap: break-word;
         }
+        /* 未签到卡片姓名：类名直接命中元素并加 !important，
+           不依赖 .unlinegrid/.divunline 祖先链，避免被主题 .divunline .labelname(9px) 覆盖 */
+        .unlinename {
+            font-size: 16px !important;
+        }
         .labelname {
             font-size: 16px;
             font-weight: 600;
@@ -344,7 +349,7 @@
                     <ItemTemplate>
                         <div class="divunline"> 
                             <div><asp:Label ID="LabelNnum"  runat="server" Text='<%# Eval("Snum") %>' ></asp:Label></div>                                                  
-                            <div><asp:Label ID="lbQname" runat="server" Text='<%# Eval("Sname") %>' CssClass="labelname"></asp:Label>                            
+                            <div><asp:Label ID="lbQname" runat="server" Text='<%# Eval("Sname") %>' CssClass="labelname unlinename"></asp:Label>                            
                              </div>  
                             <div>
                             <asp:Label ID="LabelSscore" runat="server" Text='<%# Eval("Sscore") %>' Width="30px" ToolTip="总学分"></asp:Label>

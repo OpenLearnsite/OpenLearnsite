@@ -29,6 +29,12 @@ namespace LearnSite.BLL
             return dal.GetListByQid(Qid, grade, classNum);
         }
 
+        /// <summary>取某收集表最新的 N 条提交（按提交时间倒序）</summary>
+        public DataSet GetLatestByQid(int Qid, int top)
+        {
+            return dal.GetLatestByQid(Qid, top);
+        }
+
         public int CountByQid(int Qid)
         {
             return dal.CountByQid(Qid);

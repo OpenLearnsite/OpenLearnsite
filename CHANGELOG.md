@@ -1,5 +1,61 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-10-16
+
+### 新功能
+- **学生端学案/课程正文统一 Markdown 渲染**：`student/showcourse.aspx`、`student/description.aspx` 接入 `js/content-show-markdown.js`（配合 `markdown/lib/marked.min.js`、`content-show-markdown.css`），与 `student/showmission.aspx` 使用同一套 Markdown 渲染规则；`description.aspx` 移除原先强制图片 `max-width:500px` 的定时脚本，正文图片改由 Markdown 样式统一控制（最大宽度 100%、圆角），避免宽图被压小、窄图被拉伸。
+- **教师编辑页记住上次使用的编辑器并增强 Markdown 识别**：`js/courseedit.js`、`js/missionedit.js` 按学案/活动把上次保存所用的编辑器记入 `localStorage`，再次打开编辑页时优先恢复该编辑器（不再对已有学案/活动一律回落到默认 KindEditor）；同时扩充 Markdown 自动识别规则（图片、引用、加粗、表格、分隔线），并新增 `looksLikeMarkdownContent` 先剥离 `<style>/<script>/<br>` 与 HTML 标签再判定，避免被 KindEditor 包裹过的 Markdown 再次编辑时被误判为非 Markdown。`teacher/courseedit.aspx`、`teacher/missionedit.aspx` 的脚本引用追加 `?v=20261012` 破缓存。
+
+### 问题修复
+- **新增学生页预填学号不是「班级最后一个学号的后一位」**：`teacher/studentadd.aspx` 预填学号原先取 `Students.Snum` 的最大值，而 `Snum` 是 `nvarchar` 列，`max()` 按字符串比较（如 `'9'` 会大于 `'10'`），取到的并不是数值最大；同时调用处没有 +1，`DelStudents.GetNewSnum` 仅跳过「已删除学号」列表，在正常班级里会原样返回班里最大的学号本身，导致预填学号与已有学号重复、提交时被「该学号已经存在」拦下。现 `Dal.Students.GetMaxSnum` 只统计纯数字学号并按数值取最大，调用处改为「最大值 + 1」，学生注册页 `student/register.aspx` 的同源问题一并修正。
+- **「锁定成员退组」勾选无效**：`teacher/grouping.aspx` 的「锁定成员退组」原先只是页面临时勾选框，不落库、刷新即回到默认状态，也不约束学生端操作，因此看起来「无效」。现在该开关按年级+班级持久化到 `Room.Rquitlock`（默认 1 锁定，与页面默认勾选一致）：勾选/取消会立即保存并提示，若该班级暂无 `Room` 记录会自动补插一条，保证「取消锁定」也能生效；学生端「我的小组」(`profile/mygroup.aspx`) 自行退组时读取同一状态，锁定时提示「老师已锁定本班成员退组」并阻止退组；教师端手动退组时若未解锁也会提示先取消锁定，且组长（`Sleader=1`）不能直接退组，需先撤销组长任命。
+
+### 升级增强
+- **数据库迁移 1.9.4.16：`Room` 表新增 `Rquitlock` 列**：为让「锁定成员退组」按班级持久化生效，`Room` 新增 `Rquitlock bit`，默认值 `1`（锁定）。新装/空库由 `sql/learnsite.sql`、`sql/learnsite_xg.sql` 建表语句直接带该列；老库升级由 `DbMigration` 注册的 `1.9.4.16`（`UpdateGrade.UpdateTable1947`，幂等判断 `sys.columns`）自动补齐。**注意**：升级后默认即为「锁定」状态，学生不能自行退组；如需默认放行，教师端在 `teacher/grouping.aspx` 取消勾选即可，或将迁移默认值 `DEFAULT` 改为 `0`。
+
+### 涉及文件
+- 学号生成流程：`App_Code/Dal/Students.cs`、`teacher/studentadd.aspx.cs`、`student/register.aspx.cs`
+- Markdown 与编辑器：`js/courseedit.js`、`js/missionedit.js`、`teacher/courseedit.aspx`、`teacher/missionedit.aspx`、`student/showmission.aspx`、`student/showcourse.aspx`、`student/description.aspx`
+- 分组与退组：`teacher/grouping.aspx`、`teacher/grouping.aspx.cs`、`profile/mygroup.aspx.cs`、`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
+
+## 2026-10-15
+
+### 新功能
+- **3D 作品在线预览（glb / gltf / stl）**：新增三维模型在线预览能力。所有走 `ViewPage.SelectWritePlugin` 的作品预览页（学生/教师端作品查看、圈主展示、评价、精品作品、下载作品等）遇到 `glb`、`gltf`、`stl` 类型作品时自动切换为 3D 视图：`ViewPage` 新增三分支调用新方法 `WordProcess.model3dhtml`，通过内嵌 `plugins/model/3Dviewer.html`（本地 three.js r165 + GLTFLoader / STLLoader / OrbitControls）渲染模型，支持鼠标左键旋转、右键平移、滚轮缩放，并按模型包围盒自动取景；模型文件与 glTF 关联资源均按站点根相对路径解析，无需额外部署在线资源。作品类型白名单同步放开，教师/学生可上传并预览上述三类文件。
+
+### 问题修复
+- **部分电脑无法在线预览 docx 作品**：内嵌的 `plugins/docx/index.html` 预览脚本在预览组件未就绪、取回的是登录页/错误页、或命中旧缓存响应时都会静默留白（同一作品在不同电脑上表现不一致时最难定位）；且原先使用顶层 `let/const` 声明，存在与页面其它脚本同名变量冲突的风险。现改为 IIFE 封装，脚本地址追加版本号强制刷新缓存、`fetch` 使用 `no-store` 绕过陈旧响应，并在组件缺失、非文件响应（HTTP 错误或返回 `text/html`）或渲染异常时给出明确文字提示与「下载查看」兜底链接，避免继续无声失败。
+
+### 涉及文件
+- Docx 预览模板：`plugins/docx/index.html`
+- 预览分发：`App_Code/Common/ViewPage.cs`、`App_Code/Common/WordProcess.cs`
+- 3D 预览页与本地库：`plugins/model/3Dviewer.html`、`plugins/model/lib/three.module.js`、`plugins/model/lib/GLTFLoader.js`、`plugins/model/lib/STLLoader.js`、`plugins/model/lib/OrbitControls.js`、`plugins/model/lib/BufferGeometryUtils.js`
+- 文件类型图标：`images/filetype/stl.gif`、`images/filetype/glb.gif`、`images/filetype/gltf.gif`
+- 类型白名单与 MIME 映射：`website.xml`、`web.config`、`web.config.docker`
+
+## 2026-10-12
+
+### 新功能
+- **AI API Key 按「教师账号 + 班级」绑定**：`teacher/aiconfig.aspx` 新增/编辑 AI 提供商时，配置自动归属当前登录教师账号（新增 `AIProvider.Hid`），教师只能看到、编辑、删除、设为默认自己账号下的配置，越权操作被拒绝。学生端按「年级/班级 → `Room.Rhid` → 教师账号」定位所用 Key：只有该教师账号配置过 Provider 的学生才能使用 AI（含课堂 AI 助手、学生测验 AI 评估）；其他班级的学生需其对应教师账号也完成配置后方可使用，未配置时助手不可用/测验自动降级为规则评估。教师侧 AI 生成（活动计划、量规）优先取本教师账号的默认 Provider，避免多教师各自设默认后误用他人 Key。
+- **入口页待执行迁移自动提示**：登录页与教师首页新增迁移检查，若 `_DbMigrations` 中仍有未执行的迁移记录，先提示再跳转 `upgrade.aspx`，避免旧库在缺列状态下继续进入业务页面引发连锁异常；迁移表读取异常时静默放行，不阻塞正常访问。
+- **网页活动新增「完成方式」开关（普通记录 / 数据收集）**：`teacher/wareadd.aspx` 在「发布状态」旁新增开关，写入 `Mission.Mdatacollect`。普通记录维持原行为——学生点「保存」上传作品后才算完成课堂活动任务；数据收集则把该活动的完成判定交给绑定收集页：`student/ware.aspx` 识别首页 `qf{qid}.html`、隐藏「保存」按钮并改为提交状态提示，学生在收集页提交数据后即登记完成记录（导航显示「已完成」），与普通模式点「保存」后的效果一致。
+
+### 问题修复
+- **收集表页面信息缺失 / 教师预览串号**：学生从学案菜单打开被绑定为收集页的网页节点时，iframe 原先直连 `~/store/{学案id}/qf{qid}.html` 静态文件，绕过 `student/qf.aspx`、拿不到 `QF_ID`/`QF_ME`，页面表现为「信息缺失」；现由 `student/ware.aspx` 识别该文件并改写为 `qf.aspx` 入口，自动注入身份并支持回填与提交。同时修复同一浏览器内教师与学生 cookie 共存时，教师端「学生详细收集页」显示的是同浏览器登录学生、而非下拉选中学生的问题：`qf.aspx` 与 `qfc.ashx` 在显式带 `sid` 且教师为收集表创建者时强制走教师预览分支，学生端提交身份仍只认 cookie，无法借 `sid` 越权。
+- **未签到名单姓名被主题样式压缩**：教师上课页与签到管理页的未签到卡片姓名原先受主题 `.divunline .labelname` 规则影响被压到 9px；改为直接命中元素的 `.unlinename` 类并加 `!important`，同时统一卡内字号，长姓名在窄卡片中仍清晰可读。
+
+### 升级增强
+- **数据库迁移 1.9.4.14**：`AIProvider` 表新增 `Hid`（归属教师账号）列；历史记录该列为空，不再对任何教师可见，需教师各自重新配置。同步进 `sql/learnsite.sql`，覆盖全新安装。
+- **数据库迁移 1.9.4.15**：`Mission` 表新增 `Mdatacollect`（完成方式：0=普通记录，1=数据收集）列，历史活动默认为 0（普通记录），不影响既有行为。同步进 `sql/learnsite.sql`，覆盖全新安装。
+
+### 涉及文件
+- AI 配置与绑定：`teacher/aiconfig.aspx`、`teacher/aiprovider_api.ashx`、`css/theme/teacher/aiconfig.css`、`App_Code/Bll/AIProvider.cs`、`App_Code/Dal/AIProvider.cs`、`App_Code/Model/AIProvider.cs`、`App_Code/Bll/BllDataTableMappers.cs`
+- 学生端 AI：`student/aichat.ashx`、`student/uploadexam.ashx`、`webform/uploadanswer.ashx`、`App_Code/Bll/AIActivityPlanDraftGenerator.cs`、`App_Code/Bll/AIGaugeGenerator.cs`、`App_Code/Bll/AIStudentExamGenerator.cs`
+- 收集表与学案网页：`student/ware.aspx.cs`、`student/qf.aspx.cs`、`student/qfc.ashx`
+- 活动完成方式：`teacher/wareadd.aspx`、`teacher/wareadd.aspx.cs`、`student/ware.aspx`、`App_Code/Model/Mission.cs`、`App_Code/Dal/Mission.cs`
+- 迁移与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`sql/learnsite.sql`、`index.aspx.cs`、`teacher/index.aspx.cs`
+- 教师端布局：`teacher/start.aspx`、`teacher/signinmanage.aspx`
+
 ## 2026-10-08
 
 ### 新功能

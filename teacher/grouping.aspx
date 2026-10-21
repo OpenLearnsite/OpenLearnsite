@@ -126,7 +126,8 @@
 
         <div class="grp-bottom-actions" style="padding:0.75rem 1.25rem 1.25rem;">
             <asp:CheckBox ID="CkQuit" runat="server" Checked="True" Text="锁定成员退组"
-                ToolTip="默认选中锁定，无法退组；如果要退组请取消" />
+                AutoPostBack="True" OnCheckedChanged="CkQuit_CheckedChanged"
+                ToolTip="默认选中锁定，无法退组；如果要退组请取消（设置会按班级保存）" />
             <asp:Button ID="Btnauto" runat="server" Text="自动分组"
                 ToolTip="根据小组限制人数自动分组，积分最高为组长，如果小组限制人数为0则自动默认为4人"
                 onclick="Btnauto_Click"

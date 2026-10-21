@@ -66,6 +66,13 @@ public partial class Student_qf : System.Web.UI.Page
             return;
         }
 
+        // 同一浏览器里同时存在教师和学生 cookie 时：显式带 sid 且当前教师是该收集表创建者，
+        // 说明是教师端「详细收集页」在预览上方选中的学生——必须按教师预览注入，
+        // 否则会误用学生 cookie 的身份（QF_ME 变成同浏览器登录的那个学生，而不是选中的学生）。
+        bool teacherPreview = isTeacher
+            && ParsePositiveInt(Request.QueryString["sid"]) > 0
+            && new LearnSite.BLL.QfTask().IsOwner(qid, new LearnSite.Model.TeaCook().Hid);
+
         string html = LearnSite.Common.QfTemplateHelper.ReadH5(qid, qcid);
         if (string.IsNullOrEmpty(html))
         {
@@ -73,7 +80,7 @@ public partial class Student_qf : System.Web.UI.Page
             return;
         }
 
-        html = LearnSite.Common.QfTemplateHelper.InjectScript(html, BuildInjectScript(qid, isStudent));
+        html = LearnSite.Common.QfTemplateHelper.InjectScript(html, BuildInjectScript(qid, isStudent && !teacherPreview));
 
         Response.Clear();
         Response.ContentType = "text/html";

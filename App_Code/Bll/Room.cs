@@ -541,6 +541,22 @@ namespace LearnSite.BLL
         }
 
         /// <summary>
+        /// 班级「锁定成员退组」标记：1=锁定，0=允许退组
+        /// </summary>
+        public int GetRquitlock(int Rgrade, int Rclass)
+        {
+            return dal.GetRquitlock(Rgrade, Rclass);
+        }
+
+        /// <summary>
+        /// 保存班级「锁定成员退组」标记
+        /// </summary>
+        public void SetRquitlock(int Rgrade, int Rclass, bool locked)
+        {
+            dal.SetRquitlock(Rgrade, Rclass, locked);
+        }
+
+        /// <summary>
         /// 查询是否有任教班级
         /// </summary>
         /// <param name="Rhid"></param>

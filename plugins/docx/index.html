@@ -1,31 +1,79 @@
-    <script crossorigin src="../../plugins/docx/dist/jszip.min.js"></script>
-    <script src="../../plugins/docx/dist/docx-preview.js"></script>
-    <script crossorigin src="../../plugins/docx/dist/tiff.min.js"></script>
-    <script src="../../plugins/docx/dist/tiff-preprocessor.js"></script>
+<script src="../../plugins/docx/dist/jszip.min.js?v=20261015"></script>
+<script src="../../plugins/docx/dist/docx-preview.js?v=20261015"></script>
+<script src="../../plugins/docx/dist/tiff.min.js?v=20261015"></script>
+<script src="../../plugins/docx/dist/tiff-preprocessor.js?v=20261015"></script>
 
-     <div id="document-container" style="user-select: none;"></div>
+<div id="docx-viewer-status" style="padding:10px 14px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:14px;line-height:1.5;">正在加载文档预览…</div>
+<div id="document-container" style="user-select: none;"></div>
 
-    <script>
-		let currentDocument = null;
-        let docurl = "Sample.docx";
-	
-        const container = document.querySelector("#document-container");
-		
-		init();
-		
-		async function init(){		
-			let resp = await fetch(docurl);		
-			renderDocx(await resp.blob());	
-		}
+<script>
+(function () {
+    // 作品地址由服务端把模板中的 "Sample.docx" 替换而来，需保留该占位字符串
+    var docurl = "Sample.docx";
+    var container = document.getElementById("document-container");
+    var statusEl = document.getElementById("docx-viewer-status");
 
-        async function renderDocx(file) {
-            currentDocument = file; 
-            if (!currentDocument) 
-                return;            
-            // optional, find and convert all tiff images 
-            let docxBlob = preprocessTiff(currentDocument); 
-            // render document
-            let res = await docx.renderAsync(docxBlob, container, null, null)
-        }    
+    function showError(message) {
+        if (!statusEl) {
+            return;
+        }
+        statusEl.style.display = "";
+        statusEl.style.background = "#fff7ed";
+        statusEl.style.borderColor = "#fed7aa";
+        statusEl.style.color = "#9a3412";
+        statusEl.innerHTML = message + "<br />可点此 <a href='" + docurl + "' target='_blank'>下载查看</a>。若仍无法在线预览，请尝试强制刷新（Ctrl+F5）后重试。";
+    }
 
-    </script>
+    function hideStatus() {
+        if (statusEl) {
+            statusEl.style.display = "none";
+        }
+    }
+
+    function renderDocx(file) {
+        if (!file) {
+            return;
+        }
+        // tiff-preprocessor.js 提供的全局函数：把 docx 内的 tiff 图片转成 png
+        return Promise.resolve(preprocessTiff(file)).then(function (docxBlob) {
+            return window.docx.renderAsync(docxBlob, container, null, null);
+        });
+    }
+
+    function init() {
+        // 组件加载失败时不再静默留白，直接给出可读提示
+        if (typeof window.docx === "undefined" || typeof window.JSZip === "undefined") {
+            showError("文档预览组件加载失败（docx-preview / jszip 未就绪）。");
+            return;
+        }
+
+        // no-store：避免个别电脑命中旧的缓存响应（旧版本脚本/旧的登录页）而无法预览
+        fetch(docurl, { cache: "no-store" })
+            .then(function (resp) {
+                if (!resp.ok) {
+                    showError("文档文件读取失败（HTTP " + resp.status + "）。");
+                    return null;
+                }
+                var ctype = (resp.headers.get("content-type") || "").toLowerCase();
+                // 取回的是登录页/错误页而不是文档文件时，喂给渲染器只会报错，这里提前识别
+                if (ctype.indexOf("text/html") >= 0) {
+                    showError("未取到文档文件，可能是登录状态已失效或当前无访问权限。");
+                    return null;
+                }
+                return resp.blob();
+            })
+            .then(function (blob) {
+                if (!blob) {
+                    return;
+                }
+                return renderDocx(blob).then(hideStatus);
+            })
+            .catch(function (err) {
+                console.error(err);
+                showError("文档渲染失败：" + (err && err.message ? err.message : err) + "。");
+            });
+    }
+
+    init();
+})();
+</script>

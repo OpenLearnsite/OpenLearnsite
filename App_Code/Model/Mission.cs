@@ -28,6 +28,7 @@ namespace LearnSite.Model
         private string _mback = "";
         private bool _mhelp = false;
         private string _mcase="";
+        private bool _mdatacollect = false;
 
 		/// <summary>
 		/// 
@@ -172,6 +173,15 @@ namespace LearnSite.Model
         {
             set { _mcase = value; }
             get { return _mcase; }
+        }
+        /// <summary>
+        /// 完成方式：false=普通记录（学生点「保存」上传作品后算完成课堂活动任务），
+        /// true=数据收集（学生在其收集页提交数据后即算完成课堂活动任务）
+        /// </summary>
+        public bool Mdatacollect
+        {
+            set { _mdatacollect = value; }
+            get { return _mdatacollect; }
         }
 		#endregion Model
 

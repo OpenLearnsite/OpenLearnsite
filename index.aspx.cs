@@ -422,6 +422,16 @@ public partial class index : System.Web.UI.Page
             return false;
         }
 
+        // 迁移记录检查：_DbMigrations 中若仍存在未执行的迁移，同样提示并跳转升级页
+        if (LearnSite.DBUtility.DbMigration.HasPendingMigrations())
+        {
+            string ch = "检测到数据库有待执行的更新，现在将跳到更新程序UpGrade.aspx，请执行更新，不影响原有数据！";
+            LearnSite.Common.WordProcess.Alert(ch, this.Page);
+            Response.Redirect("~/upgrade.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
+            return false;
+        }
+
         verChecked = true;
         return true;
     }

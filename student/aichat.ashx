@@ -73,16 +73,7 @@ public class aichat : IHttpHandler, IRequiresSessionState
             return;
         }
 
-        bool providerReady = GetDefaultProvider() != null;
-        LearnSite.Model.AICustomSkill skill = GetChatSkill();
-        // 只要配置了默认 AI Provider 就允许使用学生助手；未单独创建 chat 场景技能时使用内置默认提示词。
-        if (skill == null && !providerReady)
-        {
-            WriteJson(context, new { success = true, enabled = false, skillName = "", providerReady = providerReady });
-            return;
-        }
-        string skillName = skill != null && !string.IsNullOrEmpty(skill.SkillName) ? skill.SkillName : "AI 助手";
-
+        // 先取学生信息（含年级/班级），据此定位其归属教师账号下的 AI 配置
         string studentName = "";
         string studentNum = "";
         int studentSid = 0;
@@ -101,6 +92,16 @@ public class aichat : IHttpHandler, IRequiresSessionState
         catch
         {
         }
+
+        bool providerReady = GetProviderForStudent(studentGrade, studentClass) != null;
+        LearnSite.Model.AICustomSkill skill = GetChatSkill();
+        // 只要学生所属教师账号配置了 AI Provider 就允许使用学生助手；未单独创建 chat 场景技能时使用内置默认提示词。
+        if (skill == null && !providerReady)
+        {
+            WriteJson(context, new { success = true, enabled = false, skillName = "", providerReady = providerReady });
+            return;
+        }
+        string skillName = skill != null && !string.IsNullOrEmpty(skill.SkillName) ? skill.SkillName : "AI 助手";
 
         // 读取管控状态：normal / warned / blocked（blocked 时附带原因与恢复时间）
         string access = "normal";
@@ -162,7 +163,27 @@ public class aichat : IHttpHandler, IRequiresSessionState
             return;
         }
 
-        LearnSite.Model.AIProvider provider = GetDefaultProvider();
+        // ── 学生信息（用于按「班级→教师账号」定位 AI 配置，并用于落库/管控）──
+        int sid = 0;
+        string snum = "";
+        string sname = "";
+        int sgrade = 0;
+        int sclass = 0;
+        try
+        {
+            LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+            sid = cook.Sid;
+            snum = context.Server.UrlDecode(cook.Snum ?? "");
+            sname = context.Server.UrlDecode(cook.Sname ?? "");
+            sgrade = cook.Sgrade;
+            sclass = cook.Sclass;
+        }
+        catch
+        {
+        }
+
+        // API Key 与「教师账号 + 班级」绑定：按学生年级/班级找到归属教师，再取该教师的默认 Provider
+        LearnSite.Model.AIProvider provider = GetProviderForStudent(sgrade, sclass);
         if (provider == null || string.IsNullOrEmpty(provider.BaseUrl) || string.IsNullOrEmpty(provider.ModelName))
         {
             WriteJson(context, new { success = false, msg = "No AI provider configured. Please configure it in teacher AI config center." });
@@ -215,25 +236,6 @@ public class aichat : IHttpHandler, IRequiresSessionState
         {
             WriteJson(context, new { success = false, msg = "Empty conversation." });
             return;
-        }
-
-        // ── 学生信息（落库与管控用，异常不影响对话）──
-        int sid = 0;
-        string snum = "";
-        string sname = "";
-        int sgrade = 0;
-        int sclass = 0;
-        try
-        {
-            LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
-            sid = cook.Sid;
-            snum = context.Server.UrlDecode(cook.Snum ?? "");
-            sname = context.Server.UrlDecode(cook.Sname ?? "");
-            sgrade = cook.Sgrade;
-            sclass = cook.Sclass;
-        }
-        catch
-        {
         }
 
         // ── 管控判定（自动判断：提醒→断开；全部兜底，不影响 AI 回答流程）──
@@ -791,21 +793,35 @@ public class aichat : IHttpHandler, IRequiresSessionState
         }
     }
 
-    private LearnSite.Model.AIProvider GetDefaultProvider()
+    /// <summary>
+    /// 学生端 Provider 解析：按学生年级/班级找到归属教师账号（Room.Rhid），
+    /// 再取该教师名下的默认 Provider；教师未配置时返回 null（学生端不可用）。
+    /// </summary>
+    private LearnSite.Model.AIProvider GetProviderForStudent(int sgrade, int sclass)
     {
+        int hid = 0;
+        try
+        {
+            string rhid = new LearnSite.BLL.Room().GetRoomRhid(sgrade, sclass);
+            int.TryParse(rhid, out hid);
+        }
+        catch
+        {
+            hid = 0;
+        }
+        if (hid <= 0)
+        {
+            return null;
+        }
+
         LearnSite.BLL.AIProvider providerBll = new LearnSite.BLL.AIProvider();
-        List<LearnSite.Model.AIProvider> providers = providerBll.GetModelList("");
+        List<LearnSite.Model.AIProvider> providers = providerBll.GetModelList("Hid=" + hid);
         if (providers == null || providers.Count == 0)
         {
             return null;
         }
         LearnSite.Model.AIProvider provider = providers.FirstOrDefault(p => p.IsDefault);
         return provider ?? providers[0];
-    }
-
-    private bool HasDefaultProvider()
-    {
-        return GetDefaultProvider() != null;
     }
 
     /// <summary>

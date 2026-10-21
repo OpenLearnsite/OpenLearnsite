@@ -96,6 +96,7 @@ KindEditor.ready(function (K) {
       initializeEditorUploadModal();
       uploadModal.config.kindEditor = this;
       initializeMissionEditKindEditorToolbarHooks(this);
+      window.setTimeout(autoSelectInitialEditor, 0);
     }
   });
 });
@@ -114,7 +115,61 @@ function isLikelyMarkdown(content) {
     || /^#{1,6}\s/m.test(content)
     || /^\s*[-*+]\s/m.test(content)
     || /^\s*\d+\.\s/m.test(content)
-    || /\[[^\]]+\]\([^)]+\)/.test(content);
+    || /\[[^\]]+\]\([^)]+\)/.test(content)
+    || /!\[[^\]]*\]\([^)]+\)/.test(content)
+    || /^\s*>\s/m.test(content)
+    || /\*\*[^*\n]+\*\*/.test(content)
+    || /^\s*\|.+\|\s*$/m.test(content)
+    || /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/m.test(content);
+}
+
+// 活动正文可能被 KindEditor 用 <p>/<br> 包裹后存回，先还原成纯文本再判定，
+// 避免“用 Vditor 保存的 Markdown 再次编辑时被判断成非 Markdown”。
+function looksLikeMarkdownContent(content) {
+  if (!content) {
+    return false;
+  }
+
+  if (isLikelyMarkdown(content)) {
+    return true;
+  }
+
+  var normalized = String(content)
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(?:p|div|li|h[1-6]|tr|blockquote|pre|section|article)>/gi, '\n')
+    .replace(/<[^>]*>/g, '');
+  return isLikelyMarkdown(normalized);
+}
+
+function editorChoiceStorageKey() {
+  var missionCid = window.__missioneditConfig && window.__missioneditConfig.myCid;
+  return missionCid ? 'missionedit_editor_' + missionCid : '';
+}
+
+function readEditorChoice() {
+  var key = editorChoiceStorageKey();
+  if (!key) {
+    return '';
+  }
+
+  try {
+    return window.localStorage.getItem(key) || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function rememberEditorChoice(type) {
+  var key = editorChoiceStorageKey();
+  if (!key || !type) {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(key, type);
+  } catch (e) {}
 }
 
 function normalizeEditorContent(content) {
@@ -162,6 +217,27 @@ function shouldRestoreSavedMarkdown(currentHtml) {
   var currentNormalized = normalizeEditorContent(currentHtml);
   var savedNormalized = normalizeEditorContent(lastVditorHtml);
   return currentNormalized === '' || currentNormalized === savedNormalized;
+}
+
+function autoSelectInitialEditor() {
+  var selector = document.getElementById('editorSelector');
+  var field = document.getElementById(window.__missioneditConfig.mcontentId);
+  if (!selector || !field) {
+    return;
+  }
+
+  // 优先恢复该活动上次保存时使用的编辑器，避免只靠正文启发式判断。
+  var remembered = readEditorChoice();
+  if (remembered === 'kindeditor' || remembered === 'wangeditor' || remembered === 'vditor') {
+    selector.value = remembered;
+    switchEditor(remembered);
+    return;
+  }
+
+  if (looksLikeMarkdownContent(field.value)) {
+    selector.value = 'vditor';
+    switchEditor('vditor');
+  }
 }
 
 function getSelectedVditorPasteMode() {
@@ -519,6 +595,7 @@ function syncEditorsBeforeSubmit() {
     return true;
   }
 
+  rememberEditorChoice(currentEditor);
   return applyEditorSyncState(syncState);
 }
 

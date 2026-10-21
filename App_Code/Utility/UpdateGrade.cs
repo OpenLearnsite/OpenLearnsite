@@ -2588,7 +2588,8 @@ namespace LearnSite.DBUtility
                 aiStr.Append(" [ModelName] NVARCHAR(50) NULL, ");
                 aiStr.Append(" [ApiKey] NVARCHAR(200) NULL, ");
                 aiStr.Append(" [BaseUrl] NVARCHAR(200) NULL, ");
-                aiStr.Append(" [IsDefault] BIT DEFAULT 0 ");
+                aiStr.Append(" [IsDefault] BIT DEFAULT 0, ");
+                aiStr.Append(" [Hid] INT NULL ");
                 aiStr.Append(" )");
 
                 DbHelperSQL.ExecuteSql(aiStr.ToString());
@@ -3931,6 +3932,48 @@ namespace LearnSite.DBUtility
                 "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
                 "WHERE t.name='Teacher' AND c.name='Hscoreweight') " +
                 "ALTER TABLE Teacher ADD [Hscoreweight] nvarchar(500) NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1945 — AIProvider 增加 Hid（归属教师账号）字段：
+        /// API Key 与「教师账号 + 其管辖班级」绑定，学生按班级归到教师后取该教师的默认 Provider。
+        /// 历史记录 Hid 为 NULL，不再对任何教师可见（需教师各自重新配置）。
+        /// </summary>
+        public static void UpdateTable1945()
+        {
+            if (!DbHelperSQL.TabExists("AIProvider")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='AIProvider' AND c.name='Hid') " +
+                "ALTER TABLE AIProvider ADD [Hid] int NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1946 — 活动表增加"完成方式"标记 Mission.Mdatacollect
+        /// 0=普通记录（默认，学生点「保存」上传作品后算完成课堂活动任务）；
+        /// 1=数据收集（学生在其收集页提交数据后即算完成课堂活动任务）
+        /// </summary>
+        public static void UpdateTable1946()
+        {
+            if (!DbHelperSQL.TabExists("Mission")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Mission' AND c.name='Mdatacollect') " +
+                "ALTER TABLE Mission ADD [Mdatacollect] bit NOT NULL DEFAULT 0");
+        }
+
+        /// <summary>
+        /// 补丁 1947 — 教室表增加「锁定成员退组」标记 Room.Rquitlock
+        /// 默认 1（与分组页「锁定成员退组」默认勾选一致）：锁定时学生不能在「我的小组」自行退组，
+        /// 教师可在 teacher/grouping.aspx 取消勾选放行；状态按年级+班级持久化，不再是页面临时状态。
+        /// </summary>
+        public static void UpdateTable1947()
+        {
+            if (!DbHelperSQL.TabExists("Room")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Room' AND c.name='Rquitlock') " +
+                "ALTER TABLE Room ADD [Rquitlock] bit NOT NULL DEFAULT 1");
         }
 
         /// <summary>

@@ -129,6 +129,14 @@ public partial class Profile_mygroup : System.Web.UI.Page
         }
         if (e.CommandName.Equals("outGroup"))
         {
+            // 教师端分组页「锁定成员退组」按班级持久化后，学生端也要受同一状态约束
+            LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+            if (rbll.GetRquitlock(sgrade, sclass) == 1)
+            {
+                LearnSite.Common.WordProcess.Alert("老师已锁定本班成员退组，如需调整请联系老师。", this.Page);
+                return;
+            }
+
             int res = bll.OutThisGroup(snum);//每小组人数少于小组上限则可参加
             if (res > 0)
             {
