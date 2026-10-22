@@ -166,6 +166,68 @@ public partial class Teacher_workcheck : System.Web.UI.Page
             }
         }
     }
+    // ══════════════ v50：个人卡片上的「环节自评分」 ══════════════
+    //
+    // 卡片上原来只有三个数：票数 / 互评 / 组评。用户要求再增加一项**环节自评分**，
+    // 但**按 B 方案**：只在「本环节确实开了自评」时才显示 ——
+    // 作品环节大多没配自评（如六6班「变式挑战」`GaugeTask` 里压根没有这一行），
+    // 无条件加第 4 个数会得到一整片「—」，纯噪声。
+    //
+    // 自评的口径与 gaugesum 完全一致，所以直接复用 GaugeCidReport：
+    //   自评 = GaugeFeedback(Frole=0, Flid=环节, Fnum=学号)，满分 = 条目数 × 3
+    //   → UnitSubjectRate(Self, 学号, 环节Lid) 就是那个百分数。
+    // 活动（Mission.Mid）↔ 学案环节（ListMenu.Lid）的对应关系看 `ListMenu.Lxid`，
+    // 已由 GaugeUnitInfo.Lxid 带出来，不用另外查库。
+
+    /// <summary>本页评价数据快照（懒加载：一次请求只取一次，不管卡片渲染多少轮）</summary>
+    private LearnSite.BLL.GaugeCidReport _rep;
+    private bool _repTried;
+
+    /// <summary>当前活动对应的环节 Lid；-1 = 还没算过，0 = 算过但没找到</summary>
+    private int _unitLid = -1;
+
+    private LearnSite.BLL.GaugeCidReport Rep
+    {
+        get
+        {
+            if (!_repTried)
+            {
+                _repTried = true;
+                int cid, grade, klass;
+                Int32.TryParse(Request.QueryString["cid"], out cid);
+                Int32.TryParse(Request.QueryString["grade"], out grade);
+                Int32.TryParse(DDLclass.SelectedValue, out klass);
+                if (cid > 0)
+                {
+                    try { _rep = LearnSite.BLL.GaugeCidReport.Load(cid, grade, klass); }
+                    catch { _rep = null; }   // 老库缺列等异常一律降级为"不显示自评"，别把批改页整个搞崩
+                }
+            }
+            return _rep;
+        }
+    }
+
+    /// <summary>当前活动（DDLmid）对应的学案环节；对应不上返回 null</summary>
+    private LearnSite.BLL.GaugeUnitInfo CurrentUnit()
+    {
+        LearnSite.BLL.GaugeCidReport r = Rep;
+        if (r == null) { return null; }
+        if (_unitLid < 0)
+        {
+            _unitLid = 0;
+            int mid;
+            Int32.TryParse(DDLmid.SelectedValue, out mid);
+            if (mid > 0)
+            {
+                foreach (LearnSite.BLL.GaugeUnitInfo u in r.UnitList)
+                {
+                    if (u.Lxid == mid) { _unitLid = u.Lid; break; }
+                }
+            }
+        }
+        return _unitLid > 0 ? r.FindUnit(_unitLid) : null;
+    }
+
     protected void DataListworks_ItemDataBound(object sender, DataListItemEventArgs e)
     {
         HyperLink hl = new HyperLink();
@@ -215,6 +277,35 @@ public partial class Teacher_workcheck : System.Web.UI.Page
             ((LinkButton)e.Item.FindControl("LA")).CssClass += " wscored-active";
         if (Wscore == 12)
             ((LinkButton)e.Item.FindControl("LG")).CssClass += " wscored-active";
+
+        // v50：第 4 个数 = 环节自评分。**只在开了自评的环节才显示**（B 方案）。
+        //   环节没开自评 → 整块不显示（连「—」都不给，避免一排噪声）。
+        //   开了自评但该生没填 → 显示「自评 —」，这是有意义的信息（就是没做）。
+        Label lse = (Label)e.Item.FindControl("Labelself");
+        if (lse != null)
+        {
+            LearnSite.BLL.GaugeUnitInfo su = CurrentUnit();
+            DataRowView drv = e.Item.DataItem as DataRowView;
+            string snum = drv == null ? "" : Convert.ToString(drv["Wnum"]).Trim();
+            if (su != null && su.Tself)
+            {
+                lse.Visible = true;
+                double? sr = Rep == null ? null : Rep.UnitSubjectRate(Rep.Self, snum, su.Lid);
+                if (sr.HasValue)
+                {
+                    lse.Text = "自评 " + sr.Value.ToString("0") + "%";
+                    lse.ToolTip = "环节自评分：该生在本环节的自评折算率 "
+                        + sr.Value.ToString("0.0") + "%（满分 = " + su.SelfItemCount + " 条 × "
+                        + LearnSite.Common.GaugeItems.LevelMax + " = "
+                        + (su.SelfItemCount * LearnSite.Common.GaugeItems.LevelMax) + " 分）";
+                }
+                else
+                {
+                    lse.Text = "自评 —";
+                    lse.ToolTip = "本环节开了自评，但该生还没提交";
+                }
+            }
+        }
     }
     protected void DataListworks_ItemCommand(object source, DataListCommandEventArgs e)
     {

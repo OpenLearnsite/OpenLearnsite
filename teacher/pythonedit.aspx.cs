@@ -17,6 +17,7 @@ public partial class Teacher_pythonedit : System.Web.UI.Page
                 Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "Python编程修改页面";
                 ShowMgid();
                 missionview();
+                ctlGauge.LoadByLxid(Int32.Parse(Request.QueryString["mcid"].ToString()), Int32.Parse(LabelLtype.Text), Int32.Parse(Request.QueryString["mid"].ToString()));
             }
         }
         else
@@ -106,6 +107,7 @@ public partial class Teacher_pythonedit : System.Web.UI.Page
                 lmodel.Lshow = CheckPublish.Checked;
                 lmodel.Ltitle = Texttitle.Text.Trim();
                 lbll.UpdateMenuThree(lmodel,oldLtype);
+                ctlGauge.SaveByLxid(Int32.Parse(Mcid), lmodel.Ltype, Int32.Parse(Mid));
                 System.Threading.Thread.Sleep(500);
                 string url = "~/teacher/pythonshow.aspx?mcid=" + Mcid + "&mid=" + Mid;
                 Response.Redirect(url, false);

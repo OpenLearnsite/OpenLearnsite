@@ -24,6 +24,7 @@ public partial class Teacher_missionedit : System.Web.UI.Page
                 ShowTypename();
                 ShowMgid();
                 missionview();
+                ctlGauge.LoadFrom(Int32.Parse(Request.QueryString["lid"].ToString()));
             }
         }
         else
@@ -124,7 +125,7 @@ public partial class Teacher_missionedit : System.Web.UI.Page
                 lmodel.Lshow = CheckPublish.Checked;
                 lmodel.Ltitle = title;
                 lbll.UpdateMenuMission(lmodel);//专用活动分类更新
-
+                ctlGauge.SaveTo(Int32.Parse(Lid), Int32.Parse(Mcid), lmodel.Ltype, Int32.Parse(Mid));
                 System.Threading.Thread.Sleep(500);
                 string url = "~/teacher/missionshow.aspx?mcid=" + Mcid + "&mid=" + Mid + "&lid=" + Lid;
                 Response.Redirect(url, false);

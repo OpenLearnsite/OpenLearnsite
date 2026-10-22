@@ -93,6 +93,14 @@ public partial class Student_ware : System.Web.UI.Page
                 }
             }
 
+            // 环节自评：保存作品后（MenuWorks 有记录）才在右边栏出现
+            if (LearnSite.Common.WordProcess.IsNum(Lid)
+                && LearnSite.Common.WordProcess.IsNum(Cid)
+                && LearnSite.Common.WordProcess.IsNum(Mid))
+            {
+                ctlGauge.Bind(Int32.Parse(Lid), Int32.Parse(Cid), Int32.Parse(Mid), true);
+            }
+
         }
     }
 

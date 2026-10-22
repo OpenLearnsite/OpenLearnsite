@@ -23,7 +23,8 @@ namespace LearnSite.Model
         private string _ddata;
         private DateTime _dtime;
         private string _dip;
-        private int _dscore;
+        private int? _dscore;
+        private int _dfull;
 
         /// <summary>
         /// 记录ID
@@ -125,13 +126,22 @@ namespace LearnSite.Model
         }
 
         /// <summary>
-        /// 数据分：老师在该收集表上给学生打的等级分（-1 表示未打分；
-        /// 10/8/6/4/2/0 分别对应 A/B/C/D/E/F，满分 10 分）
+        /// 数据分：本次支架/老师给出的得分（NULL = 没上报 / 支架没判分 ⇒ 该件记 0%）
         /// </summary>
-        public int Dscore
+        public int? Dscore
         {
             set { _dscore = value; }
             get { return _dscore; }
+        }
+
+        /// <summary>
+        /// 本次满分快照（提交时的 QfTask.Qfull）。每人存一份 ⇒ 老师日后改满分不追改历史成绩。
+        /// 0 = 未上报，读取时回退到 QfTask.Qfull。
+        /// </summary>
+        public int Dfull
+        {
+            set { _dfull = value; }
+            get { return _dfull; }
         }
         #endregion Model
     }

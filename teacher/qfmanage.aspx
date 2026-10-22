@@ -41,16 +41,19 @@
     .qf-table a:hover { text-decoration: underline; }
     .qf-empty { padding: 26px; text-align: center; color: #94a3b8; font-size: 13px; }
     .qf-json { display: inline-block; max-width: 460px; max-height: 168px; overflow: auto; vertical-align: top; text-align: left; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 6px; padding: 6px 8px; font-family: Consolas, 'Courier New', monospace; font-size: 12px; line-height: 1.6; color: #0f172a; white-space: pre; }
-    .qf-editrow td { background: #f8fafc; }
-    .qf-editrow .qf-field { margin-bottom: 10px; }
-    .qf-filter { display: inline-flex; align-items: center; gap: 8px; }
-    .qf-filter-label { font-size: 13px; color: #475569; }
-    .qf-select { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; color: #0f172a; background: #fff; }
-    .qf-term { margin-left: 6px; color: #94a3b8; font-size: 12px; }
     .qf-red { color: #dc2626; }
     .qf-red code { color: inherit; }
+    /* 班级筛选条（v39） */
+    .qf-fbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
+    .qf-fbar .lbl { font-size: 13px; font-weight: 600; color: #475569; }
+    .qf-fsel { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; color: #0f172a; background: #fff; min-width: 200px; }
+    .qf-fsel:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
+    .qf-fhint { font-size: 12.5px; color: #64748b; }
+    /* 横向滚动：字段多时整表可横向滚，不撑破卡片（v39） */
+    .qf-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .qf-scroll > .qf-table { width: auto; min-width: 100%; }
+    .qf-scroll .qf-table td { max-width: 380px; word-break: break-word; }
 </style>
-
 <div class="qf-page">
     <div class="qf-head">
         <div>
@@ -66,16 +69,7 @@
         <div class="qf-card">
             <div class="qf-card-head">
                 <span class="qf-card-title">收集表列表</span>
-                <span class="qf-filter" id="FilterRow" runat="server">
-                    <span class="qf-filter-label">年级</span>
-                    <asp:DropDownList ID="DDLgrade" runat="server" AutoPostBack="True" OnSelectedIndexChanged="DDLgrade_SelectedIndexChanged" CssClass="qf-select" ToolTip="按学案的年级筛选收集表" />
-                    <span class="qf-filter-label">学期</span>
-                    <asp:DropDownList ID="DDLterm" runat="server" AutoPostBack="True" OnSelectedIndexChanged="DDLterm_SelectedIndexChanged" CssClass="qf-select" ToolTip="按学案的学期筛选收集表">
-                        <asp:ListItem Value="1">第一学期</asp:ListItem>
-                        <asp:ListItem Value="2">第二学期</asp:ListItem>
-                    </asp:DropDownList>
-                    <asp:Button ID="BtnNew" runat="server" Text="新建收集表" CssClass="qf-btn qf-btn--primary" OnClick="BtnNew_Click" />
-                </span>
+                <asp:Button ID="BtnNew" runat="server" Text="新建收集表" CssClass="qf-btn qf-btn--primary" OnClick="BtnNew_Click" />
             </div>
             <div class="qf-card-body">
                 <asp:Literal ID="LitList" runat="server" />
@@ -102,6 +96,32 @@
                     <div class="qf-field">
                         <asp:CheckBox ID="ChkClosed" runat="server" Text="停止收集（学生提交将被拒绝，已有数据保留）" />
                     </div>
+                    <div class="qf-field">
+                        <asp:CheckBox ID="ChkAsWork" runat="server" Text="计入课堂评价（本表算作本学案的一件作品）" />
+                        <div class="qf-inline" style="margin-top:8px;">
+                            <span style="font-size:13px;color:#475569;">标准满分</span>
+                            <asp:TextBox ID="TBfull" runat="server" CssClass="qf-input" style="width:110px;" MaxLength="6" />
+                            <span style="font-size:13px;color:#94a3b8;">分</span>
+                            <asp:Literal ID="LitFullHint" runat="server" />
+                        </div>
+                        <div class="qf-state">
+                            勾选后，本表按「一件作品」进入课堂评价：学生在这张表上的得分 ÷ 满分 = 这一件的得分率，
+                            再与其它作品一起取平均。<b>没填的学生该件记 0 分</b>，所以请确认全班都填过之后再勾。<br />
+                            满分填本表的卷面总分；留空或填 0 = 本表不参与计分（即使勾了上面这项）。<br />
+                            支架提交的数据里只有得分、没有满分，所以满分只能在这里手工填一次，之后学生再提交会自动沿用。
+                        </div>
+                    </div>
+                    <div class="qf-field">
+                        <label>学案</label>
+                        <div class="qf-inline">
+                            <asp:DropDownList ID="DDLcourse" runat="server" CssClass="qf-input" style="width:auto;min-width:220px;max-width:100%;" />
+                            <asp:CheckBox ID="ChkInMenu" runat="server" Text="添加到学案的「导航栏目」" />
+                        </div>
+                        <div class="qf-state">
+                            勾选后，该学案的导航栏目会出现本收集表的入口：教师端点击进入学生收集页，学生端导航也会出现（新窗口打开）。
+                            取消勾选则从导航栏目移除（收集表本身和数据不受影响）。
+                        </div>
+                    </div>
                     <asp:Button ID="BtnSave" runat="server" Text="保存设置" CssClass="qf-btn qf-btn--primary" OnClick="BtnSave_Click" />
                 </div>
             </div>
@@ -121,6 +141,8 @@
                         <div class="qf-state"><asp:Literal ID="LitH5State" runat="server" /></div>
                     </div>
 
+                    <p class="qf-note"><span class="qf-red">学生收集页生成提示词如下（同时上传交互式网页）：创建完页面后，不要写死提交地址：引入 <code>&lt;script src="/js/qf-client.js"&gt;&lt;/script&gt;</code>，提交调用 <code>QF.post(表单数据对象)</code>，打开时 <code>QF.load(function(e,r){ 用 r &amp;&amp; r.mine &amp;&amp; r.mine.data 回填表单 })</code>，学生信息用 <code>window.QF_ME</code>（含 sname/snum/grade/cls/group，不要让学生自己填姓名学号）。</span></p>
+
                     <div class="qf-field">
                         <label>大屏模板（AI 生成的单页 HTML，≤2MB；可含 &lt;!--QF_DATA--&gt; 标记）</label>
                         <div class="qf-inline">
@@ -130,6 +152,8 @@
                         </div>
                         <div class="qf-state"><asp:Literal ID="LitTplState" runat="server" /></div>
                     </div>
+
+                    <p class="qf-note"><span class="qf-red">大屏模板页面生成提示词如下（同时上传交互式网页）：单独做一个数据看板，大屏模板里读 <code>window.QF_DATA</code>：<code>{ qid, title, cid, publish, count, fields:[{key,label}], rows:[{snum,sname,grade,cls,group,time,data}] }</code>。模板可放 <code>&lt;!--QF_DATA--&gt;</code> 标记指定注入位置，不放就插到 <code>&lt;/head&gt;</code> 前。</span></p>
 
                     <p class="qf-note">
                         学生收集页里贴这一行就能提交和回填，不必写死 id：<br />
@@ -141,19 +165,19 @@
 
         <div class="qf-card">
             <div class="qf-card-head">
-                <span class="qf-card-title">接入信息</span>
+                <span class="qf-card-title">最新提交（3 条）</span>
             </div>
             <div class="qf-card-body">
-                <asp:Literal ID="LitAccess" runat="server" />
+                <asp:Literal ID="LitRecentSubmits" runat="server" />
             </div>
         </div>
 
         <div class="qf-card">
             <div class="qf-card-head">
-                <span class="qf-card-title">最新提交（3 条）</span>
+                <span class="qf-card-title">接入信息</span>
             </div>
             <div class="qf-card-body">
-                <asp:Literal ID="LitRecentSubmits" runat="server" />
+                <asp:Literal ID="LitAccess" runat="server" />
             </div>
         </div>
     </asp:Panel>

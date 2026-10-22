@@ -15,6 +15,8 @@ public partial class Teacher_txtformedit : System.Web.UI.Page
             {
                 Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "学案表单编辑页面";
                 txtformview();
+                // Ltype=4 填表；环节键为 ListMenu.Lid，这里用 学案+类型+环节id 反查
+                ctlGauge.LoadByLxid(Int32.Parse(Request.QueryString["mcid"].ToString()), 4, Int32.Parse(Request.QueryString["mid"].ToString()));
             }
         }
         else
@@ -79,6 +81,9 @@ public partial class Teacher_txtformedit : System.Web.UI.Page
                 lmodel.Lshow = CheckPublish.Checked;
                 lmodel.Ltitle = mtitle;
                 lbll.UpdateMenuThree(lmodel);
+
+                // 环节评价配置（Ltype=4 填表）；UpdateMenuThree 不碰 GaugeTask，配置不会丢
+                ctlGauge.SaveByLxid(Int32.Parse(Mcid), 4, Int32.Parse(Mid));
 
                 System.Threading.Thread.Sleep(500);
                 string url = "~/teacher/txtformshow.aspx?mcid=" + Mcid + "&mid=" + Mid;

@@ -20,9 +20,9 @@ namespace LearnSite.DAL
         {
             StringBuilder strSql = new StringBuilder();
             strSql.Append("insert into QfTask(");
-            strSql.Append("Qtitle,Qcid,Qschema,Qowner,Qpublish,Qdate)");
+            strSql.Append("Qtitle,Qcid,Qschema,Qowner,Qpublish,Qdate,Qaswork,Qfull)");
             strSql.Append(" values (");
-            strSql.Append("@Qtitle,@Qcid,@Qschema,@Qowner,@Qpublish,@Qdate)");
+            strSql.Append("@Qtitle,@Qcid,@Qschema,@Qowner,@Qpublish,@Qdate,@Qaswork,@Qfull)");
             strSql.Append(";select @@IDENTITY");
             SqlParameter[] parameters = {
                     new SqlParameter("@Qtitle", SqlDbType.NVarChar, 200),
@@ -30,13 +30,17 @@ namespace LearnSite.DAL
                     new SqlParameter("@Qschema", SqlDbType.NVarChar, -1),
                     new SqlParameter("@Qowner", SqlDbType.Int, 4),
                     new SqlParameter("@Qpublish", SqlDbType.Int, 4),
-                    new SqlParameter("@Qdate", SqlDbType.DateTime)};
+                    new SqlParameter("@Qdate", SqlDbType.DateTime),
+                    new SqlParameter("@Qaswork", SqlDbType.Bit, 1),
+                    new SqlParameter("@Qfull", SqlDbType.Int, 4)};
             parameters[0].Value = model.Qtitle ?? "";
             parameters[1].Value = model.Qcid;
             parameters[2].Value = model.Qschema == null ? (object)DBNull.Value : model.Qschema;
             parameters[3].Value = model.Qowner;
             parameters[4].Value = model.Qpublish;
             parameters[5].Value = model.Qdate == DateTime.MinValue ? DateTime.Now : model.Qdate;
+            parameters[6].Value = model.Qaswork == 1;      // bit 列：只认 0/1（默认 0 = 不计入评价）
+            parameters[7].Value = model.Qfull;
 
             object obj = DbHelperSQL.GetSingle(strSql.ToString(), parameters);
             if (obj == null)
@@ -52,19 +56,25 @@ namespace LearnSite.DAL
             strSql.Append("Qtitle=@Qtitle,");
             strSql.Append("Qcid=@Qcid,");
             strSql.Append("Qschema=@Qschema,");
-            strSql.Append("Qpublish=@Qpublish");
+            strSql.Append("Qpublish=@Qpublish,");
+            strSql.Append("Qaswork=@Qaswork,");
+            strSql.Append("Qfull=@Qfull");
             strSql.Append(" where Qid=@Qid");
             SqlParameter[] parameters = {
                     new SqlParameter("@Qtitle", SqlDbType.NVarChar, 200),
                     new SqlParameter("@Qcid", SqlDbType.Int, 4),
                     new SqlParameter("@Qschema", SqlDbType.NVarChar, -1),
                     new SqlParameter("@Qpublish", SqlDbType.Int, 4),
+                    new SqlParameter("@Qaswork", SqlDbType.Bit, 1),
+                    new SqlParameter("@Qfull", SqlDbType.Int, 4),
                     new SqlParameter("@Qid", SqlDbType.Int, 4)};
             parameters[0].Value = model.Qtitle ?? "";
             parameters[1].Value = model.Qcid;
             parameters[2].Value = model.Qschema == null ? (object)DBNull.Value : model.Qschema;
             parameters[3].Value = model.Qpublish;
-            parameters[4].Value = model.Qid;
+            parameters[4].Value = model.Qaswork == 1;
+            parameters[5].Value = model.Qfull;
+            parameters[6].Value = model.Qid;
 
             int rows = DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
             return rows > 0;
@@ -90,7 +100,7 @@ namespace LearnSite.DAL
         public LearnSite.Model.QfTask GetModel(int Qid)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select top 1 Qid,Qtitle,Qcid,Qschema,Qowner,Qpublish,Qdate from QfTask ");
+            strSql.Append("select top 1 Qid,Qtitle,Qcid,Qschema,Qowner,Qpublish,Qdate,Qaswork,Qfull from QfTask ");
             strSql.Append(" where Qid=@Qid");
             SqlParameter[] parameters = {
                     new SqlParameter("@Qid", SqlDbType.Int, 4)
@@ -110,7 +120,7 @@ namespace LearnSite.DAL
         public DataSet GetListByCid(int Qcid)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select Qid,Qtitle,Qcid,Qschema,Qowner,Qpublish,Qdate from QfTask ");
+            strSql.Append("select Qid,Qtitle,Qcid,Qschema,Qowner,Qpublish,Qdate,Qaswork,Qfull from QfTask ");
             strSql.Append(" where Qcid=@Qcid order by Qid desc");
             SqlParameter[] parameters = {
                     new SqlParameter("@Qcid", SqlDbType.Int, 4)
@@ -137,7 +147,7 @@ namespace LearnSite.DAL
         public DataSet GetListByGradeTerm(int Qowner, int Cobj, int Cterm)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select t.Qid,t.Qtitle,t.Qcid,t.Qschema,t.Qowner,t.Qpublish,t.Qdate,");
+            strSql.Append("select t.Qid,t.Qtitle,t.Qcid,t.Qschema,t.Qowner,t.Qpublish,t.Qdate,t.Qaswork,t.Qfull,");
             strSql.Append(" isnull(c.Ctitle,'') as Ctitle,c.Cobj,c.Cterm");
             strSql.Append(" from QfTask t left join Courses c on t.Qcid=c.Cid");
             strSql.Append(" where t.Qowner=@Qowner and (t.Qcid=0 or (c.Cobj=@Cobj and c.Cterm=@Cterm))");
@@ -160,7 +170,7 @@ namespace LearnSite.DAL
         public DataSet GetListByOwner(int Qowner)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select Qid,Qtitle,Qcid,Qschema,Qowner,Qpublish,Qdate from QfTask ");
+            strSql.Append("select Qid,Qtitle,Qcid,Qschema,Qowner,Qpublish,Qdate,Qaswork,Qfull from QfTask ");
             strSql.Append(" where Qowner=@Qowner order by Qid desc");
             SqlParameter[] parameters = {
                     new SqlParameter("@Qowner", SqlDbType.Int, 4)
@@ -207,6 +217,9 @@ namespace LearnSite.DAL
                     model.Qowner = int.Parse(row["Qowner"].ToString());
                 if (row["Qpublish"] != null && row["Qpublish"].ToString() != "")
                     model.Qpublish = int.Parse(row["Qpublish"].ToString());
+                model.Qaswork = ToBit(row, "Qaswork");
+                if (row["Qfull"] != null && row["Qfull"].ToString() != "")
+                    model.Qfull = int.Parse(row["Qfull"].ToString());
                 if (row["Qdate"] != null && row["Qdate"].ToString() != "")
                 {
                     DateTime tmp;
@@ -215,6 +228,31 @@ namespace LearnSite.DAL
                 }
             }
             return model;
+        }
+
+        /// <summary>
+        /// 读 bit 列的容错写法（0/1）。
+        /// ⚠️ 千万别写成 int.Parse(row[col].ToString())：bit 列装箱成 System.Boolean，
+        ///    ToString() 得到 "True"/"False"，int.Parse **抛 FormatException**。
+        ///    也别写成 ToString()=="1"：DataRow 给的都是 "True"，恒为 false。
+        ///    正解：两者都认（全库 150+ 处都是这么写的）。
+        /// </summary>
+        private static int ToBit(DataRow row, string column)
+        {
+            if (row == null || !row.Table.Columns.Contains(column))
+                return 0;
+            object v = row[column];
+            if (v == null || v == DBNull.Value)
+                return 0;
+            string s = v.ToString().Trim();
+            if (s.Length == 0)
+                return 0;
+            if (s == "1" || s.Equals("true", StringComparison.OrdinalIgnoreCase))
+                return 1;
+            int n;
+            if (int.TryParse(s, out n))
+                return n == 1 ? 1 : 0;
+            return 0;
         }
 
         #endregion  Method

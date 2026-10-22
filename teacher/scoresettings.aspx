@@ -29,7 +29,7 @@
             <div class="score-options-title">+ 加分项</div>
             <asp:Repeater ID="rptAddOptions" runat="server">
                 <ItemTemplate>
-                    <span class="score-option-tag add"><%# Eval("name") %> +<%# Eval("score") %></span>
+                    <span class="score-option-tag add"><%# Eval("name") %> +<%# Math.Abs(Convert.ToInt32(Eval("score"))) %></span>
                 </ItemTemplate>
             </asp:Repeater>
         </div>
@@ -38,7 +38,7 @@
             <div class="score-options-title">- 扣分项</div>
             <asp:Repeater ID="rptSubOptions" runat="server">
                 <ItemTemplate>
-                    <span class="score-option-tag sub"><%# Eval("name") %> -<%# Eval("score") %></span>
+                    <span class="score-option-tag sub"><%# Eval("name") %> -<%# Math.Abs(Convert.ToInt32(Eval("score"))) %></span>
                 </ItemTemplate>
             </asp:Repeater>
         </div>

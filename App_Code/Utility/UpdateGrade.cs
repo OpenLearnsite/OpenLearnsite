@@ -4130,5 +4130,270 @@ namespace LearnSite.DBUtility
                 DbHelperSQL.ExecuteSql(sb2.ToString());
             }
         }
+
+        /// <summary>
+        /// 1.9.4.17：Signin.Qnote 由 nvarchar(50) 扩到 200。
+        ///
+        ///   为什么必须扩：v62 起课堂评价口径统一为**累加**，评语按 "; +评语" 逐条拼接
+        ///   （Dal.Signin.AddAttitudeScoreList / SelectedAddAttitudeScore），
+        ///   每条约 9 个字符 ⇒ 50 字符撑到第 5、6 条就满，再写会被截断。
+        ///
+        ///   幂等：读 sys.columns 判断当前长度（nvarchar 的 max_length 是**字节**数，
+        ///   200 字符 = 400 字节），已经够长就直接返回，可安全重复执行。
+        ///
+        ///   ⚠️ 版本号说明：本机迁移号 1.9.3.2/1.9.3.3 已被占用（AIChatLog / QfData.Dscore），
+        ///      故本补丁的 Qnote / SigninScore 顺延为 1.9.4.17 / 1.9.4.18。
+        /// </summary>
+        public static void UpdateTable1948()
+        {
+            if (!DbHelperSQL.TabExists("Signin"))
+            {
+                return;   // 连签到表都没有，无从扩起
+            }
+            if (!DbHelperSQL.ColumnExists("Signin", "Qnote"))
+            {
+                return;
+            }
+            int len = DbHelperSQL.FindNum("select max_length from sys.columns where object_id=OBJECT_ID('Signin') and name='Qnote'");
+            if (len >= 400)
+            {
+                return;   // 已经是 nvarchar(200)+
+            }
+            DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Signin] ALTER COLUMN [Qnote] NVARCHAR(200) NULL");
+        }
+
+        /// <summary>
+        /// 1.9.4.18：课堂表现分**逐条明细**表。
+        ///
+        ///   背景：v62 起分值只累加在 Signin.Qattitude，评语拼在 Qnote 里，
+        ///   老师看不到「这节课到底加过哪几条」，也没法只删其中一条。
+        ///   本表每加/扣一次写一行；删除一行时把分值扣回、评语去掉那一条。
+        ///
+        ///   幂等：表已存在直接返回，可重复执行。
+        /// </summary>
+        public static void UpdateTable1949()
+        {
+            if (DbHelperSQL.TabExists("SigninScore"))
+            {
+                return;
+            }
+            DbHelperSQL.ExecuteSql(@"
+CREATE TABLE [dbo].[SigninScore](
+    [Scid]    INT IDENTITY(1,1) NOT NULL,
+    [Qid]     INT           NOT NULL DEFAULT(0),
+    [Qsid]    INT           NOT NULL DEFAULT(0),
+    [Qnum]    NVARCHAR(50)  NULL,
+    [Qname]   NVARCHAR(50)  NULL,
+    [Scdate]  DATETIME      NULL,
+    [Sscore]  INT           NOT NULL DEFAULT(0),
+    [Snote]   NVARCHAR(200) NULL,
+    [Ssource] NVARCHAR(20)  NULL,
+    CONSTRAINT [PK_SigninScore] PRIMARY KEY CLUSTERED ([Scid] ASC)
+)");
+            DbHelperSQL.ExecuteSql("CREATE INDEX [IX_SigninScore_Qid] ON [dbo].[SigninScore]([Qid])");
+        }
+
+        /// <summary>
+        /// 1.9.4.19：数据收集表（qf）计入课堂评价 —— 给 QfTask / QfData 补列，并把 Dscore 由
+        /// 「-1 未打分」改造为「NULL 未判分」，以与课堂评价结算口径对齐。
+        ///
+        ///   QfTask.Qaswork  这张表算不算「本学案的一件作品」（默认 0 = 不算 ⇒ 升级后行为零变化）
+        ///   QfTask.Qfull    这张表的标准满分（老师填）
+        ///   QfData.Dscore   该生本次得分（NULL = 没上报 / 支架没判分 ⇒ 该件记 0%）
+        ///   QfData.Dfull    该生本次满分快照（每人存一份 ⇒ 老师日后改满分不追改历史成绩）
+        ///
+        ///   幂等：逐列 ColumnExists 判断；Dscore 改可空前先摘掉旧默认约束，可安全重复执行。
+        ///   回填只动「Dscore 为空且能从 Ddata 解析出分」的行，且失败不影响主流程。
+        /// </summary>
+        public static void UpdateTable1950()
+        {
+            if (DbHelperSQL.TabExists("QfTask"))
+            {
+                if (!DbHelperSQL.ColumnExists("QfTask", "Qaswork"))
+                {
+                    DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[QfTask] ADD [Qaswork] BIT NOT NULL CONSTRAINT [DF_QfTask_Qaswork] DEFAULT(0)");
+                }
+                if (!DbHelperSQL.ColumnExists("QfTask", "Qfull"))
+                {
+                    DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[QfTask] ADD [Qfull] INT NOT NULL CONSTRAINT [DF_QfTask_Qfull] DEFAULT(0)");
+                }
+            }
+
+            if (DbHelperSQL.TabExists("QfData"))
+            {
+                if (!DbHelperSQL.ColumnExists("QfData", "Dfull"))
+                {
+                    DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[QfData] ADD [Dfull] INT NOT NULL CONSTRAINT [DF_QfData_Dfull] DEFAULT(0)");
+                }
+                if (DbHelperSQL.ColumnExists("QfData", "Dscore"))
+                {
+                    // 老库 Dscore 是 int not null default -1：必须摘默认约束并改为可空，
+                    // 否则 NULL 写不进去、课堂评价结算会把「未判分」当成 -100% 一律算 0。
+                    DbHelperSQL.ExecuteSql(
+                        "declare @df sysname;" +
+                        "select @df=dc.name from sys.default_constraints dc " +
+                        "  join sys.columns c on c.default_object_id=dc.object_id " +
+                        " where dc.parent_object_id=object_id('QfData') and c.name='Dscore';" +
+                        "if @df is not null exec('alter table QfData drop constraint '+@df);" +
+                        "alter table QfData alter column Dscore int null;" +
+                        "update QfData set Dscore=null where Dscore=-1;");
+                }
+            }
+
+            BackfillQfScore();
+        }
+
+        /// <summary>
+        /// 回填 QfData.Dscore / Dfull：解析 Ddata 里的 score.total（现行教学支架）。
+        /// 老支架（扁平键）没有 score 对象 ⇒ 解析失败即跳过，Dscore 保持 NULL。
+        /// 只处理 Dscore 为空的行，重复跑不会覆盖已有值。
+        /// </summary>
+        private static void BackfillQfScore()
+        {
+            try
+            {
+                if (!DbHelperSQL.TabExists("QfData") || !DbHelperSQL.ColumnExists("QfData", "Dscore"))
+                {
+                    return;
+                }
+                DataTable dt = DbHelperSQL.Query(
+                    "select Did, Ddata from QfData where Dscore is null and Ddata is not null and Ddata <> ''").Tables[0];
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    int got, full;
+                    if (!LearnSite.Common.QfScore.TryParse(Convert.ToString(row["Ddata"]), out got, out full))
+                        continue;
+                    if (got < 0)
+                        continue;
+
+                    SqlParameter[] ps = {
+                        new SqlParameter("@Dscore", SqlDbType.Int, 4),
+                        new SqlParameter("@Dfull", SqlDbType.Int, 4),
+                        new SqlParameter("@Did", SqlDbType.Int, 4)};
+                    ps[0].Value = got;
+                    ps[1].Value = full > 0 ? full : 0;
+                    ps[2].Value = Convert.ToInt32(row["Did"]);
+
+                    DbHelperSQL.ExecuteSql("update QfData set Dscore=@Dscore,Dfull=@Dfull where Did=@Did", ps);
+                }
+            }
+            catch
+            {
+                // 回填失败不影响主流程：列已经加好，新提交照常写分，老师改满分时也会再补一次
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.20：新增环节评价配置表 GaugeTask，并为 GaugeFeedback 增加评价角色相关字段
+        /// （Frole 0=自评/1=组内互评/2=教师评价、Fterm 学期、Flid 环节），同时加宽若干文本列。
+        /// 幂等：表用 TabExists、列用 ColumnExists 判断，可安全重复执行。
+        /// </summary>
+        public static void UpdateTable1951()
+        {
+            if (!DbHelperSQL.TabExists("GaugeTask"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[GaugeTask] (");
+                sb.Append("[Tid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,");
+                sb.Append("[Thid] INT NULL,");
+                sb.Append("[Tterm] INT NULL,");
+                sb.Append("[Tcid] INT NULL,");
+                sb.Append("[Tlid] INT NULL,");
+                sb.Append("[Tmid] INT NULL,");
+                sb.Append("[Tltype] INT NULL,");
+                sb.Append("[Tself] BIT NULL DEFAULT(0),");
+                sb.Append("[TselfGid] INT NULL DEFAULT(0),");
+                sb.Append("[TselfItems] NVARCHAR(2000) NULL,");
+                sb.Append("[Tpeer] BIT NULL DEFAULT(0),");
+                sb.Append("[TpeerGid] INT NULL DEFAULT(0),");
+                sb.Append("[TpeerItems] NVARCHAR(2000) NULL,");
+                sb.Append("[Tdate] DATETIME NULL");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE NONCLUSTERED INDEX [IX_GaugeTask_Tlid] ON [dbo].[GaugeTask]([Tlid] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+
+            // 自评与互评共用 GaugeFeedback，用 Frole 区分评价角色
+            if (!DbHelperSQL.ColumnExists("GaugeFeedback", "Frole"))
+            {
+                // 老数据都是作品互评，默认置 1，保持既有互评统计口径不变
+                DbHelperSQL.AddColumn("GaugeFeedback", "Frole", "int", 1);
+            }
+            if (!DbHelperSQL.ColumnExists("GaugeFeedback", "Fterm"))
+            {
+                DbHelperSQL.AddColumn("GaugeFeedback", "Fterm", "int", 0);
+            }
+            if (!DbHelperSQL.ColumnExists("GaugeFeedback", "Flid"))
+            {
+                DbHelperSQL.AddColumn("GaugeFeedback", "Flid", "int", 0);
+            }
+
+            // AddColumn 生成的是「add 列 int default 1」。SQL Server 对「可空列 + 未带 WITH VALUES」
+            // 不会把默认值回填到既有行（既有行仍是 NULL），所以这里显式补一次，幂等可重复执行。
+            DbHelperSQL.ExecuteSql("update GaugeFeedback set Frole=1 where Frole is null");
+
+            // 评价项描述原来是 nvarchar(50)，写不下长句；自评要一次记录整份量规的选中项，50 字符不够。
+            DbHelperSQL.WidenColumn("GaugeItem", "Mitem", "nvarchar(200)");
+            DbHelperSQL.WidenColumn("Gauge", "Gtitle", "nvarchar(200)");
+            DbHelperSQL.WidenColumn("GaugeFeedback", "Fselect", "nvarchar(500)");
+        }
+
+        /// <summary>
+        /// 1.9.4.21：回填 GaugeFeedback.Frole（历史作品互评记录统一置 1），幂等可重复执行。
+        /// </summary>
+        public static void UpdateTable1952()
+        {
+            if (!DbHelperSQL.TabExists("GaugeFeedback") || !DbHelperSQL.ColumnExists("GaugeFeedback", "Frole"))
+            {
+                return;
+            }
+            DbHelperSQL.ExecuteSql("update GaugeFeedback set Frole=1 where Frole is null");
+        }
+
+        /// <summary>
+        /// 1.9.4.22：课堂评价配置从 website.xml 改为数据库存储。
+        ///   GaugeConfig      —— 23 个 Gauge* 键值（权重/折算/附加分/等第/素养维度）
+        ///   GaugeScoreOption —— 快捷评语（原 ScoreOptions 整段 JSON 拆成行）
+        /// 迁移只建表，不写数据：首次读取时由 GaugeConfig / GaugeScoreOption 自动从
+        /// website.xml 导入现有值，避免用户已经调好的参数被默认值覆盖。
+        /// 幂等：IF NOT EXISTS 判断，可重复执行。
+        /// </summary>
+        public static void UpdateTable1953()
+        {
+            if (!DbHelperSQL.TabExists("GaugeConfig"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[GaugeConfig] (");
+                sb.Append("[Gkey] NVARCHAR(64) NOT NULL PRIMARY KEY,");
+                sb.Append("[Gvalue] NVARCHAR(MAX) NOT NULL,");
+                sb.Append("[Ggroup] NVARCHAR(32) NULL,");
+                sb.Append("[Gdesc] NVARCHAR(200) NULL,");
+                sb.Append("[Gsort] INT NOT NULL DEFAULT(0),");
+                sb.Append("[Gupdate] DATETIME NOT NULL DEFAULT(GETDATE())");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+
+            if (!DbHelperSQL.TabExists("GaugeScoreOption"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[GaugeScoreOption] (");
+                sb.Append("[Oid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,");
+                sb.Append("[Okind] NVARCHAR(8) NOT NULL,");
+                sb.Append("[Oname] NVARCHAR(50) NOT NULL,");
+                sb.Append("[Oscore] INT NOT NULL,");
+                sb.Append("[Oicon] NVARCHAR(16) NULL,");
+                sb.Append("[Osort] INT NOT NULL DEFAULT(0),");
+                sb.Append("[Oenabled] BIT NOT NULL DEFAULT(1)");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE NONCLUSTERED INDEX [IX_GaugeScoreOption_Kind] ON [dbo].[GaugeScoreOption]([Okind] ASC, [Osort] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+        }
     }
 }

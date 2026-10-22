@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" Validaterequest="false" AutoEventWireup="true" CodeFile="consoleadd.aspx.cs" Inherits="Teacher_consoleadd" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGauge" TagName="GaugeSetup" Src="~/teacher/controls/GaugeSetup.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link href="../css/theme/teacher/course-content-add.css" rel="stylesheet" />
@@ -34,6 +35,8 @@
                         <asp:CheckBox ID="Publish" runat="server" Text="立即发布" CssClass="content-add-checkbox" />
                     </div>
                 </div>
+
+                <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
             </section>
 
             <!-- Editor Panel -->

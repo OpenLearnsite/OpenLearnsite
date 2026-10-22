@@ -274,6 +274,13 @@ public partial class pingjia_pingjia : System.Web.UI.Page
         Response.Redirect("~/teacher/termview.aspx", false);
     }
 
+    /// <summary>学期汇总（teacher/gaugeterm.aspx），带上当前年级、班级</summary>
+    protected void BtnGaugeTerm_Click(object sender, EventArgs e)
+    {
+        Response.Redirect("~/teacher/gaugeterm.aspx?grade=" + DDLgrade.SelectedValue
+            + "&class=" + DDLclass.SelectedValue, false);
+    }
+
     private void showstudents()
     {
         int Sgrade = Int32.Parse(DDLgrade.SelectedValue.ToString());

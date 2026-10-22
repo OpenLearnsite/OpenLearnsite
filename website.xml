@@ -41,5 +41,8 @@
     <add key="AutoGameMode" value="true" />
     <add key="HonorDisplayScope" value="class" />
     <add key="UITheme" value="green" />
+    <!-- 上课状态自动释放阈值（分钟，v62/T1）：最近一次上课登记超过该分钟数即自动下课；0 = 不自动释放 -->
+    <add key="TeachingAutoReleaseMinutes" value="60" />
+    <add key="UnSignScore" value="30" />
   </website>
 </LearnSite>

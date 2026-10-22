@@ -44,7 +44,7 @@
                 <div class="gaugeitem-card__head">
                     <div>
                         <h2 class="gaugeitem-card__title">量规项列表</h2>
-                        <p class="gaugeitem-card__desc">支持在线编辑评价描述和分值，便于快速整理当前量规结构。</p>
+                        <p class="gaugeitem-card__desc">支持在线编辑素养类型、评价描述和分值。<b>素养类型</b>会写成条目文本行首的方括号（形如 <code>【计算思维】…</code>），雷达图靠它归轴；没有类型的条目显示「请选择素养类型」，不影响评分，只是不进雷达图。</p>
                     </div>
                 </div>
                 <div class="gaugeitem-card__body">
@@ -64,12 +64,21 @@
                                     </ItemTemplate>
                                     <ItemStyle Width="48px" />
                                 </asp:TemplateField>
-                                <asp:TemplateField HeaderText="评价描述">
+                                <asp:TemplateField HeaderText="素养类型">
                                     <ItemTemplate>
-                                        <asp:Label ID="LabelMitem" runat="server" Text='<%# Bind("Mitem") %>'></asp:Label>
+                                        <asp:Literal ID="LitDim" runat="server"></asp:Literal>
                                     </ItemTemplate>
                                     <EditItemTemplate>
-                                        <asp:TextBox ID="TextBoxMitem" runat="server" Text='<%# Bind("Mitem") %>' Font-Size="9pt" Width="200px" Height="12px" BackColor="#FFFFCC"></asp:TextBox>
+                                        <asp:DropDownList ID="DDLDim" runat="server" Font-Size="9pt" Width="132px"></asp:DropDownList>
+                                    </EditItemTemplate>
+                                    <ItemStyle HorizontalAlign="Center" Width="152px" />
+                                </asp:TemplateField>
+                                <asp:TemplateField HeaderText="评价描述">
+                                    <ItemTemplate>
+                                        <asp:Label ID="LabelMitem" runat="server" Text='<%# LearnSite.Common.GaugeDim.Strip(Convert.ToString(Eval("Mitem"))) %>'></asp:Label>
+                                    </ItemTemplate>
+                                    <EditItemTemplate>
+                                        <asp:TextBox ID="TextBoxMitem" runat="server" Text='<%# LearnSite.Common.GaugeDim.Strip(Convert.ToString(Eval("Mitem"))) %>' Font-Size="9pt" Width="200px" Height="12px" BackColor="#FFFFCC"></asp:TextBox>
                                     </EditItemTemplate>
                                     <ItemStyle HorizontalAlign="Left" Width="240px" />
                                 </asp:TemplateField>
@@ -110,6 +119,10 @@
                         <div class="gaugeitem-field gaugeitem-field--desc">
                             <label class="gaugeitem-label" for="<%= TextBoxMitem.ClientID %>">评价描述</label>
                             <asp:TextBox ID="TextBoxMitem" runat="server" SkinID="TextBoxNormal" Width="180px" CssClass="gaugeitem-input"></asp:TextBox>
+                        </div>
+                        <div class="gaugeitem-field">
+                            <label class="gaugeitem-label" for="<%= DDLDim.ClientID %>">素养类型</label>
+                            <asp:DropDownList ID="DDLDim" runat="server" Font-Size="9pt" CssClass="gaugeitem-select"></asp:DropDownList>
                         </div>
                         <div class="gaugeitem-field gaugeitem-field--score">
                             <label class="gaugeitem-label" for="<%= DDLscore.ClientID %>">分值</label>

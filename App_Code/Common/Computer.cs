@@ -87,7 +87,14 @@ public class Computer
     {
         int passtime = 0;
         LearnSite.Model.Cook scook=new Model.Cook();
-        DateTime time1 = DateTime.Parse(scook.LoginTime);
+        // LoginTime 来自学生 Cookie。非学生上下文（教师页、参数校验前的预览请求、
+        // 升级前遗留的旧 Cookie）会取到空值，DateTime.Parse(null) 会抛
+        // ArgumentNullException（参数名 s）。这里退化为 0，不阻断页面。
+        DateTime time1;
+        if (string.IsNullOrEmpty(scook.LoginTime) || !DateTime.TryParse(scook.LoginTime, out time1))
+        {
+            return passtime;
+        }
         DateTime time2 = DateTime.Now;
         passtime = Convert.ToInt32(DatagoneMinute(time1, time2));
 

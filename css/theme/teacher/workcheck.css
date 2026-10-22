@@ -386,3 +386,21 @@ body { margin: 0; padding: 0; background: #f1f5f9; font-family: Arial, sans-seri
         .ws-refresh-note { text-align: center; font-size: 0.75rem; color: #94a3b8; margin-top: 1rem; }
 
         select { border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 6px; font-size: 0.88rem; color: #1e293b; background: #f8fafc; }
+
+        /* ── v50：个人卡片第 4 个数「环节自评分」 ─────────────────────────
+           紧跟「票数 / 互评 / 组评」之后，用一枚绿胶囊把它和那三个纯数字区分开。
+           只在「本环节确实开了自评」时才由后台点亮（见 workcheck.aspx.cs ItemDataBound）。 */
+        .ws-self-num {
+            display: inline-block;
+            margin-left: 4px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #047857;
+            font-size: 0.7rem;
+            font-weight: 700;
+            line-height: 1.6;
+            white-space: nowrap;
+            vertical-align: middle;
+        }

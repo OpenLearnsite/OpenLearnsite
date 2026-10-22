@@ -84,6 +84,37 @@ namespace LearnSite.BLL
 		}
 
 		/// <summary>
+		/// 提交完成后补登完成记录（含停留秒数），已有记录则跳过。
+		/// 停留秒数按「登录时间 → 现在」折算，与 ware.aspx 等作品提交页口径一致，
+		/// CourseRate 用相邻记录的累计秒数差算出单个活动的停留时长。
+		/// </summary>
+		public void MarkDone(int sid, int lid, string loginTime)
+		{
+			if (sid <= 0 || lid <= 0)
+			{
+				return;
+			}
+			if (Exists(sid, lid))
+			{
+				return;
+			}
+
+			DateTime lt;
+			if (!DateTime.TryParse(loginTime, out lt))
+			{
+				lt = DateTime.Now;
+			}
+
+			LearnSite.Model.MenuWorks model = new LearnSite.Model.MenuWorks();
+			model.Ksid = sid;
+			model.Klid = lid;
+			model.Ktime = LearnSite.Common.Computer.GoneMinute(lt, DateTime.Now);
+			model.Kseconds = Int32.Parse(LearnSite.Common.Computer.Datagone(lt, DateTime.Now));
+			model.Kcheck = false;
+			EnsureCompletion(model);
+		}
+
+		/// <summary>
 		/// 更新一条数据
 		/// </summary>
 		public bool Update(LearnSite.Model.MenuWorks model)

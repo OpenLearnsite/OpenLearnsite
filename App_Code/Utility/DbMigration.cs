@@ -181,6 +181,12 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.14", Description = "AIProvider 增加归属教师字段 Hid（API Key 与教师账号+班级绑定）", Apply = UpdateGrade.UpdateTable1945 },
             new MigrationEntry { Version = "1.9.4.15", Description = "Mission 增加完成方式标记 Mdatacollect（0=普通记录，1=数据收集）", Apply = UpdateGrade.UpdateTable1946 },
             new MigrationEntry { Version = "1.9.4.16", Description = "Room 增加成员退组锁定标记 Rquitlock（锁定状态按班级持久化）", Apply = UpdateGrade.UpdateTable1947 },
+            new MigrationEntry { Version = "1.9.4.17", Description = "Signin.Qnote 扩到 NVARCHAR(200)（累加式评语的前提）", Apply = UpdateGrade.UpdateTable1948 },
+            new MigrationEntry { Version = "1.9.4.18", Description = "新增课堂表现分逐条明细表 SigninScore（单人评分页可逐条删除）", Apply = UpdateGrade.UpdateTable1949 },
+            new MigrationEntry { Version = "1.9.4.19", Description = "数据收集表计入课堂评价：QfTask.Qaswork/Qfull、QfData.Dfull，Dscore 改为可空(NULL=未判分)并回填支架得分", Apply = UpdateGrade.UpdateTable1950 },
+            new MigrationEntry { Version = "1.9.4.20", Description = "新增环节评价配置表 GaugeTask，GaugeFeedback 增加 Frole/Fterm/Flid 并加宽文本列", Apply = UpdateGrade.UpdateTable1951 },
+            new MigrationEntry { Version = "1.9.4.21", Description = "回填 GaugeFeedback.Frole（历史作品互评统一置 1）", Apply = UpdateGrade.UpdateTable1952 },
+            new MigrationEntry { Version = "1.9.4.22", Description = "课堂评价配置入库：新增 GaugeConfig（键值）与 GaugeScoreOption（快捷评语）表", Apply = UpdateGrade.UpdateTable1953 },
         };
 
         // ---------------------------------------------------------------

@@ -298,6 +298,34 @@ PRIMARY KEY CLUSTERED
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
+/****** Object:  Table [dbo].[GaugeTask]    Script Date: 2026/09/21 ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[GaugeTask](
+	[Tid] [int] IDENTITY(1,1) NOT NULL,
+	[Thid] [int] NULL,	-- 教师
+	[Tterm] [int] NULL,	-- 学期
+	[Tcid] [int] NULL,	-- 学案 Cid
+	[Tlid] [int] NULL,	-- ListMenu.Lid，关联键
+	[Tmid] [int] NULL,	-- 环节内容 id（ListMenu.Lxid）
+	[Tltype] [int] NULL,	-- 环节类型，用于量规自动匹配
+	[Tself] [bit] NULL DEFAULT(0),	-- 学生自评开关（默认关）
+	[TselfGid] [int] NULL DEFAULT(0),	-- 自评引用的量规 Gid（0=不用模板）
+	[TselfItems] [nvarchar](2000) NULL,	-- 自评自定义单项：描述|分值|描述|分值
+	[Tpeer] [bit] NULL DEFAULT(0),	-- 组内互评开关（默认关）
+	[TpeerGid] [int] NULL DEFAULT(0),
+	[TpeerItems] [nvarchar](2000) NULL,
+	[Tdate] [datetime] NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[Tid] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+CREATE NONCLUSTERED INDEX [IX_GaugeTask_Tlid] ON [dbo].[GaugeTask]([Tlid] ASC)
+GO
 /****** Object:  Table [dbo].[GroupWork]    Script Date: 2025/10/31 19:55:02 ******/
 SET ANSI_NULLS ON
 GO

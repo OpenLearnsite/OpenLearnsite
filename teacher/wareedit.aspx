@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master"  Validaterequest="false" AutoEventWireup="true" CodeFile="wareedit.aspx.cs" Inherits="teacher_wareedit" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGauge" TagName="GaugeSetup" Src="~/teacher/controls/GaugeSetup.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
 <link href="../css/theme/teacher/wareedit.css" rel="stylesheet" />
@@ -32,6 +33,8 @@
                     <asp:TextBox ID="TextBoxHtml" runat="server" Width="300px" CssClass="admin-form-input"></asp:TextBox>
                 </div>
             </div>
+
+            <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
         </section>
 
         <section class="admin-form-panel">

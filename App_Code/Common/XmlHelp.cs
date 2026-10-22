@@ -159,6 +159,46 @@ namespace LearnSite.Common
         {
             return GetValue(typename, FieldStr);
         }
+
+        /// <summary>
+        /// 学生端「未学学案」是否要求「本班点过上课」才显示（v24）。
+        ///
+        /// ⚠️ key 缺失时 GetTypeName 返回字符串 "0"（GetValue 的兜底），
+        ///    bool.TryParse("0") 失败 → 返回 false = **不启用**，保持旧行为。
+        ///    所以老库即使没这个 key 也安全；要启用必须把 key 显式写进 website.xml。
+        /// </summary>
+        public static bool GetUnlearnNeedClassStart()
+        {
+            string s = GetTypeName("EnableUnlearnNeedClassStart");
+            if (string.IsNullOrEmpty(s)) { return false; }
+            s = s.Trim();
+            bool r;
+            if (bool.TryParse(s, out r)) { return r; }
+            return s == "1";
+        }
+
+        /// <summary>设置「未学学案」门禁开关（key 必须已存在于 website.xml，SetValue 不新建）</summary>
+        public static bool SetUnlearnNeedClassStart(string v)
+        {
+            return SetValue("EnableUnlearnNeedClassStart", FieldStr, v);
+        }
+        /// <summary>
+        /// 上课状态自动释放阈值（分钟）。v62 / T1。
+        /// 判据：start.aspx 打开时若 Room.Rset=1，且「最近一次上课登记」已超过该分钟数，则自动下课。
+        ///
+        /// ⚠️ key 缺失时 GetTypeName 返回 "0"（GetValue 的兜底）⇒ 这里返回 0 = **不自动释放**（保持旧行为）。
+        ///    要启用必须把 key 显式写进 website.xml（本次随包发的是 60）。
+        /// </summary>
+        public static int GetTeachingAutoReleaseMinutes()
+        {
+            string s = GetTypeName("TeachingAutoReleaseMinutes");
+            if (string.IsNullOrEmpty(s)) { return 0; }
+            s = s.Trim();
+            int m;
+            if (int.TryParse(s, out m)) { return m; }
+            return 0;
+        }
+
         public static string WeatherLimit()
         {
             return GetTypeName("WeatherLimit");
@@ -662,6 +702,7 @@ namespace LearnSite.Common
             XmlNodeList nodeList = xmlDoc.SelectSingleNode("/LearnSite/website").ChildNodes;//获取/LearnSite/mysite节点的所有子节点
             foreach (XmlNode xn in nodeList)//遍历所有子节点 
             {
+                if (xn.NodeType != XmlNodeType.Element) continue;//跳过注释等非元素节点，否则强转会抛 XmlComment
                 XmlElement xe = (XmlElement)xn;//将子节点类型转换为XmlElement类型 
                 if (xe.GetAttribute("key") == key)//如果genre属性值为“张三” 
                 {
@@ -686,6 +727,7 @@ namespace LearnSite.Common
             XmlNodeList nodeList = xmlDoc.SelectSingleNode("/LearnSite/website").ChildNodes;//获取/LearnSite/website节点的所有子节点
             foreach (XmlNode xn in nodeList)//遍历所有子节点 
             {
+                if (xn.NodeType != XmlNodeType.Element) continue;//跳过注释等非元素节点，否则强转会抛 XmlComment
                 XmlElement xe = (XmlElement)xn;//将子节点类型转换为XmlElement类型 
                 if (xe.GetAttribute("key") == key)//如果key属性值为传递参数key的值 
                 {

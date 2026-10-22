@@ -5,10 +5,21 @@ using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 using System.Drawing;
+using System.Text;
+using System.Text.RegularExpressions;
+using Newtonsoft.Json;
 using LearnSite.DBUtility;
 public partial class Teacher_start : System.Web.UI.Page
 {
     LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+
+    // v62 / T2：正在上课那个班当前挂着的学案编号（Room.Rcid），供 showCid() 精确选中
+    private int _teachingRcid = 0;
+    // v62 / T11：疑似换位置的学生姓名集合（ItemDataBound 里给卡片加 .warn）
+    private System.Collections.Generic.HashSet<string> _warnQnums = new System.Collections.Generic.HashSet<string>();
+    // v62 / T1：本次是否因"上课超时"被自动释放，用于给老师一句提示
+    private bool _autoReleased = false;
+
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
@@ -28,6 +39,11 @@ public partial class Teacher_start : System.Web.UI.Page
                 Btnstudent.Attributes.Add("onclick", "this.form.target='_blank'");
                 Btnrefresh.Attributes.Add("onclick", "this.form.target='_self'");
                 BtnaAllQuit.Attributes["OnClick"] = "return confirm('您确定要将当前上课班级学生全体下线吗？');";
+                // v66：下课 = 结束本节课（取消上课状态 + 全班下线），二次确认
+                BtnEndClass.Attributes["OnClick"] = "return confirm('确定下课？将结束本节课（取消「正在上课」状态）并让全班下线。');";
+                // v62 / T9：恢复「未签到也排入名单」开关（存在 Session，切页回来不丢）
+                ChkShowAbsent.Checked = (Session[Hid + "showAbsent"] != null && Session[Hid + "showAbsent"].ToString() == "1");
+
                 GradeClass();
 
                 // 初始化打字宝典开关状态
@@ -39,6 +55,13 @@ public partial class Teacher_start : System.Web.UI.Page
 
                 // 自动执行智能选择
                 bool smartSelectionSuccess = TrySmartSelection();
+
+                // v62 / T1：若刚因上课超时被自动释放，给一句明确提示（状态已在 TryTeachingClass 里清掉）
+                if (_autoReleased)
+                {
+                    lblScheduleInfo.Text = "上次上课已超过 " + LearnSite.Common.XmlHelp.GetTeachingAutoReleaseMinutes().ToString()
+                        + " 分钟未点「下课」，已自动结束上课状态，可重新选择班级上课。";
+                }
                 
                 showCid();//放在签到显示前，以便绑定
                 Showkc();
@@ -257,8 +280,27 @@ public partial class Teacher_start : System.Web.UI.Page
         int Chid = tcook.Hid;
         int Cobj = Int32.Parse(DDLgrade.SelectedValue);
         int Cterm = Int32.Parse(LearnSite.Common.XmlHelp.GetTerm());
+        int Cclass = 0;
+        if (!string.IsNullOrEmpty(DDLclass.SelectedValue))
+        {
+            int.TryParse(DDLclass.SelectedValue, out Cclass);
+        }
         string courseId = Request.QueryString["courseid"];
         LearnSite.BLL.Courses cbll = new LearnSite.BLL.Courses();
+
+        // v68：只有两种来源才保留「指定学案」：
+        //   ① URL 上带了 courseid（从别处点进来）
+        //   ② 本班正在上课，Room.Rcid 挂着那个学案（老师切页回来靠这条对上）
+        // 其余情况一律按「已学最后一课的下一课」重算。
+        // ⚠️ 原来这里还优先读 DDLCid.SelectedValue（想保持老师手选的），
+        //    结果旧页面回发 / F5 重提时会把上一次自动选中的「最后一课」又带回来，
+        //    默认值永远落在最新那门课上。
+        string keepCid = courseId;
+        if (string.IsNullOrEmpty(keepCid) && _teachingRcid > 0)
+        {
+            keepCid = _teachingRcid.ToString();
+        }
+
         //加载数据前，先把要开始上课课程改为发布状态哈
         if (!string.IsNullOrEmpty(courseId))
         {
@@ -269,22 +311,84 @@ public partial class Teacher_start : System.Web.UI.Page
         DDLCid.DataValueField = "Cid";
         
         DDLCid.DataBind();
-        //绑定后，选中对应的课程id
-        if (!string.IsNullOrEmpty(courseId))
+
+        // ═══ v66/v67：给每个学案打「已学 / 未学」标签（口径与页面底部两个列表完全一致） ═══
+        //  老师以前每次选学案都要往下翻「未学学案」列表对照，现在下拉里直接看得出来。
+        //  顺序保持原样（ShowCidCtitle 是 Cks DESC），标签放**标题后面**，只加后缀不动排序。
+        HashSet<int> doneCids = ParseCids(GetAllDoneCids(Cobj, Cclass));
+        bool[] learned = new bool[DDLCid.Items.Count];
+        for (int i = 0; i < DDLCid.Items.Count; i++)
         {
-         
-            DDLCid.SelectedValue = courseId;
+            int cid = 0;
+            int.TryParse(DDLCid.Items[i].Value, out cid);
+            learned[i] = doneCids.Contains(cid);
+            DDLCid.Items[i].Text = DDLCid.Items[i].Text + (learned[i] ? "【已学】" : "【未学】");
+        }
+
+        //绑定后，选中对应的课程id
+        if (!string.IsNullOrEmpty(keepCid) && DDLCid.Items.FindByValue(keepCid) != null)
+        {
+            DDLCid.SelectedValue = keepCid;
+        }
+        else if (DDLCid.Items.Count > 0)
+        {
+            // v67：默认 = 「已学里课时最靠后的那一课」的下一课。
+            //   下拉是 Cks 降序 ⇒ 「课时最靠后」= 下标最小的已学项，它的前一项就是下一课。
+            //   例：1、2、4 已学 → 默认第 5 个；1、2、3 已学 → 默认第 4 个。
+            //   一门都没学 / 全部学完 → 退回第一门未学，再没有就用第一项。
+            int firstDone = -1;
+            for (int i = 0; i < learned.Length; i++)
+            {
+                if (learned[i]) { firstDone = i; break; }
+            }
+            int pick = (firstDone > 0) ? firstDone - 1 : -1;
+            if (pick < 0)
+            {
+                for (int i = 0; i < learned.Length; i++)
+                {
+                    if (!learned[i]) { pick = i; break; }
+                }
+            }
+            if (pick < 0) { pick = 0; }
+            DDLCid.ClearSelection();
+            DDLCid.Items[pick].Selected = true;
         }
     }
 
-    /// <summary>
-    /// 显示本班级已学和未学学案
-    /// </summary>
-    private void Showkc()
+    /// <summary>v66：把 "1,2,3" 这种编号串拆成集合（SimpleWords 出来的首尾可能带逗号）。</summary>
+    private static HashSet<int> ParseCids(string csv)
     {
-        int Rhid = tcook.Hid;
-        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
-        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        HashSet<int> set = new HashSet<int>();
+        if (string.IsNullOrEmpty(csv)) { return set; }
+        string[] arr = csv.Split(new char[] { ',', '，', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < arr.Length; i++)
+        {
+            int n;
+            if (int.TryParse(arr[i].Trim(), out n)) { set.Add(n); }
+        }
+        return set;
+    }
+
+    /// <summary>v66：下拉项带了【已学】/【未学】后缀，取纯课题名（写 Skdj / 评语时要干净的）。</summary>
+    private string CidTitle()
+    {
+        if (DDLCid.SelectedItem == null) { return ""; }
+        return DDLCid.SelectedItem.Text.Replace("【已学】", "").Replace("【未学】", "").Trim();
+    }
+
+    // v66：本班「已学」学案编号串，按请求缓存（showCid 与 Showkc 各要一次，别查两遍）
+    private string _doneCidsCache;
+    private string _doneCidsKey;
+
+    /// <summary>
+    /// 本班已学学案的编号串（作品 / 讨论回复 / 调查测验 / python 测评 / 阅读任务 / 填表六路并集）。
+    /// 与 Showkc 完全同源 —— 页面底部「已学学案」列表用的就是它。
+    /// </summary>
+    private string GetAllDoneCids(int Rgrade, int Rclass)
+    {
+        string key = Rgrade.ToString() + "_" + Rclass.ToString();
+        if (_doneCidsCache != null && _doneCidsKey == key) { return _doneCidsCache; }
+
         LearnSite.BLL.Students sbll = new LearnSite.BLL.Students();
         int Syear = sbll.GetYear(Rgrade, Rclass);
         LearnSite.BLL.Works wbll = new LearnSite.BLL.Works();
@@ -307,6 +411,21 @@ public partial class Teacher_start : System.Web.UI.Page
 
         string allCids = Wcids + Tcids + Fcids + vcids + kcids + txcids;
         allCids = LearnSite.Common.WordProcess.SimpleWords(allCids);
+        _doneCidsCache = allCids;
+        _doneCidsKey = key;
+        return allCids;
+    }
+
+    /// <summary>
+    /// 显示本班级已学和未学学案
+    /// </summary>
+    private void Showkc()
+    {
+        int Rhid = tcook.Hid;
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        string allCids = GetAllDoneCids(Rgrade, Rclass);
+
         LearnSite.BLL.Courses cs = new LearnSite.BLL.Courses();
         DLdonekc.DataSource = cs.ShowClassDoneCourse(Rgrade, Rhid, allCids);
         DLdonekc.DataBind();
@@ -453,6 +572,9 @@ public partial class Teacher_start : System.Web.UI.Page
                 Application[Application["MyNumGrade"] + "MyNumClass"] = DDLclass.SelectedValue;//学生选择学号页面MyNum.aspx，自动呈现上课班级
                 Session[Hid + "StartTime"] = DateTime.Now.ToString();
                 Session[Hid + "teaching"] = "1";
+                // v62 / T1：同时记下"本次点上课"的时间 —— 走「取消登记」分支时不写 Skdj，
+                //            没有这个会话内时间戳会被超时逻辑误判成"早该下课了"
+                Session[Hid + "teachingSince"] = DateTime.Now.ToString();
 
                 // 锁定控件，进入上课状态
                 Btnset.Enabled = false;
@@ -491,7 +613,7 @@ public partial class Teacher_start : System.Web.UI.Page
                 setTimeout(function() {
                     var msg = '教师：' + '" + HttpUtility.UrlDecode(tcook.Hname) + @"' + String.fromCharCode(10) +
                               '班级：' + '" + DDLgrade.SelectedValue + @"年级' + '" + DDLclass.SelectedValue + @"班' + String.fromCharCode(10) +
-                              '课程：' + '" + DDLCid.SelectedItem.Text + @"' + String.fromCharCode(10) +
+                              '课程：' + '" + CidTitle() + @"' + String.fromCharCode(10) +
                               '节次：' + '" + GetCurrentTimeSlot(Int32.Parse(DDLgrade.SelectedValue)) + @"节' + String.fromCharCode(10) + String.fromCharCode(10) +
                               '确认要登记本次上课信息吗？';
                     if(confirm(msg)) {
@@ -614,31 +736,58 @@ public partial class Teacher_start : System.Web.UI.Page
             LabelToday.Text = " 服务器日期校准：" + Qyear.ToString() + "年" + Qmonth.ToString() + "月" + Qday.ToString() + "日";
             LearnSite.BLL.Signin sg = new LearnSite.BLL.Signin();
             string pcroom = DDLhouse.SelectedValue;
+
+            // v62 / T9：学号排序（RBsort=1）= 简洁视图；勾了「未签到也排入名单」就把未签到一并查出来
+            bool miniMode = SignSort.Equals("1");
+            bool withAbsent = miniMode && ChkShowAbsent.Checked;
+            gridWrap.Attributes["class"] = miniMode ? "scc-wrap mini" : "scc-wrap";
+
+            DataTable dtSign;
             //机房视图
             if (SignSort.Equals("3"))
             {
                 LearnSite.Model.SeatCollect sctm = sg.StartSignTable(Rgrade, Rclass, Qyear, Qmonth, Qday, pcroom);
-                DLonline.DataSource = sctm.Dt;
-                DLonline.DataBind();
-                DLonline.RepeatColumns = sctm.Column;
-                Labelsigin.Text = sctm.Online.ToString();
-                
+                dtSign = sctm.Dt;
+                DLonline.RepeatColumns = sctm.Column;   // 列数由服务端给，绝不写死
             }
-
+            //学号排序：简洁视图，一行 10 人
+            else if (miniMode)
+            {
+                dtSign = sg.StartSignSimple(Rgrade, Rclass, Qyear, Qmonth, Qday, withAbsent);
+                DLonline.RepeatColumns = 10;
+            }
             //其他的视图
             else
             {
-                DLonline.DataSource = sg.StartSignClass(Rgrade, Rclass, Qyear, Qmonth, Qday, SignSort);
-                DLonline.DataBind();
+                dtSign = sg.StartSignClass(Rgrade, Rclass, Qyear, Qmonth, Qday, SignSort);
                 DLonline.RepeatColumns = 8;
-                Labelsigin.Text = DLonline.Items.Count.ToString();
-                //if (((DataTable)DLonline.DataSource).Rows.Count==0)
-                //{
-                //    lblNoData.Visible = true;
-                //}
-                
             }
-            lblNoData.Visible = (((DataTable)DLonline.DataSource).Rows.Count == 0);
+
+            // v63：机房视图用「横向填充」——每行 = 同一排 6 个机位（配合 Bll 里 Py 优先排序）。
+            //      好处：机位表还是 6 列 × 8 行；万一有没绑定机位的学生，只会在末尾多出一行，
+            //      不会像原来那样把第一格挤掉、整列错位。
+            // v64：学号简洁视图也必须「横向填充」——原来是 Vertical（列优先），
+            //      10 列 30 人时第一行显示成 1、4、7…，老师要的第一行是 1-10 号。
+            DLonline.RepeatDirection = (SignSort.Equals("3") || miniMode)
+                ? RepeatDirection.Horizontal : RepeatDirection.Vertical;
+
+            // v64：机房视图 → 每列上方生成一个「全选」复选框（列数 = sctm.Column，与表格同宽对齐）
+            //      没有卡片时（未上课 / 没人签到）不显示，避免出现一排空的全选框
+            BuildColPick((SignSort.Equals("3") && dtSign != null && dtSign.Rows.Count > 0)
+                ? DLonline.RepeatColumns : 0);
+
+            // v62 / T11：必须在 DataBind 之前算出「疑似换位置」，ItemDataBound 才有得高亮
+            BuildSeatWarn(dtSign);
+
+            DLonline.DataSource = dtSign;
+            DLonline.DataBind();
+
+            // v62 / T6：已签到人数排除「手动评价」造出来的行，也不含未签到灰卡
+            Labelsigin.Text = CountRealOnline().ToString();
+            LabelminiOn.Text = Labelsigin.Text;   // v62 / T9 说明行
+            lblNoData.Visible = (dtSign == null || dtSign.Rows.Count == 0);
+
+            UpdatePickCount();
         }
     }
 
@@ -682,6 +831,7 @@ public partial class Teacher_start : System.Web.UI.Page
             HylkDiskstu.NavigateUrl = "~/teacher/shareview.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass;
             HLworkshow.NavigateUrl = "~/teacher/workshow.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLtotal.NavigateUrl = "~/teacher/coursetotal.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
+            HLgauge.NavigateUrl = "~/teacher/gaugesum.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLrate.NavigateUrl = "~/teacher/learnrate.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
 
 
@@ -703,6 +853,7 @@ public partial class Teacher_start : System.Web.UI.Page
         DLnotline.DataSource = sg.StartNoSignClassTwo(Rgrade, Rclass, Syear, Qyear, Qmonth, Qday);
         DLnotline.DataBind();
         Labelsigno.Text = DLnotline.Items.Count.ToString();
+        LabelminiOff.Text = DLnotline.Items.Count.ToString();   // v62 / T9 说明行
     }
 
     private void GradeClass()
@@ -786,16 +937,10 @@ public partial class Teacher_start : System.Web.UI.Page
             Label lbwscore = (Label)e.Item.FindControl("LabelWscore");
             if (lbwscore != null)
             {
-                lbwscore.Text = Wscore.ToString();
-                // 得分为0时显示不变，有分数时显示为红色
-                if (Wscore > 0)
-                {
-                    lbwscore.ForeColor = Color.Red;
-                }
-                else
-                {
-                    lbwscore.ForeColor = Color.Black; // 恢复默认颜色
-                }
+                // v60：显示为「铅笔图标 + 分数」（\U0001F58A 转义，.cs 无 BOM 直写 emoji 会乱码）
+                // 颜色交给 css/theme/teacher/start-card.css：>0 深红(.ws) / 0 与未评 淡灰(.ws.z)
+                lbwscore.Text = "\U0001F58A" + Wscore.ToString();
+                lbwscore.CssClass = (Wscore > 0) ? "ws" : "ws z";
             }
             
             // 查询当前选中学案的最新作品评价状态
@@ -848,6 +993,52 @@ public partial class Teacher_start : System.Web.UI.Page
             {
                 hl.BackColor = Labelmore.BackColor;
             }
+            // v60：完成度颜色同时写到卡片根节点 --wk，供左侧 4px 色条使用
+            System.Web.UI.HtmlControls.HtmlGenericControl cardBox0 =
+                (System.Web.UI.HtmlControls.HtmlGenericControl)e.Item.FindControl("cardBox");
+            if (cardBox0 != null && !hl.BackColor.IsEmpty && hl.BackColor != Color.Silver)
+            {
+                cardBox0.Attributes["style"] = "--wk:" + ColorTranslator.ToHtml(hl.BackColor) + ";";
+            }
+
+            // v62 / T9：未签到并入名单的卡（有姓名但 Qid=0）—— 灰显、座位显示「—」、不挂评价弹窗
+            bool isAbsent = (this.DLonline.DataKeys[e.Item.ItemIndex].ToString() == "0");
+            bool isWarn = (cardBox0 != null && _warnQnums != null && _warnQnums.Contains(hl.Text));
+            if (isAbsent)
+            {
+                if (cardBox0 != null)
+                {
+                    cardBox0.Attributes["class"] = isWarn ? "divonline absent warn" : "divonline absent";
+                }
+                ((Label)e.Item.FindControl("LabelQmachine")).Text = "—";
+                ((Label)e.Item.FindControl("Labelcolor")).Visible = false;
+                lbunlock.Visible = false;
+                hl.ToolTip = "今天未签到：勾选后扣分会自动补一条签到记录，学生迟到登录后标记自动消失、分数保留";
+            }
+            else
+            {
+                // v63：这台电脑的 IP 不在机房座位表里 → 座位号显示「未绑定机位」
+                //      （这类学生已被挪到名单末尾，不再占用第一行第一列）
+                Label lseat = (Label)e.Item.FindControl("LabelQmachine");
+                if (lseat != null && lseat.Text.Trim() == "")
+                {
+                    lseat.Text = "未绑定机位";
+                    lseat.ToolTip = "这台电脑的 IP 不在机房座位表里，已排到名单末尾";
+                }
+                if (isWarn && cardBox0 != null)
+                {
+                    // v62 / T11：疑似换位置 → 橙色高亮（只提示，不改数据）
+                    cardBox0.Attributes["class"] = "divonline warn";
+                }
+            }
+
+            // v65：整张卡片可点 = 勾选/取消勾选（小方框太难点）；
+            //      姓名、组图标、踢下线按钮会在各自 onclick 里 stopPropagation，不冲突。
+            if (cardBox0 != null && hl.Text != "")
+            {
+                cardBox0.Attributes["onclick"] = "sccToggleCard(this, event);";
+            }
+
             string sleader = ((Label)e.Item.FindControl("LabelSleader")).Text.ToLower();
             string sgroup = ((Label)e.Item.FindControl("LabelSgroup")).Text;
             string sgtitle = ((Label)e.Item.FindControl("LabelSgtitle")).Text;
@@ -872,7 +1063,7 @@ public partial class Teacher_start : System.Web.UI.Page
                         lk.ToolTip = sgtitle + "组长";
                     if (curCid != "")
                     {
-                        string jslk = "attitudegroup('" + sgroup + "', '" + hl.Text + "', '" + Qid + "', '" + curCid + "');";
+                        string jslk = "event.stopPropagation();attitudegroup('" + sgroup + "', '" + hl.Text + "', '" + Qid + "', '" + curCid + "');";
                         lk.Attributes.Add("onclick", jslk);
                     }
                 }
@@ -887,10 +1078,28 @@ public partial class Teacher_start : System.Web.UI.Page
             lk.ImageUrl = vpath + "?temp=" + DateTime.Now.Millisecond.ToString();
             int Qattitude = Int32.Parse(((Label)e.Item.FindControl("Labelattitude")).Text);
             string Qnote = ((Label)e.Item.FindControl("Labelnote")).Text;
-            if (curCid != "")
+            // v60：表现分胶囊（正=绿、负=红、0=灰）
+            Label latt = (Label)e.Item.FindControl("Labelattitude");
+            if (latt != null)
+            {
+                latt.CssClass = (Qattitude > 0) ? "att p" : ((Qattitude < 0) ? "att n" : "att z");
+                latt.Text = (Qattitude > 0 ? "+" : "") + Qattitude.ToString();
+                // v64：表现分胶囊 hover 显示本课评价内容（Qnote 是 "; " 拼接的累加评语）
+                latt.ToolTip = string.IsNullOrEmpty(Qnote)
+                    ? "本课暂无评价"
+                    : "本课评价：" + Qnote.Replace("; ", "\n");
+            }
+            // v60：小组分显示成「组N」
+            Label lgc = (Label)e.Item.FindControl("Labelcolor");
+            if (lgc != null && lgc.Text.Length > 0)
+            {
+                lgc.Text = "组" + lgc.Text;
+            }
+            if (curCid != "" && !isAbsent)
             {
                 // 修改点击事件，先显示评价内容，然后再打开attitude.aspx页面
-                string jsstr = "setTimeout(function() { attitude('" + Qid + "', '" + Server.UrlEncode(hl.Text) + "', '" + Qattitude + "', '" + curCid + "'); }, 0);";
+                // v65：点姓名只开评价弹窗，不再顺带勾选卡片 ⇒ 先阻止冒泡到 cardBox 的 onclick
+                string jsstr = "event.stopPropagation();setTimeout(function() { attitude('" + Qid + "', '" + Server.UrlEncode(hl.Text) + "', '" + Qattitude + "', '" + curCid + "'); }, 0);";
                 hl.Attributes.Add("onclick", jsstr);
             }
             string pp = LearnSite.Common.Photo.ExistStuPhoto(myqnum);
@@ -914,7 +1123,7 @@ public partial class Teacher_start : System.Web.UI.Page
             }
             else
             {
-                lbunlock.Attributes.Add("onclick", "return   confirm('您确定要将该生踢下线吗？');");
+                lbunlock.Attributes.Add("onclick", "event.stopPropagation();return   confirm('您确定要将该生踢下线吗？');");
             }
         }
         else
@@ -924,6 +1133,13 @@ public partial class Teacher_start : System.Web.UI.Page
             ((Label)e.Item.FindControl("Labelcolor")).Visible = false;
             ((Label)e.Item.FindControl("HyperSname")).Visible = false;
             ((Label)e.Item.FindControl("Labelqnum")).Visible = false;
+            // v60：空位卡样式（虚线框、只显示座位号）
+            System.Web.UI.HtmlControls.HtmlGenericControl cardBox1 =
+                (System.Web.UI.HtmlControls.HtmlGenericControl)e.Item.FindControl("cardBox");
+            if (cardBox1 != null)
+            {
+                cardBox1.Attributes["class"] = "divonline empty";
+            }
 
         }
     }
@@ -947,6 +1163,9 @@ public partial class Teacher_start : System.Web.UI.Page
                 Session[Hid + "class"] = DDLclass.SelectedValue;
                 BtnaAllQuit.Enabled = true;
                 showLock();
+                // v67：换年级同样要清掉旧学案选中，否则会沿用上一个年级的课程
+                DDLCid.ClearSelection();
+                DDLCid.SelectedIndex = -1;
                 showCid();
                 showwtUrl();
                 showMenu();
@@ -963,10 +1182,15 @@ public partial class Teacher_start : System.Web.UI.Page
     }
     protected void DDLclass_SelectedIndexChanged(object sender, EventArgs e)
     {
-        if (DDLclass.SelectedValue != null)
+            if (DDLclass.SelectedValue != null)
         {
             string Hid = tcook.Hid.ToString();
             Session[Hid + "class"] = DDLclass.SelectedValue;
+            // v67：换班必须重新绑学案下拉 —— 每个班进度不同，标签和默认值都要跟着变。
+            //      原来这里漏了 showCid()，下拉的【已学】/【未学】一直停留在上一个班。
+            DDLCid.ClearSelection();
+            DDLCid.SelectedIndex = -1;
+            showCid();
             Showkc();
             ShowSigin();
             ShowNoSigin();
@@ -1051,6 +1275,33 @@ public partial class Teacher_start : System.Web.UI.Page
             LearnSite.Common.App.GradeClassRemove(sgrade, sclass);
             BtnaAllQuit.Enabled = false;
             ShowSigin();
+        }
+    }
+    /// <summary>
+    /// v66：「下课」= 结束本节课 —— 学生全部下线 **并且**取消「正在上课」状态。
+    /// 原来只有「全班下线」，它只清学生在线状态，Room.Rset 仍是 1，
+    /// 机房一直显示这个班在上课（要等 60 分钟超时才释放）。
+    /// </summary>
+    protected void BtnEndClass_Click(object sender, EventArgs e)
+    {
+        if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
+        {
+            int sgrade = 0;
+            int sclass = 0;
+            if (DDLclass.SelectedValue != "")
+                sclass = Int32.Parse(DDLclass.SelectedValue);
+            if (DDLgrade.SelectedValue != "")
+                sgrade = Int32.Parse(DDLgrade.SelectedValue);
+
+            LearnSite.Common.App.GradeClassRemove(sgrade, sclass);   // ① 学生下线
+            ReleaseTeaching();                                        // ② 取消上课状态（Room.Rset=0 + 清 Session）
+
+            BtnaAllQuit.Enabled = false;
+            BtnEndClass.Enabled = false;
+            ShowSigin();
+            // 控件锁定状态是 Page_Load 里按「上课中」设的，重载一次回到未上课的样子
+            Page.ClientScript.RegisterStartupScript(this.GetType(), "endclassReload",
+                "setTimeout(function(){location.href=location.pathname+location.search;},400);", true);
         }
     }
     protected void RBsort_SelectedIndexChanged(object sender, EventArgs e)
@@ -1191,6 +1442,7 @@ public partial class Teacher_start : System.Web.UI.Page
         {
             HLworkshow.NavigateUrl = "~/teacher/workshow.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLtotal.NavigateUrl = "~/teacher/coursetotal.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
+            HLgauge.NavigateUrl = "~/teacher/gaugesum.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLrate.NavigateUrl = "~/teacher/learnrate.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             showWorkActivity();//换学案后重新绑定活动筛选下拉，重置为"全部活动"
             ShowSigin();
@@ -1565,7 +1817,7 @@ public partial class Teacher_start : System.Web.UI.Page
             setTimeout(function() {
                 var msg = '教师：' + '" + HttpUtility.UrlDecode(tcook.Hname) + @"' + String.fromCharCode(10) +
                           '班级：' + '" + DDLgrade.SelectedValue + @"年级' + '" + DDLclass.SelectedValue + @"班' + String.fromCharCode(10) + 
-                          '课程：' + '" + DDLCid.SelectedItem.Text + @"' + String.fromCharCode(10) + 
+                          '课程：' + '" + CidTitle() + @"' + String.fromCharCode(10) + 
                           '节次：' + '" + GetCurrentTimeSlot(Rgrade) + @"节' + String.fromCharCode(10) + String.fromCharCode(10) + 
                           '确认要登记本次上课信息吗？';
                 if(confirm(msg)) {
@@ -1665,6 +1917,21 @@ public partial class Teacher_start : System.Web.UI.Page
     {
         try
         {
+            // ① 已经在上的课优先。
+            //    Room.Rset=1 是系统里「确实正在教室上课」的唯一权威标记（上/下课按钮就是改它），
+            //    比按 kechengbiao 推时间可靠得多 —— 调课、连堂、提前进班都覆盖不到。
+            //    不看它的话，上课中途打开本页会被推去「课表上此刻该上的班」，
+            //    跟实际正在上的班对不上，老师还得手动切回来。
+            //    用户原话：「gaugesum.aspx打开的时候如果是上课中，那就直接显示上课的班级 不需要手动切换。
+            //              start.aspx页面这bug也一并修改了。」
+            int rgrade, rclass;
+            if (TryTeachingClass(out rgrade, out rclass))
+            {
+                SetGradeAndClass(rgrade.ToString(), rclass.ToString(), "上课中");
+                lblScheduleInfo.Text = string.Format("正在上课：{0}年级{1}班", rgrade, rclass);
+                return true;
+            }
+
             DateTime now = DateTime.Now;
             TimeSpan currentTime = now.TimeOfDay;
             int dayOfWeek = GetDayOfWeekNumber(now.DayOfWeek);
@@ -1906,6 +2173,90 @@ public partial class Teacher_start : System.Web.UI.Page
             case 5: return "星期五";
             default: return "";
         }
+    }
+
+    /// <summary>
+    /// 该教师当前是否有班级正在上课（Room.Rset=1），命中就带回年级与班级。
+    /// 一位老师同一时刻只会有一个 Rset=1（Dal.Room 的 SetClass 会先 UPDATE ... Rset=0）。
+    /// </summary>
+    private bool TryTeachingClass(out int grade, out int classNum)
+    {
+        grade = 0;
+        classNum = 0;
+        try
+        {
+            System.Data.DataTable dt = new LearnSite.BLL.Room().GetCurrentTeachingClass(tcook.Hid);
+            if (dt == null || dt.Rows.Count == 0) { return false; }
+            grade = Convert.ToInt32(dt.Rows[0]["Rgrade"]);
+            classNum = Convert.ToInt32(dt.Rows[0]["Rclass"]);
+
+            // v62 / T2：把"本班正在上的学案"一并带出来，供 showCid() 精确选中
+            if (dt.Columns.Contains("Rcid") && dt.Rows[0]["Rcid"] != DBNull.Value)
+            {
+                string rc = dt.Rows[0]["Rcid"].ToString();
+                if (rc != "")
+                {
+                    _teachingRcid = Convert.ToInt32(rc);
+                }
+            }
+
+            // v62 / T1：上课超时自动释放（Room.Rset 只有点「下课」才清，跨天会一直挂着）
+            if (IsTeachingExpired())
+            {
+                ReleaseTeaching();
+                grade = 0;
+                classNum = 0;
+                return false;
+            }
+
+            return grade > 0 && classNum > 0;
+        }
+        catch
+        {
+            return false;   // 查不到（老库缺 Rset 等）就当没在上课，走原逻辑
+        }
+    }
+
+    /// <summary>
+    /// v62 / T1：当前"正在上课"是否已超时。
+    /// 时间源优先取本会话点课时间（覆盖「取消登记」不写 Skdj 的情况），
+    /// 其次取该教师最近一次上课登记 MAX(Skdj.Ssdate)（含昨天的，跨天残留就靠它判掉）。
+    /// 阈值 = website.xml 的 TeachingAutoReleaseMinutes；0 或缺失 ⇒ 不释放（维持旧行为）。
+    /// </summary>
+    private bool IsTeachingExpired()
+    {
+        int minutes = LearnSite.Common.XmlHelp.GetTeachingAutoReleaseMinutes();
+        if (minutes <= 0) { return false; }
+
+        object since = Session[tcook.Hid + "teachingSince"];
+        if (since != null)
+        {
+            DateTime st;
+            if (DateTime.TryParse(since.ToString(), out st))
+            {
+                return (DateTime.Now - st).TotalMinutes > minutes;
+            }
+        }
+
+        DateTime last;
+        if (new LearnSite.BLL.Skdj().GetLastDate(tcook.Hid, out last))
+        {
+            return (DateTime.Now - last).TotalMinutes > minutes;
+        }
+        return false;   // 从没登记过 → 不动它
+    }
+
+    /// <summary>v62 / T1：释放上课状态（等价于点「下课」）</summary>
+    private void ReleaseTeaching()
+    {
+        new LearnSite.BLL.Room().UnlineClass(tcook.Hid);
+        Session.Remove(tcook.Hid + "teaching");
+        Session.Remove(tcook.Hid + "grade");
+        Session.Remove(tcook.Hid + "class");
+        Session.Remove(tcook.Hid + "StartTime");
+        Session.Remove(tcook.Hid + "teachingSince");
+        _teachingRcid = 0;
+        _autoReleased = true;
     }
 
     /// <summary>
@@ -2230,8 +2581,374 @@ public partial class Teacher_start : System.Web.UI.Page
         }
     }
 
+    // ════════════════════════════════════════════════════════════════
+    //  v62 / T5 + T7：批量评价工具条（勾选 → 快捷评语 → 分值 → 累加）
+    // ════════════════════════════════════════════════════════════════
+
+    /// <summary>快捷评语下拉绑定。⚠️ 必须放 Page_Init：放 Page_Load 会丢回发选中值。</summary>
+    protected void Page_Init(object sender, EventArgs e)
+    {
+        LoadQuickOptions();
+    }
+
+    private void LoadQuickOptions()
+    {
+        DDLquick.Items.Clear();
+        DDLquick.Items.Add(new ListItem("— 选择快捷评语 —", ""));
+        try
+        {
+            string json = new LearnSite.BLL.GaugeScoreOption().GetJson();
+            QkOptions data = null;
+            if (!string.IsNullOrEmpty(json) && json != "0")
+            {
+                try
+                {
+                    data = JsonConvert.DeserializeObject<QkOptions>(json);
+                }
+                catch
+                {
+                    data = null;
+                }
+            }
+            if (data != null)
+            {
+                AppendQuick(data.add, 1);
+                AppendQuick(data.sub, -1);
+            }
+        }
+        catch
+        {
+            // 读配置异常走兜底
+        }
+        if (DDLquick.Items.Count == 1)
+        {
+            // 与 attitude.aspx 一致的兜底 6 条
+            DDLquick.Items.Add(new ListItem("乐于助人", "2"));
+            DDLquick.Items.Add(new ListItem("表现优秀", "1"));
+            DDLquick.Items.Add(new ListItem("有开小差", "-1"));
+            DDLquick.Items.Add(new ListItem("乱扔垃圾", "-2"));
+            DDLquick.Items.Add(new ListItem("上课迟到", "-3"));
+            DDLquick.Items.Add(new ListItem("损坏公物", "-4"));
+        }
+    }
+
+    private void AppendQuick(List<QkOption> opts, int sign)
+    {
+        if (opts == null) return;
+        foreach (QkOption o in opts)
+        {
+            if (o == null || string.IsNullOrEmpty(o.name)) continue;
+            string text = (string.IsNullOrEmpty(o.icon) ? "" : o.icon + " ") + o.name;
+            // v64：xml 里扣分项的分值现在直接写成 -1 ⇒ 统一取绝对值再乘符号，避免「负负得正」
+            DDLquick.Items.Add(new ListItem(text, (Math.Abs(o.score) * sign).ToString()));
+        }
+    }
+
+    protected void BtnBatchApply_Click(object sender, EventArgs e)
+    {
+        LabelbatchMsg.Text = BatchApply();
+        ShowSigin();
+    }
+
     /// <summary>
-    /// 获取星期几的数字表示(1-7)
+    /// 把勾选的学生按「分值框」的值**累加**一次，返回给老师看的提示。
+    /// ⚠️ 未签到学生（Qid=0）先走 T6 造行；造出来的行 Qmachine='手动评价'，
+    ///    学生迟到登录时 SigninToday 的 else 分支会把标记覆盖成真实机器名、分数保留。
+    /// </summary>
+    private string BatchApply()
+    {
+        int delta;
+        if (!int.TryParse(TBquickScore.Text.Trim(), out delta))
+        {
+            return "分值请填整数（如 1、2、-1）";
+        }
+        if (delta == 0)
+        {
+            return "分值不能为 0";
+        }
+        if (string.IsNullOrEmpty(DDLquick.SelectedValue))
+        {
+            return "请先选一条快捷评语";
+        }
+        string reason = DDLquick.SelectedItem.Text;
+
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        int Syear = new LearnSite.BLL.Students().GetYear(Rgrade, Rclass);
+        int Cterm = Int32.Parse(LearnSite.Common.XmlHelp.GetTerm());
+        string Qtitle = DDLCid.SelectedItem == null ? "" : CidTitle();   // v66：去掉【已学】前缀
+        string Qsession = GetCurrentTimeSlot();
+        int qcid = 0;
+        if (!string.IsNullOrEmpty(DDLCid.SelectedValue))
+        {
+            qcid = Int32.Parse(DDLCid.SelectedValue);
+        }
+        LearnSite.BLL.Signin sg = new LearnSite.BLL.Signin();
+
+        List<int> qids = new List<int>();
+        List<int> created = new List<int>();
+        foreach (DataListItem it in DLonline.Items)
+        {
+            CheckBox cb = (CheckBox)it.FindControl("CbPick");
+            if (cb == null || !cb.Checked) continue;
+            int qid = Int32.Parse(DLonline.DataKeys[it.ItemIndex].ToString());
+            if (qid <= 0)
+            {
+                // v62 / T6：未签到 → 造一条签到记录再计分
+                string num = ((Label)it.FindControl("Labelqnum")).Text;
+                string nm = ((Label)it.FindControl("HyperSname")).Text;
+                qid = sg.EnsureManualSignin(num, nm, Rgrade, Rclass, Syear, Cterm, Qtitle, Qsession);
+                if (qid > 0) { created.Add(qid); }
+            }
+            if (qid > 0) { qids.Add(qid); }
+        }
+        if (qids.Count == 0)
+        {
+            return "请先勾选学生（卡片左上角的勾选框）";
+        }
+
+        // undo 栈：记下每人操作前的 Qnote，撤销时原样恢复
+        List<string> undo = new List<string>();
+        foreach (int q in qids)
+        {
+            LearnSite.Model.Signin m = sg.GetModel(q);
+            string orig = (m == null || m.Qnote == null) ? "" : m.Qnote;
+            undo.Add(q.ToString() + "\u0001" + delta.ToString() + "\u0001" + (created.Contains(q) ? "1" : "0") + "\u0001" + orig);
+        }
+
+        string note = (delta > 0 ? "+" : "") + delta.ToString() + " " + reason;
+        int n = sg.AddAttitudeScoreList(qids, delta, note, qcid, "批量");
+        Session[tcook.Hid + "undoAtt"] = undo;
+
+        string msg = "已给 " + n.ToString() + " 人" + (delta > 0 ? "加 " : "扣 ") + Math.Abs(delta).ToString() + " 分";
+        if (created.Count > 0)
+        {
+            msg = msg + "（其中 " + created.Count.ToString() + " 人今天未签到，已自动补签到记录）";
+        }
+        return msg;
+    }
+
+    protected void BtnBatchUndo_Click(object sender, EventArgs e)
+    {
+        string Hid = tcook.Hid.ToString();
+        List<string> undo = Session[Hid + "undoAtt"] as List<string>;
+        if (undo == null || undo.Count == 0)
+        {
+            LabelbatchMsg.Text = "没有可撤销的操作";
+            return;
+        }
+        LearnSite.BLL.Signin sg = new LearnSite.BLL.Signin();
+        int n = 0;
+        foreach (string one in undo)
+        {
+            string[] p = one.Split(new string[] { "\u0001" }, StringSplitOptions.None);
+            if (p.Length < 3) continue;
+            int qid = Int32.Parse(p[0]);
+            int delta = Int32.Parse(p[1]);
+            if (p[2] == "1")
+            {
+                sg.Delete(qid);   // 造出来的行：整条删掉
+            }
+            else
+            {
+                sg.UndoAttitudeScore(qid, delta, p.Length > 3 ? p[3] : "");
+            }
+            n++;
+        }
+        Session.Remove(Hid + "undoAtt");
+        LabelbatchMsg.Text = "已撤销上一次操作（" + n.ToString() + " 人）";
+        ShowSigin();
+    }
+
+    protected void BtnBatchClear_Click(object sender, EventArgs e)
+    {
+        foreach (DataListItem it in DLonline.Items)
+        {
+            CheckBox cb = (CheckBox)it.FindControl("CbPick");
+            if (cb != null) { cb.Checked = false; }
+        }
+        UpdatePickCount();
+        LabelbatchMsg.Text = "已清空选择";
+    }
+
+    protected void ChkShowAbsent_CheckedChanged(object sender, EventArgs e)
+    {
+        Session[tcook.Hid + "showAbsent"] = ChkShowAbsent.Checked ? "1" : "0";
+        ShowSigin();
+    }
+
+    /// <summary>已签到人数：排除空座位、未签到灰卡、以及「手动评价」造出来的行</summary>
+    private int CountRealOnline()
+    {
+        int n = 0;
+        foreach (DataListItem it in DLonline.Items)
+        {
+            Label nm = (Label)it.FindControl("HyperSname");
+            if (nm == null || nm.Text == "") { continue; }
+            System.Web.UI.HtmlControls.HtmlGenericControl cbx =
+                (System.Web.UI.HtmlControls.HtmlGenericControl)it.FindControl("cardBox");
+            if (cbx != null && cbx.Attributes["class"] != null && cbx.Attributes["class"].IndexOf("absent") >= 0) { continue; }
+            Label mq = (Label)it.FindControl("LabelQmachine");
+            if (mq != null && mq.Text == "手动评价") { continue; }
+            n++;
+        }
+        return n;
+    }
+
+    private void UpdatePickCount()
+    {
+        int n = 0;
+        foreach (DataListItem it in DLonline.Items)
+        {
+            CheckBox cb = (CheckBox)it.FindControl("CbPick");
+            if (cb != null && cb.Checked) { n++; }
+        }
+        LabelpickCount.Text = n.ToString();
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  v62 / T11：疑似换位置（判据：座位号数字 != 学号末两位；只提示不改数据）
+    // ════════════════════════════════════════════════════════════════
+
+    private int SeatTail(DataRow r, out string seat, out string expect)
+    {
+        seat = "";
+        expect = "";
+        string nm = r["Qname"].ToString();
+        string sn = r["Qnum"].ToString();
+        seat = r["QmachineShort"].ToString();
+        if (nm == "" || seat == "" || sn.Length < 2) { return -1; }
+        Match m = Regex.Match(seat, @"[0-9]+\s*\z");
+        if (!m.Success) { return -1; }
+        int seatNo;
+        int tailNo;
+        if (!int.TryParse(m.Value, out seatNo)) { return -1; }
+        if (!int.TryParse(sn.Substring(sn.Length - 2), out tailNo)) { return -1; }
+        expect = seat.Substring(0, m.Index) + sn.Substring(sn.Length - 2);
+        return seatNo == tailNo ? 0 : 1;
+    }
+
+    /// <summary>
+    /// 必须在 DataBind 之前调用：① 填 _warnQnums 供 ItemDataBound 高亮；② 渲染下方警示区。
+    /// </summary>
+    private void BuildSeatWarn(DataTable dt)
+    {
+        _warnQnums = new System.Collections.Generic.HashSet<string>();
+        PanelSeatWarn.CssClass = "scc-warn";
+        if (dt == null || dt.Rows.Count == 0 || !dt.Columns.Contains("QmachineShort"))
+        {
+            PanelSeatWarn.Visible = false;
+            return;
+        }
+
+        // v64：座位号末两位(int) → 此刻**坐**在该座的学生姓名（用来看「该座现在是谁」）
+        //  ⚠️ v62/v63 这里按「学号末两位」建键，查到的永远是该生本人
+        //     ⇒ 比较必然相等，一律落到「该座的学生今天未签到」（实测 4 个换位学生全报错）。
+        System.Collections.Generic.Dictionary<int, string> seated =
+            new System.Collections.Generic.Dictionary<int, string>();
+        foreach (DataRow r in dt.Rows)
+        {
+            string nm = r["Qname"].ToString();
+            if (nm == "") { continue; }
+            Match sm = Regex.Match(r["QmachineShort"].ToString(), @"[0-9]+\s*\z");
+            if (!sm.Success) { continue; }
+            int seatNo;
+            if (int.TryParse(sm.Value, out seatNo)) { seated[seatNo] = nm; }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        int n = 0;
+        foreach (DataRow r in dt.Rows)
+        {
+            string seat;
+            string expect;
+            int flag = SeatTail(r, out seat, out expect);
+            if (flag != 1) { continue; }
+            string nm = r["Qname"].ToString();
+            string sn = r["Qnum"].ToString();
+
+            // 「应坐」那个座位上现在实际是谁（常常正是另一个换位的学生，也可能空着）
+            string ownerTxt = "（该座今天空着）";
+            Match em = Regex.Match(expect, @"[0-9]+\s*\z");
+            if (em.Success)
+            {
+                int expectNo;
+                if (int.TryParse(em.Value, out expectNo) && seated.ContainsKey(expectNo) && seated[expectNo] != nm)
+                {
+                    ownerTxt = "（该座现在是 " + seated[expectNo] + "）";
+                }
+            }
+            _warnQnums.Add(nm);
+            n++;
+            sb.Append("<span class=\"w-row\">" + nm + " · " + sn + " · 现坐 " + seat
+                + " → <span class=\"w-to\">应坐 " + expect + "</span> <span class=\"w-owner\">"
+                + ownerTxt + "</span></span>");
+        }
+
+        PanelSeatWarn.Visible = true;
+        if (n == 0)
+        {
+            PanelSeatWarn.CssClass = "scc-warn scc-warn-ok";
+            LabelwarnTitle.Text = "座位与学号一致，无换位置";
+            Litwarn.Text = "";
+        }
+        else
+        {
+            LabelwarnTitle.Text = "⚠ 疑似换位置 " + n.ToString() + " 人 · 判据：学号末两位 ≠ 座位号 · 只提示不改数据";
+            Litwarn.Text = sb.ToString();
+        }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  v64：机房视图「每列全选」
+    //  列数来自 sctm.Column（大机房 6 列），服务端生成 6 个复选框，
+    //  用 grid 按 1fr 平分 + 左右各 8px 内边距，与 DLonline 表
+    //  （width:100% / table-layout:fixed / border-spacing:8px）严格对齐；
+    //  点击走 JS sccPickCol(列号, 列数, this)，只勾学生卡、不勾空位卡。
+    // ════════════════════════════════════════════════════════════════
+    private void BuildColPick(int cols)
+    {
+        if (cols <= 0)
+        {
+            colPickBar.Visible = false;
+            LitColPick.Text = "";
+            return;
+        }
+        colPickBar.Visible = true;
+        // grid-template-columns 决定列宽；gap 与外层内边距和表格 border-spacing 一致
+        colPickBar.Attributes["style"] = "grid-template-columns:repeat(" + cols.ToString()
+            + ",1fr);gap:8px;";
+        // v65：列数留给前端（全选后要按列回算半选态，不能每次都从 onclick 里传）
+        colPickBar.Attributes["data-cols"] = cols.ToString();
+
+        StringBuilder sb = new StringBuilder();
+        for (int c = 0; c < cols; c++)
+        {
+            string tip = "全选第 " + (c + 1).ToString() + " 列（本列学生全部勾上，再点取消）";
+            sb.Append("<label class=\"colpick\" title=\"" + tip + "\">");
+            sb.Append("<input type=\"checkbox\" onclick=\"sccPickCol(" + c.ToString() + ","
+                + cols.ToString() + ",this)\" />");
+            sb.Append("全选</label>");
+        }
+        LitColPick.Text = sb.ToString();
+    }
+
+    // ScoreOptions 的 JSON 结构（与 attitude.aspx 一致）
+    public class QkOption
+    {
+        public string name { get; set; }
+        public int score { get; set; }
+        public string icon { get; set; }
+    }
+
+    public class QkOptions
+    {
+        public List<QkOption> add { get; set; }
+        public List<QkOption> sub { get; set; }
+    }
+
+    /// <summary>
+    /// 获取星期几的数字表示(1-7)  —— v62 补回：上一版替换文件尾部时被误删，TrySmartSelection 依赖它
     /// </summary>
     private int GetDayOfWeekNumber(DayOfWeek dayOfWeek)
     {

@@ -68,7 +68,8 @@ public partial class Teacher_topicadd : System.Web.UI.Page
                 lmodel.Ltitle = Texttitle.Text.Trim();
                 lmodel.Ltype = 3;
                 lmodel.Lxid = tid;
-                lbll.Add(lmodel);
+                int newLid = lbll.Add(lmodel);
+                ctlGauge.SaveTo(newLid, Mcid, lmodel.Ltype, tid);
 
                 System.Threading.Thread.Sleep(500);
                 //Labelmsg.Text = "添加主题讨论成功";

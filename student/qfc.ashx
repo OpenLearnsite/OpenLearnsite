@@ -135,6 +135,17 @@ public class qfc : IHttpHandler
             return;
         }
 
+        // 补登课堂活动完成记录（含停留秒数），供 teacher/learnrate.aspx 统计
+        try
+        {
+            int lid = FindLidByQid(task.Qid, task.Qcid);
+            new LearnSite.BLL.MenuWorks().MarkDone(cook.Sid, lid, cook.LoginTime);
+        }
+        catch
+        {
+            // 统计补登失败不影响提交结果
+        }
+
         WriteJson(context, new
         {
             success = true,
@@ -389,6 +400,17 @@ public class qfc : IHttpHandler
     #endregion  读取
 
     #region  小工具
+
+    /// <summary>数据收集表对应的导航栏目 Lid（ListMenu.Ltype=40 且 Lxid=收集表 id）</summary>
+    private static int FindLidByQid(int qid, int cid)
+    {
+        string sql = "select top 1 Lid from ListMenu where Ltype=40 and Lxid="
+            + qid.ToString()
+            + (cid > 0 ? " and Lcid=" + cid.ToString() : "")
+            + " order by Lid desc";
+        DataTable dt = LearnSite.DBUtility.DbHelperSQL.Query(sql).Tables[0];
+        return dt != null && dt.Rows.Count > 0 ? ToInt(dt.Rows[0][0]) : 0;
+    }
 
     private static int ParsePositiveInt(string value)
     {

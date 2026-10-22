@@ -1,0 +1,120 @@
+/* ============================================================
+   网页课件（新增 / 编辑）共用样式 —— wareadd.aspx / wareedit.aspx
+   ------------------------------------------------------------
+   这两个页面的根容器都是 .ware-page，原先重复使用了
+   tailwind 工具类（母版并未引入 tailwind，因此实际不生效），
+   这里统一改为语义化类名，保证上传区与成绩采集卡片样式稳定。
+   ============================================================ */
+
+.ware-page .file-icon {
+    display: block;
+    font-size: 48px;
+    line-height: 1;
+    color: #2563eb;
+    margin-bottom: 12px;
+}
+
+.ware-page .upload-zone h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 12px;
+}
+
+/* 选择文件按钮 */
+.ware-edit-upload-btn {
+    min-height: 38px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.ware-edit-upload-btn:hover {
+    background: #1d4ed8;
+}
+
+.ware-edit-upload-hint {
+    margin: 12px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+}
+
+/* 上传进度 */
+.ware-edit-progress {
+    width: 100%;
+    margin-top: 15px;
+}
+
+.ware-edit-progress-head {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+}
+
+.ware-edit-progress-name,
+.ware-edit-progress-percent {
+    font-size: 12px;
+    color: #475569;
+}
+
+.ware-edit-progress-track {
+    width: 100%;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.ware-edit-progress-bar {
+    width: 0;
+    height: 100%;
+    background: #2563eb;
+    transition: width .3s ease;
+}
+
+.ware-edit-progress-status {
+    margin-top: 5px;
+    font-size: 12px;
+    text-align: center;
+    color: #475569;
+}
+
+/* 成绩采集代码卡片 */
+.ware-edit-code {
+    position: relative;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #1e293b;
+}
+
+.ware-edit-code code {
+    display: block;
+    color: #4ade80;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    word-break: break-all;
+}
+
+.ware-edit-copy {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: #475569;
+    color: #fff;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.ware-edit-copy:hover {
+    background: #64748b;
+}

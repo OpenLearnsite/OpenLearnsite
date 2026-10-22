@@ -85,6 +85,11 @@ public partial class Teacher_consoleadd : System.Web.UI.Page
                     nbll.Update(nmodel);//更新到测评表中
                     lmodel.Lxid = nid;
                     lbll.UpdateLtitle(lmodel);//更新到导航中
+                    if (Request.QueryString["lid"] != null)
+                    {
+                        int lidNow = Int32.Parse(Request.QueryString["lid"].ToString());
+                        ctlGauge.SaveTo(lidNow, Ncid, lmodel.Ltype, nid);
+                    }
                     url = "~/teacher/consoleshow.aspx?ncid=" + Ncid + "&nid=" + nid;
                     if (Request.QueryString["lid"] != null)
                     {
@@ -97,7 +102,8 @@ public partial class Teacher_consoleadd : System.Web.UI.Page
                 {
                     int newnid = nbll.Add(nmodel);//增加到测评表中
                     lmodel.Lxid = newnid;
-                    lbll.Add(lmodel);//增加到导航中
+                    int newLid = lbll.Add(lmodel);//增加到导航中
+                    ctlGauge.SaveTo(newLid, Ncid, lmodel.Ltype, newnid);
                     System.Threading.Thread.Sleep(500);
                     url = "~/teacher/consoleshow.aspx?ncid=" + Ncid + "&nid=" + newnid;
                 }

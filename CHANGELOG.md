@@ -1,5 +1,100 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-10-21
+
+### 新功能
+- **学生导航完成标识扩展到评价与收集表**：`student/Scm.master(.cs)` 将已完成的本课评价（`Ltype=41`）、完成自评的活动（`GaugeFeedback.Frole=0`）与已提交的收集表（`QfData`）并入完成集合，导航显示完成勾。评价类改用琥珀色内联 SVG 勾，避免 `U+2714` 被系统 emoji 字体接管后颜色失效；作品与收集表仍用绿色勾，教师可一眼区分「交了作品」和「做了评价」。
+- **学期汇总入口**：`pingjia/pingjia.aspx(.cs)` 在「学期查询」旁新增「学期汇总」按钮，携带当前年级/班级跳转 `teacher/gaugeterm.aspx`，减少教师重复选择班级。
+- **学案候选与学期卡片统一口径**：新增 `App_Code/Common/CoursePick.cs`（过滤与排序和 `teacher/course.aspx`「我的学案」保持一致）与 `CourseCard.cs`（三上至六下 8 个学期选项卡、正方形学案卡片、作业完成度、按 `Skdj` 上课登记判定「正在学」），供 `teacher/gaugesum.aspx`、`teacher/gaugeterm.aspx`、`student/mycoursegauge.aspx` 复用，避免各页自定义条件造成学案漏列或错列。
+
+### 问题修复
+- **收集表提交未计入课堂参与统计**：`student/qfc.ashx` 提交成功后补登 `Bll.MenuWorks.MarkDone`（按 `Ltype=40` 与收集表 id 反查 `Lid`），使 `teacher/learnrate.aspx` 的参与统计包含收集表；补登失败被捕获，不影响提交结果。
+- **评价控件在部分部署环境解析失败**：为使用 `GaugeSetup` / `GaugePanel` 的 32 个页面补页面级 `<%@ Register %>` 指令，不再只依赖 `web.config` 的 `<pages><controls>` 全局注册；当目标环境未加载该配置节（如沿用旧 `web.config` 或 Mono/XSP 覆盖配置）时，页面不会再因未知前缀抛解析异常。
+
+### 升级增强
+- **Qf 计分补列脚本**：新增 `database/upgrade_qfscore_1931.sql`，提供 `QfTask.Qaswork/Qfull`、`QfData.Dscore/Dfull` 的幂等补列与核对查询，内容与迁移 1.9.4.19 等价，便于运维手动执行或排查。
+- **`website.xml` 补充 `UnSignScore`（默认 30）**：便于学校按需调整未签到扣分；代码侧仍有默认值兜底，旧配置不受影响。
+
+### 涉及文件
+- 学生端：`student/Scm.master`、`student/Scm.master.cs`、`student/qfc.ashx`、`student/mycoursegauge.aspx(.cs)`、`css/theme/student/course-card.css`
+- 教师端：`pingjia/pingjia.aspx(.cs)`、`teacher/gaugesum.aspx.cs`、`teacher/gaugeterm.aspx.cs`、`teacher/{ware,console,program,html,graph,kitymind,pixel,python,qrcode,topic,txtform,mission,excel}add|edit.aspx`、`teacher/qfshow.aspx`
+- 学生端补充：`student/{console,program,qfshow,showmission,topicdiscuss,txtform,ware}.aspx`（页面级控件注册）
+- 公共类：`App_Code/Common/CourseCard.cs`、`App_Code/Common/CoursePick.cs`（新增）
+- 脚本/文档：`database/upgrade_qfscore_1931.sql`、`docs/help/README.md`、`docs/help/teacher-gauge.md`、`docs/help/teacher-qf.md`、`help/teacher-gauge.html`、`website.xml`
+
+## 2026-10-18
+
+> 本轮按 `fix/` 补丁包合并「上课开始页（teacher/start.aspx）界面改造」线，**只取 start 线相关文件**（课堂评价系统 / 数据收集表等其它线暂不引入）。合并遵循「以补丁为准 + 保留本机增量」，未整包覆盖。
+
+### 新功能
+- **上课开始页（`teacher/start.aspx`）界面改造（T1–T11）**：
+  - **学生卡片**（T3/T10）：签到名单由旧 `div` 列表改为三行卡片（姓名 + 组图标 + 表现分胶囊 / 座位·学号·组号 / 作业分），左侧 4px 完成度色条，作业分显示为红色 `🖊分数`，机器号改为深红 `#991b1b`；**列数仍由服务端 `RepeatColumns` 决定**（机房视图按 `sctm.Column`，表格行优先渲染，机房行列保真，未用 JS 重排），窗口收窄时按宽度逐级收起座位/学号并在 tooltip 保留信息。
+  - **多选批量评价**（T5/T7）：卡片左上勾选框 + 工具条「已选 N / 快捷评语 / 分值数字框 / 应用（累加）/ 撤销上次 / 清空」；撤销按本地 undo 栈反向下发，可恢复原评语；单人弹窗为**累加**口径。
+  - **按学号评（未签到也能评）**（T6）：`Dal.Signin.EnsureManualSignin` 按 `Qsid+年/月/日` 造 `Signin` 行并打 `Qmachine='手动评价'` 标记；学生迟到登录时标记被真实机器名覆盖、分数保留；「今天签到的同学」与已签到人数均排除该标记。
+  - **学号简洁视图**（T9）：`RBsort=1` 时一行 10 人只显示姓名/学号/机器号，新增「未签到也排入名单」开关（依赖 T6 造行）。
+  - **疑似换位置提示**（T11）：按「座位号数字 = 学号末两位」判据算出疑似名单，卡片橙色高亮，仅提示不改数据。
+  - **上课超时自动释放**（T1）：`Page_Load` 每 2 分钟回发时，若「最近一次上课登记」超过阈值（`website.xml` 的 `TeachingAutoReleaseMinutes`，本次发 60）则自动下课（清 `Session[Hid+"teaching"]` + `Room.Rset=0`），并新增「下课」按钮；**未新增任何列**。
+  - **切页回来学案显示不对**（T2）：`Dal.Room.GetCurrentTeachingClass` 的 SQL 补带 `Rcid`，命中上课班级时按 `Rcid` 选中 `DDLCid`。
+  - **学案下拉标注**（v67/v68）：下拉项标注【已学】/【未学】，默认选中「已学最后一课的下一课」。
+- **评价弹窗改版（T4/T8）**：`js/attitude-modal.js` 弹窗宽度 400→620、评语改 4 列、高度自适应（上限 70vh，超出内部滚动）；`teacher/attitude.aspx(.cs)` 弹窗内点评语为**累加**该分值（实时显示「本次 +N / 累计 M」），并新增「本次评价明细」列表可逐条删除。
+
+### 问题修复
+- **快捷评语/评分项分值读取统一 `Math.Abs`**：`attitude.aspx`、`signinmanage.aspx`、`scoresettings.aspx` 的 `data-score` 与显示统一用 `Math.Abs(Convert.ToInt32(Eval("score")))` 配合符号前缀，避免扣分项显示成 `--1`；`ScoreOptions` 从 `website.xml` 读取（此前该 key 不在文件里，`SetValue` 静默失败、自定义加减分项存不下来）。
+- **评语累加被 `Qnote` 字段截断**：`Signin.Qnote` 由 `nvarchar(50)` 扩到 `200`，并在写入端加 `LEFT(...)` 截断保护（见迁移 1.9.4.17）。
+- **`XmlHelp` 读取含注释的 `website.xml` 抛异常**：`GetValue`/`SetValue` 遍历子节点时跳过非元素节点（`XmlComment`），避免强转抛错。
+
+### 升级增强
+- **数据库迁移 1.9.4.17：`Signin.Qnote` 扩到 `NVARCHAR(200)`**（`UpdateGrade.UpdateTable1948`，幂等：读 `sys.columns` 长度，`nvarchar` 的 `max_length` 为字节数，≥400 直接返回）。
+- **数据库迁移 1.9.4.18：新增课堂表现分逐条明细表 `SigninScore`**（`UpdateGrade.UpdateTable1949`，幂等：表已存在直接返回；供单人评分页逐条加/删并回退分值）。
+- ⚠️ **迁移号说明**：本机迁移号 `1.9.3.2/1.9.3.3` 已被占用（AIChatLog / QfData.Dscore），故补丁里的 Qnote / SigninScore 顺延为 **1.9.4.17 / 1.9.4.18**（补丁原为 1.9.3.2 / 1.9.3.3，未照搬）。
+- **`website.xml` 新增 `ScoreOptions`（默认 12 条）与 `TeachingAutoReleaseMinutes`（60）**；其余键（含本机 3D、`EnableGroupChat=true`、`UITheme`、localdb 连接串等）保持本机值不变。
+
+### 涉及文件
+- 页面：`teacher/start.aspx`、`teacher/start.aspx.cs`、`teacher/attitude.aspx`、`teacher/attitude.aspx.cs`、`teacher/signinmanage.aspx`、`teacher/scoresettings.aspx`
+- 脚本/样式：`js/attitude-modal.js`、`css/theme/teacher/start-card.css`（新增）
+- 业务层：`App_Code/Bll/Skdj.cs`、`App_Code/Bll/Signin.cs`
+- 数据层：`App_Code/Dal/Skdj.cs`、`App_Code/Dal/Signin.cs`、`App_Code/Dal/Room.cs`
+- 工具/迁移：`App_Code/Common/XmlHelp.cs`、`App_Code/Common/XmlHelpCore.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`
+- 配置：`website.xml`
+
+### 新功能（第二轮：课堂评价系统 / 数据收集表配套版）
+> 承接上一条 start.aspx 改造，本轮整包引入 `fix/` 补丁的「课堂评价（Gauge）+ 数据收集表（Qf）」配套版，同样遵循「以补丁为准 + 保留本机增量」，**只取 Gauge/Qf 相关文件与 hunk**，未整包覆盖。
+
+- **教师端环节自评配置（GaugeSetup）**：在 `teacher/{ware,console,program,html,graph,kitymind,pixel,python,qrcode,topic,txtform,mission,excel}add|edit` 等 24 个内容增/改页的「基础设置」面板注入 `<ucGauge:GaugeSetup ID="ctlGauge" />`，保存时调用 `ctlGauge.SaveTo(...)` / `SaveByLxid(...)` 把环节的评价配置写入 `GaugeTask`；`web.config` 注册全局 `ucGauge` 前缀（`teacher/controls/GaugeSetup.ascx`）。新增页用 `int newLid = lbll.Add(lmodel); SaveTo(newLid, …)`，编辑页在 `Page_Load` 调 `LoadByLxid/LoadFrom` 回填。
+- **学生端自评/互评卡片（GaugePanel）**：`student/{console,program,topicdiscuss,txtform,showmission,ware}.aspx(.cs)` 注入 `<ucGaugePanel:GaugePanel ID="ctlGauge" />`，在提交作品后按 `Bind`/`BindReady` 显示本环节的学生自评（`web.config` 前缀 `ucGaugePanel`，`student/controls/GaugePanel.ascx`）。
+- **导航与入口**：`teacher/Teach.master` 增「学生自评 / 学案评价汇总 / 学期评价汇总」三项（`gaugeshow.aspx`、`gaugesum.aspx`、`gaugeterm.aspx`）并接入 section 高亮；`student/Scm.master.cs` 增 `case "40"`（数据收集表 `qfshow.aspx`）与 `case "41"`（整课评价 `student/gauge.aspx`）；`teacher/courseshow.aspx(.cs)` 增「整课评价」入口（`HeroGaugeLink`/`LinkBtnWholeGauge`）与 40/41 类型分支；9 个 `*show.aspx(.cs)` 增「查看学生自评」入口 `LinkGauge`（指向 `gaugeshow.aspx?cid=`）。
+- **评价数据页**：`teacher/workcheck.aspx(.cs)` 增「环节自评分」列（`Labelself`，复用 `GaugeCidReport`）；`teacher/gaugeitem.aspx(.cs)` 增「素养类型」列（`GaugeDim` 归轴，条目文本行首方括号）。
+- **数据收集表配套 API**：`App_Code/{Dal,Bll}/QfData` 增 `GetScoreByCid/FillFullByQid/MaxScoreByQid`；`QfTask` 增 `Qaswork`（是否算作品）/`Qfull`（标准满分）、`QfData` 增 `Dfull`（满分快照）；`Submit` 时按支架 JSON（`Common.QfScore.TryParse`）解析得分回填。
+
+### 升级增强（Gauge/Qf 迁移）
+- **迁移 1.9.4.19**（`UpdateTable1950`）：`QfTask` 加 `Qaswork BIT DEFAULT(0)`、`Qfull INT DEFAULT(0)`；`QfData` 加 `Dfull INT DEFAULT(0)`；**`QfData.Dscore` 由 `int NOT NULL default -1` 改为可空**（摘除默认约束 + `alter column ... int null` + `-1→NULL`），使「NULL=未判分」与既有 `Dscore>=0` 判断口径兼容；并调 `BackfillQfScore` 用 `QfScore.TryParse` 回填历史行。
+- **迁移 1.9.4.20**（`UpdateTable1951`）：新建 `GaugeTask` 表（`Thid/Tterm/Tcid/Tlid/Tmid/Tltype/Tself/TselfGid/TselfItems/Tpeer/TpeerGid/TpeerItems/Tdate`）+ 索引 `IX_GaugeTask_Tlid`；`GaugeFeedback` 加 `Frole`(默认 1)/`Fterm`/`Flid` 并回填 `Frole=1`；加宽 `GaugeItem.Mitem`→`nvarchar(200)`、`Gauge.Title`→`200`、`GaugeFeedback.Fselect`→`500`。
+- **迁移 1.9.4.21**（`UpdateTable1952`）：再次回填 `GaugeFeedback.Frole`。
+- ⚠️ **迁移号说明**：补丁原编号与本机已占用的 `1.9.3.x` 冲突，故按本机序列顺延为 **1.9.4.19 / 1.9.4.20 / 1.9.4.21**。`sql/learnsite.sql` 同步补 `GaugeTask` 建表 + 索引（供新装库）。
+
+### 问题修复
+- **`Works.GetGroupWorks` 签名统一**：`App_Code/{Dal,Bll}/Works.GetGroupWorks` 由 `(int Sgroup)` 改为 `(int Sid, int Wmid)`（按 `Sid` 反查 `Sgroup` 并按 `Sgrade/Sclass` 三收口、参数化 SQL），`student/showmission.aspx.cs` 的 `showgroupWork` 改为传 `cook.Sid`，避免按组号取错表。
+- **`Computer.TimePassed()` 空值兜底**：登录时间为空或非合法时间（教师页 / 升级前旧 Cookie）时返回 0，不再抛 `ArgumentNullException`。
+- **`Bll.GaugeFeedback` 字段补齐**：`App_Code/{Model,Dal,Bll}/GaugeFeedback` 采纳补丁的超集版本（`Frole/Fterm/Flid/Fsid` + `GetListByLidRole/DeleteByFlid/GetListByNum/DeleteByLid`），并在 `BllDataTableMappers.MapGaugeFeedbackList` 补回对应映射；`App_Code/Utility/DbHelperSQL.cs` 采纳补丁版（提供 `WidenColumn` 等）。
+
+### 涉及文件（节选）
+- 新增：`teacher/{gaugeset,gaugeshow,gaugesum,gaugeterm,gaugewhole,qfshow}.aspx(.cs)`、`teacher/controls/{GaugeSetup.ascx(.cs)}`、`student/{gauge,mycoursegauge,qfshow}.aspx(.cs)`、`student/controls/GaugePanel.ascx(.cs)`、`student/{gauge-save,gaugewhole-save}.ashx`、`App_Code/{Bll,Dal,Model}/GaugeTask.cs`、`App_Code/Bll/GaugeReport.cs`、`App_Code/Common/{GaugeConfig,GaugeDim,GaugeItems,GaugeRadar,GaugeScore,QfScore}.cs`、`css/theme/{teacher,student}/gauge-*.css`、`js/gauge-panel.js`、`js/gaugeterm.js`
+- 修改：上述 24 个 `teacher/*add|edit`、6 个 `student/*` 页、`teacher/Teach.master`、`student/Scm.master(.cs)`、`teacher/courseshow.aspx(.cs)`、9 个 `*show.aspx(.cs)`、`teacher/workcheck.aspx(.cs)`、`teacher/gaugeitem.aspx(.cs)`、`App_Code/{Dal,Bll}/QfData.cs`、`{Dal,Bll,Model}/QfTask.cs`、`App_Code/Utility/{UpdateGrade.cs,DbMigration.cs}`、`web.config`、`website.xml`、`sql/learnsite.sql`
+
+### 显示链路静态核查（收尾验证，未改动任何代码）
+> 目的：确认 Gauge/Qf 合并后各页面无「显示类」回归。方法：全站静态扫描 + 全站 `aspnet_compiler` 预编译（0 错误）。结论：**合并范围内无回归**。
+
+- **SkinID 核查（运行期白屏/黄页高发点）**：全站页面用到的 SkinID（`LabelMsgRed`、`GVmission`、`GridViewInfo` 等 36 个）全部在 `App_Themes/{Teacher,Student}/SkinFile.skin` 中有定义，无缺失。
+- **CSS `<link>` 核查（按浏览器语义：`..` 在站点根截断）**：teacher 全站与合并新增页的 `<link href>` 全部可解析到实际文件（含 `/css/theme/teacher/{gaugeitem,gauge-show,workcheck}.css`）。`teacher/controls/GaugeSetup.ascx` 的 `../css/theme/teacher/gauge-setup.css` 按宿主页目录（均在 `/teacher/` 下）解析为 `/css/theme/teacher/gauge-setup.css`，正常，无需改。
+- **图片/字体 `url()` 核查**：合并范围内（`teacher/*` 与改动的 student 页）**0 缺图**。扫出的其余缺项均为既有第三方/遗留资源（`plugins/canvas-editor` 用根相对 `/canvas-editor/...`、`plugins/luckysheet`、`plugins/canvas-ppt`、`wuziqi`、`ai/handnum` jquery-ui、`js` bootstrap glyphicon、`mxgraph`、`css/theme/student` 背景图、`webform` summernote），与本次合并无关。
+- **遗留缺口（真缺，属历史遗留，不在合并范围）**：21 个 student 编辑页引用 `../deepseek/all.min.css`，但仓库根无 `deepseek` 目录、全库无 `all.min.css` → 该 FontAwesome 样式表缺失。影响评估：
+  - 涉及页：`draw、excel、handnum、htmledit、htmleditor、iframe、markdown、mqtt、mxgraph、pixel、pptist、programing、pythonblock、pythonblockly、qrcode、sokoban、style、website、webstore、webstoresql、word`。
+  - 其中 4 页（`htmledit、htmleditor、pythonblock、pythonblockly`）另链了**可用**的本地 `../code/css/font-awesome.min.css`（FA 4.7.0，`code/fonts/fontawesome-webfont.*` 齐全）→ 图标**实际不受影响**。
+  - 其余 **17 页**：`<i class="fa fa-...">` 均带文字标签（保存作品/返回学案/撤销…），缺失仅使**图标空白**，文字与功能不受影响（纯装饰性）。
+  - 例外：`mxgraph` 用 `fa-book-open`，该名称为 FA5 才有，FA4.7 中不存在，即便补 FA4 样式表也仍空白。
+  - 可选修复（**本次未执行**）：将上述 `../deepseek/all.min.css` 改指仓库内已可用的 `../code/css/font-awesome.min.css`（`student/python.aspx` 即为此写法）。
+- ⚠️ 说明：`fix/` 与 `_bak/` 目录**不要随站点发布**（`fix/web.config` 含 `MachineToApplication` 节会导致 `ASPCONFIG` 预编译错误）；线上仅发布站点根内容。
+
 ## 2026-10-16
 
 ### 新功能

@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master"  Validaterequest="false" AutoEventWireup="true" CodeFile="htmledit.aspx.cs" Inherits="teacher_htmledit" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGauge" TagName="GaugeSetup" Src="~/teacher/controls/GaugeSetup.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
 <link href="../js/vendors/wangeditor/style.css" rel="stylesheet" />
@@ -22,6 +23,8 @@
             <asp:ListItem>a5.html</asp:ListItem>
         </asp:DropDownList>
         </div> 
+
+        <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
         <div  >
         <div style="margin:0 0 10px 0; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span style="font-size:13px;font-weight:700;color:#334155;">编辑器：</span>

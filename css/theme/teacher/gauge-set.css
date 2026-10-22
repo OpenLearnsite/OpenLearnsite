@@ -1,0 +1,92 @@
+/* 课堂评价设置（teacher/gaugeset.aspx）· gs2- 前缀
+   与 gaugesum / gaugeterm 的蓝渐变 hero 同一套视觉语言。 */
+.gs2-wrap { max-width: 1180px; margin: 0 auto; padding: 0 4px 40px; }
+.gs2-wrap * { box-sizing: border-box; }
+
+/* ── 头部 ── */
+.gs2-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #38bdf8 100%);
+    color: #fff; border-radius: 14px; padding: 18px 22px; margin-bottom: 14px; }
+.gs2-eye { font-size: 12px; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; opacity: .78; }
+.gs2-hero h2 { margin: 3px 0 6px; font-size: 24px; font-weight: 800; color: #fff; }
+.gs2-sub { font-size: 14px; line-height: 1.75; opacity: .94; max-width: 840px; }
+.gs2-acts { display: flex; gap: 9px; flex-wrap: wrap; flex-shrink: 0; }
+.gs2-hbtn { border: 1px solid rgba(255,255,255,.6); background: rgba(255,255,255,.16); color: #fff;
+    border-radius: 9px; padding: 8px 16px; font-size: 13.5px; font-weight: 700;
+    cursor: pointer; font-family: inherit; }
+.gs2-hbtn:hover { background: rgba(255,255,255,.3); border-color: #fff; }
+
+/* ── 消息条 ── */
+.gs2-msg { border-radius: 11px; padding: 11px 15px; font-size: 13px; line-height: 1.7;
+    margin-bottom: 13px; }
+.gs2-msg.ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+.gs2-msg.warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+.gs2-msg.err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+.gs2-msg b { color: inherit; }
+
+/* ── 卡片 ── */
+.gs2-card { background: #fff; border: 1px solid #e6ecf5; border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 13px; }
+.gs2-card h3 { margin: 0 0 5px; font-size: 15.5px; font-weight: 800; color: #0f172a; }
+.gs2-desc { margin: 0 0 13px; font-size: 12.5px; color: #64748b; line-height: 1.75; }
+.gs2-desc b { color: #0f172a; }
+.gs2-desc code { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 5px;
+    padding: 1px 5px; font-family: Consolas, "Courier New", monospace; font-size: 12px;
+    color: #334155; }
+
+/* ── 维度轴清单 ── */
+.gs2-axes { border: 1px solid #e6ecf5; border-radius: 11px; overflow: hidden; }
+.gs2-ax { display: flex; align-items: center; gap: 9px; padding: 9px 13px;
+    border-bottom: 1px solid #f1f5f9; }
+.gs2-ax:last-child { border-bottom: 0; }
+.gs2-ax:hover { background: #f8fbff; }
+.gs2-ax input[type=checkbox] { width: 16px; height: 16px; accent-color: #2563eb;
+    cursor: pointer; margin: 0 6px 0 0; }
+.gs2-ax-name { font-size: 13.5px; font-weight: 700; color: #0f172a; min-width: 132px; }
+.gs2-tag { font-size: 11px; font-weight: 700; border-radius: 20px; padding: 1px 8px;
+    margin-right: 8px; white-space: nowrap; }
+.gs2-tag.core { background: #eef2ff; color: #4338ca; }
+.gs2-tag.perf { background: #f1f5f9; color: #64748b; }
+.gs2-tag.own { background: #dcfce7; color: #166534; }
+.gs2-cb label { font-size: 13.5px; font-weight: 700; color: #0f172a;
+    margin-left: 5px; cursor: pointer; }
+.gs2-ax-desc { font-size: 12px; color: #94a3b8; margin-left: auto;
+    text-align: right; }
+
+.gs2-block { margin-top: 13px; }
+.gs2-label { display: block; font-size: 12.5px; font-weight: 800; color: #64748b;
+    margin-bottom: 6px; }
+.gs2-ta { width: 100%; border: 1px solid #dbe3ee; border-radius: 9px; padding: 9px 11px;
+    font-size: 13px; font-family: inherit; color: #0f172a; line-height: 1.8; resize: vertical; }
+.gs2-ta:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+
+/* ── 条目行编辑器 ── */
+.gs2-list { border: 1px solid #e6ecf5; border-radius: 11px; overflow: hidden; }
+.gs2-item { display: flex; align-items: center; gap: 9px; padding: 7px 11px;
+    border-bottom: 1px solid #f1f5f9; }
+.gs2-item:last-child { border-bottom: 0; }
+.gs2-item.is-empty { background: #fcfdfe; }
+.gs2-no { width: 22px; font-size: 11.5px; color: #cbd5e1; font-weight: 700;
+    text-align: center; flex-shrink: 0; }
+.gs2-sel { border: 1px solid #dbe3ee; border-radius: 8px; padding: 6px 8px; font-size: 12.5px;
+    font-family: inherit; color: #0f172a; background: #fff; min-width: 152px; flex-shrink: 0; }
+.gs2-sel.no-dim { color: #b45309; background: #fffbeb; border-color: #fde68a; }
+.gs2-in { flex: 1; border: 1px solid #e6ecf5; border-radius: 8px; padding: 6px 10px;
+    font-size: 13px; font-family: inherit; color: #0f172a; }
+.gs2-in:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+
+.gs2-tips { background: #f8fafc; border-left: 3px solid #cbd5e1; border-radius: 0 8px 8px 0;
+    padding: 9px 13px; font-size: 12.5px; color: #64748b; line-height: 1.75; margin-top: 11px; }
+.gs2-tips b { color: #0f172a; }
+.gs2-tips code { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
+
+/* 保存条（贴在页尾，方便改完就点） */
+.gs2-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    background: #fff; border: 1px solid #e6ecf5; border-radius: 12px; padding: 12px 16px; }
+.gs2-btn { border: 1px solid #2563eb; background: #2563eb; color: #fff; border-radius: 9px;
+    padding: 9px 20px; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.gs2-btn:hover { background: #1d4ed8; border-color: #1d4ed8; }
+.gs2-btn.ghost { background: #fff; color: #475569; border-color: #dbe3ee; }
+.gs2-btn.ghost:hover { border-color: #2563eb; color: #2563eb; background: #f8fbff; }
+.gs2-foot-note { font-size: 12px; color: #94a3b8; }

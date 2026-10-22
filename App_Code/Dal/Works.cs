@@ -2788,15 +2788,37 @@ namespace LearnSite.DAL
             return tem;
         }
         /// <summary>
-        /// 获取本组内同学作品
+        /// 取本组同学在本环节（Wmid）提交的作品 —— 学生端「小组合作区」组长评价组员的名单来源。
+        ///
+        /// ⚠️ 第一个参数是**该生自己的 Sid**，不是组号（这个位置历史上被误解成"组号"）。
+        /// 原因：Students.Sgroup 存在**两种历史语义** ——
+        ///   ① 老数据（如 2018 届那 56 个组）：Sgroup 存的是**组长本人的 Sid**
+        ///   ② 新数据（AutoSleader 自动分组之后）：Sgroup 存的是**组号 1..n**
+        /// 传 Sid 进来、再用子查询取「该 Sid 所属的 Sgroup 值」，
+        /// **对两种语义同时成立**（同一组每个成员存的 Sgroup 值都相同）。
+        /// 若拿 Sid 直接去匹配 Sgroup 列（恒不相等），组长就一个组员都看不到。
+        ///
+        /// ⚠️ 必须带 Sgrade + Sclass 收口：不同班级各自都有「1 组」，
+        /// 只按 Sgroup 匹配会跨班串组。口径与 GaugeReport.GetTeammates 一致。
         /// </summary>
-        /// <param name="Sgroup"></param>
-        /// <param name="Wmid"></param>
-        /// <returns></returns>
-        public DataSet GetGroupWorks(int Sgroup, int Wmid)
+        public DataSet GetGroupWorks(int Sid, int Wmid)
         {
-            string mysql = "select Wid,Wnum,Wurl,Wlscore,Wdscore,Sname from Works,Students where Wnum=Snum and Wmid=" + Wmid + " and Snum in (select Snum from Students where Sgroup=" + Sgroup + ")";
-            return DbHelperSQL.Query(mysql);
+            string mysql = @"
+select w.Wid, w.Wnum, w.Wurl, w.Wlscore, w.Wdscore, s.Sname
+from Works w
+inner join Students s on s.Snum = w.Wnum
+where w.Wmid = @Wmid
+  and s.Sgroup is not null and s.Sgroup <> 0
+  and s.Sgroup = (select Sgroup from Students where Sid = @Sid)
+  and s.Sgrade = (select Sgrade from Students where Sid = @Sid)
+  and s.Sclass = (select Sclass from Students where Sid = @Sid)
+order by s.Snum asc";
+            SqlParameter[] parameters = {
+                    new SqlParameter("@Sid", SqlDbType.Int,4),
+                    new SqlParameter("@Wmid", SqlDbType.Int,4)};
+            parameters[0].Value = Sid;
+            parameters[1].Value = Wmid;
+            return DbHelperSQL.Query(mysql, parameters);
         }
 
         /// <summary>

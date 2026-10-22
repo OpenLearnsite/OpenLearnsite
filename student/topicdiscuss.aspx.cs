@@ -18,6 +18,13 @@ public partial class Student_topicdiscuss : System.Web.UI.Page
             {
                 showtopic();
                 showreply();
+                // 环节自评：发表讨论后（MenuWorks 有记录）才在右边栏出现
+                if (LearnSite.Common.WordProcess.IsNum(LabelLid.Text)
+                    && LearnSite.Common.WordProcess.IsNum(LabelCid.Text)
+                    && LearnSite.Common.WordProcess.IsNum(LabelTid.Text))
+                {
+                    ctlGauge.Bind(Int32.Parse(LabelLid.Text), Int32.Parse(LabelCid.Text), Int32.Parse(LabelTid.Text), true);
+                }
             }
         }
         else

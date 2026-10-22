@@ -1,5 +1,6 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" StylesheetTheme="Student"
     AutoEventWireup="true" CodeFile="ware.aspx.cs" Inherits="Student_ware" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGaugePanel" TagName="GaugePanel" Src="~/student/controls/GaugePanel.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" runat="Server">
 <style>
@@ -71,6 +72,9 @@
 
             <div id="msg" class="text-red-500 font-bold text-sm min-h-[1.5rem]"></div>
         </div>
+
+        <!-- 环节自评：保存作品后（MenuWorks 有记录）才出现 -->
+        <ucGaugePanel:GaugePanel ID="ctlGauge" runat="server" />
     </div>
 </div>
 
