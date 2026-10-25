@@ -99,6 +99,18 @@ table[id*=DLonline] td { padding: 0 !important; vertical-align: top; }
 
 /* 勾选框：放在人名前，不占额外行高 */
 .divonline .pick { flex: 0 0 auto; margin: 0 2px 0 0; line-height: 1; }
+
+/* 姓名前的作品数量色块（默认灰 = 没有作品；BackColor 由服务端按 Qwork 覆盖） */
+.divonline .wkdot {
+    flex: 0 0 auto;
+    display: inline-block;
+    width: 6px; height: 14px;
+    margin: 0 2px 0 0;
+    border-radius: 3px;
+    background: #e9eef6;
+}
+/* 未签到并入名单的卡不显示作品色块（没有签到行就没有作品计数） */
+.divonline.absent .wkdot { display: none; }
 .divonline .pick input {
     width: 13px; height: 13px; margin: 0; vertical-align: middle;
     accent-color: #4f46e5; cursor: pointer;
@@ -225,3 +237,29 @@ table[id*=DLonline] td { padding: 0 !important; vertical-align: top; }
     box-shadow: 0 0 0 2px rgba(99,102,241,.20);
 }
 .divonline.picked.absent { background: #eef2ff; }
+
+/* ═══ v69：列间距（机房视图 / 环境视图） ═══
+   · 设置面板：数字输入，0–60 px
+   · 表格里插入的空单元格由服务端给 Width，这里只保留无边框/无背景
+   · 列头 grid 里对应位置插入同宽占位 div，保证列头与卡片上下对齐 */
+.scc-gappanel {
+    margin: 8px 4px 2px; padding: 10px 12px;
+    background: #fff; border: 1px solid #eef2f8; border-radius: 10px;
+}
+.scc-gaphead {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+.scc-gaphead-t { font-size: 12px; font-weight: 800; color: #334155; }
+.scc-gapwrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.scc-gapitem {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 7px; border: 1px dashed #dbe3ee; border-radius: 8px;
+    background: #f8fafc; color: #64748b; font-size: 11.5px; font-weight: 700;
+}
+.scc-gapinput {
+    width: 46px; height: 24px; padding: 0 4px; box-sizing: border-box;
+    border: 1px solid #cbd5e1; border-radius: 6px; background: #fff;
+    color: #1e293b; font-size: 12px; font-weight: 800; text-align: center; outline: none;
+}
+.scc-gapinput:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,.10); }

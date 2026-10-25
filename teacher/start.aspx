@@ -235,12 +235,16 @@
         <div class="scc-bar">
             <span class="scc-bar-tip">已选 <b><asp:Label ID="LabelpickCount" runat="server" Text="0"></asp:Label></b> 人</span>
             <asp:DropDownList ID="DDLquick" runat="server" CssClass="scc-bar-sel" onchange="sccQuickChanged(this)" ToolTip="快捷评语（取自「签到评价 → 计分设置」的加减分项）"></asp:DropDownList>
+            <asp:HyperLink ID="HLscoreSettings" runat="server" NavigateUrl="~/teacher/scoresettings.aspx" Target="_blank"
+                CssClass="scc-bar-btn scc-bar-ghost" style="display:inline-block;line-height:26px;text-decoration:none;"
+                ToolTip="新增 / 修改 / 删除快捷评语（直接修改数据库）">管理快捷评语</asp:HyperLink>
             <span class="scc-numgroup" title="本次要加减的分值（默认 1，可填 2、3、-1…），会累加到原有表现分上">
                 <button type="button" class="scc-step" onclick="sccStep(-1);return false;">&minus;</button>
                 <asp:TextBox ID="TBquickScore" runat="server" Text="1" TextMode="Number" CssClass="scc-bar-num"
                     ToolTip="本次要加减的分值（默认 1，可填 2、3、-1…），会累加到原有表现分上"></asp:TextBox>
                 <button type="button" class="scc-step" onclick="sccStep(1);return false;">+</button>
             </span>
+            <asp:HiddenField ID="HFbatchToken" runat="server" />
             <asp:Button ID="BtnBatchApply" runat="server" Text="应用（累加）" CssClass="scc-bar-btn"
                 onclick="BtnBatchApply_Click" />
             <asp:Button ID="BtnBatchUndo" runat="server" Text="撤销上次" CssClass="scc-bar-btn scc-bar-ghost"
@@ -250,13 +254,36 @@
             <%-- v65：全选（所有学生卡；空位卡不选）。点卡片本身也能勾选 --%>
             <button type="button" class="scc-bar-btn scc-bar-ghost" onclick="sccPickAll(true);return false;"
                 title="勾上当前名单里的全部学生（不含空机位）">全选</button>
+            <%-- v70：自定义座位入口，样式与「列间距」一致 --%>
+            <asp:HyperLink ID="HLzuowei" runat="server" Target="_blank"
+                CssClass="scc-bar-btn scc-bar-ghost" style="display:inline-block;line-height:26px;text-decoration:none;"
+                Text="自定义座位" ToolTip="按行×列自定义本班座位并拖拽排版，保存后在「环境视图」中按此排布显示" />
+            <%-- v69：列间距（仅机房视图 / 环境视图可见） --%>
+            <span runat="server" id="gapBtnBox" Visible="false">
+                <button type="button" class="scc-bar-btn scc-bar-ghost" onclick="sccToggleGaps();return false;"
+                    title="按数字调整某些列之间的留白，方便快速找到学生">列间距</button>
+            </span>
             <asp:Label ID="LabelbatchMsg" runat="server" CssClass="scc-bar-msg"></asp:Label>
+        </div>
+        <%-- ═══ v69：列间距设置（数字输入，按班级 + 视图保存到 SeatColGap） ═══ --%>
+        <div runat="server" id="gapPanelBox" class="scc-gappanel" Visible="false" style="display:none;">
+            <div class="scc-gaphead">
+                <span class="scc-gaphead-t">列间距：在默认间距之外再额外留白（0–60 px，0 = 不加宽）</span>
+                <button type="button" class="scc-bar-btn scc-bar-ghost" onclick="sccResetGaps();return false;">全部归零</button>
+                <asp:Button ID="BtnSaveGaps" runat="server" Text="保存列间距" CssClass="scc-bar-btn"
+                    OnClientClick="sccCollectGaps();" onclick="BtnSaveGaps_Click" />
+                <asp:Label ID="LabelgapMsg" runat="server" CssClass="scc-bar-msg"></asp:Label>
+            </div>
+            <div class="scc-gapwrap"><asp:Literal ID="LitGapInputs" runat="server"></asp:Literal></div>
+            <asp:HiddenField ID="HFcolGaps" runat="server" />
         </div>
 
         <%-- v64：机房视图「每列全选」（列数由 sctm.Column 服务端给；非机房视图隐藏） --%>
         <div runat="server" id="colPickBar" class="scc-colbar" Visible="false">
             <asp:Literal ID="LitColPick" runat="server"></asp:Literal>
         </div>
+        <%-- v69：列间距样式（服务端按保存值生成对应列 td 的 padding-right） --%>
+        <asp:Literal ID="LitGapCss" runat="server"></asp:Literal>
         <%-- v62：外层包一层，便于给「学号排序·简洁视图」加 .mini 切换样式 --%>
         <div runat="server" id="gridWrap" class="scc-wrap">
         <asp:DataList ID="DLonline" runat="server" RepeatColumns="20" onitemdatabound="DLonline_ItemDataBound" 
@@ -267,6 +294,8 @@
                             <div class="scc-r1">
                                 <%-- v62 / T5：批量评价用勾选框（放在人名前，避免与右侧表现分胶囊重叠） --%>
                                 <asp:CheckBox ID="CbPick" runat="server" CssClass="pick" />
+                                <%-- 姓名前的作品数量色块：颜色由 DLonline_ItemDataBound 按 Qwork 写入 --%>
+                                <asp:Label ID="Labelwk" runat="server" CssClass="wkdot" ToolTip="作品数量"></asp:Label>
                                 <asp:Label ID="HyperSname" runat="server" Text='<%# Eval("Qname") %>' CssClass="labelname"></asp:Label>
                                 <asp:HyperLink ID="Groupflag" runat="server" CssClass="grp">g</asp:HyperLink>
                                 <asp:Label ID="Labelattitude" runat="server" Text='<%# Eval("Qattitude") %>' ToolTip="表现分" CssClass="att"></asp:Label>
@@ -309,6 +338,7 @@
         <anthem:RadioButtonList ID="RBsort" runat="server" AutoPostBack="True" onselectedindexchanged="RBsort_SelectedIndexChanged" 
             RepeatDirection="Horizontal" RepeatLayout="Flow">
             <Items>
+            <asp:ListItem Value="4">环境视图</asp:ListItem>
             <asp:ListItem Value="3" Selected="True">机房视图</asp:ListItem>
             <asp:ListItem Value="0">主机排序</asp:ListItem>
             <asp:ListItem Value="1">学号排序</asp:ListItem>
@@ -542,7 +572,8 @@
     <script type="text/javascript">
         // v63：选中快捷评语 → 数字框自动填成这条评语的分值；两侧按钮可一步步调
         function sccQuickChanged(sel) {
-            var v = parseInt(sel.value, 10);
+            // 选项值为「分值|名称」，取竖线前的分值
+            var v = parseInt(String(sel.value).split('|')[0], 10);
             if (!isNaN(v) && v !== 0) { sccSetScore(v); }
         }
         function sccSetScore(v) {
@@ -667,6 +698,42 @@
             }
             var lab = document.getElementById('<%= LabelpickCount.ClientID %>');
             if (lab) { lab.innerHTML = n; }
+        }
+
+        // ═══ v69：列间距（机房 / 环境视图）——纯数字输入，保存时交给服务端 ═══
+        function sccToggleGaps() {
+            var p = document.getElementById('<%= gapPanelBox.ClientID %>');
+            if (!p) { return false; }
+            p.style.display = (p.style.display === 'none' ? 'block' : 'none');
+            return false;
+        }
+        function sccGapInputs() {
+            var p = document.getElementById('<%= gapPanelBox.ClientID %>');
+            if (!p) { return []; }
+            return p.getElementsByTagName('input');
+        }
+        // 把每个数字框的值按顺序拼成 CSV 写进 HFcolGaps（点击保存前执行）
+        function sccCollectGaps() {
+            var hf = document.getElementById('<%= HFcolGaps.ClientID %>');
+            if (!hf) { return; }
+            var ins = sccGapInputs();
+            var out = [];
+            for (var i = 0; i < ins.length; i++) {
+                if (('' + ins[i].type).toLowerCase() !== 'number') { continue; }
+                var v = parseInt(ins[i].value, 10);
+                if (isNaN(v) || v < 0) { v = 0; }
+                if (v > 60) { v = 60; }
+                out.push(v);
+            }
+            hf.value = out.join(',');
+        }
+        function sccResetGaps() {
+            var ins = sccGapInputs();
+            for (var i = 0; i < ins.length; i++) {
+                if (('' + ins[i].type).toLowerCase() === 'number') { ins[i].value = 0; }
+            }
+            sccCollectGaps();
+            return false;
         }
     </script>
 </asp:Content>

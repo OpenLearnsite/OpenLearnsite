@@ -53,18 +53,8 @@
                     <asp:Label ID="Labelmsg" runat="server"></asp:Label>
                 </div>
             </div>
-
-            <asp:Button ID="Btnreflash" runat="server" Text="刷新" OnClick="Btnreflash_Click" Style="display:none;" />
         </div>
     </div>
-
-    
-    <script type="text/javascript">
-        window.__learnrateConfig = {
-            btnreflashId: "<%= Btnreflash.ClientID %>"
-        };
-    </script>
-    <script type="text/javascript" src="../js/learnrate.js"></script>
     </form>
 </body>
 </html>

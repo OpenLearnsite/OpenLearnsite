@@ -48,6 +48,7 @@
                     <span class="star" data-value="5">★</span>
                 </div>
                 
+                <div id="readCountdown" class="text-sm font-semibold text-slate-500"></div>
                 <asp:Button ID="Btnread" runat="server" onclick="Btnread_Click" Text="确定" 
                     ToolTip="选择后评价" Enabled="False"
                     CssClass="px-8 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-600 hover:to-indigo-700 transition duration-300 shadow-md border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" />
@@ -113,10 +114,104 @@
 
     function setbar() {
         var btnid = "<%= Btnread.ClientID %>";
-        if (document.getElementById(btnid) != null) {
-             document.getElementById(btnid).disabled = false;
+        var btn = document.getElementById(btnid);
+        if (btn != null) {
+            // v71：倒计时结束且已选星级，才真正允许点击「确定」
+            btn.disabled = !(currentRating > 0 && cdDone);
         }
     }
+
+    /* ── v71：确定按钮上方的 30 秒阅读倒计时 ──
+       只有倒计时结束（并且已选星级）后「确定」才可点击；
+       切换标签页 / 离开本页时暂停，回来从剩余秒数继续（sessionStorage 保留进度）。 */
+    var cdTotal = 30;
+    var cdRemain = cdTotal;
+    var cdDone = false;
+    var cdTimer = null;
+    var cdLast = null;
+    var cdKey = "descCountdown:" + location.pathname + location.search;
+    var cdTip = document.getElementById("readCountdown");
+    var cdBtn = document.getElementById("<%= Btnread.ClientID %>");
+
+    function cdRender(left) {
+        if (!cdTip) { return; }
+        if (cdDone) {
+            cdTip.textContent = "阅读时间已到，可以提交";
+            return;
+        }
+        if (typeof left !== "number") { left = cdRemain; }
+        cdTip.textContent = "请先阅读内容，" + Math.max(1, Math.ceil(left)) + " 秒后可提交";
+    }
+
+    function cdSave() {
+        try {
+            sessionStorage.setItem(cdKey, JSON.stringify({ remain: Math.max(0, cdRemain), done: cdDone }));
+        } catch (e) { }
+    }
+
+    function cdPause() {
+        if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+        if (cdLast !== null) {
+            cdRemain = Math.max(0, cdRemain - (Date.now() - cdLast) / 1000);
+            cdLast = null;
+        }
+        cdRender();
+        cdSave();
+    }
+
+    function cdTick() {
+        var left = cdRemain;
+        if (cdLast !== null) { left = cdRemain - (Date.now() - cdLast) / 1000; }
+        if (left <= 0) {
+            cdDone = true;
+            cdRemain = 0;
+            if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+            cdLast = null;
+            cdRender();
+            cdSave();
+            setbar();
+            return;
+        }
+        cdRender(left);
+    }
+
+    function cdResume() {
+        if (!cdBtn || cdDone || cdTimer || document.hidden) { return; }
+        cdLast = Date.now();
+        cdTimer = setInterval(cdTick, 200);
+        cdTick();
+    }
+
+    function cdInit() {
+        if (!cdBtn) {
+            // 已评价过（确定按钮不渲染）时不需要倒计时
+            if (cdTip) { cdTip.style.display = "none"; }
+            return;
+        }
+        try {
+            var raw = sessionStorage.getItem(cdKey);
+            if (raw) {
+                var o = JSON.parse(raw);
+                if (o && o.done) {
+                    cdDone = true;
+                    cdRemain = 0;
+                } else if (o && typeof o.remain === "number" && o.remain > 0) {
+                    cdRemain = Math.min(cdTotal, o.remain);
+                }
+            }
+        } catch (e) { }
+        cdRender();
+        setbar();
+        cdResume();
+    }
+
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden) { cdPause(); } else { cdResume(); }
+    });
+    window.addEventListener("pagehide", cdPause);
+    window.addEventListener("pageshow", function () { cdResume(); });
+
+    cdInit();
 </script>
 <script type="text/javascript">
     window.__contentShowMarkdown = {

@@ -64,6 +64,34 @@ namespace LearnSite.DAL
             parameters[1].Value = Hid;
             DbHelperSQL.ExecuteSql("update Teacher set Hscoreweight=@Hscoreweight where Hid=@Hid", parameters);
         }
+        /// <summary>
+        /// 读取该教师上次选择的签到视图（start.aspx 用）：4=环境视图、3=机房视图、0/1/2=其他排序；
+        /// 未设置或字段不存在时返回 3（默认机房视图）
+        /// </summary>
+        public int GetSignSort(int Hid)
+        {
+            const int defaultView = 3;
+            if (!DbHelperSQL.ColumnExists("Teacher", "Hsignsort")) { return defaultView; }
+            object obj = DbHelperSQL.GetSingle("select Hsignsort from Teacher where Hid=" + Hid);
+            if (obj == null || obj == DBNull.Value) { return defaultView; }
+            int v;
+            if (!int.TryParse(obj.ToString(), out v)) { return defaultView; }
+            return v;
+        }
+        /// <summary>
+        /// 保存该教师上次选择的签到视图（start.aspx 用）
+        /// </summary>
+        public void SetSignSort(int Hid, int signSort)
+        {
+            if (!DbHelperSQL.ColumnExists("Teacher", "Hsignsort")) { return; }
+            SqlParameter[] parameters = {
+                new SqlParameter("@Hsignsort", SqlDbType.Int, 4),
+                new SqlParameter("@Hid", SqlDbType.Int, 4)
+            };
+            parameters[0].Value = signSort;
+            parameters[1].Value = Hid;
+            DbHelperSQL.ExecuteSql("update Teacher set Hsignsort=@Hsignsort where Hid=@Hid", parameters);
+        }
 		/// <summary>
 		/// 是否存在该记录
 		/// </summary>

@@ -4395,5 +4395,94 @@ CREATE TABLE [dbo].[SigninScore](
                 DbHelperSQL.ExecuteSql(sb.ToString());
             }
         }
+
+        /// <summary>
+        /// 1.9.4.23：自定义座位排版。
+        ///   SeatLayout     —— 每个班级一套布局（行数/列数）
+        ///   SeatLayoutItem —— 学生在布局中的固定位置（Px=列、Py=行）
+        /// 幂等：IF NOT EXISTS 判断，可重复执行。
+        /// </summary>
+        public static void UpdateTable1954()
+        {
+            if (!DbHelperSQL.TabExists("SeatLayout"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[SeatLayout] (");
+                sb.Append("[Slid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,");
+                sb.Append("[Sgrade] INT NOT NULL,");
+                sb.Append("[Sclass] INT NOT NULL,");
+                sb.Append("[Slrows] INT NOT NULL DEFAULT(6),");
+                sb.Append("[Slcols] INT NOT NULL DEFAULT(6),");
+                sb.Append("[Slupdate] DATETIME NOT NULL DEFAULT(GETDATE())");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE UNIQUE INDEX [UX_SeatLayout_Class] ON [dbo].[SeatLayout]([Sgrade] ASC, [Sclass] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+
+            if (!DbHelperSQL.TabExists("SeatLayoutItem"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[SeatLayoutItem] (");
+                sb.Append("[Siid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,");
+                sb.Append("[Sgrade] INT NOT NULL,");
+                sb.Append("[Sclass] INT NOT NULL,");
+                sb.Append("[Sid] INT NULL,");
+                sb.Append("[Snum] NVARCHAR(50) NOT NULL,");
+                sb.Append("[Sname] NVARCHAR(50) NULL,");
+                sb.Append("[Px] INT NOT NULL,");
+                sb.Append("[Py] INT NOT NULL");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE UNIQUE INDEX [UX_SeatLayoutItem_Cell] ON [dbo].[SeatLayoutItem]([Sgrade] ASC, [Sclass] ASC, [Px] ASC, [Py] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE INDEX [IX_SeatLayoutItem_Class] ON [dbo].[SeatLayoutItem]([Sgrade] ASC, [Sclass] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.24：列间距配置（按班级 + 视图）。
+        ///   SeatColGap —— Sview: 3=机房视图、4=环境视图；
+        ///   Sgaps 存 N-1 个 0-60 的像素值（第 1 与第 2 列之间、第 2 与第 3 列之间…），逗号分隔。
+        /// 幂等：IF NOT EXISTS 判断，可重复执行。
+        /// </summary>
+        public static void UpdateTable1955()
+        {
+            if (!DbHelperSQL.TabExists("SeatColGap"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[SeatColGap] (");
+                sb.Append("[Gid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,");
+                sb.Append("[Sgrade] INT NOT NULL,");
+                sb.Append("[Sclass] INT NOT NULL,");
+                sb.Append("[Sview] INT NOT NULL,");
+                sb.Append("[Sgaps] NVARCHAR(200) NOT NULL DEFAULT(''),");
+                sb.Append("[Supdate] DATETIME NOT NULL DEFAULT(GETDATE())");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE UNIQUE INDEX [UX_SeatColGap_View] ON [dbo].[SeatColGap]([Sgrade] ASC, [Sclass] ASC, [Sview] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.25：教师表增加签到视图偏好字段 Teacher.Hsignsort。
+        /// 记录教师上次选择的视图（4=环境视图、3=机房视图、0/1/2=其他排序），
+        /// 退出登录后再次登录仍回显同一个视图。NULL 表示未设置，按 3（机房视图）处理。
+        /// 幂等：IF NOT EXISTS 判断，可重复执行。
+        /// </summary>
+        public static void UpdateTable1956()
+        {
+            if (!DbHelperSQL.TabExists("Teacher")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Teacher' AND c.name='Hsignsort') " +
+                "ALTER TABLE Teacher ADD [Hsignsort] int NULL");
+        }
     }
 }

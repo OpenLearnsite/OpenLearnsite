@@ -235,6 +235,24 @@ namespace LearnSite.DAL
             string mysql = "update Signin set Qwork=(select count(*) from Works where Wcid=" + Wcid + " and Wsid=" + Qsid +") where Qsid=" + Qsid + " and Qyear=" + Qyear + " and Qmonth=" + Qmonth + " and Qday=" + Qday;
             DbHelperSQL.ExecuteSql(mysql);        
         }
+
+        /// <summary>
+        /// 数据收集（Ltype=40）提交后更新今天签到行的 Qwork：取该学生在这张收集表的提交条数。
+        /// 收集表只写 QfData、不写 Works，原来只统计 Works 的 Qwork 会一直是 0，
+        /// 导致 start.aspx 的「已经提交作品」和卡片上色漏掉这类环节。
+        /// </summary>
+        public void UpdateQworkByQf(int Qsid, int Qfid)
+        {
+            DateTime Qdate = DateTime.Now;
+            string mysql = "update Signin set Qwork=(select count(*) from QfData where Qid=@Qfid and Dsid=@Qsid)"
+                + " where Qsid=@Qsid and Qyear=" + Qdate.Year + " and Qmonth=" + Qdate.Month + " and Qday=" + Qdate.Day;
+            SqlParameter[] parameters = {
+                new SqlParameter("@Qfid", SqlDbType.Int,4),
+                new SqlParameter("@Qsid", SqlDbType.Int,4)};
+            parameters[0].Value = Qfid;
+            parameters[1].Value = Qsid;
+            DbHelperSQL.ExecuteSql(mysql, parameters);
+        }
         /// <summary>
         /// 更新一条数据（给学生学习表现评分）
         /// </summary>

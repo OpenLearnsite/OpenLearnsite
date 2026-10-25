@@ -146,6 +146,16 @@ public class qfc : IHttpHandler
             // 统计补登失败不影响提交结果
         }
 
+        // 计入 start.aspx 的「已经提交作品」：收集表不写 Works，单独更新今天签到行的 Qwork
+        try
+        {
+            new LearnSite.BLL.Signin().UpdateQworkByQf(cook.Sid, task.Qid);
+        }
+        catch
+        {
+            // 计数失败不影响提交结果
+        }
+
         WriteJson(context, new
         {
             success = true,
