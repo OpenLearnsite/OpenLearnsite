@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" Validaterequest="false" AutoEventWireup="true" CodeFile="missionedit.aspx.cs" Inherits="Teacher_missionedit" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGauge" TagName="GaugeSetup" Src="~/teacher/controls/GaugeSetup.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link href="../css/theme/teacher/course-content-add.css" rel="stylesheet" />
@@ -44,6 +45,8 @@
                         </div>
                     </div>
                 </div>
+
+                <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
             </section>
 
             <section class="content-add-editor">
@@ -56,6 +59,7 @@
                     <div>
                         <h2 class="content-add-section-title">活动说明</h2>
                         <p class="content-add-section-desc">支持 KindEditor、WangEditor 和 Vditor 三种编辑方式切换，保存时会自动同步当前编辑器内容。</p>
+                        <p class="content-add-section-desc" style="color:#dc2626;font-weight:700;">若某些按钮点击后页面卡住，可以按F12开发者工具，出现后或关闭后可以正常使用，具体问题还在解决。</p>
                     </div>
                      <div class="mission-add-toolbar-actions">
                          <label class="content-add-label" for="editorSelector">编辑器选择</label><br />
@@ -122,6 +126,6 @@
     </script>
     <link href="../css/theme/teacher/editor-upload-modal.css" rel="stylesheet" />
     <script type="text/javascript" src="../teacher/editor-upload-modal.js"></script>
-    <script type="text/javascript" src="../js/missionedit.js"></script>
+    <script type="text/javascript" src="../js/missionedit.js?v=20261012"></script>
 
 </asp:Content>

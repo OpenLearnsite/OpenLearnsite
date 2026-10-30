@@ -1,0 +1,211 @@
+/* ==========================================================================
+   环节评价 · 教师端「学生自评查看」页（teacher/gaugeshow.aspx）
+   基础版式复用 admin-form.css，这里只做两件事：
+     1) 覆盖主题色（靛蓝，与 termview.aspx 的期末成绩页同一套）
+     2) 补自评特有的几个零件：统计卡、条目图例、档位色块、进度、未填名单
+   ========================================================================== */
+
+.gauge-show-page {
+    --admin-form-page-bg: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+    --admin-form-hero-bg: linear-gradient(135deg, #1e1b4b 0%, #4338ca 55%, #6366f1 100%);
+    --admin-form-hero-shadow: 0 22px 45px -28px rgba(79, 70, 229, 0.75);
+    --admin-form-primary-bg: #4f46e5;
+    --admin-form-primary-hover: #4338ca;
+    --admin-form-primary-shadow: 0 14px 24px -18px rgba(79, 70, 229, 0.85);
+    --admin-form-secondary-border: #c7d2fe;
+    --admin-form-secondary-bg: #eef2ff;
+    --admin-form-secondary-hover: #e0e7ff;
+    --admin-form-secondary-fg: #3730a3;
+}
+
+/* 明细表列多，窄屏时允许横向滚动 */
+.gauge-show-page .admin-form-grid-wrap {
+    overflow-x: auto;
+}
+
+/* ── 概览统计卡 ───────────────────────────────────────────────────── */
+
+.gauge-show-page .gauge-show-stat {
+    text-align: center;
+}
+
+.gauge-show-stat-value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #312e81;
+    font-variant-numeric: tabular-nums;
+}
+
+.gauge-show-stat-value--ok {
+    color: #047857;
+}
+
+.gauge-show-stat-value--warn {
+    color: #b45309;
+}
+
+/* ── 评价条目图例（明细表里 1/2/3… 的含义） ─────────────────────────── */
+
+.gauge-show-items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 0.5rem 1rem;
+}
+
+.gauge-show-items li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    background: #f8fafc;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: #334155;
+}
+
+.gauge-show-items-no {
+    flex: 0 0 auto;
+    min-width: 1.4rem;
+    height: 1.4rem;
+    margin-top: 0.15rem;
+    border-radius: 999px;
+    background: #4f46e5;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ── 档位色块 ─────────────────────────────────────────────────────── */
+
+.gauge-show-legend {
+    margin: 1rem 0 0;
+    font-size: 0.85rem;
+    color: #475569;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.gauge-show-legend--ok {
+    color: #047857;
+}
+
+.gauge-show-legend-sep {
+    color: #94a3b8;
+}
+
+.gauge-show-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.6rem;
+    height: 1.6rem;
+    padding: 0 0.45rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: default;
+}
+
+.gauge-show-chip + .gauge-show-chip {
+    margin-left: 0.2rem;
+}
+
+.gauge-show-chip--lv3 {
+    background: #d1fae5;
+    border-color: #6ee7b7;
+    color: #065f46;
+}
+
+.gauge-show-chip--lv2 {
+    background: #dbeafe;
+    border-color: #93c5fd;
+    color: #1e40af;
+}
+
+.gauge-show-chip--lv1 {
+    background: #fef3c7;
+    border-color: #fcd34d;
+    color: #92400e;
+}
+
+.gauge-show-chip--none {
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    color: #94a3b8;
+}
+
+/* ── 填写进度 ─────────────────────────────────────────────────────── */
+
+.gauge-show-prog {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.gauge-show-prog.is-done {
+    background: #d1fae5;
+    color: #047857;
+}
+
+/* ── 未填名单 ─────────────────────────────────────────────────────── */
+
+.gauge-show-miss-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.gauge-show-miss {
+    display: inline-block;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid #fed7aa;
+    border-radius: 0.75rem;
+    background: #fff7ed;
+    color: #9a3412;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+/* ── 「撤销」按钮（v45）：删掉这条自评，学生就能重新评价 ────────────── */
+
+.gauge-show-undo {
+    display: inline-block;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid #fecaca;
+    border-radius: 0.5rem;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.gauge-show-undo:hover {
+    background: #fee2e2;
+    border-color: #f87171;
+    color: #991b1b;
+    text-decoration: none;
+}

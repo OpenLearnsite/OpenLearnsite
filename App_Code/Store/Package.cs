@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Web;
 using System.IO;
+using System.Data;
+using System.Text;
 namespace LearnSite.Store
 {
     /// <summary>
@@ -34,6 +36,7 @@ namespace LearnSite.Store
         public static void ZipToPackageFile(int Cid)
         {
             PackagePathCreate();
+            SyncQfTemplates(Cid);//打包前把收集表模板搬进学案空间，保证「学生收集页/大屏模板」在资源列表与压缩包里
             string CidDir = LearnSite.Store.XmlCourse.CourseCidPath(Cid);
             string ZipFilename = PackagePath + Cid.ToString() + ".cs";//虚拟路径
             string ZipFilenameMapPath = HttpContext.Current.Server.MapPath(ZipFilename);//物理路径
@@ -43,6 +46,52 @@ namespace LearnSite.Store
 
             if (Directory.Exists(CidDir))
                 LearnSite.Store.SharpZip.PackFiles(ZipFilenameMapPath, CidDir);
+        }
+
+        /// <summary>
+        /// 打包前，把本学案各收集表的学生收集页与大屏模板补进学案空间 store/{Cid}/。
+        /// 老版本上传的模板可能只存在于 App_Data/qfh5/{qid}、App_Data/qftpl/{qid}，
+        /// 读取时能兜底但不会被压缩进学案包，这里补齐（已存在的不覆盖）。
+        /// </summary>
+        private static void SyncQfTemplates(int Cid)
+        {
+            try
+            {
+                DataSet ds = LearnSite.DBUtility.DbHelperSQL.Query("select Qid from QfTask where Qcid=" + Cid);
+                if (ds == null || ds.Tables[0].Rows.Count == 0)
+                    return;
+
+                string url = "~/store/";
+                foreach (DataRow row in ds.Tables[0].Rows)
+                {
+                    int qid = row["Qid"] == DBNull.Value ? 0 : Convert.ToInt32(row["Qid"]);
+                    if (qid <= 0)
+                        continue;
+                    EnsureQfTemplate("qfh5", qid, "index.html", url + Cid + "/qf" + qid + ".html");
+                    EnsureQfTemplate("qftpl", qid, "template.html", url + Cid + "/qftpl" + qid + ".html");
+                }
+                ds.Dispose();
+            }
+            catch
+            {
+                // 打包不能因为模板补齐失败而中断
+            }
+        }
+
+        private static void EnsureQfTemplate(string rootName, int qid, string fileName, string destUrl)
+        {
+            string src = HttpContext.Current.Server.MapPath("~/App_Data/" + rootName + "/" + qid + "/" + fileName);
+            if (!File.Exists(src))
+                return;
+
+            string dst = HttpContext.Current.Server.MapPath(destUrl);
+            if (File.Exists(dst))
+                return;
+
+            string dir = Path.GetDirectoryName(dst);
+            if (!Directory.Exists(dir))
+                Directory.CreateDirectory(dir);
+            File.Copy(src, dst, false);
         }
         /// <summary>
         /// 将学案名为CidCtitle的学案包解压到临时文件夹tempbag中

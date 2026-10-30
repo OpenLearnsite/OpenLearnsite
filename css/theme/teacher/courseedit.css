@@ -139,8 +139,13 @@
             font-size: 12.5px;
         }
         .course-edit-field-compact .course-edit-static .course-edit-select {
-            width: 80px;
+            width: 3.75rem;
             min-width: 0;
+            flex-shrink: 0;
+            /* 覆盖 Teach.master 中 main select 的 2.4rem 右内边距，避免窄选择框把已选值裁掉 */
+            padding-right: 1.9rem !important;
+            background-position: right 0.5rem center !important;
+            background-size: 0.85rem !important;
         }
         .course-edit-field-compact .course-edit-publish {
             min-height: 32px;

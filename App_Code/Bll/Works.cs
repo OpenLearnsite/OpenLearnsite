@@ -1315,14 +1315,18 @@ namespace LearnSite.BLL
             return dal.GetmyScoreWself(Cid,Wmid,Wnum);
         }
         /// <summary>
-        /// 获取本组内同学作品
+        /// 获取本组内同学作品 —— 学生端「小组合作区」组长评价组员的名单来源。
+        /// ⚠️ <paramref name="Sid"/> 是**该生自己的 Sid**，不是组号：
+        /// Students.Sgroup 有两种历史语义（老数据 = 组长 Sid／新数据 = 组号 1..n），
+        /// 传 Sid 由 Dal 内部反查所属 Sgroup 值，两种情况都对。
+        /// 详见 <c>Dal.Works.GetGroupWorks</c> 的详细说明。
         /// </summary>
-        /// <param name="Sgroup"></param>
-        /// <param name="Wmid"></param>
+        /// <param name="Sid">该生自己的 Sid（Dal 内部反查 Sgroup 并做班级收口）</param>
+        /// <param name="Wmid">环节 Id</param>
         /// <returns></returns>
-        public DataSet GetGroupWorks(int Sgroup, int Wmid)
+        public DataSet GetGroupWorks(int Sid, int Wmid)
         {
-            return dal.GetGroupWorks(Sgroup, Wmid);
+            return dal.GetGroupWorks(Sid, Wmid);
         }
                
         /// <summary>

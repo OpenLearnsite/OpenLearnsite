@@ -1,0 +1,98 @@
+﻿<!--试卷管理初始界面，请不要编辑内容--><!--栅格改flex弹性盒子，确保预览宽度不变-->
+
+<div class="d-flex flex-row" style="width:100%; margin:0 auto 5px auto;padding-left:15px;">
+    <!--左侧试卷列表-->
+    <div id="quexamarea" class="d-flex  flex-column" style="flex:1; min-width: 650px;min-height:90vh; ">
+        <div class="d-flex  flex-row">
+            <div class="alert-primary" style="margin-top: 8px; padding: 8px; text-align: center; font-weight: bold; border:1px #17A2B8 solid;border-right:none;">试卷标题</div>
+            <div id="divexamtitle" class="alert-primary" style="flex: 1;" data-id="-1">
+                当前未打开试卷
+            </div>
+            <div class="btn-group" style="width:140px;margin: 5px auto;padding-top:5px;">
+                <button type="button" class="btn btn-success dropdown-toggle" data-toggle="dropdown" 
+                        style="margin:2px auto; padding:3px 10px;" >
+                    编辑选项
+                </button>
+                <div class="dropdown-menu">
+                    <button type="button" id="examaddnew" class="dropdown-item">新增试卷</button>
+                    <button type="button" id="examopenone" class="dropdown-item">打开试卷</button>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" id="examsavenow" class="dropdown-item examsubmenu" style="pointer-events:none;" disabled>保存编辑</button>
+                    <button type="button" id="examchangtitle" class="dropdown-item examsubmenu" style="pointer-events:none;" disabled>更改标题</button>
+                    <button type="button" id="examsaveasn" class="dropdown-item examsubmenu" style="pointer-events:none;" disabled>试卷另存</button>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" id="examtograde" class="dropdown-item examsubmenu" disabled>试卷指派</button>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" id="examdelnow" class="dropdown-item examsubmenu" disabled>删除试卷</button>
+                </div>
+            </div>
+        </div>
+        <div id="divexaminfo">
+            <div style="margin: 10px auto; text-align: center;">
+                试卷习题列表...<br /><span>习题编号仅为编辑时方便教师检查，学生实际练习时默认为随机乱序。</span>
+            </div>
+        </div>
+        <div id="divexamtool">
+            <label for="chkbtnchangl" style="font-size:12px;">
+                <input type="checkbox" id="chkbtnchangl" name="chkbtnchangl" checked="checked">调整时更新序号
+            </label>
+            <button type="button" id="qutoclear" class="btn btn-sm btn-warning" style="margin-right:30px;">移除出卷</button>
+            <button type="button" id="qutotop" class="btn btn-sm btn-info" style="margin-right:15px;">置顶</button>
+            <button type="button" id="qutoprev" class="btn btn-sm btn-info" style="margin-right: 15px;">前移</button>
+            <button type="button" id="qutonext" class="btn btn-sm btn-info" style="margin-right: 15px;">后移</button>
+            <button type="button" id="qutobottom" class="btn btn-sm btn-info">置底</button>
+
+
+        </div>
+        <div id="divexamrquarea" data-spy="scroll" data-target="#divexaminfo" data-offset="10">
+            <div style="margin:2em auto;text-align:center;">
+                试卷习题预览区<br /><br />试卷编辑环境建议分辨率1920*1080以上。
+            </div>
+        </div>
+    </div>
+
+    <!--/*右侧单元习题区*/-->
+    <div style="flex:1; min-width: 650px;min-height:80vh; margin-left:15px;padding-right:15px; padding-bottom:5px;">
+        <!--单元下拉菜单-->
+        <div id="examunitarea" class="d-flex flex-row" style="margin-top: 7px;padding-left:10px;">
+            单元列表加载中...
+        </div>
+        <!--单元习题列表区-->
+        <div id="qulistarear" class="clearfix queansw" style="flex:1; height:5em;margin-top:13px;padding:5px 10px; overflow-y:auto;">
+            <div style="margin: 10px auto; text-align: center;">
+                单元习题列表...
+            </div>
+        </div>
+        <div style="min-height: 1em; margin-top:10px; text-align: left;font-size:12px; ">
+            <label for="chkbtnclickl">
+                <input type="checkbox" id="chkbtnclickl" name="chkbtnclickl" checked="checked" disabled>
+                联动试卷区对应习题
+            </label>
+            <span style="display:inline-block;width:60px;"></span>
+            <button type="button" id="quelisttoexam" class="btn btn-sm btn-info">添加入卷</button>
+            <span style="display:inline-block;width:60px;"></span>
+            难度选择
+            <label style="padding-left:10px; padding-right:0 ;">
+                <input type="checkbox" id="chkbtnqul1" name="chkqulay" value="1" checked="checked">简单
+            </label>
+            <label style="padding-left: 0; padding-right: 0;">
+                <input type="checkbox" id="chkbtnqul2" name="chkqulay" value="2" checked="checked">
+                中等
+            </label>
+            <label style="padding-left:0; padding-right: 0;">
+                <input type="checkbox" id="chkbtnqul3" name="chkqulay" value="3" checked="checked">
+                较难
+            </label>
+        </div>
+        <!--列表习题预览区-->
+        <div id="divqus2" class="alert-info" style="width:620px;min-height:40vh; margin:15px auto 10px auto; padding-bottom:5px;">
+            <div style="text-align:center;">
+                单元习题预览区，习题未加载
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+

@@ -12,7 +12,7 @@
     <link href="~/css/theme/shared/shadcn-b38ovusq4-baseline.css" runat="server" rel="stylesheet" type="text/css" />
     <asp:ContentPlaceHolder ID="HeadContent" runat="server"></asp:ContentPlaceHolder>
 </head>
-<body class="profile-shell" style="margin:0;padding:0;background: var(--shell-surface); color: var(--ui-foreground);">
+<body class="profile-shell ui-tint-<%= LearnSite.Common.XmlHelp.GetUITheme() %>" style="margin:0;padding:0;background: var(--shell-surface); color: var(--ui-foreground);">
     <form id="form1" runat="server">
       <div class="profile-shell__frame" style="min-height:100vh; background: var(--shell-surface); color: var(--ui-foreground);">
       <asp:ContentPlaceHolder ID="Cstu" runat="server">

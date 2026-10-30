@@ -159,6 +159,46 @@ namespace LearnSite.Common
         {
             return GetValue(typename, FieldStr);
         }
+
+        /// <summary>
+        /// 学生端「未学学案」是否要求「本班点过上课」才显示（v24）。
+        ///
+        /// ⚠️ key 缺失时 GetTypeName 返回字符串 "0"（GetValue 的兜底），
+        ///    bool.TryParse("0") 失败 → 返回 false = **不启用**，保持旧行为。
+        ///    所以老库即使没这个 key 也安全；要启用必须把 key 显式写进 website.xml。
+        /// </summary>
+        public static bool GetUnlearnNeedClassStart()
+        {
+            string s = GetTypeName("EnableUnlearnNeedClassStart");
+            if (string.IsNullOrEmpty(s)) { return false; }
+            s = s.Trim();
+            bool r;
+            if (bool.TryParse(s, out r)) { return r; }
+            return s == "1";
+        }
+
+        /// <summary>设置「未学学案」门禁开关（key 必须已存在于 website.xml，SetValue 不新建）</summary>
+        public static bool SetUnlearnNeedClassStart(string v)
+        {
+            return SetValue("EnableUnlearnNeedClassStart", FieldStr, v);
+        }
+        /// <summary>
+        /// 上课状态自动释放阈值（分钟）。v62 / T1。
+        /// 判据：start.aspx 打开时若 Room.Rset=1，且「最近一次上课登记」已超过该分钟数，则自动下课。
+        ///
+        /// ⚠️ key 缺失时 GetTypeName 返回 "0"（GetValue 的兜底）⇒ 这里返回 0 = **不自动释放**（保持旧行为）。
+        ///    要启用必须把 key 显式写进 website.xml（本次随包发的是 60）。
+        /// </summary>
+        public static int GetTeachingAutoReleaseMinutes()
+        {
+            string s = GetTypeName("TeachingAutoReleaseMinutes");
+            if (string.IsNullOrEmpty(s)) { return 0; }
+            s = s.Trim();
+            int m;
+            if (int.TryParse(s, out m)) { return m; }
+            return 0;
+        }
+
         public static string WeatherLimit()
         {
             return GetTypeName("WeatherLimit");
@@ -334,6 +374,31 @@ namespace LearnSite.Common
         }
 
         /// <summary>
+        /// 设置学生端 AI 助手开关
+        /// </summary>
+        /// <param name="aiChatStr"></param>
+        /// <returns></returns>
+        public static bool SetAIChat(string aiChatStr)
+        {
+            return SetValue("EnableAIChat", FieldStr, aiChatStr);
+        }
+
+        /// <summary>
+        /// 获取学生端 AI 助手开关状态，默认开启（兼容旧版本没有该配置的情况）
+        /// </summary>
+        /// <returns></returns>
+        public static bool GetAIChat()
+        {
+            string res = GetTypeName("EnableAIChat");
+            if (string.IsNullOrEmpty(res))
+                return true;
+            bool enabled;
+            if (bool.TryParse(res, out enabled))
+                return enabled;
+            return true;
+        }
+
+        /// <summary>
         /// 设置登记开关
         /// </summary>
         /// <param name="registerStr"></param>
@@ -415,6 +480,85 @@ namespace LearnSite.Common
         public static bool SetTyping(string typingStr)
         {
             return SetValue("EnableTyping", FieldStr, typingStr);
+        }
+
+        /// <summary>
+        /// 获取平台护眼底色主题：green（淡豆沙绿）、warm（米杏暖白）、cool（浅灰蓝），默认 green
+        /// </summary>
+        /// <returns></returns>
+        public static string GetUITheme()
+        {
+            string res = GetTypeName("UITheme");
+            if (res == "warm" || res == "cool")
+                return res;
+            return "green";
+        }
+
+        /// <summary>
+        /// 生成护眼底色样式片段，供 Global.asax 注入到独立弹窗/工具页（这些页面没有套用框架 master）
+        /// 色值与 css/theme/shared/shadcn-b38ovusq4-baseline.css 中的 body.ui-tint-* 保持一致，两处需同步修改
+        /// </summary>
+        /// <returns></returns>
+        public static string GetUITintStyle()
+        {
+            string background, surface, muted, border;
+            string theme = GetUITheme();
+            if (theme == "warm")
+            {
+                background = "#f7f3ea";
+                surface = "#fdfbf5";
+                muted = "#efe9dc";
+                border = "#e6decb";
+            }
+            else if (theme == "cool")
+            {
+                background = "#edf2f7";
+                surface = "#f7fafc";
+                muted = "#e3eaf2";
+                border = "#d6e1ec";
+            }
+            else
+            {
+                background = "#eaf3ec";
+                surface = "#f5faf6";
+                muted = "#e2efe5";
+                border = "#d5e5da";
+            }
+            return ":root{--ui-background:" + background
+                + ";--ui-surface:" + surface
+                + ";--ui-surface-muted:" + muted
+                + ";--ui-border:" + border
+                + ";--ui-muted-foreground:#5b6b7d;}"
+                + "html>body{background:var(--ui-background);}";
+        }
+
+        /// <summary>
+        /// 设置平台护眼底色主题
+        /// </summary>
+        /// <param name="theme"></param>
+        /// <returns></returns>
+        public static bool SetUITheme(string theme)
+        {
+            if (theme != "green" && theme != "warm" && theme != "cool")
+                theme = "green";
+            if (SetValue("UITheme", FieldStr, theme))
+                return true;
+            // 兼容旧站点：website.xml 中还没有 UITheme 节点时补充写入
+            try
+            {
+                XmlDocument xmlDoc = siteXml();
+                XmlElement xe = xmlDoc.CreateElement("add");
+                xe.SetAttribute("key", "UITheme");
+                xe.SetAttribute(FieldStr, theme);
+                xmlDoc.SelectSingleNode("/LearnSite/website").AppendChild(xe);
+                xmlDoc.Save(xmlFile());
+                return true;
+            }
+            catch
+            {
+                LearnSite.Common.WordProcess.jsdialog("网站根目录下website.xml文件为只读，无法修改系统配置！");
+                return false;
+            }
         }
 
         /// <summary>
@@ -558,6 +702,7 @@ namespace LearnSite.Common
             XmlNodeList nodeList = xmlDoc.SelectSingleNode("/LearnSite/website").ChildNodes;//获取/LearnSite/mysite节点的所有子节点
             foreach (XmlNode xn in nodeList)//遍历所有子节点 
             {
+                if (xn.NodeType != XmlNodeType.Element) continue;//跳过注释等非元素节点，否则强转会抛 XmlComment
                 XmlElement xe = (XmlElement)xn;//将子节点类型转换为XmlElement类型 
                 if (xe.GetAttribute("key") == key)//如果genre属性值为“张三” 
                 {
@@ -582,6 +727,7 @@ namespace LearnSite.Common
             XmlNodeList nodeList = xmlDoc.SelectSingleNode("/LearnSite/website").ChildNodes;//获取/LearnSite/website节点的所有子节点
             foreach (XmlNode xn in nodeList)//遍历所有子节点 
             {
+                if (xn.NodeType != XmlNodeType.Element) continue;//跳过注释等非元素节点，否则强转会抛 XmlComment
                 XmlElement xe = (XmlElement)xn;//将子节点类型转换为XmlElement类型 
                 if (xe.GetAttribute("key") == key)//如果key属性值为传递参数key的值 
                 {

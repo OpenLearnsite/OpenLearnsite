@@ -18,6 +18,7 @@ public partial class Teacher_skdjshow : System.Web.UI.Page
 {
     protected void Page_Load(object sender, EventArgs e)
     {
+        LearnSite.Common.CookieHelp.JudgeTeacherCookies();
         Response.ContentEncoding = System.Text.Encoding.UTF8;
         Response.Charset = "utf-8";
         
@@ -148,13 +149,22 @@ private void LoadData(int id)
 protected void btnExportCurrent_Click(object sender, EventArgs e)
 {
     LearnSite.BLL.Skdj bll = new LearnSite.BLL.Skdj();
-    bll.SkdjExcel(true);
+    bll.SkdjExcel(true, CurrentTeacherId());
 }
 
 protected void btnExportAll_Click(object sender, EventArgs e)
 {
     LearnSite.BLL.Skdj bll = new LearnSite.BLL.Skdj();
-    bll.SkdjExcel(false);
+    bll.SkdjExcel(false, CurrentTeacherId());
+}
+
+/// <summary>
+/// 获取当前登录教师的 Hid（上课登记表 Sstid 与之一致）
+/// </summary>
+private int CurrentTeacherId()
+{
+    LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+    return tcook.Hid;
 }
 
 protected void GVSkdj_RowEditing(object sender, GridViewEditEventArgs e)
@@ -267,9 +277,9 @@ private void BindGVSkdj()
 {
     try
     {
-        // 使用BLL层获取数据，确保数据一致性
+        // 只获取当前登录教师本人的上课登记记录
         LearnSite.BLL.Skdj bll = new LearnSite.BLL.Skdj();
-        DataSet ds = bll.GetAllList();
+        DataSet ds = bll.GetListByTeacher(CurrentTeacherId());
         
         if (ds != null && ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
         {

@@ -226,7 +226,8 @@ CREATE TABLE [dbo].[CourseSchedule] (
   [ClassName] nvarchar(50) COLLATE Chinese_PRC_CI_AS  NULL,
   [Subject] nvarchar(50) COLLATE Chinese_PRC_CI_AS  NULL,
   [CreateTime] datetime  NULL,
-  [TeacherID] int DEFAULT 0 NOT NULL
+  [TeacherID] int DEFAULT 0 NOT NULL,
+  [ProfileID] int  NULL
 )  
 ON [PRIMARY]
 GO
@@ -511,6 +512,7 @@ CREATE TABLE [dbo].[ExamQuestionBank] (
   [BankName] nvarchar(100) COLLATE Chinese_PRC_CI_AS  NOT NULL,
   [SubjectId] int  NULL,
   [GradeId] int  NULL,
+  [Unit] nvarchar(100) COLLATE Chinese_PRC_CI_AS  NULL,
   [Description] nvarchar(500) COLLATE Chinese_PRC_CI_AS  NULL,
   [QuestionCount] int DEFAULT 0 NULL,
   [Status] int DEFAULT 1 NULL,
@@ -937,6 +939,7 @@ CREATE TABLE [dbo].[ListMenu] (
   [Ltype] int  NULL,
   [Lxid] int  NULL,
   [Lshow] bit DEFAULT 1 NULL,
+  [Lhide] bit NOT NULL DEFAULT 0,
   [Ltitle] nvarchar(50) COLLATE Chinese_PRC_CI_AS  NULL
 )  
 ON [PRIMARY]
@@ -1250,6 +1253,7 @@ CREATE TABLE [dbo].[Room] (
   [Rip] nvarchar(50) COLLATE Chinese_PRC_CI_AS  NULL,
   [Rgauge] bit DEFAULT 0 NULL,
   [RgroupMax] int DEFAULT 0 NULL,
+  [Rquitlock] bit DEFAULT 1 NULL,
   [Rclassedit] bit DEFAULT 0 NULL,
   [Rphotoedit] bit DEFAULT 0 NULL,
   [Rsexedit] bit DEFAULT 0 NULL,
@@ -1879,6 +1883,29 @@ GO
 
 
 -- ----------------------------
+-- Table structure for TimeSlotProfiles
+-- ----------------------------
+CREATE TABLE [dbo].[TimeSlotProfiles] (
+  [ProfileID] int  IDENTITY(1,1) NOT NULL,
+  [ProfileName] nvarchar(50) COLLATE Chinese_PRC_CI_AS  NOT NULL,
+  [GradeFrom] int DEFAULT 1 NOT NULL,
+  [GradeTo] int DEFAULT 12 NOT NULL,
+  [DisplayOrder] int DEFAULT 0 NOT NULL
+)  
+ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[TimeSlotProfiles] SET (LOCK_ESCALATION = TABLE)
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [dbo].[TimeSlotProfiles])
+BEGIN
+  INSERT INTO [dbo].[TimeSlotProfiles] ([ProfileName],[GradeFrom],[GradeTo],[DisplayOrder]) VALUES (N'默认作息',1,12,0)
+END
+GO
+
+
+-- ----------------------------
 -- Table structure for TimeSlots
 -- ----------------------------
 CREATE TABLE [dbo].[TimeSlots] (
@@ -1886,6 +1913,7 @@ CREATE TABLE [dbo].[TimeSlots] (
   [SlotName] nvarchar(100) COLLATE Chinese_PRC_CI_AS  NOT NULL,
   [StartTime] time(7)  NOT NULL,
   [EndTime] time(7)  NOT NULL,
+  [ProfileID] int  NULL,
   [DisplayOrder] int  NOT NULL
 )  
 ON [PRIMARY]

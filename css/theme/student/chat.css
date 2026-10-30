@@ -8,13 +8,16 @@
     }
 
     /* ── Outer shell ── */
-    .content { height: 100vh; display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .content { height: 100vh; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 12px; }
 
     /* ── Chat box ── */
     .chatBox {
         width: 100% !important;
         max-width: 900px;
-        height: clamp(460px, 88vh, 760px) !important;
+        /* 弹窗(iframe)本身就是视口，盒子只需留出 .content 的 12px 边距，
+           避免 88vh 在 616×560 弹窗里让上下露出约 34px 蓝底并被误认为内容被裁 */
+        height: calc(100vh - 24px) !important;
+        box-sizing: border-box;
         display: flex !important;
         flex-direction: row;
         border-radius: 20px;
@@ -106,6 +109,7 @@
     .chat-status--connected  { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
     .chat-status--disconnected { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
     .chat-status--fallback { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+    .chat-status--muted { background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; }
     .chat-status[data-mode="websocket"] .chat-status__mode { background: rgba(6, 95, 70, .12); }
     .chat-status[data-mode="polling"] .chat-status__mode { background: rgba(29, 78, 216, .12); }
 
@@ -168,7 +172,8 @@
         position: relative;
     }
     .chat02_title_btn {
-        background-image: url('../../code/imgchat/icon.png') !important;
+        /* 主题CSS位于 css/theme/student/，需上溯 3 级才能到达 /code/imgchat/icon.png */
+        background-image: url('../../../code/imgchat/icon.png') !important;
         cursor: pointer; display: inline-block;
         width: 20px !important; height: 20px !important;
         margin: 0 4px !important; float: none !important;
@@ -188,18 +193,24 @@
     .chat02_title_t a { font-size: 11px !important; color: #64748b !important; }
 
     /* Emoji panels */
-    .wl_faces_box { bottom: 34px !important; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+    /* bottom 必须让面板下边缘压住工具栏按钮的顶边（按钮 top≈394.5，标题栏底≈422），
+       否则两者之间会留下约 7px 的空隙：鼠标从按钮移向面板时会离开按钮触发 mouseout，
+       面板立刻被隐藏，表情根本点不到。取 24px 使面板与按钮重叠约 2.5px，衔接不断层。 */
+    .wl_faces_box { bottom: 24px !important; z-index: 30; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
     .wl_faces_content { border-radius: 10px; border-color: #e2e8f0 !important; }
+    /* 页面顶部的全局 reset 会清掉旧样式给表情网格的外边距，这里补回来，
+       否则表情图标会紧贴面板边缘 */
+    .wl_faces_main ul { margin: 12px 28px !important; }
     .wl_faces_content .title { background: linear-gradient(to right,#6366f1,#818cf8) !important; }
     .wl_faces_content .title ul li.title_name { background: rgba(255,255,255,.2) !important; color: #fff !important; border-radius: 6px; }
-    .wl_emo_box { bottom: 34px !important; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+    .wl_emo_box { bottom: 24px !important; z-index: 30; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
     .wl_emo_content { border-radius: 10px; border-color: #e2e8f0 !important; }
     .wl_emo_content .title { background: linear-gradient(to right,#6366f1,#818cf8) !important; }
     .wl_emo_content .title ul li.title_name { background: rgba(255,255,255,.2) !important; color: #fff !important; border-radius: 6px; }
 
     /* Input area */
     .chat02_content {
-        flex: 1; overflow-y: auto; padding: 8px 14px;
+        flex: 1; min-height: 0; overflow-y: auto; padding: 8px 14px;
         display: flex;
     }
     .textarea {
@@ -311,7 +322,7 @@
     label.offline { background: #cbd5e1 !important; filter: none !important; }
 
     /* File list */
-    .chat03_file { flex: 1; overflow-y: auto; }
+    .chat03_file { display: block; flex: 1; overflow-y: auto; padding: 6px 0; }
     .chat03_file ul { height: auto !important; }
     .chat03_file ul li { padding: 5px 12px !important; display: flex; align-items: center; gap: 6px; font-size: 11px; }
     .chat03_file ul li a { color: #4f46e5 !important; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; display: inline-block; }
@@ -334,7 +345,7 @@
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
 
-    @media (max-width: 640px) {
+    @media (max-width: 560px) {
         .content { padding: 0; }
         .chatBox { height: 100vh !important; border-radius: 0; }
         .chatRight { display: none !important; }

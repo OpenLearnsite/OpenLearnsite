@@ -54,6 +54,49 @@
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
             border-color: #cbd5e1;
         }
+        .unlineflex {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        /* 未签到名单：等宽列 Grid，自动换行、每行撑满、不溢出 */
+        .unlinegrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+            gap: 8px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .unlinegrid > * {
+            min-width: 0;
+        }
+        /* DataList 在 RepeatLayout=Flow 下每 RepeatColumns(20) 项会插入一个 <br> 分隔符；
+           在 grid 容器中它会变成一个占位子项（空位），这里隐藏掉 */
+        .unlinegrid br {
+            display: none;
+        }
+        .unlinegrid .divunline {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            max-height: none;
+            margin: 0;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .unlinegrid .divunline .labelname {
+            display: inline-block;
+            max-width: 100%;
+            vertical-align: bottom;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+        }
+        /* 未签到卡片姓名：类名直接命中元素并加 !important，
+           不依赖 .unlinegrid/.divunline 祖先链，避免被主题 .divunline .labelname(9px) 覆盖 */
+        .unlinename {
+            font-size: 16px !important;
+        }
         .labelname {
             font-size: 16px;
             font-weight: 600;
@@ -63,11 +106,35 @@
             font-size: 13px !important;
             color: #64748b;
         }
+        .qf-help {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            background: #C8A200;
+            border: 1px solid #B08E00;
+            color: #fff;
+        }
+        .qf-help:hover { background: #B08E00; color: #fff; }
+        .starthelpbar { text-align: right; margin-bottom: 8px; }
     </style>
+    <%-- 必须放在上面的 <style> 之后：同权重时后加载者生效，
+         否则本页旧的 .divonline/.labelname 规则会盖掉新卡片样式 --%>
+    <link rel="stylesheet" type="text/css" href="../css/theme/teacher/start-card.css" />
     <div  class="placehold" >
+    <div class="starthelpbar">
+        <asp:HyperLink ID="HLHelp" runat="server" NavigateUrl="~/help/teacher-start.html"
+            Target="_blank" CssClass="qf-help" Text="使用帮助"
+            ToolTip="打开上课开始页操作说明" />
+    </div>
     <div  class="startdiv">
-        <div style="margin-bottom: 10px;">
+        <div style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
             <asp:Label ID="lblScheduleInfo" runat="server" ForeColor="Blue"></asp:Label>
+            <asp:HyperLink ID="HLOverview" runat="server" NavigateUrl="~/help/05-overview.html"
+                Target="_blank" ForeColor="Blue" Text="平台简要说明"
+                ToolTip="打开平台简要说明" />
         </div>
         <div id="weekendSelector" style="margin-bottom: 10px; display: none;">
             周末上课，请选择按哪天的课表：
@@ -97,6 +164,9 @@
             &nbsp;&nbsp; <asp:Button ID="Btnstudent" runat="server" Text="模拟学生"  
             SkinID="BtnNormal" ToolTip="模拟本班级学生角色登录学生平台" 
             onclick="Btnstudent_Click" Enabled="False" BackColor="#9BCBFF" />&nbsp;&nbsp; <asp:Button OnClientClick="return SuiJiChouWen();"  ID="BtnChouWen" runat="server"  SkinID="BtnNormal"  BackColor="#9BCBFF" Text="随机抽问" />
+                    &nbsp;&nbsp; <asp:Button ID="BtnClearChat" runat="server" Text="清空本课聊天记录" SkinID="BtnNormal" BackColor="#FFD9D9"
+                        ToolTip="清空当前班级本次课（当前学案）的小组聊天记录，其他班级和其他学案不受影响"
+                        onclick="BtnClearChat_Click" OnClientClick="return confirm('确定清空本班本次课的小组聊天记录吗？\n只影响当前班级当前学案，清空后不可恢复。');" />
                     &nbsp;&nbsp;
                     <asp:TextBox ID="TBpwd" runat="server"  ReadOnly="True" Width="60px" 
              SkinID="TextBoxNum"  BackColor="#E1FCE0" Height="20px" ></asp:TextBox>
@@ -110,6 +180,9 @@
                     &nbsp;<asp:HyperLink ID="HLtotal" runat="server" BorderStyle="None" 
             CssClass="textcenter20" Font-Underline="False" Target="_blank" 
             Height="20px">学习汇总</asp:HyperLink>
+                    &nbsp;<asp:HyperLink ID="HLgauge" runat="server" BorderStyle="None" 
+            CssClass="textcenter20" Font-Underline="False" Target="_blank" 
+            Height="20px">课堂评价</asp:HyperLink>
             <asp:Button ID="Button1" runat="server" Text="Button" OnClick="Button1_Click" style="display:none;" />
     </div>     
     <div  class="startdiv">
@@ -118,9 +191,13 @@
             RepeatDirection="Horizontal"  onitemdatabound="DataListMenu_ItemDataBound" 
             DataKeyField="Lid" onitemcommand="DataListMenu_ItemCommand">
             <ItemTemplate>
-                <asp:ImageButton ID="imgBtn" runat="server"  ImageUrl='<%# Eval("Limgurl") %>'  CommandArgument="Lid"   CommandName="P" />
+                <asp:ImageButton ID="imgBtn" runat="server"  ImageUrl='<%# Eval("Limgurl") %>'  CommandArgument="Lid"   CommandName="H" />
                 <asp:Label ID="lableTitle" runat="server" Text='<%# Eval("Ltitle") %>'></asp:Label>
-                <asp:CheckBox ID="CheckBoxShow" Checked='<%# Eval("Lshow") %>' runat="server" Visible="false" />
+                <asp:LinkButton ID="lnkPush" runat="server" CommandName="P" CommandArgument='<%# Eval("Lid") %>'
+                    Text='<%# Convert.ToBoolean(Eval("Lpushed")) ? "推送中" : "推送" %>'
+                    style="margin-right:14px;font-size:12px;text-decoration:underline;"
+                    ToolTip="点击后让本班学生统一跳转到该栏目（仅上课中生效，可再次点击重新推送）"></asp:LinkButton>
+                <asp:CheckBox ID="CheckBoxHide" Checked='<%# Eval("Lhide") %>' runat="server" Visible="false" />
             </ItemTemplate>
         </asp:DataList>
     </div>   
@@ -145,41 +222,123 @@
              &nbsp;
         <asp:Label ID="Labelmore" runat="server" BackColor="#BCADE4" Width="12px" 
              Height="12px" EnableViewState="False" ToolTip="多个作品"></asp:Label>
+         &nbsp;<asp:DropDownList ID="DDLWorkActivity" runat="server" AutoPostBack="True"
+             Width="150px" ToolTip="选择活动后，签到名单只显示该活动的学生作品完成情况"
+             onselectedindexchanged="DDLWorkActivity_SelectedIndexChanged">
+         </asp:DropDownList>
          &nbsp;<asp:Label ID="Labelcount" runat="server" Width="290px" 
              Font-Names="Arial" EnableViewState="False"></asp:Label>
          今天已签到情况：<asp:Label ID="Labelsigin" runat="server" Width="60px"></asp:Label>位
 </div>
         <br />
+        <%-- ═══ v62 / T5+T7：批量评价工具条（勾选卡片 → 选评语 → 调分值 → 应用累加） ═══ --%>
+        <div class="scc-bar">
+            <span class="scc-bar-tip">已选 <b><asp:Label ID="LabelpickCount" runat="server" Text="0"></asp:Label></b> 人</span>
+            <asp:DropDownList ID="DDLquick" runat="server" CssClass="scc-bar-sel" onchange="sccQuickChanged(this)" ToolTip="快捷评语（取自「签到评价 → 计分设置」的加减分项）"></asp:DropDownList>
+            <asp:HyperLink ID="HLscoreSettings" runat="server" NavigateUrl="~/teacher/scoresettings.aspx" Target="_blank"
+                CssClass="scc-bar-btn scc-bar-ghost" style="display:inline-block;line-height:26px;text-decoration:none;"
+                ToolTip="新增 / 修改 / 删除快捷评语（直接修改数据库）">管理快捷评语</asp:HyperLink>
+            <span class="scc-numgroup" title="本次要加减的分值（默认 1，可填 2、3、-1…），会累加到原有表现分上">
+                <button type="button" class="scc-step" onclick="sccStep(-1);return false;">&minus;</button>
+                <asp:TextBox ID="TBquickScore" runat="server" Text="1" TextMode="Number" CssClass="scc-bar-num"
+                    ToolTip="本次要加减的分值（默认 1，可填 2、3、-1…），会累加到原有表现分上"></asp:TextBox>
+                <button type="button" class="scc-step" onclick="sccStep(1);return false;">+</button>
+            </span>
+            <asp:HiddenField ID="HFbatchToken" runat="server" />
+            <asp:Button ID="BtnBatchApply" runat="server" Text="应用（累加）" CssClass="scc-bar-btn"
+                onclick="BtnBatchApply_Click" />
+            <asp:Button ID="BtnBatchUndo" runat="server" Text="撤销上次" CssClass="scc-bar-btn scc-bar-ghost"
+                onclick="BtnBatchUndo_Click" ToolTip="把上一次「应用」的分值与评语原样退回去" />
+            <asp:Button ID="BtnBatchClear" runat="server" Text="清空选择" CssClass="scc-bar-btn scc-bar-ghost"
+                onclick="BtnBatchClear_Click" />
+            <%-- v65：全选（所有学生卡；空位卡不选）。点卡片本身也能勾选 --%>
+            <button type="button" class="scc-bar-btn scc-bar-ghost" onclick="sccPickAll(true);return false;"
+                title="勾上当前名单里的全部学生（不含空机位）">全选</button>
+            <%-- v70：自定义座位入口，样式与「列间距」一致 --%>
+            <asp:HyperLink ID="HLzuowei" runat="server" Target="_blank"
+                CssClass="scc-bar-btn scc-bar-ghost" style="display:inline-block;line-height:26px;text-decoration:none;"
+                Text="自定义座位" ToolTip="按行×列自定义本班座位并拖拽排版，保存后在「环境视图」中按此排布显示" />
+            <%-- v69：列间距（仅机房视图 / 环境视图可见） --%>
+            <span runat="server" id="gapBtnBox" Visible="false">
+                <button type="button" class="scc-bar-btn scc-bar-ghost" onclick="sccToggleGaps();return false;"
+                    title="按数字调整某些列之间的留白，方便快速找到学生">列间距</button>
+            </span>
+            <asp:Label ID="LabelbatchMsg" runat="server" CssClass="scc-bar-msg"></asp:Label>
+        </div>
+        <%-- ═══ v69：列间距设置（数字输入，按班级 + 视图保存到 SeatColGap） ═══ --%>
+        <div runat="server" id="gapPanelBox" class="scc-gappanel" Visible="false" style="display:none;">
+            <div class="scc-gaphead">
+                <span class="scc-gaphead-t">列间距：在默认间距之外再额外留白（0–60 px，0 = 不加宽）</span>
+                <button type="button" class="scc-bar-btn scc-bar-ghost" onclick="sccResetGaps();return false;">全部归零</button>
+                <asp:Button ID="BtnSaveGaps" runat="server" Text="保存列间距" CssClass="scc-bar-btn"
+                    OnClientClick="sccCollectGaps();" onclick="BtnSaveGaps_Click" />
+                <asp:Label ID="LabelgapMsg" runat="server" CssClass="scc-bar-msg"></asp:Label>
+            </div>
+            <div class="scc-gapwrap"><asp:Literal ID="LitGapInputs" runat="server"></asp:Literal></div>
+            <asp:HiddenField ID="HFcolGaps" runat="server" />
+        </div>
+
+        <%-- v64：机房视图「每列全选」（列数由 sctm.Column 服务端给；非机房视图隐藏） --%>
+        <div runat="server" id="colPickBar" class="scc-colbar" Visible="false">
+            <asp:Literal ID="LitColPick" runat="server"></asp:Literal>
+        </div>
+        <%-- v69：列间距样式（服务端按保存值生成对应列 td 的 padding-right） --%>
+        <asp:Literal ID="LitGapCss" runat="server"></asp:Literal>
+        <%-- v62：外层包一层，便于给「学号排序·简洁视图」加 .mini 切换样式 --%>
+        <div runat="server" id="gridWrap" class="scc-wrap">
         <asp:DataList ID="DLonline" runat="server" RepeatColumns="20" onitemdatabound="DLonline_ItemDataBound" 
             DataKeyField="Qid" onitemcommand="DLonline_ItemCommand" 
             HorizontalAlign="Center" CellSpacing="5">
                     <ItemTemplate>
-                        <div  class="divonline">
-                            <div><asp:Label ID="Labelqnum"  runat="server"  Text='<%# Eval("Qnum") %>' ></asp:Label></div>  
-                            <div><asp:Label ID="HyperSname" runat="server" Text='<%# Eval("Qname") %>' CssClass="labelname"></asp:Label>
-                            </div> 
-                            <div><asp:Label ID="LabelQmachine" runat="server"  Text='<%# Eval("QmachineShort") %>'  ToolTip="座位号" ForeColor='<%# string.IsNullOrEmpty(Eval("Qname").ToString()) ? System.Drawing.Color.Black : System.Drawing.Color.Red %>' ></asp:Label>
-                            </div>                            
-                            <div><asp:HyperLink ID="Groupflag" runat="server" >g</asp:HyperLink>
-                            <asp:Label ID="Labelcolor" runat="server" Text='<%# Eval("Qgscore") %>' ToolTip='<%# "组评语："+Eval("Qgroup") %>'   CssClass="groupscore"></asp:Label>
-                            <asp:LinkButton ID="Lunlock" runat="server" CommandArgument="Qid" CommandName="UnLock" ToolTip="单击执行：让该学生重新登录！" CssClass="lockbtn"></asp:LinkButton>
-                            <div>                            
+                        <div runat="server" id="cardBox" class="divonline">
+                            <div class="scc-r1">
+                                <%-- v62 / T5：批量评价用勾选框（放在人名前，避免与右侧表现分胶囊重叠） --%>
+                                <asp:CheckBox ID="CbPick" runat="server" CssClass="pick" />
+                                <%-- 姓名前的作品数量色块：颜色由 DLonline_ItemDataBound 按 Qwork 写入 --%>
+                                <asp:Label ID="Labelwk" runat="server" CssClass="wkdot" ToolTip="作品数量"></asp:Label>
+                                <asp:Label ID="HyperSname" runat="server" Text='<%# Eval("Qname") %>' CssClass="labelname"></asp:Label>
+                                <asp:HyperLink ID="Groupflag" runat="server" CssClass="grp">g</asp:HyperLink>
+                                <asp:Label ID="Labelattitude" runat="server" Text='<%# Eval("Qattitude") %>' ToolTip="表现分" CssClass="att"></asp:Label>
+                            </div>
+                            <div class="scc-r2">
+                                <span class="num-wrap"><asp:Label ID="Labelqnum" runat="server" Text='<%# Eval("Qnum") %>'></asp:Label></span>
+                                <asp:Label ID="LabelQmachine" runat="server" Text='<%# Eval("QmachineShort") %>' ToolTip="座位号" CssClass="st"></asp:Label>
+                            </div>
+                            <div class="scc-r3">
+                                <asp:Label ID="Labelcolor" runat="server" Text='<%# Eval("Qgscore") %>' ToolTip='<%# "组评语："+Eval("Qgroup") %>' CssClass="gs"></asp:Label>
+                                <asp:Label ID="LabelWscore" runat="server" Text="" ToolTip="作业得分" CssClass="ws"></asp:Label>
+                            </div>
                             <asp:Label ID="Labelwork" runat="server" Text='<%# Eval("Qwork") %>' Visible="false" ></asp:Label>
-                            <asp:Label ID="Labelattitude" runat="server" Text='<%# Eval("Qattitude") %>' ToolTip="表现分" CssClass="groupscore"></asp:Label>
-                            <asp:Label ID="LabelWscore" runat="server" Text="" ToolTip="作业得分" CssClass="groupscore"></asp:Label>
-                            <asp:Label ID="Labelnote" runat="server" Text='<%# Eval("Qnote") %>'></asp:Label>
+                            <asp:Label ID="Labelnote" runat="server" Text='<%# Eval("Qnote") %>' Visible="false"></asp:Label>
                             <asp:Label ID="LabelSleader" runat="server" Text='<%# Eval("Sleader") %>' Visible="false" ></asp:Label>
                             <asp:Label ID="LabelSgroup" runat="server" Text='<%# Eval("Sgroup") %>' Visible="false" ></asp:Label>
                             <asp:Label ID="LabelSgtitle" runat="server" Text='<%# Eval("Sgtitle") %>' Visible="false" ></asp:Label>
+                            <asp:LinkButton ID="Lunlock" runat="server" CommandArgument="Qid" CommandName="UnLock" ToolTip="单击执行：让该学生重新登录！" CssClass="lockbtn"></asp:LinkButton>
                         </div>
                     </ItemTemplate>
 
                 </asp:DataList>
                 <asp:Label ID="lblNoData" runat="server" Text="暂无学生登录,不能排序" Visible="false" style="color:Red"></asp:Label>   
+        </div>
+        <%-- ═══ v62 / T11：疑似换位置（只提示，不改任何数据） ═══ --%>
+        <asp:Panel ID="PanelSeatWarn" runat="server" CssClass="scc-warn" Visible="false">
+            <div class="scc-warn-h"><asp:Label ID="LabelwarnTitle" runat="server"></asp:Label></div>
+            <div class="scc-warn-list"><asp:Literal ID="Litwarn" runat="server"></asp:Literal></div>
+        </asp:Panel>
+        <%-- ═══ v62 / T9：学号简洁视图说明行 + 未签到并入开关（按 v58 决定放在网格后面） ═══ --%>
+        <div class="scc-mini-line">
+            <span class="scc-mini-t">按学号排 · 简洁视图</span>
+            <span class="scc-mini-n">已签到 <b><asp:Label ID="LabelminiOn" runat="server" Text="0"></asp:Label></b> 人 / 未签到 <b><asp:Label ID="LabelminiOff" runat="server" Text="0"></asp:Label></b> 人</span>
+            <asp:CheckBox ID="ChkShowAbsent" runat="server" CssClass="scc-mini-chk"
+                Text="未签到也排入名单" AutoPostBack="True"
+                oncheckedchanged="ChkShowAbsent_CheckedChanged"
+                ToolTip="勾选后未签到学生灰显并入同一名单，方便选人扣分；对未签到学生扣分时会先自动补一条签到记录（学生迟到登录后标记自动消失、分数保留）" />
+        </div>
         <br />
         <anthem:RadioButtonList ID="RBsort" runat="server" AutoPostBack="True" onselectedindexchanged="RBsort_SelectedIndexChanged" 
             RepeatDirection="Horizontal" RepeatLayout="Flow">
             <Items>
+            <asp:ListItem Value="4">环境视图</asp:ListItem>
             <asp:ListItem Value="3" Selected="True">机房视图</asp:ListItem>
             <asp:ListItem Value="0">主机排序</asp:ListItem>
             <asp:ListItem Value="1">学号排序</asp:ListItem>
@@ -213,6 +372,10 @@
             Text="快速模式" AutoPostBack="True" 
             oncheckedchanged="CheckBoxOpen_CheckedChanged" 
             ToolTip="提示：本班学生登录后，直接进入当前学案学案导航！" />
+        <anthem:CheckBox ID="CheckBoxNavPos" runat="server" 
+            Text="导航栏目" AutoPostBack="True" 
+            oncheckedchanged="CheckBoxNavPos_CheckedChanged" 
+            ToolTip="提示：选中表示学生导航活动栏目固定在活动内容左侧（悬浮跟随，不随滚动消失）；未选表示导航栏目在顶部！" />
         <anthem:CheckBox ID="CheckBoxPwd" runat="server" 
             Text="班级密码" AutoPostBack="True" 
             oncheckedchanged="CheckBoxPwd_CheckedChanged" 
@@ -239,6 +402,10 @@
         &nbsp;<asp:HyperLink ID="HLChatManage" runat="server" Target="_blank"
             NavigateUrl="~/teacher/chatmanage.aspx" ToolTip="管理小组讨论聊天室"
             CssClass="textcenter20" Font-Underline="False">聊天管理</asp:HyperLink>
+        <anthem:CheckBox ID="CheckBoxAIChat" runat="server" 
+            Text="AI助手" AutoPostBack="True" 
+            oncheckedchanged="CheckBoxAIChat_CheckedChanged" 
+            ToolTip="提示：选中表示学生页面显示右下角 AI 助手机器人，未选表示隐藏该机器人！" />
         <anthem:CheckBox ID="chkSummaryEnabled" runat="server" Text="学习汇总"
             AutoPostBack="true" OnCheckedChanged="chkSummaryEnabled_CheckedChanged" 
             ToolTip="提示：选中表示学生导航中显示学习汇总链接，未选表示隐藏该链接！" />
@@ -259,13 +426,14 @@
             今天未签到情况：<asp:Label ID="Labelsigno" runat="server" Width="60px"></asp:Label>位
             <br />
             <br />
+        <div class="unlineflex">
         <asp:DataList ID="DLnotline" runat="server" RepeatColumns="20" 
-            RepeatDirection="Horizontal" onitemdatabound="DLnotline_ItemDataBound" 
+            RepeatDirection="Horizontal" RepeatLayout="Flow" CssClass="unlinegrid" onitemdatabound="DLnotline_ItemDataBound" 
                 HorizontalAlign="Center" CellSpacing="1">
                     <ItemTemplate>
                         <div class="divunline"> 
                             <div><asp:Label ID="LabelNnum"  runat="server" Text='<%# Eval("Snum") %>' ></asp:Label></div>                                                  
-                            <div><asp:Label ID="lbQname" runat="server" Text='<%# Eval("Sname") %>' CssClass="labelname"></asp:Label>                            
+                            <div><asp:Label ID="lbQname" runat="server" Text='<%# Eval("Sname") %>' CssClass="labelname unlinename"></asp:Label>                            
                              </div>  
                             <div>
                             <asp:Label ID="LabelSscore" runat="server" Text='<%# Eval("Sscore") %>' Width="30px" ToolTip="总学分"></asp:Label>
@@ -274,6 +442,7 @@
                         </div>
                     </ItemTemplate>
                 </asp:DataList>
+        </div>
         </div>
         <asp:Label ID="Labelfresh" runat="server" Font-Names="Arial"></asp:Label> 
         <br />
@@ -342,6 +511,10 @@
          <br />
         <asp:Button ID="BtnaAllQuit" runat="server" Text="全班下线"  SkinID="BtnSmall"
             onclick="BtnaAllQuit_Click" Visible="True" EnableViewState="False" />
+        <%-- v66：下课 = 取消上课状态（机房释放）+ 全班下线 --%>
+        <asp:Button ID="BtnEndClass" runat="server" Text="下课" SkinID="BtnSmall"
+            onclick="BtnEndClass_Click" Visible="True" EnableViewState="False"
+            ToolTip="结束本节课：取消「正在上课」状态（机房可重新选班）+ 全班下线" />
         <br />
         <asp:Label ID="LabelToday" runat="server" 
             ToolTip="*服务器日期校准：作品、签到日期以此为准*" Font-Bold="False"  ></asp:Label>
@@ -351,7 +524,7 @@
         <link href="../js/tooltip.css" rel="stylesheet" type="text/css" />
         <script src="../js/spanToolTip.js" type="text/javascript"></script>
         <link href="../css/attitude-modal.css" rel="stylesheet" type="text/css" />
-        <script src="../js/attitude-modal.js" type="text/javascript"></script>
+        <script src="../js/attitude-modal.js?v=65" type="text/javascript"></script>
         
         <script type ="text/javascript" >
             function myrefresh() {
@@ -396,5 +569,172 @@
             }
         </script>
 </div>
+    <script type="text/javascript">
+        // v63：选中快捷评语 → 数字框自动填成这条评语的分值；两侧按钮可一步步调
+        function sccQuickChanged(sel) {
+            // 选项值为「分值|名称」，取竖线前的分值
+            var v = parseInt(String(sel.value).split('|')[0], 10);
+            if (!isNaN(v) && v !== 0) { sccSetScore(v); }
+        }
+        function sccSetScore(v) {
+            var el = document.getElementById('<%= TBquickScore.ClientID %>');
+            if (el) { el.value = v; }
+        }
+        function sccStep(d) {
+            var el = document.getElementById('<%= TBquickScore.ClientID %>');
+            if (!el) { return; }
+            var v = parseInt(el.value, 10);
+            if (isNaN(v)) { v = 0; }
+            v += d;
+            if (v < -99) { v = -99; }
+            if (v > 99) { v = 99; }
+            el.value = v;
+        }
+
+        // ═══ v64/v65：机房视图「每列全选」+ 点卡片选中 ═══
+        // 卡片按行优先渲染，第 n 张卡的列号 = n % 列数（id 末尾就是 n）
+        // 空位卡（.empty）不参与勾选，学生卡才勾。
+        function sccFindCard(el) {
+            while (el && el.className !== undefined && ('' + el.className).indexOf('divonline') < 0) {
+                el = el.parentNode;
+            }
+            return el;
+        }
+        function sccIsEmptyCard(card) {
+            return !!card && ('' + card.className).indexOf('empty') >= 0;
+        }
+        function sccCols() {
+            var bar = document.getElementById('<%= colPickBar.ClientID %>');
+            if (!bar || !bar.getAttribute('data-cols')) { return 0; }
+            return parseInt(bar.getAttribute('data-cols'), 10) || 0;
+        }
+        function sccItems() {
+            var out = [];
+            var boxes = document.querySelectorAll('input[id*="CbPick"]');
+            for (var i = 0; i < boxes.length; i++) {
+                var card = sccFindCard(boxes[i]);
+                if (!card || sccIsEmptyCard(card)) { continue; }
+                var id = boxes[i].id || '';
+                var pos = id.lastIndexOf('_');
+                var idx = pos < 0 ? -1 : parseInt(id.substring(pos + 1), 10);
+                out.push({ box: boxes[i], card: card, idx: isNaN(idx) ? -1 : idx });
+            }
+            return out;
+        }
+        function sccSetPicked(card, on) {
+            if (!card) { return; }
+            if (on) {
+                if (('' + card.className).indexOf('picked') < 0) { card.className = card.className + ' picked'; }
+            } else {
+                card.className = ('' + card.className).replace(/\s*picked/g, '');
+            }
+        }
+        function sccPickCol(col, cols, cb) {
+            var on = cb ? cb.checked : true;
+            var items = sccItems();
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].idx < 0 || (items[i].idx % cols) !== col) { continue; }
+                items[i].box.checked = on;
+                sccSetPicked(items[i].card, on);
+            }
+            sccSyncColBar();
+            sccSyncPickCount();
+        }
+        function sccPickAll(on) {
+            var items = sccItems();
+            for (var i = 0; i < items.length; i++) {
+                items[i].box.checked = on;
+                sccSetPicked(items[i].card, on);
+            }
+            sccSyncColBar();
+            sccSyncPickCount();
+        }
+        // 点卡片 = 选中/取消（姓名、组图标、踢下线按钮各自处理，不触发选中）
+        function sccToggleCard(card, ev) {
+            var cb = card.querySelector ? card.querySelector('input[id*="CbPick"]') : null;
+            if (!cb) { return; }
+            var t = (ev && ev.target) ? ev.target : null;
+            var tag = t && t.tagName ? ('' + t.tagName).toUpperCase() : '';
+            if (tag === 'INPUT') {                 // 直接点了小方框：浏览器已经切换，这里只同步样式
+                sccSetPicked(card, cb.checked);
+                sccSyncColBar();
+                sccSyncPickCount();
+                return;
+            }
+            cb.checked = !cb.checked;
+            sccSetPicked(card, cb.checked);
+            sccSyncColBar();
+            sccSyncPickCount();
+        }
+        // 列头复选框：全选/全不选切换后，列内若还有人没勾 → 半选状态
+        function sccSyncColBar() {
+            var cols = sccCols();
+            if (cols <= 0) { return; }
+            var bar = document.getElementById('<%= colPickBar.ClientID %>');
+            var total = [], hit = [];
+            for (var c = 0; c < cols; c++) { total[c] = 0; hit[c] = 0; }
+            var items = sccItems();
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].idx < 0) { continue; }
+                var col = items[i].idx % cols;
+                total[col]++;
+                if (items[i].box.checked) { hit[col]++; }
+            }
+            var cbs = bar.querySelectorAll('input[type="checkbox"]');
+            for (var k = 0; k < cbs.length; k++) {
+                if (k >= cols) { break; }
+                cbs[k].checked = total[k] > 0 && hit[k] === total[k];
+                cbs[k].indeterminate = hit[k] > 0 && hit[k] < total[k];
+                var lab = cbs[k].parentNode;
+                if (lab) { lab.className = (hit[k] > 0) ? 'colpick on' : 'colpick'; }
+            }
+        }
+        // 勾选变化后本地同步「已选 N 人」（不麻烦服务器）
+        function sccSyncPickCount() {
+            var items = sccItems();
+            var n = 0;
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].box.checked) { n++; }
+            }
+            var lab = document.getElementById('<%= LabelpickCount.ClientID %>');
+            if (lab) { lab.innerHTML = n; }
+        }
+
+        // ═══ v69：列间距（机房 / 环境视图）——纯数字输入，保存时交给服务端 ═══
+        function sccToggleGaps() {
+            var p = document.getElementById('<%= gapPanelBox.ClientID %>');
+            if (!p) { return false; }
+            p.style.display = (p.style.display === 'none' ? 'block' : 'none');
+            return false;
+        }
+        function sccGapInputs() {
+            var p = document.getElementById('<%= gapPanelBox.ClientID %>');
+            if (!p) { return []; }
+            return p.getElementsByTagName('input');
+        }
+        // 把每个数字框的值按顺序拼成 CSV 写进 HFcolGaps（点击保存前执行）
+        function sccCollectGaps() {
+            var hf = document.getElementById('<%= HFcolGaps.ClientID %>');
+            if (!hf) { return; }
+            var ins = sccGapInputs();
+            var out = [];
+            for (var i = 0; i < ins.length; i++) {
+                if (('' + ins[i].type).toLowerCase() !== 'number') { continue; }
+                var v = parseInt(ins[i].value, 10);
+                if (isNaN(v) || v < 0) { v = 0; }
+                if (v > 60) { v = 60; }
+                out.push(v);
+            }
+            hf.value = out.join(',');
+        }
+        function sccResetGaps() {
+            var ins = sccGapInputs();
+            for (var i = 0; i < ins.length; i++) {
+                if (('' + ins[i].type).toLowerCase() === 'number') { ins[i].value = 0; }
+            }
+            sccCollectGaps();
+            return false;
+        }
+    </script>
 </asp:Content>
 

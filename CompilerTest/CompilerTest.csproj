@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <OutputType>Library</OutputType>
+    <NoWarn>$(NoWarn);CS0168;CS0618</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../App_Code/**/*.cs" />
@@ -9,38 +10,51 @@
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Data" />
     <Reference Include="System.Configuration" />
-    <Reference Include="ICSharpCode.SharpZipLib">
-      <HintPath>..\Bin\ICSharpCode.SharpZipLib.dll</HintPath>
-    </Reference>
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Core" />
     <Reference Include="SimplePsd">
-      <HintPath>..\Bin\SimplePsd.dll</HintPath>
+      <HintPath>../Bin/SimplePsd.dll</HintPath>
     </Reference>
     <Reference Include="SwfDotNet.IO">
-      <HintPath>..\Bin\SwfDotNet.IO.dll</HintPath>
+      <HintPath>../Bin/SwfDotNet.IO.dll</HintPath>
     </Reference>
     <Reference Include="mxgraph">
-      <HintPath>..\Bin\mxgraph.dll</HintPath>
-    </Reference>
-    <Reference Include="zlib.net">
-      <HintPath>..\Bin\zlib.net.dll</HintPath>
+      <HintPath>../Bin/mxgraph.dll</HintPath>
     </Reference>
     <Reference Include="NPinyin">
-      <HintPath>..\Bin\NPinyin.dll</HintPath>
+      <HintPath>../Bin/NPinyin.dll</HintPath>
+    </Reference>
+    <Reference Include="log4net">
+      <HintPath>../Bin/log4net.dll</HintPath>
+    </Reference>
+    <Reference Include="Anthem">
+      <HintPath>../Bin/Anthem.dll</HintPath>
+    </Reference>
+    <Reference Include="zlib.net">
+      <HintPath>../Bin/zlib.net.dll</HintPath>
     </Reference>
     <Reference Include="Newtonsoft.Json">
-      <HintPath>..\Bin\Newtonsoft.Json.dll</HintPath>
+      <HintPath>../Bin/Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="LitJSON">
+      <HintPath>../Bin/LitJSON.dll</HintPath>
+    </Reference>
+    <Reference Include="ICSharpCode.SharpZipLib">
+      <HintPath>../Bin/ICSharpCode.SharpZipLib.dll</HintPath>
     </Reference>
     <Reference Include="NPOI">
-      <HintPath>..\Bin\NPOI.dll</HintPath>
+      <HintPath>../Bin/NPOI.dll</HintPath>
     </Reference>
     <Reference Include="NPOI.OOXML">
-      <HintPath>..\Bin\NPOI.OOXML.dll</HintPath>
+      <HintPath>../Bin/NPOI.OOXML.dll</HintPath>
     </Reference>
     <Reference Include="NPOI.OpenXml4Net">
-      <HintPath>..\Bin\NPOI.OpenXml4Net.dll</HintPath>
+      <HintPath>../Bin/NPOI.OpenXml4Net.dll</HintPath>
     </Reference>
     <Reference Include="NPOI.OpenXmlFormats">
-      <HintPath>..\Bin\NPOI.OpenXmlFormats.dll</HintPath>
+      <HintPath>../Bin/NPOI.OpenXmlFormats.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

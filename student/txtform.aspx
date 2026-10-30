@@ -1,9 +1,11 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" StylesheetTheme="Student"
     AutoEventWireup="true" CodeFile="txtform.aspx.cs" Inherits="Student_txtform" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGaugePanel" TagName="GaugePanel" Src="~/student/controls/GaugePanel.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
 
 <div class="prog-wrap">
+<link href="../css/theme/student/txtform.css?v=20260920" rel="stylesheet" type="text/css" />
 <div class="prog-grid">
     <!-- Main Content -->
     <div class="prog-card" style="background:linear-gradient(160deg,#fff 0%,#f0f7ff 100%);">
@@ -38,6 +40,8 @@
                 
             </div>
         </div>
+
+        <ucGaugePanel:GaugePanel ID="ctlGauge" runat="server" />
     </div>
 </div>
 </div>

@@ -132,6 +132,10 @@
                             <asp:Label ID="Wv" runat="server" Text='<%# Eval("Wvote") %>' ToolTip="票数"></asp:Label>&nbsp;
                             <asp:Label ID="Wf" runat="server" Text='<%# Eval("Wfscore") %>' ToolTip="互评"></asp:Label>&nbsp;
                             <asp:Label ID="Wl" runat="server" Text='<%# Eval("Wlscore") %>' ToolTip="组评" ForeColor="#0066FF"></asp:Label>
+                            <!-- v50：第 4 个数 = 环节自评分（该生在本环节的自评折算率）。
+                                 只在「本环节确实开了自评」时才出现（由后台按 GaugeTask.Tself 决定），
+                                 没开自评的环节整块不显示，免得一排「—」全是噪声。 -->
+                            <asp:Label ID="Labelself" runat="server" Visible="False" CssClass="ws-self-num"></asp:Label>
                             <asp:HyperLink ID="Hlflash" runat="server" Height="12px" Target="_blank"
                                 ImageUrl="~/images/flashview.png" ToolTip="Flash格式预览" Visible="False"></asp:HyperLink>
                         </div>

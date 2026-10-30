@@ -52,4 +52,19 @@ graphify-out/
 /ai/styleml5/models/udnie/
 /ai/styleml5/models/rain_princess/
 /ai/styleml5/models/la_muse/
+
+# 运行时用户产物：上传文件与聊天附件
+/webform/uploads/
+/Chatfile/
+
+# Trae / Qoder IDE 本地目录
+/.trae/
+/.qoder/
+
+# Windows 系统缩略图/文件夹缓存
+Thumbs.db
+Desktop.ini
 /publish_output/
+
+# AI 辅助开发过程产物与测试日志
+/artifacts/

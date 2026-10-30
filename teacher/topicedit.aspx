@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master"  StylesheetTheme="Teacher" Validaterequest="false" AutoEventWireup="true" CodeFile="topicedit.aspx.cs" Inherits="Teacher_topicedit" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGauge" TagName="GaugeSetup" Src="~/teacher/controls/GaugeSetup.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
 <link href="../js/vendors/wangeditor/style.css" rel="stylesheet" />
@@ -11,6 +12,8 @@
             Width="400px"  CssClass="px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300"></asp:TextBox>
         &nbsp;<asp:CheckBox ID="CheckClose" runat="server" Text="是否暂停" />
         </div>
+
+    <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
     <div  >
            <div style="margin:0 0 10px 0; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                <span style="font-size:13px;font-weight:700;color:#334155;">编辑器：</span>
@@ -39,8 +42,8 @@
                <asp:Label ID="Labelmsg" runat="server" ></asp:Label>
          <br />
                <asp:Button ID="Btnedit" runat="server"  Text="修改主题" OnClick="Btnedit_Click" OnClientClick="return syncContent();"
-                    CssClass="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition duration-300 shadow-md border-0" />&nbsp;&nbsp;&nbsp;
-              <asp:Button ID="BtnCourse" runat="server"  Text="主题返回" OnClick="BtnCourse_Click" CssClass="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition duration-300 shadow-md border-0" /><br />
+                    CssClass="content-add-primary" />&nbsp;&nbsp;&nbsp;
+              <asp:Button ID="BtnCourse" runat="server"  Text="主题返回" OnClick="BtnCourse_Click" CssClass="content-add-secondary" /><br />
          <br />
          </div>
            

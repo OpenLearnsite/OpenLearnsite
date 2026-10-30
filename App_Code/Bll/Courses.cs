@@ -546,6 +546,43 @@ namespace LearnSite.BLL
                         dtWorks.Dispose();
                     }
 
+                    // 数据收集表（Ltype=40）和整课评价（Ltype=41）不写 MenuWorks，要单独查提交记录。
+                    // 这两类没有停留时长，用 int.MinValue 作为「已提交」哨兵值（不会与累计差值冲突），供 learnrate 单独上色。
+                    HashSet<string> qfDone = new HashSet<string>();
+                    HashSet<string> gaugeDone = new HashSet<string>();
+                    string qfIds = "";
+                    string gaugeLids = "";
+                    for (int i = 0; i < dcount; i++)
+                    {
+                        string t = dt.Rows[i]["Ltype"].ToString();
+                        string x = dt.Rows[i]["Lxid"].ToString();
+                        string l = dt.Rows[i][0].ToString();
+                        if (t == "40" && LearnSite.Common.WordProcess.IsNum(x))
+                        {
+                            qfIds += (qfIds.Length > 0 ? "," : "") + x;
+                        }
+                        else if (t == "41" && LearnSite.Common.WordProcess.IsNum(l))
+                        {
+                            gaugeLids += (gaugeLids.Length > 0 ? "," : "") + l;
+                        }
+                    }
+                    if (qfIds.Length > 0)
+                    {
+                        DataTable dq = LearnSite.DBUtility.DbHelperSQL.Query(
+                            "select Dsid,Qid from QfData where Qid in (" + qfIds + ")").Tables[0];
+                        foreach (DataRow r in dq.Rows)
+                            qfDone.Add(r["Dsid"].ToString() + "-" + r["Qid"].ToString());
+                        dq.Dispose();
+                    }
+                    if (gaugeLids.Length > 0)
+                    {
+                        DataTable dg = LearnSite.DBUtility.DbHelperSQL.Query(
+                            "select distinct Fsid,Flid from GaugeFeedback where Flid in (" + gaugeLids + ")").Tables[0];
+                        foreach (DataRow r in dg.Rows)
+                            gaugeDone.Add(r["Fsid"].ToString() + "-" + r["Flid"].ToString());
+                        dg.Dispose();
+                    }
+
                     for (int j = 0; j < scount; j++)
                     {
                         int pretime = 0;
@@ -559,6 +596,28 @@ namespace LearnSite.BLL
                             {
                                 nowtime = spendLookup[workKey];
                             }
+
+                            // 没有停留记录、但有提交：标成「已提交」
+                            string ltype = dt.Rows[i]["Ltype"].ToString();
+                            bool submittedOnly = false;
+                            if (!spendLookup.ContainsKey(workKey))
+                            {
+                                if (ltype == "40")
+                                {
+                                    string qid = dt.Rows[i]["Lxid"].ToString();
+                                    submittedOnly = qfDone.Contains(Sid.ToString() + "-" + qid);
+                                }
+                                else if (ltype == "41")
+                                {
+                                    submittedOnly = gaugeDone.Contains(Sid.ToString() + "-" + Lid.ToString());
+                                }
+                            }
+                            if (submittedOnly)
+                            {
+                                dtstus.Rows[j][i + 3] = int.MinValue;
+                                continue;   // 哨兵值不参与累计时长
+                            }
+
                             dtstus.Rows[j][i + 3] = nowtime - pretime;
                             pretime = nowtime;//将前个作品花费时间减去
                         }

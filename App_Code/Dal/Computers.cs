@@ -131,8 +131,11 @@ namespace LearnSite.DAL
         /// </summary>
         public string GetmachineByIp(string Pip)
         {
-            string strSql = "select top 1 Pmachine from Computers where Pip='" + Pip + "' order by Pid desc";
-            return DbHelperSQL.FindString(strSql);
+            string strSql = "select top 1 Pmachine from Computers where Pip=@Pip order by Pid desc";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Pip", SqlDbType.NVarChar,50)};
+            parameters[0].Value = Pip;
+            return DbHelperSQL.FindString(strSql, parameters);
         }
 
 		/// <summary>
@@ -142,8 +145,11 @@ namespace LearnSite.DAL
         /// <returns>IP地址</returns>
         public string GetIpByMachine(string Pmachine)
         {
-            string strSql = "select top 1 Pip from Computers where Pmachine='" + Pmachine + "' order by Pid desc";
-            return DbHelperSQL.FindString(strSql);
+            string strSql = "select top 1 Pip from Computers where Pmachine=@Pmachine order by Pid desc";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Pmachine", SqlDbType.NVarChar,50)};
+            parameters[0].Value = Pmachine;
+            return DbHelperSQL.FindString(strSql, parameters);
         }
 
         /// <summary>
@@ -153,8 +159,11 @@ namespace LearnSite.DAL
         /// <returns>主机名（座位号）</returns>
         public string GetMachineBySnum(string snum)
         {
-            string strSql = "select top 1 Pmachine from Computers where Pmachine = '" + snum + "'";
-            return DbHelperSQL.FindString(strSql);
+            string strSql = "select top 1 Pmachine from Computers where Pmachine = @snum";
+            SqlParameter[] parameters = {
+					new SqlParameter("@snum", SqlDbType.NVarChar,50)};
+            parameters[0].Value = snum;
+            return DbHelperSQL.FindString(strSql, parameters);
         }
 
 		/// <summary>

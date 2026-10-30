@@ -1,0 +1,208 @@
+using System;
+using System.Text;
+using System.Web;
+using Newtonsoft.Json;
+
+/// <summary>
+/// 学生数据收集页：把老师上传的单文件 H5（绑定学案时在 ~/store/{学案id}/qf{收集表id}.html，
+/// 未绑定时在 App_Data/qfh5/{qid}/index.html）经鉴权后流式输出，
+/// 并注入 window.QF_ID / window.QF_API / window.QF_ME，H5 不必写死收集表 id。
+/// 老师带 ?sid= 打开时按该学生身份注入（教师端「详细收集页」只读回显用）。
+/// </summary>
+public partial class Student_qf : System.Web.UI.Page
+{
+    /// <summary>
+    /// 教师批阅预览时屏蔽本机存储。收集页模板通常把整份表单草稿存在 localStorage 里，
+    /// 键名由模板固定、不区分学生，而回填又是「合并」进这份草稿，所以不屏蔽的话，
+    /// 切到下一个学生会看到上一个学生留下的内容。预览是只读的，直接让它不读写即可。
+    /// </summary>
+    private const string PreviewStorageShim =
+        "(function(){try{var f={getItem:function(){return null;},setItem:function(){},removeItem:function(){},"
+        + "clear:function(){},key:function(){return null;},length:0};"
+        + "Object.defineProperty(window,'localStorage',{value:f,writable:true,configurable:true});}catch(e){}})();";
+
+    /// <summary>已被老师批阅（打过数据分）时收集页上的提示文案</summary>
+    private const string GradedMessage = "此文件已被老师批阅，无法重新提交。";
+
+    /// <summary>
+    /// 已批阅时在收集页顶部压一条提示。收集页模板千差万别，用固定定位的条幅最稳妥，
+    /// 不依赖模板结构、也不依赖模板是否引入 qf-client.js（注入脚本在 &lt;head&gt; 里，此时还没有 body，故等 DOM 就绪）。
+    /// </summary>
+    private const string GradedTipScript =
+        "(function(){function show(){try{var d=document.createElement('div');d.id='qfGradedTip';"
+        + "d.textContent=window.QF_GRADED_MSG;"
+        + "d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2147483647;padding:10px 16px;"
+        + "background:#fef2f2;color:#dc2626;border-bottom:1px solid #fecaca;text-align:center;"
+        + "font:600 14px/1.6 \"Microsoft YaHei\",-apple-system,sans-serif;';"
+        + "document.body.insertBefore(d,document.body.firstChild);}catch(e){}}"
+        + "if(document.body){show();}else if(document.addEventListener){document.addEventListener('DOMContentLoaded',show);}})();";
+
+    protected void Page_Load(object sender, EventArgs e)
+    {
+        // 学生登录校验；老师也允许打开（预览自己上传的收集页）
+        bool isStudent = LearnSite.Common.CookieHelp.IsStudentLogin();
+        bool isTeacher = LearnSite.Common.CookieHelp.IsTeacherLogin();
+        if (!isStudent && !isTeacher)
+        {
+            LearnSite.Common.CookieHelp.JudgeStudentCookies();
+            return;
+        }
+        if (isStudent)
+            LearnSite.Common.CookieHelp.KickStudent();
+
+        int qid = ParsePositiveInt(Request.QueryString["qid"]);
+        // 收集页模板位置取决于是否绑定学案（绑定时在 ~/store/{学案id}/ 下）
+        int qcid = 0;
+        if (qid > 0)
+        {
+            LearnSite.Model.QfTask qfTask = new LearnSite.BLL.QfTask().GetModel(qid);
+            if (qfTask != null)
+                qcid = qfTask.Qcid;
+        }
+
+        if (qid <= 0 || !LearnSite.Common.QfTemplateHelper.H5Exists(qid, qcid))
+        {
+            OutputNotice(isTeacher, "老师还没有为这个收集表上传学生收集页（H5）。");
+            return;
+        }
+
+        // 同一浏览器里同时存在教师和学生 cookie 时：显式带 sid 且当前教师是该收集表创建者，
+        // 说明是教师端「详细收集页」在预览上方选中的学生——必须按教师预览注入，
+        // 否则会误用学生 cookie 的身份（QF_ME 变成同浏览器登录的那个学生，而不是选中的学生）。
+        bool teacherPreview = isTeacher
+            && ParsePositiveInt(Request.QueryString["sid"]) > 0
+            && new LearnSite.BLL.QfTask().IsOwner(qid, new LearnSite.Model.TeaCook().Hid);
+
+        string html = LearnSite.Common.QfTemplateHelper.ReadH5(qid, qcid);
+        if (string.IsNullOrEmpty(html))
+        {
+            OutputNotice(isTeacher, "收集页文件读取失败，请重新上传。");
+            return;
+        }
+
+        html = LearnSite.Common.QfTemplateHelper.InjectScript(html, BuildInjectScript(qid, isStudent && !teacherPreview));
+
+        Response.Clear();
+        Response.ContentType = "text/html";
+        Response.ContentEncoding = Encoding.UTF8;
+        Response.Charset = "utf-8";
+        Response.Cache.SetCacheability(HttpCacheability.NoCache);
+        Response.Write(html);
+        Response.End();
+    }
+
+    /// <summary>
+    /// 注入脚本：qf-client.js 会读取这几个全局量，所以 H5 里不写死 qid 也能提交/回填。
+    /// 老师预览时不注入 QF_ME（避免误以为自己是学生）；
+    /// 老师带 ?sid= 打开时注入该学生身份与 QF_SID，用于「详细收集页」回显某个学生的提交。
+    /// </summary>
+    private string BuildInjectScript(int qid, bool isStudent)
+    {
+        string api = ResolveUrl("~/student/qfc.ashx");
+        string me = "null";
+        int previewSid = 0;
+        bool graded = false;
+
+        if (isStudent)
+        {
+            LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+            me = JsonConvert.SerializeObject(new
+            {
+                sid = cook.Sid,
+                snum = Server.UrlDecode(cook.Snum ?? ""),
+                sname = Server.UrlDecode(cook.Sname ?? ""),
+                grade = cook.Sgrade,
+                cls = cook.Sclass,
+                group = cook.Sgroup
+            });
+
+            // 老师已批阅（Dscore>=0）时锁定：页面顶提示，前端与服务端都不再接受提交
+            LearnSite.Model.QfData mine = new LearnSite.BLL.QfData().GetModelByQidSid(qid, cook.Sid);
+            graded = mine != null && mine.Dscore >= 0;
+        }
+        else
+        {
+            int sid = ParsePositiveInt(Request.QueryString["sid"]);
+            if (sid > 0)
+            {
+                // 只允许收集表的创建老师查看，且该学生确实提交过
+                int hid = new LearnSite.Model.TeaCook().Hid;
+                if (new LearnSite.BLL.QfTask().IsOwner(qid, hid))
+                {
+                    LearnSite.Model.QfData submission = new LearnSite.BLL.QfData().GetModelByQidSid(qid, sid);
+                    if (submission != null)
+                    {
+                        previewSid = submission.Dsid;
+                        me = JsonConvert.SerializeObject(new
+                        {
+                            sid = submission.Dsid,
+                            snum = submission.Dsnum ?? "",
+                            sname = submission.Dsname ?? "",
+                            grade = submission.Dgrade,
+                            cls = submission.Dclass,
+                            group = submission.Dgroup
+                        });
+                    }
+                }
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.Append("<script>");
+        // 教师批阅预览时屏蔽本机存储，必须早于模板自己的脚本执行
+        if (previewSid > 0)
+            sb.Append(PreviewStorageShim);
+        sb.Append("window.QF_ID=");
+        sb.Append(qid);
+        sb.Append(";window.QF_API=");
+        // 教师预览某个学生时把 sid 挂到接口地址上：模板自己用 QF_API 拼 URL 也会带上 sid，
+        // 否则它们拼出的 qfc.ashx?qid=x 没有 sid，服务端认不出要看哪个学生，回填会拿不到数据。
+        sb.Append(JsonConvert.SerializeObject(previewSid > 0 ? api + "?sid=" + previewSid : api));
+        sb.Append(";window.QF_ME=");
+        sb.Append(me);
+        sb.Append(";window.QF_SID=");
+        sb.Append(previewSid);
+        sb.Append(";window.QF_GRADED=");
+        sb.Append(graded ? "true" : "false");
+        sb.Append(";window.QF_GRADED_MSG=");
+        sb.Append(JsonConvert.SerializeObject(GradedMessage));
+        sb.Append(";");
+        if (graded)
+            sb.Append(GradedTipScript);
+        sb.Append("</script>");
+        return sb.ToString();
+    }
+
+    private void OutputNotice(bool isTeacher, string message)
+    {
+        StringBuilder sb = new StringBuilder();
+        sb.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\" />");
+        sb.Append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" />");
+        sb.Append("<title>数据收集</title></head>");
+        sb.Append("<body style=\"margin:0;font-family:-apple-system,'Microsoft YaHei',sans-serif;background:#f8fafc;\">");
+        sb.Append("<div style=\"max-width:520px;margin:12vh auto;padding:28px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;text-align:center;\">");
+        sb.Append("<div style=\"font-size:40px;line-height:1;margin-bottom:14px;\">&#128203;</div>");
+        sb.Append("<div style=\"font-size:17px;color:#0f172a;margin-bottom:8px;\">数据收集表暂不可用</div>");
+        sb.Append("<div style=\"font-size:14px;color:#64748b;line-height:1.7;\">");
+        sb.Append(HttpUtility.HtmlEncode(message ?? ""));
+        sb.Append("</div>");
+        if (isTeacher)
+        {
+            sb.Append("<div style=\"font-size:13px;color:#94a3b8;margin-top:14px;\">请在「收集表管理」里上传学生收集页，或检查收集表 id 是否正确。</div>");
+        }
+        sb.Append("</div></body></html>");
+
+        Response.Clear();
+        Response.ContentType = "text/html";
+        Response.ContentEncoding = Encoding.UTF8;
+        Response.Charset = "utf-8";
+        Response.Write(sb.ToString());
+        Response.End();
+    }
+
+    private static int ParsePositiveInt(string value)
+    {
+        int parsed;
+        return int.TryParse(value, out parsed) && parsed > 0 ? parsed : 0;
+    }
+}

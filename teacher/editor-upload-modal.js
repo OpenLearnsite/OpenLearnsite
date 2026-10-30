@@ -71,10 +71,13 @@
                                     <span class="editor-upload-modal__label">文件链接</span>
                                     <input type="text" id="EditorUploadFileUrl" class="editor-upload-modal__input" placeholder="上传成功后会自动填充，也可直接填写已有链接" />
                                 </label>
-                                <label class="editor-upload-modal__field">
+                                <div class="editor-upload-modal__field">
                                     <span class="editor-upload-modal__label">文件说明</span>
-                                    <input type="text" id="EditorUploadFileTitle" class="editor-upload-modal__input" placeholder="默认使用文件名或链接末尾名称" />
-                                </label>
+                                    <div style="display:flex; gap:8px; align-items:center;">
+                                        <input type="text" id="EditorUploadFileTitle" class="editor-upload-modal__input" style="flex:1 1 auto; min-width:0;" placeholder="默认使用文件名或链接末尾名称" />
+                                        <button type="button" id="EditorUploadFileIframe" class="editor-upload-modal__secondary-btn" style="flex:0 0 auto; white-space:nowrap;" title="文件链接为 .html 网页地址时，直接按 iframe 结构插入编辑器">iframe结构</button>
+                                    </div>
+                                </div>
                             </div>
                             <div class="editor-upload-modal__upload-row">
                                 <label for="EditorUploadFileUpload" class="editor-upload-modal__upload-btn">选择文件并上传</label>
@@ -291,7 +294,7 @@
             'EditorUploadModalTitle', 'EditorUploadModalDesc', 'EditorUploadModalFootNote',
             'EditorUploadFileTab', 'EditorUploadImageTab', 'EditorUploadFlashTab', 'EditorUploadVideoTab', 'EditorUploadFreemindTab', 'EditorUploadTableTab',
             'EditorUploadFilePanel', 'EditorUploadImagePanel', 'EditorUploadFlashPanel', 'EditorUploadVideoPanel', 'EditorUploadFreemindPanel', 'EditorUploadTablePanel',
-            'EditorUploadFileUrl', 'EditorUploadFileTitle', 'EditorUploadFileUpload', 'EditorUploadFolderUpload', 'EditorUploadFileBrowse', 'EditorUploadFileStatus', 'EditorUploadFilePreview',
+            'EditorUploadFileUrl', 'EditorUploadFileTitle', 'EditorUploadFileIframe', 'EditorUploadFileUpload', 'EditorUploadFolderUpload', 'EditorUploadFileBrowse', 'EditorUploadFileStatus', 'EditorUploadFilePreview',
             'EditorUploadImageUrl', 'EditorUploadImageTitle', 'EditorUploadImageWidth', 'EditorUploadImageHeight', 'EditorUploadImageAlign', 'EditorUploadImageUpload', 'EditorUploadImageBrowse', 'EditorUploadImageStatus', 'EditorUploadImagePreview',
             'EditorUploadFlashUrl', 'EditorUploadFlashWidth', 'EditorUploadFlashHeight', 'EditorUploadFlashUpload', 'EditorUploadFlashBrowse', 'EditorUploadFlashStatus', 'EditorUploadFlashPreview',
             'EditorUploadVideoUrl', 'EditorUploadVideoWidth', 'EditorUploadVideoTitle', 'EditorUploadVideoHide', 'EditorUploadVideoUpload', 'EditorUploadVideoBrowse', 'EditorUploadVideoStatus', 'EditorUploadVideoPreview',
@@ -366,6 +369,11 @@
         }
 
         this.bindBrowseEvent('EditorUploadFileBrowse', 'file');
+        if (this.elements.EditorUploadFileIframe) {
+            this.elements.EditorUploadFileIframe.onclick = function () {
+                self.insertIframeStruct();
+            };
+        }
         this.bindBrowseEvent('EditorUploadImageBrowse', 'image');
         this.bindBrowseEvent('EditorUploadFlashBrowse', 'flash');
         this.bindBrowseEvent('EditorUploadVideoBrowse', 'video');
@@ -580,10 +588,32 @@
     };
 
     EditorUploadModal.prototype.closeFileManagerDialog = function () {
-        if (this.state.activeFileManagerDialog && typeof this.state.activeFileManagerDialog.remove === 'function') {
-            this.state.activeFileManagerDialog.remove();
-        }
+        var dialog = this.state.activeFileManagerDialog;
         this.state.activeFileManagerDialog = null;
+        if (!dialog) {
+            return;
+        }
+
+        // 页面弹窗主动关闭时，不要触发 beforeRemove 里的「恢复弹窗」逻辑
+        if (dialog.options && dialog.options.beforeRemove) {
+            dialog.options.beforeRemove = null;
+        }
+
+        // 必须走 KindEditor 的 hideDialog()：它会把对话框从内部 dialogs 栈弹出并移除遮罩。
+        // 直接 dialog.remove() 会留下栈残留，使后续 createDialog 走「堆叠分支」
+        // （showMask=false、z = 上一个对话框 z + 3），造成遮罩缺失与层级错位。
+        var editor = this.config.kindEditor;
+        if (editor && typeof editor.hideDialog === 'function' && editor.dialogs && editor.dialogs.length > 0) {
+            var top = editor.dialogs[editor.dialogs.length - 1];
+            if (top === dialog) {
+                editor.hideDialog();
+                return;
+            }
+        }
+
+        if (typeof dialog.remove === 'function') {
+            dialog.remove();
+        }
     };
 
     EditorUploadModal.prototype.openFileManager = function (mode) {
@@ -614,6 +644,17 @@
                     document.body.style.overflow = 'hidden';
                 }
             });
+
+            // 无论从哪个入口关闭（选择素材、右上角 × 取消），都统一清理状态并恢复页面弹窗，
+            // 避免 activeFileManagerDialog 残留、弹窗不再显示、body 滚动被锁死。
+            if (dialog && dialog.options) {
+                dialog.options.beforeRemove = function () {
+                    self.state.activeFileManagerDialog = null;
+                    self.elements.EditorUploadModal.classList.add('is-open');
+                    self.elements.EditorUploadModal.setAttribute('aria-hidden', 'false');
+                    document.body.style.overflow = 'hidden';
+                };
+            }
 
             self.state.activeFileManagerDialog = dialog || null;
             self.elements.EditorUploadModal.classList.remove('is-open');
@@ -1238,6 +1279,38 @@
             this.showToast('内容已插入编辑器', 'success');
             this.close();
         }
+    };
+
+    // 文件链接为 html 网页地址时，直接按 iframe 结构插入编辑器
+    EditorUploadModal.prototype.insertIframeStruct = function () {
+        var url = this.elements.EditorUploadFileUrl.value.trim();
+
+        if (!/\.html?([?#].*)?$/i.test(url)) {
+            this.showToast('请在“文件链接”中填写以 .html 结尾的网页地址', 'error');
+            this.elements.EditorUploadFileUrl.focus();
+            return;
+        }
+
+        var html = this.buildIframeHtml(url);
+        this.insertHtml(html);
+        this.showToast('iframe 结构已插入编辑器', 'success');
+        this.close();
+    };
+
+    // 生成带全屏/还原按钮的 iframe 结构（上下各一个居中按钮；脚本用行内 onclick，避免被编辑器过滤）
+    EditorUploadModal.prototype.buildIframeHtml = function (url) {
+        var frameId = 'olframe' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+        var script = "var f=document.getElementById('" + frameId + "');"
+            + 'var d=document,e=d.fullscreenElement||d.webkitFullscreenElement||d.msFullscreenElement;'
+            + 'if(e){if(d.exitFullscreen){d.exitFullscreen();}else if(d.webkitExitFullscreen){d.webkitExitFullscreen();}else if(d.msExitFullscreen){d.msExitFullscreen();}}'
+            + 'else if(f.requestFullscreen){f.requestFullscreen();}else if(f.webkitRequestFullscreen){f.webkitRequestFullscreen();}else if(f.msRequestFullscreen){f.msRequestFullscreen();}';
+        var buttonBar = '<div style="text-align:center;margin:6px 0;">\n'
+            + '<button type="button" onclick="' + script + '" style="padding:4px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#334155;font-size:13px;cursor:pointer;">全屏 / 还原</button>\n'
+            + '</div>';
+
+        return buttonBar + '\n'
+            + '<iframe id="' + frameId + '" src="' + this.escapeHtml(url) + '" width="100%" height="800" allowfullscreen="allowfullscreen"></iframe>\n'
+            + buttonBar;
     };
 
     EditorUploadModal.prototype.insertHtml = function (html) {

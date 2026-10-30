@@ -29,6 +29,12 @@
         .bank-card.select-mode { border: 2px solid #22c55e; }
         .bank-card.select-mode .name::after { content: ' (点击选择题目)'; font-size: 12px; color: #16a34a; }
         .select-tip { padding: 1rem 1.25rem; background: linear-gradient(135deg, #eff6ff 0%, #f8fbff 100%); color: #1d4ed8; }
+        .filter-card { padding: 1rem 1.25rem; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 1.25rem; background: #ffffff; box-shadow: 0 12px 32px -28px rgba(15, 23, 42, 0.28); }
+        .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+        .filter-label { color: #475569; font-size: 0.85rem; font-weight: 600; }
+        .filter-bar select { min-height: 2.6rem; padding: 0 0.9rem; border: 1px solid #cbd5e1; border-radius: 0.9rem; background: #f8fafc; color: #0f172a; }
+        .bank-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+        .bank-tag { display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; border-radius: 999px; background: #eef2ff; color: #4338ca; font-size: 0.72rem; font-weight: 700; }
         .empty-panel { padding: 3rem 1.5rem; text-align: center; color: #94a3b8; }
         .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.45); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
         .modal.show { display: flex; }
@@ -38,8 +44,12 @@
         .form-group { margin-bottom: 1rem; }
         .form-group label { display: block; margin-bottom: 0.45rem; color: #334155; font-weight: 600; }
         .form-control { width: 100%; min-height: 2.75rem; padding: 0.7rem 0.9rem; border: 1px solid #cbd5e1; border-radius: 0.9rem; box-sizing: border-box; background: #f8fafc; color: #0f172a; }
+        .form-row { display: flex; gap: 1rem; }
+        .form-row .form-group { flex: 1; }
         .modal-footer { margin-top: 1.25rem; display: flex; justify-content: flex-end; gap: 0.75rem; }
         @media (max-width: 900px) { .bank-page { padding: 1rem; } .bank-hero { flex-direction: column; } }
+        /* 占位链接：保留 href 但不跳转 */
+        .link-off { cursor: default; opacity: 0.55; }
     </style>
 
     <div class="bank-page">
@@ -53,7 +63,7 @@
                 <asp:Panel ID="pnlNormalButtons" runat="server" CssClass="hero-actions">
                     <button type="button" class="page-btn page-btn-primary" onclick="showAddModal()">+ 新建题库</button>
                     <button type="button" class="page-btn page-btn-primary" onclick="showImportModal()">从课堂测验导入</button>
-                    <a href="../examlist.aspx" class="page-btn page-btn-secondary">返回检测</a>
+                    <a href="../examlist.aspx" class="page-btn page-btn-secondary link-off">返回检测</a>
                 </asp:Panel>
                 <asp:Panel ID="pnlSelectButtons" runat="server" Visible="false" CssClass="hero-actions">
                     <a href="../paper/paperadd.aspx" class="page-btn page-btn-secondary">取消选择</a>
@@ -65,11 +75,21 @@
             请点击题库卡片，从中选择题目添加到试卷
         </asp:Panel>
 
+        <section class="filter-card">
+            <div class="filter-bar">
+                <span class="filter-label">按分类筛选</span>
+                <asp:DropDownList ID="ddlFilterGrade" runat="server" AutoPostBack="true" OnSelectedIndexChanged="Filter_Changed"></asp:DropDownList>
+                <asp:DropDownList ID="ddlFilterUnit" runat="server" AutoPostBack="true" OnSelectedIndexChanged="Filter_Changed"></asp:DropDownList>
+                <asp:Button ID="btnClearFilter" runat="server" Text="清除筛选" CssClass="page-btn page-btn-secondary" OnClick="btnClearFilter_Click" />
+            </div>
+        </section>
+
         <div class="bank-grid">
             <asp:Repeater ID="rptBanks" runat="server" OnItemCommand="rptBanks_ItemCommand" OnItemDataBound="rptBanks_ItemDataBound">
                 <ItemTemplate>
                     <div class="bank-card<%# IsSelectMode ? " select-mode" : "" %>" onclick="<%# GetCardClick(Eval("BankId")) %>">
                         <div class="name"><%# Eval("BankName") %></div>
+                        <div class="bank-tags"><%# GetBankTags(Eval("GradeId"), Eval("Unit")) %></div>
                         <div class="info"><%# Eval("Description") %></div>
                         <div class="info">创建时间：<%# Eval("CreateTime", "{0:yyyy-MM-dd}") %></div>
                         <span class="count"><%# Eval("QuestionCount") %> 道题目</span>
@@ -99,6 +119,16 @@
             <div class="form-group">
                 <label>题库名称 <span style="color:red">*</span></label>
                 <asp:TextBox ID="txtBankName" runat="server" CssClass="form-control" placeholder="请输入题库名称"></asp:TextBox>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>年级</label>
+                    <asp:DropDownList ID="ddlGrade" runat="server" CssClass="form-control"></asp:DropDownList>
+                </div>
+                <div class="form-group">
+                    <label>单元</label>
+                    <asp:TextBox ID="txtUnit" runat="server" CssClass="form-control" placeholder="如：1初识过程与控制"></asp:TextBox>
+                </div>
             </div>
             <div class="form-group">
                 <label>题库编码 <span style="color:#999;font-weight:normal">(留空则自动生成)</span></label>
@@ -165,6 +195,14 @@
     </div>
 
     <script type="text/javascript">
+        // 占位链接（.link-off）：保留 href 但不跳转
+        document.addEventListener('DOMContentLoaded', function () {
+            var offs = document.querySelectorAll('.link-off');
+            for (var i = 0; i < offs.length; i++) {
+                offs[i].addEventListener('click', function (e) { e.preventDefault(); });
+            }
+        });
+
         let currentExamQuestions = []; // 存储当前加载的题目列表
         
         function showAddModal() {
@@ -172,6 +210,8 @@
             document.getElementById('<%= txtBankName.ClientID %>').value = '';
             document.getElementById('<%= txtBankCode.ClientID %>').value = '';
             document.getElementById('<%= txtDescription.ClientID %>').value = '';
+            document.getElementById('<%= ddlGrade.ClientID %>').value = '';
+            document.getElementById('<%= txtUnit.ClientID %>').value = '';
             document.getElementById('bankModal').classList.add('show');
         }
         function hideModal() {

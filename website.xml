@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <LearnSite>
   <website>
     <add key="Term" value="2" />
@@ -8,10 +8,10 @@
     <add key="AllowFileType" value="jpg|png|txt|html|gif" />
     <add key="AllowDir" value="images|_private" />
     <add key="SiteTitle" value="OpenLearnsite" />
-    <add key="LoginMode" value="1" />
+    <add key="LoginMode" value="0" />
     <add key="CourseType" value="Word|Powerpoint|Excel|Python|Scratch|Sketchup|Office|Html|Photo|Flash|Email|RoBot|Computer|Internet|Program|Supple|Movie|Music" />
     <add key="CoursePeriod" value="100" />
-    <add key="WorksType" value="mxml|dps|mp4|py|docx|pptx|xlsx|ino|cpp|sb3|skp|dxf|dae|txt|mht|jpg|gif|png|bmp|psd|swf|fla|3gp|pkt|wav|gsp|pas|c|lgo|mp3|mid|pdf" />
+    <add key="WorksType" value="mxml|dps|mp4|py|docx|pptx|xlsx|ino|cpp|sb3|skp|dxf|dae|txt|mht|jpg|gif|png|bmp|psd|swf|fla|3gp|pkt|wav|gsp|pas|c|lgo|mp3|mid|pdf|glb|gltf|stl" />
     <add key="WorkDowntime" value="0" />
     <add key="WorkIpLimit" value="True" />
     <add key="StudentCookiesPeriod" value="1" />
@@ -22,7 +22,7 @@
     <add key="CookiesFix" value="1" />
     <add key="GroupMax" value="6" />
     <add key="UploadMode" value="0" />
-    <add key="Kindeditor" value="mxml,dps,svg,gif,jpg,jpeg,png,bmp,tif,tiff,swf,flv,mp3,wav,wma,wmv,mid,avi,mpg,mp4,asf,rm,rmvb,doc,docx,xls,xlsx,ppt,pptx,htm,html,txt,zip,rar,gz,bz2,flv,psd,fla,e,chm,mht,sb3,pdf,hd" />
+    <add key="Kindeditor" value="mxml,dps,svg,gif,jpg,jpeg,png,bmp,tif,tiff,swf,flv,mp3,wav,wma,wmv,mid,avi,mpg,mp4,asf,rm,rmvb,doc,docx,xls,xlsx,ppt,pptx,htm,html,txt,zip,rar,gz,bz2,flv,psd,fla,e,chm,mht,sb3,pdf,hd,glb,gltf,stl" />
     <add key="ShareDiskLimit" value="100" />
     <add key="TeacherLogin" value="False" />
     <add key="HostName" value="172.16.3.245,www.learnsite.cn" />
@@ -31,7 +31,8 @@
     <add key="OfficePng" value="True" />
     <add key="EnablePreClassCheck" value="false" />
     <add key="EnableGames" value="false" />
-    <add key="EnableGroupChat" value="false" />
+    <add key="EnableGroupChat" value="true" />
+    <add key="EnableAIChat" value="true" />
     <add key="EnableStudentPanel" value="false" />
     <add key="EnableSummary" value="false" />
     <add key="EnableHonors" value="false" />
@@ -39,5 +40,9 @@
     <add key="ArticleTypeSeconds" value="0" />
     <add key="AutoGameMode" value="true" />
     <add key="HonorDisplayScope" value="class" />
+    <add key="UITheme" value="green" />
+    <!-- 上课状态自动释放阈值（分钟，v62/T1）：最近一次上课登记超过该分钟数即自动下课；0 = 不自动释放 -->
+    <add key="TeachingAutoReleaseMinutes" value="60" />
+    <add key="UnSignScore" value="30" />
   </website>
 </LearnSite>

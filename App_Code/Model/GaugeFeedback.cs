@@ -23,6 +23,9 @@ namespace LearnSite.Model
 		private bool _fgood;
         private DateTime? _fdate;
         private int _fsid;
+        private int? _frole;
+        private int? _fterm;
+        private int? _flid;
 
 		/// <summary>
 		/// 
@@ -127,6 +130,30 @@ namespace LearnSite.Model
         {
             set { _fsid = value; }
             get { return _fsid; }
+        }
+        /// <summary>
+        /// 评价角色：0=自评 1=组内互评 2=教师评价（为空按 1 处理，兼容老数据）
+        /// </summary>
+        public int? Frole
+        {
+            set { _frole = value; }
+            get { return _frole; }
+        }
+        /// <summary>
+        /// 学期，供累计统计
+        /// </summary>
+        public int? Fterm
+        {
+            set { _fterm = value; }
+            get { return _fterm; }
+        }
+        /// <summary>
+        /// ListMenu.Lid，直接定位环节
+        /// </summary>
+        public int? Flid
+        {
+            set { _flid = value; }
+            get { return _flid; }
         }
 		#endregion Model
 

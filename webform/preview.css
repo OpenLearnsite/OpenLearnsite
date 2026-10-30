@@ -672,6 +672,167 @@ body {
     transition: none;
 }
 
+/* 拖拽题 */
+.drag-play {
+    margin: 15px 0;
+}
+
+/* 目标图外框：放大超出容器宽度时由外层滚动 */
+.drag-play-stage {
+    width: 100%;
+    overflow: auto;
+}
+
+/* 画布宽度由 JS 按题目记录的 dragTargetScale 显式设置（未记录时按容器宽自适应），居中 */
+.drag-play-canvas {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin: 0 auto;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.drag-play-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+}
+
+/* 目标图缩放工具条 */
+.drag-play-zoom {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 0 0 8px;
+    font-size: 0.78rem;
+    color: #475569;
+}
+
+.drag-play-zoom-btn {
+    padding: 2px 8px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #334155;
+    cursor: pointer;
+}
+
+.drag-play-zoom-btn:hover {
+    border-color: var(--primary-color, #3498db);
+    color: var(--secondary-color, #2980b9);
+}
+
+.drag-play-zoom-val {
+    min-width: 46px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.drag-play-hotspot {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px dashed #6366f1;
+    border-radius: 6px;
+    background: rgba(99, 102, 241, 0.08);
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.drag-play-hotspot.over {
+    border-color: var(--primary-color, #3498db);
+    background: rgba(52, 152, 219, 0.22);
+}
+
+.drag-play-num {
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    border-radius: 10px;
+    background: #6366f1;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.drag-play-drop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.drag-play-pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px dashed #ced4da;
+    border-radius: 8px;
+    background: #fbfcfe;
+    min-height: 56px;
+}
+
+.drag-play-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    cursor: move;
+    font-size: 0.85rem;
+    color: #334155;
+    user-select: none;
+}
+
+.drag-play-item:hover {
+    border-color: var(--primary-color, #3498db);
+    box-shadow: 0 4px 8px rgba(52, 152, 219, 0.15);
+}
+
+.drag-play-item.dragging {
+    opacity: 0.7;
+}
+
+.drag-play-item img {
+    max-width: 80px;
+    max-height: 60px;
+    border-radius: 6px;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.drag-play-drop .drag-play-item {
+    max-width: 100%;
+}
+
+.drag-play-drop .drag-play-item img {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.drag-play-hint {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    color: #94a3b8;
+}
+
 .drop-indicator {
     height: 4px;
     margin: 8px 0;

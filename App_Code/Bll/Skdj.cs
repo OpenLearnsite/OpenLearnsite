@@ -13,6 +13,14 @@ namespace LearnSite.BLL
             return dal.GetAllList();
         }
 
+        /// <summary>
+        /// 只获取指定教师（Sstid）的上课登记记录
+        /// </summary>
+        public DataSet GetListByTeacher(int Sstid)
+        {
+            return dal.GetListByTeacher(Sstid);
+        }
+
         /*/// <summary>
         /// 增加当前教师上课内容登记
         /// </summary>
@@ -48,7 +56,15 @@ namespace LearnSite.BLL
         {
             return dal.Update(model);
         }
-        
+
+        /// <summary>
+        /// 取该教师最近一次上课登记的时间（不限日期，v62 / T1 上课超时自动释放用）
+        /// </summary>
+        public bool GetLastDate(int Sstid, out DateTime last)
+        {
+            return dal.GetLastDate(Sstid, out last);
+        }
+
         /// <summary>
         /// 获取今日课程记录
         /// </summary>
@@ -61,9 +77,9 @@ namespace LearnSite.BLL
         /// 导出上课登记表到Excel
         /// </summary>
         /// <param name="currentYearOnly">是否只导出当前年份</param>
-        public void SkdjExcel(bool currentYearOnly)
+        public void SkdjExcel(bool currentYearOnly, int Sstid)
         {
-            dal.SkdjExcel(currentYearOnly);
+            dal.SkdjExcel(currentYearOnly, Sstid);
         }
     }
 }

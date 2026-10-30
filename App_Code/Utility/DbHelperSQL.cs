@@ -119,6 +119,68 @@ namespace LearnSite.DBUtility
 
             ExecuteSql(aa);
         }
+
+        /// <summary>
+        /// 把已存在字段加宽（只增不减，已是 nvarchar(max) 或已足够宽时跳过），幂等可重复执行。
+        /// 用于旧库升级时把 nvarchar(50) 这类短字段扩到能放下长评价描述。
+        /// </summary>
+        public static void WidenColumn(string tableName, string columnName, string columnType)
+        {
+            try
+            {
+                if (!ColumnExists(tableName, columnName))
+                {
+                    return;
+                }
+
+                int targetLen = ParseTypeLength(columnType);
+                if (targetLen <= 0)
+                {
+                    return;
+                }
+
+                string sql = "select isnull(CHARACTER_MAXIMUM_LENGTH, 0) from INFORMATION_SCHEMA.COLUMNS where TABLE_NAME='"
+                    + tableName + "' and COLUMN_NAME='" + columnName + "'";
+                object cur = SqlHelper.GetSingleNo(sql);
+                int curLen = 0;
+                if (cur != null && cur.ToString() != "")
+                {
+                    int.TryParse(cur.ToString(), out curLen);
+                }
+
+                // curLen < 0 表示已是 max；curLen >= targetLen 表示已够宽，都不需要改
+                if (curLen < 0 || curLen >= targetLen)
+                {
+                    return;
+                }
+
+                ExecuteSql("alter table " + tableName + " alter column " + columnName + " " + columnType);
+            }
+            catch
+            {
+                // 加宽属可选优化，失败不应中断升级流程
+            }
+        }
+
+        private static int ParseTypeLength(string columnType)
+        {
+            if (string.IsNullOrEmpty(columnType))
+            {
+                return 0;
+            }
+            int l = columnType.IndexOf('(');
+            int r = columnType.IndexOf(')');
+            if (l < 0 || r <= l)
+            {
+                return 0;
+            }
+            int v = 0;
+            if (int.TryParse(columnType.Substring(l + 1, r - l - 1).Trim(), out v))
+            {
+                return v;
+            }
+            return 0;
+        }
         /// <summary>
         /// 从表中获得该字段最大值
         /// </summary>

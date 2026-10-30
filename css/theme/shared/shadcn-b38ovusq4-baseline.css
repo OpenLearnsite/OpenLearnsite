@@ -55,7 +55,7 @@
 
 .teacher-shell {
     --shell-surface: var(--ui-background);
-    --shell-sidebar-surface: #f8fafc;
+    --shell-sidebar-surface: var(--ui-surface);
 }
 
 .student-shell,
@@ -88,4 +88,34 @@
     border: 1px solid var(--shell-card-border);
     border-radius: var(--shell-card-radius);
     box-shadow: var(--shell-card-shadow);
+}
+
+/*
+ * 护眼底色主题
+ * 由后台「系统设置 → 界面外观 → 平台底色」选择，master 页把 ui-tint-* 类渲染到 body 上。
+ * 只覆盖底色相关令牌，主色 / 导航 / 状态色保持不变。
+ * 色值与 App_Code/Common/XmlHelp.cs 的 GetUITintStyle() 保持一致，两处需同步修改。
+ */
+body.ui-tint-green {
+    --ui-background: #eaf3ec;
+    --ui-surface: #f5faf6;
+    --ui-surface-muted: #e2efe5;
+    --ui-border: #d5e5da;
+    --ui-muted-foreground: #5b6b7d;
+}
+
+body.ui-tint-warm {
+    --ui-background: #f7f3ea;
+    --ui-surface: #fdfbf5;
+    --ui-surface-muted: #efe9dc;
+    --ui-border: #e6decb;
+    --ui-muted-foreground: #5b6b7d;
+}
+
+body.ui-tint-cool {
+    --ui-background: #edf2f7;
+    --ui-surface: #f7fafc;
+    --ui-surface-muted: #e3eaf2;
+    --ui-border: #d6e1ec;
+    --ui-muted-foreground: #5b6b7d;
 }

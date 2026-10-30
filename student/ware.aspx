@@ -1,7 +1,36 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" StylesheetTheme="Student"
     AutoEventWireup="true" CodeFile="ware.aspx.cs" Inherits="Student_ware" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGaugePanel" TagName="GaugePanel" Src="~/student/controls/GaugePanel.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" runat="Server">
+<style>
+    /* 课件预览区全屏：标题栏与按钮条保持在上方，iframe 撑满剩余高度 */
+    #previewArea:fullscreen {
+        display: flex;
+        flex-direction: column;
+        background: #ffffff;
+        border-radius: 0;
+    }
+
+    #previewArea:fullscreen #wareframe {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        border-radius: 0 !important;
+    }
+
+    #previewArea:-webkit-full-screen {
+        display: flex;
+        flex-direction: column;
+        background: #ffffff;
+        border-radius: 0;
+    }
+
+    #previewArea:-webkit-full-screen #wareframe {
+        flex: 1 1 auto;
+        min-height: 0 !important;
+        border-radius: 0 !important;
+    }
+</style>
 <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-8 w-full max-w-full">
     <!-- Main Content (Iframe Preview) -->
     <div class="lg:col-span-4">
@@ -17,6 +46,13 @@
                     </div>
                 </div>
             </div>
+            <div class="flex items-center justify-center border-b border-slate-100 py-2">
+                <button id="btnFullscreen" type="button" onclick="toggleWareFullscreen();"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 hover:text-slate-800 transition duration-300">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                    <span id="textFullscreen">全屏</span>
+                </button>
+            </div>
             <iframe id="wareframe" src="<%=WareUrl %>" style="width:100%;min-height:80vh; border: none; border-radius: 1rem;"></iframe>
         </div>
     </div>
@@ -25,12 +61,20 @@
     <div class="lg:col-span-1 flex flex-col gap-6">
         <div class="bg-slate-50/80 rounded-2xl border border-slate-200/60 p-5 shadow-sm sticky top-24 flex flex-col items-center gap-4">
             <asp:Image ID="Thumbnail" runat="server" CssClass="max-w-full rounded-xl shadow-sm border border-slate-200" />
-            
-            <input id="Btnform" type="button" value="保存" onclick="SaveIframe();"
-                class="w-full py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-600 hover:to-indigo-700 transition duration-300 shadow-md border-0 cursor-pointer" />
-            
+
+            <% if (IsCollectMode) { %>
+                <div class="text-sm font-semibold <%= HasSubmitted ? "text-emerald-600" : "text-amber-600" %> text-center leading-6"><%= CollectTip %></div>
+                <a href="<%= CollectPageUrl %>" target="_blank" class="block w-full py-2.5 text-center bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition duration-300 shadow-sm">打开收集页</a>
+            <% } else { %>
+                <input id="Btnform" type="button" value="保存" onclick="SaveIframe();"
+                    class="w-full py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-600 hover:to-indigo-700 transition duration-300 shadow-md border-0 cursor-pointer" />
+            <% } %>
+
             <div id="msg" class="text-red-500 font-bold text-sm min-h-[1.5rem]"></div>
         </div>
+
+        <!-- 环节自评：保存作品后（MenuWorks 有记录）才出现 -->
+        <ucGaugePanel:GaugePanel ID="ctlGauge" runat="server" />
     </div>
 </div>
 
@@ -119,10 +163,57 @@
     window.addEventListener("message", receiveMessage, false);
     function receiveMessage(event) {
         var data = JSON.parse(event.data);
-        quiztitle = data.name;
-        quizvalue = data.value;
-        //console.log("接收到的数据：", data);
+        // 只处理课件上报的答题消息，避免收集页等其他消息把答题数据覆盖成 undefined
+        if (data && (typeof data.name !== "undefined" || typeof data.value !== "undefined")) {
+            quiztitle = data.name;
+            quizvalue = data.value;
+            //console.log("接收到的数据：", data);
+        }
     }
+
+    // 数据收集模式：学生在内嵌收集页提交成功后，本页自动刷新一次，
+    // 使「已提交 / 完成课堂活动任务」状态即时更新（提交信号由 js/qf-client.js 发出）
+    var qfSubmittedReloaded = false;
+    window.addEventListener("message", function (event) {
+        if (!<%= IsCollectMode ? "true" : "false" %>) { return; }
+        var data = event.data;
+        if (typeof data !== "string" || data.indexOf("qfSubmitted") < 0) { return; }
+        var payload;
+        try { payload = JSON.parse(data); } catch (e) { return; }
+        if (!payload || payload.qfSubmitted !== true || qfSubmittedReloaded) { return; }
+        qfSubmittedReloaded = true;
+        location.reload();
+    }, false);
+
+    // 课件预览区全屏切换
+    function toggleWareFullscreen() {
+        var stage = document.getElementById("previewArea");
+        if (!stage) { return; }
+
+        var fullscreenEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+        if (fullscreenEl) {
+            var exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+            if (exit) { exit.call(document); }
+            return;
+        }
+
+        var request = stage.requestFullscreen || stage.webkitRequestFullscreen || stage.msRequestFullscreen;
+        if (request) {
+            request.call(stage);
+        } else {
+            alert("当前浏览器不支持全屏显示。");
+        }
+    }
+
+    function updateFullscreenButton() {
+        var fullscreenEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+        var text = document.getElementById("textFullscreen");
+        if (text) { text.textContent = fullscreenEl ? "退出全屏" : "全屏"; }
+    }
+
+    document.addEventListener("fullscreenchange", updateFullscreenButton);
+    document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+    document.addEventListener("MSFullscreenChange", updateFullscreenButton);
 
 </script>
 </asp:Content>

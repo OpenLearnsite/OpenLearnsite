@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" AutoEventWireup="true" StylesheetTheme="Student"  CodeFile="program.aspx.cs" Inherits="Student_program" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGaugePanel" TagName="GaugePanel" Src="~/student/controls/GaugePanel.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
 
@@ -115,6 +116,8 @@
                     </div>
                 </div>
             </div>
+
+            <ucGaugePanel:GaugePanel ID="ctlGauge" runat="server" />
         </div>
 
     </div>

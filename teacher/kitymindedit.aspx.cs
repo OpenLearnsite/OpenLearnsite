@@ -17,6 +17,7 @@ public partial class teacher_kitymindedit : System.Web.UI.Page
                 Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "思维导图修改页面";
                 ShowMgid();
                 missionview();
+                ctlGauge.LoadByLxid(Int32.Parse(Request.QueryString["mcid"].ToString()), 15, Int32.Parse(Request.QueryString["mid"].ToString()));
             }
         }
         else
@@ -86,6 +87,7 @@ public partial class teacher_kitymindedit : System.Web.UI.Page
                 lmodel.Lshow = CheckPublish.Checked;
                 lmodel.Ltitle = Texttitle.Text.Trim();
                 lbll.UpdateMenuThree(lmodel);
+                ctlGauge.SaveByLxid(Int32.Parse(Mcid), lmodel.Ltype, Int32.Parse(Mid));
                 System.Threading.Thread.Sleep(500);
                 string url = "~/teacher/kitymindshow.aspx?mcid=" + Mcid + "&mid=" + Mid;
                 Response.Redirect(url, false);

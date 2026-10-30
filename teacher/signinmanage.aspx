@@ -24,6 +24,14 @@
         .divonline { cursor: pointer; padding: 2px 3px; border: 1px solid #ddd; border-radius: 3px; margin: 1px; text-align: center; min-width: 40px; transition: all 0.2s ease; }
         .divonline:hover { background-color: #f0f0f0; border-color: #ccc; }
         .select-checkbox { width: 12px; height: 12px; vertical-align: middle; margin: 0 1px; }
+        .unlinegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; width: 100%; box-sizing: border-box; }
+        .unlinegrid > * { min-width: 0; }
+        .unlinegrid br { display: none; }
+        .unlinegrid .divunline { display: block; width: 100%; min-width: 0; max-width: 100%; max-height: none; margin: 0; box-sizing: border-box; text-align: center; }
+        .unlinegrid .divunline .labelname { display: inline-block; max-width: 100%; vertical-align: bottom; overflow-wrap: break-word; word-wrap: break-word; }
+        /* 未签到卡片姓名：类名直接命中元素并加 !important，
+           不依赖 .unlinegrid/.divunline 祖先链，避免被主题 .divunline .labelname(9px) 覆盖 */
+        .unlinename { font-size: 16px !important; }
     </style>
 
     <div class="placehold">
@@ -62,9 +70,9 @@
                     <div class="score-options-container">
                         <asp:Repeater ID="rptAddOptions" runat="server">
                             <ItemTemplate>
-                                <button type="button" class="score-option-btn add" data-score="<%# Eval("score") %>" data-reason="<%# Eval("name") %>" onclick="toggleScoreOption(this)" autocomplete="off">
-                                <%# Eval("name") %> +<%# Eval("score") %>
-                            </button>
+                                <button type="button" class="score-option-btn add" data-score="<%# Convert.ToInt32(Eval("score")) %>" data-reason="<%# Eval("name") %>" onclick="toggleScoreOption(this)" autocomplete="off">
+                                <%# Eval("name") %> <%# Convert.ToInt32(Eval("score")) >= 0 ? "+" + Eval("score") : Eval("score").ToString() %>
+                                </button>
                             </ItemTemplate>
                         </asp:Repeater>
                     </div>
@@ -76,8 +84,8 @@
                     <div class="score-options-container">
                         <asp:Repeater ID="rptSubOptions" runat="server">
                             <ItemTemplate>
-                                <button type="button" class="score-option-btn sub" data-score="<%# Eval("score") %>" data-reason="<%# Eval("name") %>" onclick="toggleScoreOption(this)" autocomplete="off">
-                                <%# Eval("name") %> -<%# Eval("score") %>
+                                <button type="button" class="score-option-btn sub" data-score="<%# Math.Abs(Convert.ToInt32(Eval("score"))) %>" data-reason="<%# Eval("name") %>" onclick="toggleScoreOption(this)" autocomplete="off">
+                                <%# Eval("name") %> -<%# Math.Abs(Convert.ToInt32(Eval("score"))) %>
                             </button>
                             </ItemTemplate>
                         </asp:Repeater>
@@ -123,8 +131,8 @@
                 <ItemTemplate>
                     <div class="divonline" data-qid='<%# Eval("Qid") %>' onclick="toggleSelect(this)" style="padding: 2px 3px; margin: 1px; min-width: 40px;">
                         <asp:CheckBox ID="CBSelect" runat="server" CssClass="select-checkbox" style="width:12px;height:12px;" />
-                        <div style="line-height:1.1;"><asp:Label ID="Labelqnum" runat="server" Text='<%# Eval("Qnum") %>' Font-Size="7pt"></asp:Label></div>
-                        <div style="line-height:1.1;"><asp:Label ID="HyperSname" runat="server" Text='<%# Eval("Qname") %>' CssClass="labelname" Font-Size="8pt"></asp:Label></div>
+                        <div style="line-height:1.1;"><asp:Label ID="Labelqnum" runat="server" Text='<%# Eval("Qnum") %>' Font-Size="16px"></asp:Label></div>
+                        <div style="line-height:1.1;"><asp:Label ID="HyperSname" runat="server" Text='<%# Eval("Qname") %>' CssClass="labelname" Font-Size="16px"></asp:Label></div>
                         <div style="line-height:1.1;"><asp:Label ID="LabelQmachine" runat="server" Text='<%# Eval("QmachineShort") %>' Font-Size="9pt"
                             ToolTip="座位号" ForeColor='<%# string.IsNullOrEmpty(Eval("Qname").ToString()) ? System.Drawing.Color.Black : System.Drawing.Color.Red %>'></asp:Label></div>
                         <div style="line-height:1.1;">
@@ -153,18 +161,20 @@
             今天未签到情况：<asp:Label ID="Labelsigno" runat="server" Width="60px"></asp:Label>位
             <br />
             <br />
-            <asp:DataList ID="DLnotline" runat="server" RepeatColumns="20" RepeatDirection="Horizontal"
+            <div class="unlineflex">
+            <asp:DataList ID="DLnotline" runat="server" RepeatColumns="20" RepeatDirection="Horizontal" RepeatLayout="Flow" CssClass="unlinegrid"
                 onitemdatabound="DLnotline_ItemDataBound" HorizontalAlign="Center" CellSpacing="1">
                 <ItemTemplate>
                     <div class="divunline">
-                        <div><asp:Label ID="LabelNnum" runat="server" Text='<%# Eval("Snum") %>' Font-Size="7pt"></asp:Label></div>
-                        <div><asp:Label ID="lbQname" runat="server" Text='<%# Eval("Sname") %>' CssClass="labelname"></asp:Label></div>
+                        <div><asp:Label ID="LabelNnum" runat="server" Text='<%# Eval("Snum") %>' Font-Size="16px"></asp:Label></div>
+                        <div><asp:Label ID="lbQname" runat="server" Text='<%# Eval("Sname") %>' CssClass="labelname unlinename"></asp:Label></div>
                         <div>
                             <asp:Label ID="LabelSscore" runat="server" Text='<%# Eval("Sscore") %>' Font-Size="7pt" Width="30px" ToolTip="总学分"></asp:Label>
                         </div>
                     </div>
                 </ItemTemplate>
             </asp:DataList>
+            </div>
         </div>
 
         <asp:Label ID="LabelToday" runat="server" Font-Size="9pt" ToolTip="*服务器日期校准*"></asp:Label>
@@ -194,7 +204,7 @@
                 }
             });
             
-            document.getElementById('totalAddScore').textContent = '+' + totalAdd;
+            document.getElementById('totalAddScore').textContent = (totalAdd >= 0 ? '+' : '') + totalAdd;
             document.getElementById('totalSubScore').textContent = '-' + totalSub;
         }
 

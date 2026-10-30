@@ -3,10 +3,14 @@
 	display: none;
   }
 </style>
-<script type="module" crossorigin src="./assets/index.js"></script>
-<link rel="stylesheet" crossorigin href="./assets/index.css">
-</head>
-<body>
+<script type="module" crossorigin src="/plugins/PPTist/assets/index.js"></script>
+<link rel="stylesheet" crossorigin href="/plugins/PPTist/assets/index.css">
+<style>
+  /* PPTist 全局样式把 html/body 设为 height:100%;overflow:hidden，会锁死外层页面滚动。
+     这里恢复外层页面垂直滚动，并给编辑器容器一个确定高度，保证嵌在其它页面时也有外部滚动条。 */
+  html, body { height: auto !important; overflow-x: hidden !important; overflow-y: auto !important; }
+  #app { height: 80vh !important; min-height: 720px; }
+</style>
 <div id="pptId" class="hide"></div>
 <div id="pptUrl" class="hide">#Ppturl#</div>
 <div id="stuNum" class="hide"></div>

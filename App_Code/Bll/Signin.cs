@@ -55,6 +55,12 @@ namespace LearnSite.BLL
         {
             dal.UpdateQwork(Qsid,Wcid);
         }
+
+        /// <summary>数据收集提交后更新今天签到行的作品计数（供 start.aspx 统计/上色）</summary>
+        public void UpdateQworkByQf(int Qsid, int Qfid)
+        {
+            dal.UpdateQworkByQf(Qsid, Qfid);
+        }
                 /// <summary>
         /// 更新一条数据（给学生学习表现评分）
         /// </summary>
@@ -264,6 +270,50 @@ namespace LearnSite.BLL
         /// <param name="signsort"></param>
         /// <param name="hid"></param>
         /// <returns></returns>
+        /// <summary>
+        /// v62 / T9：学号排序·简洁视图数据源（含 Sid 与 Qpresent，可选并入未签到）
+        /// </summary>
+        public DataTable StartSignSimple(int Sgrade, int Sclass, int Qyear, int Qmonth, int Qday, bool includeAbsent)
+        {
+            return dal.StartSignSimple(Sgrade, Sclass, Qyear, Qmonth, Qday, includeAbsent);
+        }
+
+        /// <summary>v62：累加表现分（批量评价 / 弹窗累加共用）</summary>
+        public int AddAttitudeScoreList(List<int> qids, int delta, string addNote, int qcid)
+        {
+            return dal.AddAttitudeScoreList(qids, delta, addNote, qcid);
+        }
+
+        /// <summary>v64：同上，额外标记来源（“个人” / “批量”），写进明细表 Ssource</summary>
+        public int AddAttitudeScoreList(List<int> qids, int delta, string addNote, int qcid, string source)
+        {
+            return dal.AddAttitudeScoreList(qids, delta, addNote, qcid, source);
+        }
+
+        /// <summary>v62：撤销一次累加（分值减回、评语恢复原样）</summary>
+        public int UndoAttitudeScore(int Qid, int delta, string origNote)
+        {
+            return dal.UndoAttitudeScore(Qid, delta, origNote);
+        }
+
+        /// <summary>v64：本课加减分明细（最新在前）——单人评分页的「本课表现分」列表</summary>
+        public DataTable GetScoreDetails(int Qid)
+        {
+            return dal.GetScoreDetails(Qid);
+        }
+
+        /// <summary>v64：删除一条加减分明细（分值回落、评语去掉这一条）</summary>
+        public int DeleteScoreDetail(int Scid)
+        {
+            return dal.DeleteScoreDetail(Scid);
+        }
+
+        /// <summary>v62 / T6：未签到学生造行（Qmachine='手动评价'），返回 Qid</summary>
+        public int EnsureManualSignin(string Qnum, string Qname, int Qgrade, int Qclass, int Qsyear, int Qterm, string Qtitle, string Qsession)
+        {
+            return dal.EnsureManualSignin(Qnum, Qname, Qgrade, Qclass, Qsyear, Qterm, Qtitle, Qsession);
+        }
+
         public SeatCollect StartSignTable(int Sgrade, int Sclass, int Qyear, int Qmonth, int Qday, string pcroom)
         {
             SeatCollect sct = new SeatCollect();
@@ -340,8 +390,26 @@ namespace LearnSite.BLL
                         dr[14] = py;
                         studt.Rows.Add(dr);
                     }
+                    // v63：IP 不在本机房座位表里的学生（Px/Py 还是默认 0）**不能排在最前面**。
+                    // 原来它们会占掉第一行第一格，把 DJF41 那一整列往下挤、还多出一行（实测 9 行）。
+                    // 这里统一挪到最后：Py 给一个极大值，机房 6 列 × 8 行的格子一个不动。
+                    int tailPy = 900000;
+                    for (int m = 0; m < studt.Rows.Count; m++)
+                    {
+                        int mpx = studt.Rows[m][13] == DBNull.Value ? 0 : Convert.ToInt32(studt.Rows[m][13]);
+                        int mpy = studt.Rows[m][14] == DBNull.Value ? 0 : Convert.ToInt32(studt.Rows[m][14]);
+                        if (mpx == 0 && mpy == 0 && studt.Rows[m][3].ToString() != "")
+                        {
+                            studt.Rows[m][13] = 0;
+                            studt.Rows[m][14] = tailPy;
+                            tailPy++;
+                        }
+                    }
+
+                    // v63：改「行优先」排序（Py 先、Px 后），配合页面 DLonline.RepeatDirection=Horizontal
+                    //      ⇒ 表格每行 = 同一排的 6 个机位，机房行列才不会错位
                     DataView dv = studt.DefaultView;
-                    dv.Sort = "Px Asc , Py Asc";
+                    dv.Sort = "Py Asc , Px Asc";
                     DataTable dt = dv.ToTable();
                     sct.Dt = dt;
                 }

@@ -38,6 +38,34 @@ namespace LearnSite.BLL
         {
             dal.initHnick();
         }
+        /// <summary>
+        /// 读取该教师的评分权重设置串（pingjia.aspx 用），无则返回空串
+        /// </summary>
+        public string GetScoreWeight(int Hid)
+        {
+            return dal.GetScoreWeight(Hid);
+        }
+        /// <summary>
+        /// 保存该教师的评分权重设置串（pingjia.aspx 用）
+        /// </summary>
+        public void SetScoreWeight(int Hid, string json)
+        {
+            dal.SetScoreWeight(Hid, json);
+        }
+        /// <summary>
+        /// 读取该教师上次选择的签到视图（start.aspx 用），未设置时返回 3（机房视图）
+        /// </summary>
+        public int GetSignSort(int Hid)
+        {
+            return dal.GetSignSort(Hid);
+        }
+        /// <summary>
+        /// 保存该教师上次选择的签到视图（start.aspx 用）
+        /// </summary>
+        public void SetSignSort(int Hid, int signSort)
+        {
+            dal.SetSignSort(Hid, signSort);
+        }
 		/// <summary>
 		/// 是否存在该记录
 		/// </summary>

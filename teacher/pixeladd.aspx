@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" StylesheetTheme="Teacher" Validaterequest="false"  AutoEventWireup="true" CodeFile="pixeladd.aspx.cs" Inherits="Teacher_pixeladd" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGauge" TagName="GaugeSetup" Src="~/teacher/controls/GaugeSetup.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <link href="../js/vendors/wangeditor/style.css" rel="stylesheet" />
@@ -105,6 +106,8 @@
                         <asp:TextBox ID="Texturl" runat="server" SkinID="TextBoxNormal" Width="200px" Visible="False" CssClass="content-add-input">https://image.baidu.com</asp:TextBox>
                     </div>
                 </div>
+
+                <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
             </section>
 
             <section class="content-add-editor">

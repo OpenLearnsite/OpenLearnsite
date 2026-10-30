@@ -9,6 +9,12 @@ public partial class Student_Scm : System.Web.UI.MasterPage
     protected string Cbanner = "";
     protected string SiteTitle = "";
     protected string ComposedLessonSummaryHtml = "";
+    // 已完成活动的栏目 id 数组（JSON），供前端给对应导航按钮加绿色底色
+    protected string ScmDoneLids = "[]";
+    // 其中属于本课评价（Ltype=41）的栏目 id 数组（JSON），完成勾渲染成琥珀色
+    protected string ScmGaugeLids = "[]";
+    // 学生导航栏目位置：top=顶部（默认），left=活动内容左侧悬浮固定
+    protected string ScmNavPos = "top";
     // 学习状态上报所需的学生信息
     protected string LsSnum = "";
     protected string LsSname = "";
@@ -25,6 +31,7 @@ public partial class Student_Scm : System.Web.UI.MasterPage
             SiteTitle = LearnSite.Common.XmlHelp.SiteTitle();
             LiteralSiteTitle1.Text = SiteTitle;
             LiteralSiteTitle2.Text = SiteTitle;
+            
             // 初始化学生学习状态上报信息
             if (cook.IsExist())
             {
@@ -33,10 +40,40 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                 LsSgrade = cook.Sgrade.ToString();
                 LsSclass = cook.Sclass.ToString();
                 LsSid = cook.Sid.ToString();
+
+                // 本班导航栏目位置由教师端"导航栏目"开关决定（Room.Rnavpos）
+                LearnSite.BLL.Room rnavbll = new LearnSite.BLL.Room();
+                ScmNavPos = (rnavbll.GetRnavpos(cook.Sgrade, cook.Sclass) == 1) ? "left" : "top";
             }
         if (!IsPostBack)
         {
             ShowListMenu();
+        }
+        // 小组讨论开关开启时才显示右下角"小组在线聊天"浮窗（与 Stud.master 逻辑一致）
+        bool groupChatEnabled = false;
+        if (Application["GroupChatEnabled"] != null)
+        {
+            groupChatEnabled = Convert.ToBoolean(Application["GroupChatEnabled"]);
+        }
+        else if (Session["GroupChatEnabled"] != null)
+        {
+            groupChatEnabled = Convert.ToBoolean(Session["GroupChatEnabled"]);
+        }
+        else
+        {
+            string groupChatSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableGroupChat");
+            if (!string.IsNullOrEmpty(groupChatSetting))
+            {
+                groupChatEnabled = Convert.ToBoolean(groupChatSetting);
+            }
+        }
+        // 用 FindControl 取控件，而不是直接引用 markup 自动生成的 divGroupChat 字段：
+        // 同目录若存在重复的母版副本（同样声明 CodeFile="Scm.master.cs"），本文件会被二次编译，
+        // 与那份旧 markup 合并时没有该字段，直接引用会报 CS0103。
+        System.Web.UI.Control chatIcon = FindControl("divGroupChat");
+        if (chatIcon != null)
+        {
+            chatIcon.Visible = groupChatEnabled;
         }
     }
 
@@ -123,13 +160,13 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                 string urllocker = "~/images/locker.png";
                 string urlfinish = "~/images/finish.png";
                 LearnSite.BLL.Works wbll = new LearnSite.BLL.Works();
+                LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();
                 bool ispass = false;
                 LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
                 ispass = rbll.GetRpass(cook.Sgrade, cook.Sclass);
                 int lcount = dcount;
                 if (ispass)
                 {
-                    LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();
                     string lidall = "";
                     for (int i = 0; i < dcount; i++)
                     {
@@ -140,6 +177,85 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                     }
                     lcount = kbll.GetMyLidCount(cook.Sid, lidall);
                 }
+
+                // 已完成活动的栏目 id 集合：MenuWorks 存在该生该栏目的记录即视为已完成，
+                // 用于学生导航按钮的绿色底色（与闯关模式无关，普通模式同样生效）
+                HashSet<int> doneLids = new HashSet<int>();
+                // 其中「本课评价」与「带自评的活动」完成标识用琥珀色勾，与作品上交的绿勾区分
+                HashSet<int> gaugeDoneLids = new HashSet<int>();
+                // 该生已完成自评（GaugeFeedback.Frole=0）的栏目 id
+                HashSet<int> selfEvalLids = new HashSet<int>();
+                // 该生已提交过的收集表 id（QfData.Qid）
+                HashSet<int> submittedQids = new HashSet<int>();
+                if (cook.Sid > 0)
+                {
+                    System.Collections.ArrayList myLids = kbll.GetMyListLid(cook.Sid);
+                    foreach (object myLid in myLids)
+                    {
+                        int lidValue;
+                        if (int.TryParse(Convert.ToString(myLid), out lidValue))
+                        {
+                            doneLids.Add(lidValue);
+                        }
+                    }
+
+                    // 本课评价（Ltype=41）与环节自评：该生在 GaugeFeedback 里写过该栏目的评价记录
+                    // （自评 Frole=0、组内互评 Frole=1，两者 Fsid 均为本人；Fwid 空或 0 表示非作品互评）
+                    // 即视为该栏目已完成，与"作品上交"同样并入完成集合，导航上显示绿色完成标识。
+                    try
+                    {
+                        LearnSite.BLL.GaugeFeedback fbll = new LearnSite.BLL.GaugeFeedback();
+                        DataSet fbds = fbll.GetList("Fsid=" + cook.Sid.ToString()
+                            + " and (Fwid is null or Fwid = 0)");
+                        if (fbds != null && fbds.Tables.Count > 0 && fbds.Tables[0].Columns.Contains("Flid"))
+                        {
+                            bool hasRole = fbds.Tables[0].Columns.Contains("Frole");
+                            foreach (DataRow frow in fbds.Tables[0].Rows)
+                            {
+                                int flidValue;
+                                if (int.TryParse(Convert.ToString(frow["Flid"]), out flidValue) && flidValue > 0)
+                                {
+                                    doneLids.Add(flidValue);
+                                    // Frole=0 是自评（学生自己在环节上完成的评价），用于判定"自评已完成"
+                                    if (hasRole)
+                                    {
+                                        int roleValue;
+                                        if (int.TryParse(Convert.ToString(frow["Frole"]), out roleValue) && roleValue == 0)
+                                        {
+                                            selfEvalLids.Add(flidValue);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // 评价数据异常时不阻断导航的其它完成标识
+                    }
+
+                    // 收集表（Ltype=40）的提交证据写在 QfData，不写 MenuWorks；
+                    // 该生交过哪张收集表就视为对应栏目已完成，并入完成集合（绿色完成标识）。
+                    try
+                    {
+                        DataSet qfds = new LearnSite.BLL.QfData().GetSubmittedQidsBySid(cook.Sid);
+                        if (qfds != null && qfds.Tables.Count > 0 && qfds.Tables[0].Columns.Contains("Qid"))
+                        {
+                            foreach (DataRow qfrow in qfds.Tables[0].Rows)
+                            {
+                                int qidValue;
+                                if (int.TryParse(Convert.ToString(qfrow["Qid"]), out qidValue))
+                                {
+                                    submittedQids.Add(qidValue);
+                                }
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // 收集表数据异常时不阻断导航的其它完成标识
+                    }
+                }
                 for (int i = 0; i < dcount; i++)
                 {
                     string Lid = dt.Rows[i]["lid"].ToString();
@@ -147,6 +263,31 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                     string Ltype = dt.Rows[i]["Ltype"].ToString();
                     string Lxidstr = dt.Rows[i]["Lxid"].ToString();
                     string Ltitlestr = dt.Rows[i]["Ltitle"].ToString();
+                    // 收集表（Ltype=40）：本人已提交（QfData 有 Qid+Sid）即视为已完成
+                    if (Ltype == "40")
+                    {
+                        int qidOfLid, lidOfQf;
+                        if (int.TryParse(Lxidstr, out qidOfLid) && submittedQids.Contains(qidOfLid)
+                            && int.TryParse(Lid, out lidOfQf))
+                        {
+                            doneLids.Add(lidOfQf);
+                        }
+                    }
+                    // 本课评价（Ltype=41），或带自评且该生自评已完成的活动：导航完成勾用琥珀色
+                    int gaugeLidValue;
+                    // 收集表（Ltype=40）按你的要求固定用绿色勾，不参与自评黄色勾
+                    if (int.TryParse(Lid, out gaugeLidValue) && doneLids.Contains(gaugeLidValue)
+                        && (Ltype == "41" || (Ltype != "40" && selfEvalLids.Contains(gaugeLidValue))))
+                    {
+                        gaugeDoneLids.Add(gaugeLidValue);
+                    }
+                    // 隐藏标记：发布但被教师隐藏的栏目，学生看得到名称却点不进去
+                    bool lidHidden = false;
+                    if (dt.Columns.Contains("Lhide"))
+                    {
+                        string hideStr = dt.Rows[i]["Lhide"].ToString();
+                        lidHidden = (hideStr == "1") || (hideStr.ToLower() == "true");
+                    }
 
                     MenuItem ma = new MenuItem();
                     ma.Text = BuildMenuTitle(Lid, Ltitlestr, composedSummaries);
@@ -307,6 +448,14 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                             ma.ImageUrl = "~/images/wvote.png";
                             ma.NavigateUrl = "~/webform/preview.aspx?lid=" + Lid;
                             break;
+                        case "40"://数据收集表：在学案导航框架内打开（同其他环节），不弹新窗口
+                            ma.ImageUrl = "~/images/inquiry.png";
+                            ma.NavigateUrl = "~/student/qfshow.aspx?qid=" + Lxidstr + "&lid=" + Lid;
+                            break;
+                        case "41"://整课评价：学生自评 + 组内互评同屏（一条独立栏目，绑整课 Lid）
+                            ma.ImageUrl = "~/images/gaugeon.png";
+                            ma.NavigateUrl = "~/student/gauge.aspx?lid=" + Lid;
+                            break;
                     }
                     if (ispass)
                     {
@@ -323,11 +472,24 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                         {
                             ma.ImageUrl = urllocker;
                             if (cook.Sid > 0)
+                            {
                                 ma.NavigateUrl = "#";
+                                // 闯关模式：未解锁的环节提示"请先完成前一环节"
+                                ma.ToolTip = "请先完成前一环节";
+                            }
                         }
                     }
 
                     ApplyComposedProgressVisual(ma, Lid, urlfinish, composedSummaries);
+
+                    // 被隐藏的栏目：保留名称，改为锁图标且不可点击（灰色由 a[href="#"] 样式呈现）
+                    if (lidHidden)
+                    {
+                        ma.ImageUrl = urllocker;
+                        ma.NavigateUrl = "#";
+                        // 被老师在 start.aspx 隐藏的栏目：提示"等待老师开启活动"
+                        ma.ToolTip = "等待老师开启活动";
+                    }
 
                     if (Lidstr == Lid)
                     {
@@ -341,6 +503,33 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                     }
                     Menuact.Items.Add(ma);
                 }
+
+                // 整课活动计划中标记为"已完成"的环节，同样纳入绿色底色集合
+                if (composedSummaries != null)
+                {
+                    for (int s = 0; s < composedSummaries.Count; s++)
+                    {
+                        LearnSite.Common.AIActivityPlanComposedRuntimeBlockSummary composedSummary = composedSummaries[s];
+                        if (composedSummary != null && composedSummary.CompletionState == "completed" && composedSummary.ListMenuId > 0)
+                        {
+                            doneLids.Add(composedSummary.ListMenuId);
+                        }
+                    }
+                }
+
+                List<string> doneLidTexts = new List<string>();
+                foreach (int doneLid in doneLids)
+                {
+                    doneLidTexts.Add(doneLid.ToString());
+                }
+                ScmDoneLids = "[" + string.Join(",", doneLidTexts.ToArray()) + "]";
+
+                List<string> gaugeLidTexts = new List<string>();
+                foreach (int gaugeLid in gaugeDoneLids)
+                {
+                    gaugeLidTexts.Add(gaugeLid.ToString());
+                }
+                ScmGaugeLids = "[" + string.Join(",", gaugeLidTexts.ToArray()) + "]";
             }
             dt.Dispose();
             AddReturn();

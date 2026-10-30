@@ -202,6 +202,10 @@
             .manage-section__head, .manage-section__body { padding-left: 18px; padding-right: 18px; }
             .manage-link-grid { grid-template-columns: 1fr; }
         }
+        .manage-hero__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        /* 右上角「使用帮助」按钮：与其它页面的 qf-help 保持一致的深黄样式 */
+        .qf-help { display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 14px; background: #C8A200; border: 1px solid #B08E00; color: #ffffff; font-size: 14px; font-weight: 700; text-decoration: none; }
+        .qf-help:hover { background: #B08E00; color: #ffffff; }
     </style>
 
     <div class="manage-page">
@@ -212,7 +216,10 @@
                         <h1 class="manage-hero__title">课堂管理中心</h1>
                         <p class="manage-hero__subtitle">汇总学生管理、教学巡检与机房系统工具入口，方便教师在课堂前、中、后快速切换常用管理功能。</p>
                     </div>
-                    <div class="manage-hero__chip">Teacher Control Hub</div>
+                    <div class="manage-hero__actions">
+                        <div class="manage-hero__chip">Teacher Control Hub</div>
+                        <asp:HyperLink ID="HLHelp" runat="server" NavigateUrl="~/help/teacher-manage.html" Target="_blank" CssClass="qf-help" ToolTip="打开课堂管理中心使用帮助">使用帮助</asp:HyperLink>
+                    </div>
                 </div>
             </section>
 

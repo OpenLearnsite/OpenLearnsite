@@ -659,6 +659,79 @@ namespace LearnSite.DAL
 
             DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
         }
+
+        /// <summary>
+        /// 教师推送栏目给学生：记录栏目Id并刷新推送时间，学生端轮询比对"栏目Id@推送时间"是否为新一次推送
+        /// </summary>
+        public void UpdateRlid(int Rgrade, int Rclass, int Rlid)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("update Room set ");
+            strSql.Append("Rlid=@Rlid, Rpushtime=getdate() ");
+            strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4),
+					new SqlParameter("@Rlid", SqlDbType.Int,4)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            parameters[2].Value = Rlid;
+
+            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
+
+        /// <summary>
+        /// 读取本班推送状态：Rlid(推送栏目Id)、Rcid(本次课学案Id，为空表示未上课)、Rpushtime(推送时间)
+        /// </summary>
+        public DataSet GetRlidState(int Rgrade, int Rclass)
+        {
+            string mysql = "select top 1 Rlid,Rcid,Rpushtime from Room where Rgrade=" + Rgrade + " and Rclass=" + Rclass;
+            return DbHelperSQL.Query(mysql);
+        }
+
+        /// <summary>
+        /// 读取本班"学生导航栏目位置"：0=顶部（默认），1=左侧
+        /// 未执行迁移（Rnavpos 列不存在）时按默认值 0 处理
+        /// </summary>
+        public int GetRnavpos(int Rgrade, int Rclass)
+        {
+            if (!DbHelperSQL.ColumnExists("Room", "Rnavpos"))
+            {
+                return 0;
+            }
+            string mysql = "select Rnavpos from Room where Rgrade=" + Rgrade + " and Rclass=" + Rclass;
+            string findstr = DbHelperSQL.FindString(mysql);
+            int navpos;
+            if (int.TryParse(findstr, out navpos))
+            {
+                return navpos;
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// 更新本班"学生导航栏目位置"：0=顶部，1=左侧
+        /// </summary>
+        public void UpdateRnavpos(int Rgrade, int Rclass, int Rnavpos)
+        {
+            if (!DbHelperSQL.ColumnExists("Room", "Rnavpos"))
+            {
+                return;
+            }
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("update Room set ");
+            strSql.Append("Rnavpos=@Rnavpos ");
+            strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4),
+					new SqlParameter("@Rnavpos", SqlDbType.Int,4)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            parameters[2].Value = Rnavpos;
+
+            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
         /// <summary>
         /// 获取互评控制值
         /// </summary>
@@ -808,7 +881,9 @@ namespace LearnSite.DAL
         public DataTable GetCurrentTeachingClass(int Rhid)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select Rgrade,Rclass ");
+            // v62 / T2：必须带出 Rcid（本班正在上的学案），否则 start.aspx 只能落回列表第一项，
+            //           表现为「切页回来班级对、学案不对」。
+            strSql.Append("select Rgrade,Rclass,Rcid ");
             strSql.Append(" FROM Room ");
             strSql.Append(" where Rhid=@Rhid and Rset=1 order by Rgrade,Rclass");
             SqlParameter[] parameters = {
@@ -1082,8 +1157,8 @@ namespace LearnSite.DAL
                     Model.Courses courseModel = cbll.GetModel(cid);
                     string ctitle = courseModel != null ? courseModel.Ctitle : "";
 
-                    // 获取当前时间对应的课时（节次）
-                    string csession = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot();
+                    // 获取当前时间对应的课时（节次，按班级年级对应的学段作息）
+                    string csession = LearnSite.Common.TimeSlotHelper.GetCurrentTimeSlot(Rgrade);
 
                     // 查询今天已签到但Qcid=0的学生，并批量更新
                     // 注意：只更新今天还没有课程信息的签到记录（Qcid=0且Qtitle和Qsession为空）
@@ -1268,8 +1343,13 @@ namespace LearnSite.DAL
         /// <returns>true:已开启固定IP登录; false:未开启</returns>
         public bool IsLoginLock(int Rgrade, int Rclass)
         {
-            string mysql = "select count(1) from Room where Rlock=1 and Rgrade=" + Rgrade + " and Rclass=" + Rclass;
-            return DbHelperSQL.Exists(mysql);
+            string mysql = "select count(1) from Room where Rlock=1 and Rgrade=@Rgrade and Rclass=@Rclass";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            return DbHelperSQL.Exists(mysql, parameters);
         }
         /// <summary>
         /// 初始化
@@ -1306,6 +1386,37 @@ namespace LearnSite.DAL
             {
                 return Convert.ToInt32(obj);
             }
+        }
+
+        /// <summary>
+        /// 读取班级「锁定成员退组」标记：1=锁定（学生不能自行退组），0=允许退组
+        /// 未配置教室记录的班级按 1（锁定）处理，与教师端分组页默认勾选保持一致
+        /// </summary>
+        public int GetRquitlock(int Rgrade, int Rclass)
+        {
+            string mysql = "select top 1 Rquitlock from Room where  Rgrade=" + Rgrade + " and Rclass=" + Rclass;
+            object obj = DbHelperSQL.GetSingle(mysql);
+            if (obj == null || obj == DBNull.Value)
+            {
+                return 1;
+            }
+            return Convert.ToInt32(obj) == 0 ? 0 : 1;
+        }
+
+        /// <summary>
+        /// 保存班级「锁定成员退组」标记，按年级+班级持久化，
+        /// 供教师端分组页与学生端「我的小组」退组校验共用。
+        /// 若该班级尚无 Room 记录（正常流程不会出现，但历史数据可能缺行），
+        /// 则补插一条，避免 UPDATE 影响 0 行导致「取消锁定」看似无效。
+        /// </summary>
+        public void SetRquitlock(int Rgrade, int Rclass, bool locked)
+        {
+            int val = locked ? 1 : 0;
+            string mysql = "if not exists (select 1 from Room where Rgrade=" + Rgrade + " and Rclass=" + Rclass + ") "
+                + "insert into Room(Rgrade,Rclass,RgroupMax,Rquitlock) values(" + Rgrade + "," + Rclass + ",6," + val + ") "
+                + "else update Room set Rquitlock=" + val
+                + " where Rgrade=" + Rgrade + " and Rclass=" + Rclass;
+            DbHelperSQL.ExecuteSql(mysql);
         }
         public void SetRclassedit(int Rgrade, int Rclass,bool Rclassedit)
         {
@@ -1377,8 +1488,13 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public string GetRcid(int Rgrade, int Rclass)
         {
-            string mysql = "select Rcid from Room where Rset=1 and Rgrade=" + Rgrade + " and Rclass=" + Rclass;
-            return DbHelperSQL.FindString(mysql);
+            string mysql = "select Rcid from Room where Rset=1 and Rgrade=@Rgrade and Rclass=@Rclass";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            return DbHelperSQL.FindString(mysql, parameters);
         }
 
         /// <summary>
@@ -1422,8 +1538,13 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public string IsRopenRcid(int Rgrade, int Rclass)
         {
-            string mysql = "select Rcid from Room where Ropen=1 and Rgrade=" + Rgrade + " and Rclass=" + Rclass;
-            return DbHelperSQL.FindString(mysql);
+            string mysql = "select Rcid from Room where Ropen=1 and Rgrade=@Rgrade and Rclass=@Rclass";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            return DbHelperSQL.FindString(mysql, parameters);
         }
         public int initRshare()
         {

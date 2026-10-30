@@ -20,6 +20,9 @@ public partial class Teacher_courseshow : System.Web.UI.Page
             if (Request.QueryString["cid"] != null)
             {
                 CourseEditLink.NavigateUrl = "~/teacher/courseedit.aspx?cid=" + Request.QueryString["cid"].ToString();
+                CourseQfLink.NavigateUrl = "~/teacher/qfmanage.aspx?cid=" + Request.QueryString["cid"].ToString();
+                // 学案详情页 → 学生自评查看（带上 cid，进去自动定位到本学案第一个开了自评的环节）
+                HeroGaugeLink.Attributes["href"] = ResolveUrl("~/teacher/gaugeshow.aspx?cid=" + Request.QueryString["cid"].ToString());
             }
             if (Request.QueryString["cold"] != null)
             {
@@ -33,6 +36,9 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 CourseEditLink.Attributes["aria-disabled"] = "true";
                 CourseEditLink.Attributes["class"] += " is-disabled";
                 CourseEditLink.NavigateUrl = "#";
+                CourseQfLink.Attributes["aria-disabled"] = "true";
+                CourseQfLink.Attributes["class"] += " is-disabled";
+                CourseQfLink.NavigateUrl = "#";
                 ReadonlyNote.Attributes.Remove("hidden");
             }
         }
@@ -157,12 +163,23 @@ public partial class Teacher_courseshow : System.Web.UI.Page
 
         if (e.CommandName == "P")
         {
-            lbll.UpdateLshow(Lid);
+            if (ltype == "40")
+            {
+                // 收集表导航行只改 ListMenu，避免 UpdateLshow 联动 Mission 表
+                if (model.Lshow) lbll.CloseLshow(Lid); else lbll.OpenLshow(Lid);
+            }
+            else
+            {
+                lbll.UpdateLshow(Lid);
+            }
         }
         if (e.CommandName == "D")
         {
             switch (ltype)
             {
+                case "40"://数据收集表：只从导航移除，收集表与数据保留
+                    lbll.Delete(Lid);
+                    break;
                 case "1": case "5": case "6": case "8": case "10": case "11": case "12":
                 case "13": case "14": case "15": case "16": case "17": case "18": case "19":
                 case "20": case "21": case "22": case "23": case "24": case "25": case "26":
@@ -192,6 +209,13 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                     new LearnSite.BLL.Consoles().Delete(lxid);
                     lbll.Delete(Lid);
                     new LearnSite.BLL.Works().DeleteByLid(Lid);
+                    break;
+                case "41":
+                    // 整课评价：配置 + 学生已提交的评价记录 + 导航行一起清掉
+                    // （它没有 Works，所以不用删作品；GaugeFeedback 按 Flid 清）
+                    new LearnSite.BLL.GaugeTask().DeleteByLid(Lid);
+                    new LearnSite.BLL.GaugeFeedback().DeleteByFlid(Lid);
+                    lbll.Delete(Lid);
                     break;
             }
         }
@@ -387,6 +411,16 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                     img.ImageUrl = "~/images/wvote.png";
                     lbl.Text = "测验";
                     hl.NavigateUrl = "~/webform/exam.aspx?cid=" + Cid + "&eid=" + lxid + "&lid=" + lid + Cold;
+                    break;
+                case "40"://数据收集表：教师端进自己的环节页（含环节自评配置 + 学生收集页预览），不再跳学生页
+                    img.ImageUrl = "~/images/inquiry.png";
+                    lbl.Text = "收集";
+                    hl.NavigateUrl = "qfshow.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid + Cold;
+                    break;
+                case "41"://整课评价（列表里能直接点进去配）
+                    img.ImageUrl = "~/images/gaugeon.png";
+                    lbl.Text = "评价";
+                    hl.NavigateUrl = "gaugewhole.aspx?cid=" + Cid + "&lid=" + lid + Cold;
                     break;
             }
 
@@ -594,6 +628,64 @@ public partial class Teacher_courseshow : System.Web.UI.Page
             Response.Redirect(url, true);
         }
     }
+
+    /// <summary>
+    /// 「整课评价」卡片：学案里已经有整课评价就直接进它的配置页，没有就进配置页的「创建」态。
+    /// 建行（ListMenu Ltype=41）与预填默认条目统一放在 gaugewhole.aspx 里做，
+    /// 只保留一处逻辑，避免以后两边规则走偏。
+    /// </summary>
+    protected void LinkBtnWholeGauge_Click(object sender, EventArgs e)
+    {
+        int cid;
+        if (Request.QueryString["cid"] == null
+            || !Int32.TryParse(Request.QueryString["cid"].ToString(), out cid) || cid <= 0)
+        {
+            return;
+        }
+
+        int lid = FindWholeGaugeLid(cid);
+        string url = "~/teacher/gaugewhole.aspx?cid=" + cid.ToString();
+        if (lid > 0)
+        {
+            url = url + "&lid=" + lid.ToString();
+        }
+        Response.Redirect(url, false);
+    }
+
+    /// <summary>该学案下 Ltype=41 整课评价的 Lid（Lsort 最小的那条）；没有返回 0</summary>
+    private static int FindWholeGaugeLid(int cid)
+    {
+        if (cid <= 0)
+        {
+            return 0;
+        }
+        try
+        {
+            List<LearnSite.Model.ListMenu> list = new LearnSite.BLL.ListMenu()
+                .GetModelList("Lcid=" + cid.ToString() + " and Ltype=41");
+            if (list == null || list.Count == 0)
+            {
+                return 0;
+            }
+
+            int lid = 0;
+            int minSort = int.MaxValue;
+            for (int i = 0; i < list.Count; i++)
+            {
+                int s = list[i].Lsort.HasValue ? list[i].Lsort.Value : 0;
+                if (lid == 0 || s < minSort)
+                {
+                    lid = list[i].Lid;
+                    minSort = s;
+                }
+            }
+            return lid;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
     protected void LinkBtnAddExam_Click(object sender, EventArgs e)
     {
         if (Request.QueryString["cid"] != null)
@@ -740,6 +832,12 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 break;
             case "39"://课堂测验
                 url = "~/webform/exam.aspx?cid=" + Cid + "&eid=" + lxid + "&lid=" + lid;
+                break;
+            case "40"://数据收集表，回到收集表管理页
+                url = "qfmanage.aspx?qid=" + lxid;
+                break;
+            case "41"://整课评价
+                url = "gaugewhole.aspx?cid=" + Cid + "&lid=" + lid;
                 break;
             default://其余在线画布/自定义活动类型统一进入像素活动编辑器
                 url = "pixeledit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;

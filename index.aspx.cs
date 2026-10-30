@@ -8,6 +8,9 @@ public partial class index : System.Web.UI.Page
 {
     protected string SiteTitle { get; private set; }
 
+    // 版本自检缓存标记：true表示本进程已成功执行过一次verChecking
+    private static volatile bool verChecked = false;
+
     protected void Page_Load(object sender, EventArgs e)
     {
         SiteTitle = LearnSite.Common.XmlHelp.SiteTitle();
@@ -399,6 +402,10 @@ public partial class index : System.Web.UI.Page
     }
     private bool verChecking()
     {
+        // 版本自检结果在进程内缓存，同一AppDomain只执行一次，避免每次登录页加载都跑元数据查询
+        if (verChecked)
+            return true;
+
         if (!LearnSite.DBUtility.SqlHelper.DatabaseExist())
         {
             Response.Redirect("~/upgrade.aspx", false);
@@ -415,6 +422,17 @@ public partial class index : System.Web.UI.Page
             return false;
         }
 
+        // 迁移记录检查：_DbMigrations 中若仍存在未执行的迁移，同样提示并跳转升级页
+        if (LearnSite.DBUtility.DbMigration.HasPendingMigrations())
+        {
+            string ch = "检测到数据库有待执行的更新，现在将跳到更新程序UpGrade.aspx，请执行更新，不影响原有数据！";
+            LearnSite.Common.WordProcess.Alert(ch, this.Page);
+            Response.Redirect("~/upgrade.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
+            return false;
+        }
+
+        verChecked = true;
         return true;
     }
 

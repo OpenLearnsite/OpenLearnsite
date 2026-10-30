@@ -84,9 +84,15 @@
         <div style="width: 90%; margin: 0 auto;">
             <h2 style="text-align: center">上课时间修改</h2>
             <div class="form-group">
+                <span style="font-weight:bold;">作息表：</span>
+                <asp:DropDownList ID="ddlProfile" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlProfile_SelectedIndexChanged" style="padding:4px;font-size:11pt;"></asp:DropDownList>
+                <span id="profileRange" runat="server" style="margin-left:10px;color:#555;"></span>
+            </div>
+            <div class="form-group">
                 <asp:Button ID="btnAdd" runat="server" Text="添加节次" OnClick="btnAdd_Click" CssClass="btn" />
                 <asp:Button ID="btnBack" runat="server" Text="返回" OnClick="btnBack_Click" CssClass="btn" />
             </div>
+            <div class="form-group" style="color:#888;font-size:12px;">说明：学段与年级区间由管理员在「系统设置 - 作息学段」中维护；这里只修改各学段每节课的时间。</div>
             <asp:GridView ID="gvTimeSlots" runat="server" AutoGenerateColumns="false" 
                 DataKeyNames="SlotID" 
                 CssClass="grid-view" OnRowEditing="gvTimeSlots_RowEditing" 

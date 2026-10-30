@@ -13,6 +13,7 @@ public class CourseScheduleModel
     private string _className;
     private string _subject;
     private int _teacherID;
+    private int _profileID;
     private DateTime _createTime;
 
     public CourseScheduleModel()
@@ -68,6 +69,12 @@ public class CourseScheduleModel
     {
         get { return _teacherID; }
         set { _teacherID = value; }
+    }
+
+    public int ProfileID
+    {
+        get { return _profileID; }
+        set { _profileID = value; }
     }
 
     public DateTime CreateTime

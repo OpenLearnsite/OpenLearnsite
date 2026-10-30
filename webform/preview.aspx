@@ -91,6 +91,6 @@
     </div>
 
     <!-- 预览页面脚本 -->
-    <script src="preview.js"></script>
+    <script src="preview.js?v=20261001"></script>
 
 </asp:Content>

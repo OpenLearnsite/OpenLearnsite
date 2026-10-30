@@ -2588,7 +2588,8 @@ namespace LearnSite.DBUtility
                 aiStr.Append(" [ModelName] NVARCHAR(50) NULL, ");
                 aiStr.Append(" [ApiKey] NVARCHAR(200) NULL, ");
                 aiStr.Append(" [BaseUrl] NVARCHAR(200) NULL, ");
-                aiStr.Append(" [IsDefault] BIT DEFAULT 0 ");
+                aiStr.Append(" [IsDefault] BIT DEFAULT 0, ");
+                aiStr.Append(" [Hid] INT NULL ");
                 aiStr.Append(" )");
 
                 DbHelperSQL.ExecuteSql(aiStr.ToString());
@@ -3309,6 +3310,62 @@ namespace LearnSite.DBUtility
             }
         }
 
+        /// <summary>
+        /// 补丁 1921 — 作息表档案（学段）与年级区间，支持小学/初中/高中不同作息
+        /// </summary>
+        public static void UpdateTable1921()
+        {
+            // 1) 作息表档案
+            if (!DbHelperSQL.TabExists("TimeSlotProfiles"))
+            {
+                StringBuilder str = new StringBuilder();
+                str.Append(" CREATE TABLE [dbo].[TimeSlotProfiles] (");
+                str.Append(" [ProfileID] INT IDENTITY(1,1) PRIMARY KEY, ");
+                str.Append(" [ProfileName] NVARCHAR(50) NOT NULL, ");
+                str.Append(" [GradeFrom] INT NOT NULL DEFAULT 1, ");
+                str.Append(" [GradeTo] INT NOT NULL DEFAULT 12, ");
+                str.Append(" [DisplayOrder] INT NOT NULL DEFAULT 0 ");
+                str.Append(" )");
+                DbHelperSQL.ExecuteSql(str.ToString());
+            }
+
+            // 2) TimeSlots 增加 ProfileID
+            if (DbHelperSQL.TabExists("TimeSlots") && !DbHelperSQL.ColumnExists("TimeSlots", "ProfileID"))
+            {
+                DbHelperSQL.AddColumn("TimeSlots", "ProfileID", "int", null);
+            }
+
+            // 3) CourseSchedule 增加 ProfileID
+            if (DbHelperSQL.TabExists("CourseSchedule") && !DbHelperSQL.ColumnExists("CourseSchedule", "ProfileID"))
+            {
+                DbHelperSQL.AddColumn("CourseSchedule", "ProfileID", "int", null);
+            }
+
+            // 4) 保证至少一个默认档案，并回填现有数据，保持升级后行为不变
+            object profileCountObj = DbHelperSQL.GetSingle("SELECT COUNT(1) FROM TimeSlotProfiles");
+            int profileCount = profileCountObj != null ? Convert.ToInt32(profileCountObj) : 0;
+            if (profileCount == 0)
+            {
+                DbHelperSQL.ExecuteSql("INSERT INTO TimeSlotProfiles (ProfileName, GradeFrom, GradeTo, DisplayOrder) VALUES (N'默认作息', 1, 12, 0)");
+            }
+
+            object defaultProfileObj = DbHelperSQL.GetSingle("SELECT TOP 1 ProfileID FROM TimeSlotProfiles ORDER BY DisplayOrder, ProfileID");
+            if (defaultProfileObj != null && defaultProfileObj != DBNull.Value)
+            {
+                int defaultProfileId = Convert.ToInt32(defaultProfileObj);
+
+                if (DbHelperSQL.TabExists("TimeSlots"))
+                {
+                    DbHelperSQL.ExecuteSql("UPDATE TimeSlots SET ProfileID=" + defaultProfileId + " WHERE ProfileID IS NULL");
+                }
+
+                if (DbHelperSQL.TabExists("CourseSchedule"))
+                {
+                    DbHelperSQL.ExecuteSql("UPDATE CourseSchedule SET ProfileID=" + defaultProfileId + " WHERE ProfileID IS NULL");
+                }
+            }
+        }
+
         public static void UpdateTable1825()
         {
             string QuizTable = "Quiz";
@@ -3502,6 +3559,9 @@ namespace LearnSite.DBUtility
 
         public static void InitTimeSlots()
         {
+            // 确保作息表档案存在
+            UpdateTable1921();
+
             if (!DbHelperSQL.TabExists("TimeSlots"))
             {
                 StringBuilder sb = new StringBuilder();
@@ -3510,10 +3570,19 @@ namespace LearnSite.DBUtility
                 sb.Append("[SlotName] NVARCHAR(50) NOT NULL,");
                 sb.Append("[StartTime] NVARCHAR(10) NOT NULL,");
                 sb.Append("[EndTime] NVARCHAR(10) NOT NULL,");
+                sb.Append("[ProfileID] INT NULL,");
                 sb.Append("[DisplayOrder] INT NOT NULL DEFAULT 0");
                 sb.Append(")");
                 DbHelperSQL.ExecuteSql(sb.ToString());
             }
+
+            if (!DbHelperSQL.ColumnExists("TimeSlots", "ProfileID"))
+            {
+                DbHelperSQL.AddColumn("TimeSlots", "ProfileID", "int", null);
+            }
+
+            object defaultProfileObj = DbHelperSQL.GetSingle("SELECT TOP 1 ProfileID FROM TimeSlotProfiles ORDER BY DisplayOrder, ProfileID");
+            int defaultProfileId = (defaultProfileObj != null && defaultProfileObj != DBNull.Value) ? Convert.ToInt32(defaultProfileObj) : 0;
 
             object countObj = DbHelperSQL.GetSingle("SELECT COUNT(1) FROM TimeSlots");
             int count = countObj != null ? Convert.ToInt32(countObj) : 0;
@@ -3527,10 +3596,15 @@ namespace LearnSite.DBUtility
                 for (int i = 0; i < slotNames.Length; i++)
                 {
                     string sql = string.Format(
-                        "INSERT INTO TimeSlots (SlotName, StartTime, EndTime, DisplayOrder) VALUES ('{0}', '{1}:00', '{2}:00', {3})",
-                        slotNames[i], startTimes[i], endTimes[i], i + 1);
+                        "INSERT INTO TimeSlots (SlotName, StartTime, EndTime, ProfileID, DisplayOrder) VALUES ('{0}', '{1}:00', '{2}:00', {3}, {4})",
+                        slotNames[i], startTimes[i], endTimes[i], defaultProfileId, i + 1);
                     DbHelperSQL.ExecuteSql(sql);
                 }
+            }
+
+            if (defaultProfileId > 0)
+            {
+                DbHelperSQL.ExecuteSql("UPDATE TimeSlots SET ProfileID=" + defaultProfileId + " WHERE ProfileID IS NULL");
             }
         }
 
@@ -3609,6 +3683,806 @@ namespace LearnSite.DBUtility
                 sb.Append(" )");
                 DbHelperSQL.ExecuteSql(sb.ToString());
             }
+        }
+
+        /// <summary>
+        /// 补丁 1930 — 新增数据收集表 QfTask（收集任务，按学案可多个）与收集数据表 QfData（一学生一表一条，重复提交为修改）
+        /// </summary>
+        public static void UpdateTable1930()
+        {
+            if (!DbHelperSQL.TabExists("QfTask"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[QfTask] (");
+                sb.Append("[Qid] INT IDENTITY(1,1) PRIMARY KEY,");
+                sb.Append("[Qtitle] NVARCHAR(200) NOT NULL DEFAULT '',");
+                sb.Append("[Qcid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Qschema] NVARCHAR(MAX) NULL,");
+                sb.Append("[Qowner] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Qpublish] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Qdate] DATETIME NOT NULL DEFAULT GETDATE()");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+            if (!DbHelperSQL.IndexExists("QfTask", "IX_QfTask_Qcid"))
+            {
+                // 与 database/upgrade_qftask_1930.sql 对齐：按学案索引，供 Dal 列出本学案收集表
+                DbHelperSQL.ExecuteSql("CREATE NONCLUSTERED INDEX [IX_QfTask_Qcid] ON [dbo].[QfTask]([Qcid])");
+            }
+            if (!DbHelperSQL.TabExists("QfData"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[QfData] (");
+                sb.Append("[Did] INT IDENTITY(1,1) PRIMARY KEY,");
+                sb.Append("[Qid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Dsid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Dsnum] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb.Append("[Dsname] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb.Append("[Dgrade] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Dclass] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Dgroup] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Ddata] NVARCHAR(MAX) NULL,");
+                sb.Append("[Dtime] DATETIME NOT NULL DEFAULT GETDATE(),");
+                sb.Append("[Dip] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb.Append("CONSTRAINT [UQ_QfData_QidDsid] UNIQUE([Qid],[Dsid])");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+            if (!DbHelperSQL.IndexExists("QfData", "IX_QfData_Qid"))
+            {
+                DbHelperSQL.ExecuteSql("CREATE NONCLUSTERED INDEX [IX_QfData_Qid] ON [dbo].[QfData]([Qid])");
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1931 — 新增 CourseKB 表（学案-知识库绑定，AI 对话按课注入用）
+        /// </summary>
+        public static void UpdateTable1931()
+        {
+            if (!DbHelperSQL.TabExists("CourseKB"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[CourseKB] (");
+                sb.Append("[Id] INT IDENTITY(1,1) PRIMARY KEY,");
+                sb.Append("[Cid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[KbPath] NVARCHAR(255) NOT NULL DEFAULT '',");
+                sb.Append("[CreateTime] DATETIME NOT NULL DEFAULT GETDATE()");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+            if (!DbHelperSQL.IndexExists("CourseKB", "IX_CourseKB_Cid"))
+            {
+                // 与 database/upgrade_coursekb.sql 对齐：按学案索引，供 DAL 按 Cid 查询
+                DbHelperSQL.ExecuteSql("CREATE NONCLUSTERED INDEX [IX_CourseKB_Cid] ON [dbo].[CourseKB]([Cid])");
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1933 — QfData 增加数据分字段 Dscore
+        /// （-1 表示未打分；10/8/6/4/2/0 分别对应 A/B/C/D/E/F，满分 10 分）
+        /// </summary>
+        public static void UpdateTable1933()
+        {
+            if (!DbHelperSQL.ColumnExists("QfData", "Dscore"))
+            {
+                // 不用 AddColumn(...,-1)：那个重载里的 -1 是“不加 default”的哨兵，NOT NULL 列会建失败
+                DbHelperSQL.ExecuteSql("alter table QfData add Dscore int not null default -1");
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1934 — 修正 QfData.Dscore 的默认值与历史 0 分。
+        /// 该列早先用 default 0 建过，0 现在等于 F（最低等级），
+        /// 于是「未打分」的新提交显示成 F，加列时也已把当时的旧提交全部回填成 0。
+        /// 这里把默认约束改成 -1，并把被回填出来的 0 分统一改成 -1（未打分）。
+        /// </summary>
+        public static void UpdateTable1934()
+        {
+            if (!DbHelperSQL.ColumnExists("QfData", "Dscore"))
+                return;
+
+            // 默认约束名由系统生成，需要先查出来再删；一列最多一个默认约束
+            DbHelperSQL.ExecuteSql(
+                "declare @df sysname;" +
+                "select @df=dc.name from sys.default_constraints dc" +
+                " join sys.columns c on c.default_object_id=dc.object_id" +
+                " where dc.parent_object_id=object_id('QfData') and c.name='Dscore';" +
+                "if @df is not null exec('alter table QfData drop constraint '+@df);" +
+                "alter table QfData add default -1 for Dscore;");
+
+            // 历史 0 分来自建列时的 default 0 回填，不是老师真的打了 F
+            DbHelperSQL.ExecuteSql("update QfData set Dscore=-1 where Dscore=0");
+        }
+
+        /// <summary>
+        /// 补丁 1935 — examext 多题型改造（直连平台题库）：
+        ///  xztexam.exsource 标记试卷题目来源（0=旧 xztquesdb，1=ExamQuestion）；
+        ///  xztqutestrec.optstats 存放选项级选择分布 JSON（支持多选与超过4个选项）。
+        ///  xzt* 为 examext 独立附加表，可能未建，须先判表是否存在。
+        /// </summary>
+        public static void UpdateTable1935()
+        {
+            if (DbHelperSQL.TabExists("xztexam") && !DbHelperSQL.ColumnExists("xztexam", "exsource"))
+            {
+                DbHelperSQL.ExecuteSql("alter table xztexam add exsource int not null default 0");
+            }
+            if (DbHelperSQL.TabExists("xztqutestrec") && !DbHelperSQL.ColumnExists("xztqutestrec", "optstats"))
+            {
+                DbHelperSQL.ExecuteSql("alter table xztqutestrec add optstats nvarchar(max) null");
+            }
+        }
+
+        /// <summary>
+        /// 补丁 1936 — examext 随机练习题级选择表 xztrandqu：
+        ///  记录教师为随机练习勾选的平台题库题目（bankid + qid），有行即入选。
+        ///  xzt* 为 examext 独立附加表，未安装 examext 时不建表（以 xztunit 是否存在判定）。
+        /// </summary>
+        public static void UpdateTable1936()
+        {
+            if (!DbHelperSQL.TabExists("xztunit")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name='xztrandqu') " +
+                "CREATE TABLE [dbo].[xztrandqu](" +
+                "[bankid] [int] NOT NULL," +
+                "[qid] [bigint] NOT NULL," +
+                "CONSTRAINT [PK_xztrandqu] PRIMARY KEY CLUSTERED ([bankid] ASC, [qid] ASC))");
+        }
+
+        /// <summary>
+        /// 补丁 1937 — 加宽 xztstscore.examdata：
+        ///  该列原为 nchar(808)，题库试卷（exsource=1）在此保存学生作答 JSON，
+        ///  约 30 题即超长被截断，导致逐题明细分析只能统计到前若干题；
+        ///  改为 nvarchar(4000)，可容纳 50 题及以上试卷的完整作答。
+        ///  xztstscore 为 examext 附加表，未安装 examext 时不处理。
+        /// </summary>
+        public static void UpdateTable1937()
+        {
+            if (!DbHelperSQL.TabExists("xztstscore")) { return; }
+            // max_length>0 排除 nvarchar(max)(-1)；<8000 说明尚未加宽（nchar(808) 为 1616 字节）
+            DbHelperSQL.ExecuteSql(
+                "IF EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='xztstscore' AND c.name='examdata' AND c.max_length>0 AND c.max_length<8000) " +
+                "ALTER TABLE xztstscore ALTER COLUMN examdata nvarchar(4000) NOT NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1938 — 题库增加单元字段 ExamQuestionBank.Unit（题库分类改为 年级 + 单元）
+        /// </summary>
+        public static void UpdateTable1938()
+        {
+            if (!DbHelperSQL.TabExists("ExamQuestionBank")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='ExamQuestionBank' AND c.name='Unit') " +
+                "ALTER TABLE ExamQuestionBank ADD [Unit] nvarchar(100) NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1939 — 导航表增加隐藏标记 ListMenu.Lhide
+        /// 发布(Lshow)=是否出现在 start.aspx 与学生导航；隐藏(Lhide)=学生看得到栏目名称但点不进去
+        /// </summary>
+        public static void UpdateTable1939()
+        {
+            if (!DbHelperSQL.TabExists("ListMenu")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='ListMenu' AND c.name='Lhide') " +
+                "ALTER TABLE ListMenu ADD [Lhide] bit NOT NULL DEFAULT 0");
+        }
+
+        /// <summary>
+        /// 补丁 1940 — 登录链高并发 CPU 优化：为热点表补充缺失索引
+        /// Signin 约 200 万行，登录签到按 Qsid+日期 查询/更新原先走全表扫描
+        /// </summary>
+        public static void UpdateTable1940()
+        {
+            if (DbHelperSQL.TabExists("Signin"))
+            {
+                if (!DbHelperSQL.IndexExists("Signin", "IX_Signin_Qsid_Date"))
+                    DbHelperSQL.ExecuteSql("create nonclustered index IX_Signin_Qsid_Date on Signin (Qsid asc, Qyear asc, Qmonth asc, Qday asc)");
+                if (!DbHelperSQL.IndexExists("Signin", "IX_Signin_Date"))
+                    DbHelperSQL.ExecuteSql("create nonclustered index IX_Signin_Date on Signin (Qyear asc, Qmonth asc, Qday asc) include (Qsid)");
+                if (!DbHelperSQL.IndexExists("Signin", "IX_Signin_Qnum_Qdate"))
+                    DbHelperSQL.ExecuteSql("create nonclustered index IX_Signin_Qnum_Qdate on Signin (Qnum asc, Qdate asc)");
+            }
+            if (DbHelperSQL.TabExists("Students") && !DbHelperSQL.IndexExists("Students", "IX_Students_Snum"))
+                DbHelperSQL.ExecuteSql("create nonclustered index IX_Students_Snum on Students (Snum asc)");
+            if (DbHelperSQL.TabExists("Computers") && !DbHelperSQL.IndexExists("Computers", "IX_Computers_Pip"))
+                DbHelperSQL.ExecuteSql("create nonclustered index IX_Computers_Pip on Computers (Pip asc)");
+        }
+
+        /// <summary>
+        /// 补丁 1941 — 教室表增加"教师推送栏目"标记 Room.Rlid / Rpushtime
+        /// 教师在上课页点击某个栏目推送给学生后，学生端轮询按本班读取并统一跳转到该栏目
+        /// </summary>
+        public static void UpdateTable1941()
+        {
+            if (!DbHelperSQL.TabExists("Room")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Room' AND c.name='Rlid') " +
+                "ALTER TABLE Room ADD [Rlid] int NOT NULL DEFAULT 0");
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Room' AND c.name='Rpushtime') " +
+                "ALTER TABLE Room ADD [Rpushtime] datetime NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1942 — 教室表增加"学生导航栏目位置"标记 Room.Rnavpos
+        /// 0=顶部（默认，学案导航条在顶部），1=左侧（悬浮固定在活动内容左侧）
+        /// </summary>
+        public static void UpdateTable1942()
+        {
+            if (!DbHelperSQL.TabExists("Room")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Room' AND c.name='Rnavpos') " +
+                "ALTER TABLE Room ADD [Rnavpos] int NOT NULL DEFAULT 0");
+        }
+
+        /// <summary>
+        /// 补丁 1943 — 教师表增加"评分权重设置"字段 Teacher.Hscoreweight
+        /// 以逗号分隔的短串保存 pingjia.aspx 的 7 项权重与各项勾选，供该教师跨设备复用
+        /// </summary>
+        public static void UpdateTable1943()
+        {
+            if (!DbHelperSQL.TabExists("Teacher")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Teacher' AND c.name='Hscoreweight') " +
+                "ALTER TABLE Teacher ADD [Hscoreweight] nvarchar(500) NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1945 — AIProvider 增加 Hid（归属教师账号）字段：
+        /// API Key 与「教师账号 + 其管辖班级」绑定，学生按班级归到教师后取该教师的默认 Provider。
+        /// 历史记录 Hid 为 NULL，不再对任何教师可见（需教师各自重新配置）。
+        /// </summary>
+        public static void UpdateTable1945()
+        {
+            if (!DbHelperSQL.TabExists("AIProvider")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='AIProvider' AND c.name='Hid') " +
+                "ALTER TABLE AIProvider ADD [Hid] int NULL");
+        }
+
+        /// <summary>
+        /// 补丁 1946 — 活动表增加"完成方式"标记 Mission.Mdatacollect
+        /// 0=普通记录（默认，学生点「保存」上传作品后算完成课堂活动任务）；
+        /// 1=数据收集（学生在其收集页提交数据后即算完成课堂活动任务）
+        /// </summary>
+        public static void UpdateTable1946()
+        {
+            if (!DbHelperSQL.TabExists("Mission")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Mission' AND c.name='Mdatacollect') " +
+                "ALTER TABLE Mission ADD [Mdatacollect] bit NOT NULL DEFAULT 0");
+        }
+
+        /// <summary>
+        /// 补丁 1947 — 教室表增加「锁定成员退组」标记 Room.Rquitlock
+        /// 默认 1（与分组页「锁定成员退组」默认勾选一致）：锁定时学生不能在「我的小组」自行退组，
+        /// 教师可在 teacher/grouping.aspx 取消勾选放行；状态按年级+班级持久化，不再是页面临时状态。
+        /// </summary>
+        public static void UpdateTable1947()
+        {
+            if (!DbHelperSQL.TabExists("Room")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Room' AND c.name='Rquitlock') " +
+                "ALTER TABLE Room ADD [Rquitlock] bit NOT NULL DEFAULT 1");
+        }
+
+        /// <summary>
+        /// 补丁 1944 — 把 examext 附加表纳入统一迁移，升级/全新安装时自动补建，
+        /// 无需再手工执行 examext/帮助说明/Createxztdb.sql。
+        /// 结构取 examext 现有最新形态（含 xztexam.exsource、xztqutestrec.optstats、
+        /// xztstscore.examdata nvarchar(4000) 与 xztrandqu），逐表「不存在才建」，幂等可重复执行。
+        /// </summary>
+        public static void UpdateTable1944()
+        {
+            string[,] tables = new string[,] {
+                { "xztunit",
+                  "CREATE TABLE [dbo].[xztunit](" +
+                  "[unitid] [int] NOT NULL," +
+                  "[unitname] [nchar](20) NOT NULL," +
+                  "[isrand] [int] NOT NULL DEFAULT ((0))," +
+                  "[isfree] [int] NOT NULL DEFAULT ((0))," +
+                  "[memo] [nchar](200) NULL," +
+                  "CONSTRAINT [PK_xztunit] PRIMARY KEY CLUSTERED ([unitid] ASC))" },
+                { "xztquesdb",
+                  "CREATE TABLE [dbo].[xztquesdb](" +
+                  "[xztid] [int] IDENTITY(1,1) NOT NULL," +
+                  "[unitid] [int] NOT NULL," +
+                  "[xztques] [nchar](520) NOT NULL DEFAULT (N'题目数据待添加编辑')," +
+                  "[xztqa] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑')," +
+                  "[xztqb] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑')," +
+                  "[xztqc] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑')," +
+                  "[xztqd] [nchar](100) NOT NULL DEFAULT (N'选项数据待编辑')," +
+                  "[xztansw] [nchar](4) NOT NULL DEFAULT (N'A')," +
+                  "[isrand] [int] NOT NULL DEFAULT ((0))," +
+                  "[isdel] [int] NOT NULL DEFAULT ((0))," +
+                  "[xztmode] [int] NOT NULL DEFAULT ((1))," +
+                  "[xztlayer] [int] NOT NULL DEFAULT ((1))," +
+                  "[xztcreat] [int] NOT NULL DEFAULT ((0)))" },
+                { "xztimgdb",
+                  "CREATE TABLE [dbo].[xztimgdb](" +
+                  "[imgid] [int] IDENTITY(1,1) NOT NULL," +
+                  "[imgfile] [nchar](30) NOT NULL," +
+                  "[imgdate] [smalldatetime] NULL," +
+                  "[imguper] [nchar](10) NULL)" },
+                { "xztexam",
+                  "CREATE TABLE [dbo].[xztexam](" +
+                  "[examid] [int] IDENTITY(1,1) NOT NULL," +
+                  "[title] [nchar](30) NOT NULL DEFAULT (N'untitle')," +
+                  "[examdata] [nchar](808) NULL DEFAULT (N'0')," +
+                  "[exassign] [nchar](400) NULL DEFAULT ((0))," +
+                  "[exmaxtime] [int] NOT NULL DEFAULT ((0))," +
+                  "[exminpro] [int] NOT NULL DEFAULT ((50))," +
+                  "[exresub] [int] NOT NULL DEFAULT ((0))," +
+                  "[exunit] [int] NOT NULL DEFAULT ((0))," +
+                  "[exrange] [int] NOT NULL DEFAULT ((1))," +
+                  "[exsort] [int] NOT NULL DEFAULT ((1))," +
+                  "[exoption] [int] NOT NULL DEFAULT ((1))," +
+                  "[exsource] [int] NOT NULL DEFAULT ((0))," +
+                  "[isdel] [int] NOT NULL DEFAULT ((0))," +
+                  "[excreator] [int] NOT NULL DEFAULT ((1))," +
+                  "[exdate] [smalldatetime] NULL)" },
+                { "xztqutestrec",
+                  "CREATE TABLE [dbo].[xztqutestrec](" +
+                  "[stid] [int] NOT NULL," +
+                  "[xztquid] [int] NOT NULL DEFAULT ((0))," +
+                  "[oks] [int] NOT NULL DEFAULT ((0))," +
+                  "[ers] [int] NOT NULL DEFAULT ((0))," +
+                  "[asels] [int] NOT NULL DEFAULT ((0))," +
+                  "[bsels] [int] NOT NULL DEFAULT ((0))," +
+                  "[csels] [int] NOT NULL DEFAULT ((0))," +
+                  "[dsels] [int] NOT NULL DEFAULT ((0))," +
+                  "[optstats] [nvarchar](max) NULL)" },
+                { "xztstscore",
+                  "CREATE TABLE [dbo].[xztstscore](" +
+                  "[stid] [int] NOT NULL," +
+                  "[examid] [int] NOT NULL," +
+                  "[testdate] [smalldatetime] NULL," +
+                  "[testcj] [int] NOT NULL DEFAULT ((0))," +
+                  "[examdata] [nvarchar](4000) NOT NULL," +
+                  "[testbh] [int] NOT NULL DEFAULT ((1)))" },
+                { "xztsysset",
+                  "CREATE TABLE [dbo].[xztsysset](" +
+                  "[syssetid] [int] IDENTITY(1,1) NOT NULL," +
+                  "[setname] [nchar](20) NOT NULL," +
+                  "[setdata] [nchar](40) NOT NULL DEFAULT (N'-')," +
+                  "CONSTRAINT [PK_xztsysset] PRIMARY KEY CLUSTERED ([setname] ASC))" },
+                { "xztrandqu",
+                  "CREATE TABLE [dbo].[xztrandqu](" +
+                  "[bankid] [int] NOT NULL," +
+                  "[qid] [bigint] NOT NULL," +
+                  "CONSTRAINT [PK_xztrandqu] PRIMARY KEY CLUSTERED ([bankid] ASC, [qid] ASC))" }
+            };
+
+            for (int i = 0; i < tables.GetLength(0); i++)
+            {
+                if (!DbHelperSQL.TabExists(tables[i, 0]))
+                {
+                    DbHelperSQL.ExecuteSql(tables[i, 1]);
+                }
+            }
+
+            // 兜底：1935/1936/1937 的版本号小于 1944，在全新装库时会先于本迁移执行且因表不存在而被跳过。
+            // 建表完成后重新调用一次（各自带列/表存在性保护，幂等），确保「对这几个表加列」的动作
+            // 一定发生在建表之后，避免表已存在但迁移已被记为 applied 时缺列。
+            UpdateTable1935(); // xztexam.exsource、xztqutestrec.optstats
+            UpdateTable1936(); // xztrandqu
+            UpdateTable1937(); // xztstscore.examdata 加宽
+        }
+
+        /// <summary>
+        /// 补丁 1932 — 新增学生AI对话记录表 AIChatLog（按学生+天一天一条）与管控状态表 AIChatGuard（按学生一条）
+        /// </summary>
+        public static void UpdateTable1932()
+        {
+            if (!DbHelperSQL.TabExists("AIChatLog"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[AIChatLog] (");
+                sb.Append("[Id] INT IDENTITY(1,1) PRIMARY KEY,");
+                sb.Append("[Sid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Snum] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb.Append("[Sname] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb.Append("[Sgrade] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Sclass] INT NOT NULL DEFAULT 0,");
+                sb.Append("[Cid] INT NOT NULL DEFAULT 0,");
+                sb.Append("[LogDate] DATETIME NOT NULL DEFAULT GETDATE(),");
+                sb.Append("[Content] NVARCHAR(MAX) NOT NULL DEFAULT '',");
+                sb.Append("[MsgCount] INT NOT NULL DEFAULT 0,");
+                sb.Append("[RiskScore] INT NOT NULL DEFAULT 0,");
+                sb.Append("[RiskEvents] NVARCHAR(MAX) NOT NULL DEFAULT '',");
+                sb.Append("[CreateTime] DATETIME NOT NULL DEFAULT GETDATE(),");
+                sb.Append("[UpdateTime] DATETIME NOT NULL DEFAULT GETDATE(),");
+                sb.Append("CONSTRAINT [UQ_AIChatLog_SidDate] UNIQUE([Sid],[LogDate])");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+            if (!DbHelperSQL.TabExists("AIChatGuard"))
+            {
+                StringBuilder sb2 = new StringBuilder();
+                sb2.Append("CREATE TABLE [dbo].[AIChatGuard] (");
+                sb2.Append("[Id] INT IDENTITY(1,1) PRIMARY KEY,");
+                sb2.Append("[Sid] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[Snum] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb2.Append("[Sname] NVARCHAR(50) NOT NULL DEFAULT '',");
+                sb2.Append("[Sgrade] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[Sclass] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[Status] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[WarnedAt] DATETIME NULL,");
+                sb2.Append("[BlockedAt] DATETIME NULL,");
+                sb2.Append("[AutoRecoverAt] DATETIME NULL,");
+                sb2.Append("[ManualBlock] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[Reason] NVARCHAR(400) NOT NULL DEFAULT '',");
+                sb2.Append("[FloodCount] INT NOT NULL DEFAULT 0,");
+                sb2.Append("[FloodWindowStart] DATETIME NULL,");
+                sb2.Append("[UpdateTime] DATETIME NOT NULL DEFAULT GETDATE(),");
+                sb2.Append("CONSTRAINT [UQ_AIChatGuard_Sid] UNIQUE([Sid])");
+                sb2.Append(")");
+                DbHelperSQL.ExecuteSql(sb2.ToString());
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.17：Signin.Qnote 由 nvarchar(50) 扩到 200。
+        ///
+        ///   为什么必须扩：v62 起课堂评价口径统一为**累加**，评语按 "; +评语" 逐条拼接
+        ///   （Dal.Signin.AddAttitudeScoreList / SelectedAddAttitudeScore），
+        ///   每条约 9 个字符 ⇒ 50 字符撑到第 5、6 条就满，再写会被截断。
+        ///
+        ///   幂等：读 sys.columns 判断当前长度（nvarchar 的 max_length 是**字节**数，
+        ///   200 字符 = 400 字节），已经够长就直接返回，可安全重复执行。
+        ///
+        ///   ⚠️ 版本号说明：本机迁移号 1.9.3.2/1.9.3.3 已被占用（AIChatLog / QfData.Dscore），
+        ///      故本补丁的 Qnote / SigninScore 顺延为 1.9.4.17 / 1.9.4.18。
+        /// </summary>
+        public static void UpdateTable1948()
+        {
+            if (!DbHelperSQL.TabExists("Signin"))
+            {
+                return;   // 连签到表都没有，无从扩起
+            }
+            if (!DbHelperSQL.ColumnExists("Signin", "Qnote"))
+            {
+                return;
+            }
+            int len = DbHelperSQL.FindNum("select max_length from sys.columns where object_id=OBJECT_ID('Signin') and name='Qnote'");
+            if (len >= 400)
+            {
+                return;   // 已经是 nvarchar(200)+
+            }
+            DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Signin] ALTER COLUMN [Qnote] NVARCHAR(200) NULL");
+        }
+
+        /// <summary>
+        /// 1.9.4.18：课堂表现分**逐条明细**表。
+        ///
+        ///   背景：v62 起分值只累加在 Signin.Qattitude，评语拼在 Qnote 里，
+        ///   老师看不到「这节课到底加过哪几条」，也没法只删其中一条。
+        ///   本表每加/扣一次写一行；删除一行时把分值扣回、评语去掉那一条。
+        ///
+        ///   幂等：表已存在直接返回，可重复执行。
+        /// </summary>
+        public static void UpdateTable1949()
+        {
+            if (DbHelperSQL.TabExists("SigninScore"))
+            {
+                return;
+            }
+            DbHelperSQL.ExecuteSql(@"
+CREATE TABLE [dbo].[SigninScore](
+    [Scid]    INT IDENTITY(1,1) NOT NULL,
+    [Qid]     INT           NOT NULL DEFAULT(0),
+    [Qsid]    INT           NOT NULL DEFAULT(0),
+    [Qnum]    NVARCHAR(50)  NULL,
+    [Qname]   NVARCHAR(50)  NULL,
+    [Scdate]  DATETIME      NULL,
+    [Sscore]  INT           NOT NULL DEFAULT(0),
+    [Snote]   NVARCHAR(200) NULL,
+    [Ssource] NVARCHAR(20)  NULL,
+    CONSTRAINT [PK_SigninScore] PRIMARY KEY CLUSTERED ([Scid] ASC)
+)");
+            DbHelperSQL.ExecuteSql("CREATE INDEX [IX_SigninScore_Qid] ON [dbo].[SigninScore]([Qid])");
+        }
+
+        /// <summary>
+        /// 1.9.4.19：数据收集表（qf）计入课堂评价 —— 给 QfTask / QfData 补列，并把 Dscore 由
+        /// 「-1 未打分」改造为「NULL 未判分」，以与课堂评价结算口径对齐。
+        ///
+        ///   QfTask.Qaswork  这张表算不算「本学案的一件作品」（默认 0 = 不算 ⇒ 升级后行为零变化）
+        ///   QfTask.Qfull    这张表的标准满分（老师填）
+        ///   QfData.Dscore   该生本次得分（NULL = 没上报 / 支架没判分 ⇒ 该件记 0%）
+        ///   QfData.Dfull    该生本次满分快照（每人存一份 ⇒ 老师日后改满分不追改历史成绩）
+        ///
+        ///   幂等：逐列 ColumnExists 判断；Dscore 改可空前先摘掉旧默认约束，可安全重复执行。
+        ///   回填只动「Dscore 为空且能从 Ddata 解析出分」的行，且失败不影响主流程。
+        /// </summary>
+        public static void UpdateTable1950()
+        {
+            if (DbHelperSQL.TabExists("QfTask"))
+            {
+                if (!DbHelperSQL.ColumnExists("QfTask", "Qaswork"))
+                {
+                    DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[QfTask] ADD [Qaswork] BIT NOT NULL CONSTRAINT [DF_QfTask_Qaswork] DEFAULT(0)");
+                }
+                if (!DbHelperSQL.ColumnExists("QfTask", "Qfull"))
+                {
+                    DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[QfTask] ADD [Qfull] INT NOT NULL CONSTRAINT [DF_QfTask_Qfull] DEFAULT(0)");
+                }
+            }
+
+            if (DbHelperSQL.TabExists("QfData"))
+            {
+                if (!DbHelperSQL.ColumnExists("QfData", "Dfull"))
+                {
+                    DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[QfData] ADD [Dfull] INT NOT NULL CONSTRAINT [DF_QfData_Dfull] DEFAULT(0)");
+                }
+                if (DbHelperSQL.ColumnExists("QfData", "Dscore"))
+                {
+                    // 老库 Dscore 是 int not null default -1：必须摘默认约束并改为可空，
+                    // 否则 NULL 写不进去、课堂评价结算会把「未判分」当成 -100% 一律算 0。
+                    DbHelperSQL.ExecuteSql(
+                        "declare @df sysname;" +
+                        "select @df=dc.name from sys.default_constraints dc " +
+                        "  join sys.columns c on c.default_object_id=dc.object_id " +
+                        " where dc.parent_object_id=object_id('QfData') and c.name='Dscore';" +
+                        "if @df is not null exec('alter table QfData drop constraint '+@df);" +
+                        "alter table QfData alter column Dscore int null;" +
+                        "update QfData set Dscore=null where Dscore=-1;");
+                }
+            }
+
+            BackfillQfScore();
+        }
+
+        /// <summary>
+        /// 回填 QfData.Dscore / Dfull：解析 Ddata 里的 score.total（现行教学支架）。
+        /// 老支架（扁平键）没有 score 对象 ⇒ 解析失败即跳过，Dscore 保持 NULL。
+        /// 只处理 Dscore 为空的行，重复跑不会覆盖已有值。
+        /// </summary>
+        private static void BackfillQfScore()
+        {
+            try
+            {
+                if (!DbHelperSQL.TabExists("QfData") || !DbHelperSQL.ColumnExists("QfData", "Dscore"))
+                {
+                    return;
+                }
+                DataTable dt = DbHelperSQL.Query(
+                    "select Did, Ddata from QfData where Dscore is null and Ddata is not null and Ddata <> ''").Tables[0];
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    int got, full;
+                    if (!LearnSite.Common.QfScore.TryParse(Convert.ToString(row["Ddata"]), out got, out full))
+                        continue;
+                    if (got < 0)
+                        continue;
+
+                    SqlParameter[] ps = {
+                        new SqlParameter("@Dscore", SqlDbType.Int, 4),
+                        new SqlParameter("@Dfull", SqlDbType.Int, 4),
+                        new SqlParameter("@Did", SqlDbType.Int, 4)};
+                    ps[0].Value = got;
+                    ps[1].Value = full > 0 ? full : 0;
+                    ps[2].Value = Convert.ToInt32(row["Did"]);
+
+                    DbHelperSQL.ExecuteSql("update QfData set Dscore=@Dscore,Dfull=@Dfull where Did=@Did", ps);
+                }
+            }
+            catch
+            {
+                // 回填失败不影响主流程：列已经加好，新提交照常写分，老师改满分时也会再补一次
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.20：新增环节评价配置表 GaugeTask，并为 GaugeFeedback 增加评价角色相关字段
+        /// （Frole 0=自评/1=组内互评/2=教师评价、Fterm 学期、Flid 环节），同时加宽若干文本列。
+        /// 幂等：表用 TabExists、列用 ColumnExists 判断，可安全重复执行。
+        /// </summary>
+        public static void UpdateTable1951()
+        {
+            if (!DbHelperSQL.TabExists("GaugeTask"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[GaugeTask] (");
+                sb.Append("[Tid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,");
+                sb.Append("[Thid] INT NULL,");
+                sb.Append("[Tterm] INT NULL,");
+                sb.Append("[Tcid] INT NULL,");
+                sb.Append("[Tlid] INT NULL,");
+                sb.Append("[Tmid] INT NULL,");
+                sb.Append("[Tltype] INT NULL,");
+                sb.Append("[Tself] BIT NULL DEFAULT(0),");
+                sb.Append("[TselfGid] INT NULL DEFAULT(0),");
+                sb.Append("[TselfItems] NVARCHAR(2000) NULL,");
+                sb.Append("[Tpeer] BIT NULL DEFAULT(0),");
+                sb.Append("[TpeerGid] INT NULL DEFAULT(0),");
+                sb.Append("[TpeerItems] NVARCHAR(2000) NULL,");
+                sb.Append("[Tdate] DATETIME NULL");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE NONCLUSTERED INDEX [IX_GaugeTask_Tlid] ON [dbo].[GaugeTask]([Tlid] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+
+            // 自评与互评共用 GaugeFeedback，用 Frole 区分评价角色
+            if (!DbHelperSQL.ColumnExists("GaugeFeedback", "Frole"))
+            {
+                // 老数据都是作品互评，默认置 1，保持既有互评统计口径不变
+                DbHelperSQL.AddColumn("GaugeFeedback", "Frole", "int", 1);
+            }
+            if (!DbHelperSQL.ColumnExists("GaugeFeedback", "Fterm"))
+            {
+                DbHelperSQL.AddColumn("GaugeFeedback", "Fterm", "int", 0);
+            }
+            if (!DbHelperSQL.ColumnExists("GaugeFeedback", "Flid"))
+            {
+                DbHelperSQL.AddColumn("GaugeFeedback", "Flid", "int", 0);
+            }
+
+            // AddColumn 生成的是「add 列 int default 1」。SQL Server 对「可空列 + 未带 WITH VALUES」
+            // 不会把默认值回填到既有行（既有行仍是 NULL），所以这里显式补一次，幂等可重复执行。
+            DbHelperSQL.ExecuteSql("update GaugeFeedback set Frole=1 where Frole is null");
+
+            // 评价项描述原来是 nvarchar(50)，写不下长句；自评要一次记录整份量规的选中项，50 字符不够。
+            DbHelperSQL.WidenColumn("GaugeItem", "Mitem", "nvarchar(200)");
+            DbHelperSQL.WidenColumn("Gauge", "Gtitle", "nvarchar(200)");
+            DbHelperSQL.WidenColumn("GaugeFeedback", "Fselect", "nvarchar(500)");
+        }
+
+        /// <summary>
+        /// 1.9.4.21：回填 GaugeFeedback.Frole（历史作品互评记录统一置 1），幂等可重复执行。
+        /// </summary>
+        public static void UpdateTable1952()
+        {
+            if (!DbHelperSQL.TabExists("GaugeFeedback") || !DbHelperSQL.ColumnExists("GaugeFeedback", "Frole"))
+            {
+                return;
+            }
+            DbHelperSQL.ExecuteSql("update GaugeFeedback set Frole=1 where Frole is null");
+        }
+
+        /// <summary>
+        /// 1.9.4.22：课堂评价配置从 website.xml 改为数据库存储。
+        ///   GaugeConfig      —— 23 个 Gauge* 键值（权重/折算/附加分/等第/素养维度）
+        ///   GaugeScoreOption —— 快捷评语（原 ScoreOptions 整段 JSON 拆成行）
+        /// 迁移只建表，不写数据：首次读取时由 GaugeConfig / GaugeScoreOption 自动从
+        /// website.xml 导入现有值，避免用户已经调好的参数被默认值覆盖。
+        /// 幂等：IF NOT EXISTS 判断，可重复执行。
+        /// </summary>
+        public static void UpdateTable1953()
+        {
+            if (!DbHelperSQL.TabExists("GaugeConfig"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[GaugeConfig] (");
+                sb.Append("[Gkey] NVARCHAR(64) NOT NULL PRIMARY KEY,");
+                sb.Append("[Gvalue] NVARCHAR(MAX) NOT NULL,");
+                sb.Append("[Ggroup] NVARCHAR(32) NULL,");
+                sb.Append("[Gdesc] NVARCHAR(200) NULL,");
+                sb.Append("[Gsort] INT NOT NULL DEFAULT(0),");
+                sb.Append("[Gupdate] DATETIME NOT NULL DEFAULT(GETDATE())");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+
+            if (!DbHelperSQL.TabExists("GaugeScoreOption"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[GaugeScoreOption] (");
+                sb.Append("[Oid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,");
+                sb.Append("[Okind] NVARCHAR(8) NOT NULL,");
+                sb.Append("[Oname] NVARCHAR(50) NOT NULL,");
+                sb.Append("[Oscore] INT NOT NULL,");
+                sb.Append("[Oicon] NVARCHAR(16) NULL,");
+                sb.Append("[Osort] INT NOT NULL DEFAULT(0),");
+                sb.Append("[Oenabled] BIT NOT NULL DEFAULT(1)");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE NONCLUSTERED INDEX [IX_GaugeScoreOption_Kind] ON [dbo].[GaugeScoreOption]([Okind] ASC, [Osort] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.23：自定义座位排版。
+        ///   SeatLayout     —— 每个班级一套布局（行数/列数）
+        ///   SeatLayoutItem —— 学生在布局中的固定位置（Px=列、Py=行）
+        /// 幂等：IF NOT EXISTS 判断，可重复执行。
+        /// </summary>
+        public static void UpdateTable1954()
+        {
+            if (!DbHelperSQL.TabExists("SeatLayout"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[SeatLayout] (");
+                sb.Append("[Slid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,");
+                sb.Append("[Sgrade] INT NOT NULL,");
+                sb.Append("[Sclass] INT NOT NULL,");
+                sb.Append("[Slrows] INT NOT NULL DEFAULT(6),");
+                sb.Append("[Slcols] INT NOT NULL DEFAULT(6),");
+                sb.Append("[Slupdate] DATETIME NOT NULL DEFAULT(GETDATE())");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE UNIQUE INDEX [UX_SeatLayout_Class] ON [dbo].[SeatLayout]([Sgrade] ASC, [Sclass] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+
+            if (!DbHelperSQL.TabExists("SeatLayoutItem"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[SeatLayoutItem] (");
+                sb.Append("[Siid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,");
+                sb.Append("[Sgrade] INT NOT NULL,");
+                sb.Append("[Sclass] INT NOT NULL,");
+                sb.Append("[Sid] INT NULL,");
+                sb.Append("[Snum] NVARCHAR(50) NOT NULL,");
+                sb.Append("[Sname] NVARCHAR(50) NULL,");
+                sb.Append("[Px] INT NOT NULL,");
+                sb.Append("[Py] INT NOT NULL");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE UNIQUE INDEX [UX_SeatLayoutItem_Cell] ON [dbo].[SeatLayoutItem]([Sgrade] ASC, [Sclass] ASC, [Px] ASC, [Py] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE INDEX [IX_SeatLayoutItem_Class] ON [dbo].[SeatLayoutItem]([Sgrade] ASC, [Sclass] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.24：列间距配置（按班级 + 视图）。
+        ///   SeatColGap —— Sview: 3=机房视图、4=环境视图；
+        ///   Sgaps 存 N-1 个 0-60 的像素值（第 1 与第 2 列之间、第 2 与第 3 列之间…），逗号分隔。
+        /// 幂等：IF NOT EXISTS 判断，可重复执行。
+        /// </summary>
+        public static void UpdateTable1955()
+        {
+            if (!DbHelperSQL.TabExists("SeatColGap"))
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.Append("CREATE TABLE [dbo].[SeatColGap] (");
+                sb.Append("[Gid] INT IDENTITY(1,1) NOT NULL PRIMARY KEY,");
+                sb.Append("[Sgrade] INT NOT NULL,");
+                sb.Append("[Sclass] INT NOT NULL,");
+                sb.Append("[Sview] INT NOT NULL,");
+                sb.Append("[Sgaps] NVARCHAR(200) NOT NULL DEFAULT(''),");
+                sb.Append("[Supdate] DATETIME NOT NULL DEFAULT(GETDATE())");
+                sb.Append(")");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+                sb.Length = 0;
+                sb.Append("CREATE UNIQUE INDEX [UX_SeatColGap_View] ON [dbo].[SeatColGap]([Sgrade] ASC, [Sclass] ASC, [Sview] ASC)");
+                DbHelperSQL.ExecuteSql(sb.ToString());
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.25：教师表增加签到视图偏好字段 Teacher.Hsignsort。
+        /// 记录教师上次选择的视图（4=环境视图、3=机房视图、0/1/2=其他排序），
+        /// 退出登录后再次登录仍回显同一个视图。NULL 表示未设置，按 3（机房视图）处理。
+        /// 幂等：IF NOT EXISTS 判断，可重复执行。
+        /// </summary>
+        public static void UpdateTable1956()
+        {
+            if (!DbHelperSQL.TabExists("Teacher")) { return; }
+            DbHelperSQL.ExecuteSql(
+                "IF NOT EXISTS (SELECT 1 FROM sys.columns c JOIN sys.tables t ON c.object_id=t.object_id " +
+                "WHERE t.name='Teacher' AND c.name='Hsignsort') " +
+                "ALTER TABLE Teacher ADD [Hsignsort] int NULL");
         }
     }
 }

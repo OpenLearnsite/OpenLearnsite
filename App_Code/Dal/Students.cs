@@ -28,8 +28,11 @@ namespace LearnSite.DAL
 
         public bool isRlogin(string Snum)
         {
-            string strSql = "select count(1) from Students,Room where Students.Snum='" + Snum + "' and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass and Room.Rlogin=1";
-            object obj = DbHelperSQL.GetSingle(strSql);
+            string strSql = "select count(1) from Students,Room where Students.Snum=@Snum and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass and Room.Rlogin=1";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Snum", SqlDbType.NVarChar,50)};
+            parameters[0].Value = Snum;
+            object obj = DbHelperSQL.GetSingle(strSql, parameters);
             return obj != null && int.Parse(obj.ToString()) > 0;
         }
 
@@ -58,7 +61,11 @@ namespace LearnSite.DAL
 
         public long GetMaxSnum(int Sgrade, int Sclass)
         {
-            string strSql = "select max(Snum) from Students where Sgrade=" + Sgrade + " and Sclass=" + Sclass;
+            // Snum 是 nvarchar 列，直接 max(Snum) 得到的是字符串比较结果（如 '9' 会大于 '10'），
+            // 这里只取纯数字学号并按数值取最大，保证新学号接在班级最后一个学号之后
+            string strSql = "select max(cast(Snum as bigint)) from Students where Sgrade=" + Sgrade
+                + " and Sclass=" + Sclass
+                + " and Snum is not null and Snum <> '' and Snum not like '%[^0-9]%'";
             object obj = DbHelperSQL.GetSingle(strSql);
             if (obj == null) return 0;
             return long.Parse(obj.ToString());
@@ -576,6 +583,15 @@ namespace LearnSite.DAL
 
         public void TotalSgscore(string gstudnets, int Cobj, int Cterm)
         {
+            if (string.IsNullOrEmpty(gstudnets)) return;
+            string[] snums = gstudnets.Split(new char[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string snum in snums)
+            {
+                string safeSnum = snum.Trim().Replace("'", "''");
+                if (safeSnum == "") continue;
+                string strSql = "UPDATE Students SET Sgscore = ISNULL((SELECT SUM(Gscore) FROM GroupWork WHERE Ggrade=" + Cobj + " AND Gterm=" + Cterm + " AND Gstudents LIKE '%" + safeSnum + "%'), 0) WHERE Snum='" + safeSnum + "'";
+                DbHelperSQL.ExecuteSql(strSql);
+            }
         }
 
         public void ThisTeamGroupScores(int Rhid)
@@ -665,10 +681,15 @@ namespace LearnSite.DAL
             mySql.Append(" where Snum=qt.Qnum and Sgrade=@Sgrade ");
             DbHelperSQL.ExecuteSql(mySql.ToString(), parameters);
 
+            // 调查（H5）：累加数据收集表里老师给的数据分（teacher/qfdetail.aspx 打分，-1 表示未打分不计入）。
+            // 收集表本身没有学期，只累加「绑定在本年级本学案学期」的收集表，未绑定收集表的分不参与。
             StringBuilder mySqlv = new StringBuilder();
-            mySqlv.Append("update Students set Svscore=sv.sqe from( SELECT Fnum, ISNULL(SUM(Fscore),0)as sqe FROM SurveyFeedback ");
-            mySqlv.Append(" where Fvtype=1 and Fyear=@Syear and Fgrade=@Sgrade and Fterm=@Cterm group by Fnum )as sv ");
-            mySqlv.Append(" where Snum=sv.Fnum and Sgrade=@Sgrade ");
+            mySqlv.Append("update Students set Svscore=qv.sqe from( SELECT Dsid, ISNULL(SUM(Dscore),0)as sqe FROM QfData ");
+            mySqlv.Append(" where Dscore>=0 and Qid in ( ");
+            mySqlv.Append("select Qid from QfTask where Qcid in ( ");
+            mySqlv.Append("select Cid from Courses where Cterm=@Cterm and Cobj=@Sgrade");
+            mySqlv.Append(" )) group by Dsid )as qv ");
+            mySqlv.Append(" where Sid=qv.Dsid and Sgrade=@Sgrade ");
             DbHelperSQL.ExecuteSql(mySqlv.ToString(), parameters);
 
             StringBuilder mySqlp = new StringBuilder();
@@ -718,7 +739,7 @@ namespace LearnSite.DAL
             DateTime dt = DateTime.Now;
             string today = dt.Year.ToString() + "-" + dt.Month.ToString() + "-" + dt.Day;
             string FileName = "TermExcel" + today;
-            string strSql = "select Snum as 学号,(cast(Sgrade as nvarchar(20))+'.'+cast(Sclass as nvarchar(20))) as 班级,Sname as 姓名,Sscore as 作品,Sgscore as 小组,Spscore as 讨论,Stxtform as 表单,Svscore as 调查,Swscore as 网页, Squiz as 测验,Schinese as 拼音,Sfscore as 英语,Stscore as 中文,Sattitude as 表现,Sallscore as 总分折算,Sape as 评定,Stenscore as 综合 FROM Students,Room where Sgrade=Rgrade and Sclass=Rclass and Rhid=" + hid.ToString() + " order by Sgrade asc,Sclass asc,Snum asc";
+            string strSql = "select Snum as 学号,(cast(Sgrade as nvarchar(20))+'.'+cast(Sclass as nvarchar(20))) as 班级,Sname as 姓名,Sscore as 作品,Sgscore as 小组,Spscore as 讨论,Stxtform as 表单,Svscore as H5,Swscore as 网页, Squiz as 测验,Schinese as 拼音,Sfscore as 英语,Stscore as 中文,Sattitude as 表现,Sallscore as 总分折算,Sape as 评定,Stenscore as 综合 FROM Students,Room where Sgrade=Rgrade and Sclass=Rclass and Rhid=" + hid.ToString() + " order by Sgrade asc,Sclass asc,Snum asc";
             DataSet ds = DbHelperSQL.Query(strSql);
             Common.DataExcel.DataSetToExcel(ds, FileName);
         }
@@ -891,8 +912,14 @@ namespace LearnSite.DAL
 
         public bool ExistsLogin(string Snum, string Rpwd)
         {
-            string strSql = "select count(1) from Students,Room where Students.Snum='" + Snum + "' and Room.Rpwd='" + Rpwd + "' and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass";
-            object obj = DbHelperSQL.GetSingle(strSql);
+            string strSql = "select count(1) from Students,Room where Students.Snum=@Snum and Room.Rpwd=@Rpwd and Students.Sgrade=Room.Rgrade and Students.Sclass=Room.Rclass";
+            SqlParameter[] parameters = {
+                new SqlParameter("@Snum", SqlDbType.NVarChar,50),
+                new SqlParameter("@Rpwd", SqlDbType.NVarChar,50)
+            };
+            parameters[0].Value = Snum;
+            parameters[1].Value = Rpwd;
+            object obj = DbHelperSQL.GetSingle(strSql, parameters);
             return obj != null && int.Parse(obj.ToString()) > 0;
         }
 
@@ -923,6 +950,7 @@ namespace LearnSite.DAL
         {
             ClearAllScores(hid);
             InitSidle();
+            UpdateSdetect();
             UpdateBestSquiz();
             ThisTeamScoresNew(hid);
             ThisTeamGroupScores(hid);
@@ -970,8 +998,9 @@ namespace LearnSite.DAL
                     if (useDiscuss) workScoreFormula.Append("+ISNULL(Spscore,0)");
                     if (useForm) workScoreFormula.Append("+ISNULL(Stxtform,0)");
                     if (useSurvey) workScoreFormula.Append("+ISNULL(Svscore,0)");
-                    if (useWeb) workScoreFormula.Append("+ISNULL(Swebscore,0)");
-                    if (usePeer) workScoreFormula.Append("+ISNULL(Speerscore,0)");
+                    //「网页」列实际字段为 Swebstudy、「互评」列实际字段为 Speerevalscore（原 Swebscore / Speerscore 不存在，会导致整条折算报错）
+                    if (useWeb) workScoreFormula.Append("+ISNULL(Swebstudy,0)");
+                    if (usePeer) workScoreFormula.Append("+ISNULL(Speerevalscore,0)");
                     if (useAutonomic) workScoreFormula.Append("+ISNULL(ISNULL(Sautonomic,0),0)");
                     if (useLearn) workScoreFormula.Append("+ISNULL(ISNULL(Slearnscore,0),0)");
 
@@ -980,7 +1009,8 @@ namespace LearnSite.DAL
                     StringBuilder strSql = new StringBuilder();
                     strSql.Append("UPDATE Students SET Sallscore = ");
                     strSql.Append("CASE WHEN (" + workScoreExpr + ")>100 THEN 100 ELSE (" + workScoreExpr + ") END*@perscore/100.0 + ");
-                    strSql.Append("ISNULL(CASE WHEN ISNULL(Sidle,0)>100 THEN 100 ELSE ISNULL(Sidle,0) END,0)*@persidle/100.0 + ");
+                    //「检测」权重作用于 Sdetect（examext 试卷每次准确率的累计），不再作用于「解答」Sidle
+                    strSql.Append("ISNULL(CASE WHEN ISNULL(Sdetect,0)>100 THEN 100 ELSE ISNULL(Sdetect,0) END,0)*@persidle/100.0 + ");
                     strSql.Append("ISNULL(CASE WHEN ISNULL(Squiz,0)>100 THEN 100 ELSE ISNULL(Squiz,0) END,0)*@persquiz/100.0 + ");
                     strSql.Append("ISNULL(CASE WHEN ISNULL(Sattitude,0)>100 THEN 100 ELSE ISNULL(Sattitude,0) END,0)*@perattitude/100.0 + ");
                     strSql.Append("ISNULL(CASE WHEN (ISNULL(Stscore,0)+ISNULL(Sfscore,0)+ISNULL(Schinese,0))>100 THEN 100 ELSE (ISNULL(Stscore,0)+ISNULL(Sfscore,0)+ISNULL(Schinese,0)) END,0)*@perstscore/100.0 + ");
@@ -1228,18 +1258,18 @@ namespace LearnSite.DAL
 
         public bool IsLeader(string Snum)
         {
-            string strSql = "select Sleader from Students where Snum='" + Snum + "'";
+            string strSql = "select Sleader from Students where Snum='" + Snum.Replace("'", "''") + "'";
             object obj = DbHelperSQL.GetSingle(strSql);
-            if (obj == null) return false;
-            return obj.ToString() == "1";
+            if (obj == null || obj == DBNull.Value) return false;
+            return Convert.ToInt32(obj) == 1;
         }
 
         public bool IsLeaderSid(int Sid)
         {
             string strSql = "select Sleader from Students where Sid=" + Sid;
             object obj = DbHelperSQL.GetSingle(strSql);
-            if (obj == null) return false;
-            return obj.ToString() == "1";
+            if (obj == null || obj == DBNull.Value) return false;
+            return Convert.ToInt32(obj) == 1;
         }
 
         public string GetSgtitle(int Sgroup)
@@ -1255,9 +1285,22 @@ namespace LearnSite.DAL
             return DbHelperSQL.ExecuteSql(sql);
         }
 
+        public int UpdateGroupSgtitle(int Sgroup, string Sgtitle)
+        {
+            string sql = "UPDATE Students SET Sgtitle='" + Sgtitle.Replace("'", "''") + "' WHERE Sgroup=" + Sgroup;
+            return DbHelperSQL.ExecuteSql(sql);
+        }
+
         public string GroupSnum(string Snum)
         {
-            return "";
+            string strSql = "SELECT Snum FROM Students WHERE Sgroup > 0 AND Sgroup = (SELECT Sgroup FROM Students WHERE Snum='" + Snum.Replace("'", "''") + "') ORDER BY Sleader DESC, Snum";
+            DataTable dt = DbHelperSQL.Query(strSql).Tables[0];
+            var snums = new System.Collections.Generic.List<string>();
+            foreach (DataRow row in dt.Rows)
+            {
+                snums.Add(row["Snum"].ToString());
+            }
+            return string.Join(",", snums.ToArray());
         }
 
         public int GetSgrade(string Snum)
@@ -1296,6 +1339,48 @@ namespace LearnSite.DAL
                                  WHERE Status > 0
                                  GROUP BY StudentId
                              ) examScores ON CAST(Students.Sid AS NVARCHAR(50)) = examScores.StudentId";
+            return DbHelperSQL.ExecuteSql(mysql);
+        }
+
+        /// <summary>
+        /// 统计 examext 试卷（examid&gt;0）每一次准确率（xztstscore.testcj）的累计，写入 Students.Sdetect。
+        /// 只统计当前学期：以签到表 Signin 中 Qterm=当前学期 的实际日期区间为边界；无签到数据时不按日期过滤。
+        /// examext 未安装（无 xztstscore 表）时跳过。
+        /// </summary>
+        public int UpdateSdetect()
+        {
+            if (!DbHelperSQL.TabExists("xztstscore"))
+            {
+                return 0;
+            }
+
+            string dateFilter = "";
+            int termNum;
+            if (DbHelperSQL.ColumnExists("Signin", "Qterm")
+                && int.TryParse(LearnSite.Common.XmlHelp.GetTerm(), out termNum))
+            {
+                DataSet rangeDs = DbHelperSQL.Query(
+                    "SELECT MIN(Qdate) AS d1, MAX(Qdate) AS d2 FROM Signin WHERE Qterm=" + termNum);
+                if (rangeDs.Tables[0].Rows.Count > 0)
+                {
+                    object d1 = rangeDs.Tables[0].Rows[0]["d1"];
+                    object d2 = rangeDs.Tables[0].Rows[0]["d2"];
+                    if (d1 != null && d1 != DBNull.Value && d2 != null && d2 != DBNull.Value)
+                    {
+                        dateFilter = " AND s.testdate >= '" + Convert.ToDateTime(d1).ToString("yyyy-MM-dd")
+                                   + "' AND s.testdate < DATEADD(DAY, 1, '" + Convert.ToDateTime(d2).ToString("yyyy-MM-dd") + "')";
+                    }
+                }
+            }
+
+            string mysql = @"UPDATE Students SET Sdetect = ISNULL(ds.DetectSum, 0)
+                             FROM Students
+                             LEFT JOIN (
+                                 SELECT s.stid, SUM(s.testcj) AS DetectSum
+                                 FROM xztstscore s
+                                 WHERE s.examid > 0" + dateFilter + @"
+                                 GROUP BY s.stid
+                             ) ds ON CAST(ds.stid AS NVARCHAR(50)) = Students.Snum";
             return DbHelperSQL.ExecuteSql(mysql);
         }
 
@@ -1377,14 +1462,60 @@ namespace LearnSite.DAL
             return DbHelperSQL.Query(strSql).Tables[0];
         }
 
+        /// <summary>
+        /// 聊天页右侧的本小组成员列表，Snum 列返回 "stu"+学号，Avatar 列为头像地址
+        /// </summary>
         public DataTable Teamer(int Sgrade, int Sclass, int Sgroup, string Snum, string Sname, string Sex)
         {
-            return null;
+            string mysql = "select Snum,Sname,Sex from Students where Sgroup<>0 and Sgroup=" + Sgroup + " and Sgrade=" + Sgrade + " and Sclass=" + Sclass + " order by Sscore desc";
+            if (Snum.IndexOf('s') > -1)
+            {
+                mysql = "select Snum,Sname,Sex from Students where Sleader=1 and Sgroup<>0 and Sgrade=" + Sgrade + " and Sclass=" + Sclass + " order by Sscore desc";
+            }
+
+            DataTable dt = DbHelperSQL.Query(mysql).Tables[0];
+            dt.Columns.Add("Avatar", typeof(System.String));
+            int dcount = dt.Rows.Count;
+            if (dcount > 0)
+            {
+                for (int i = 0; i < dcount; i++)
+                {
+                    string snuma = dt.Rows[i][0].ToString();
+                    string sex = dt.Rows[i][2].ToString();
+                    string imgurl = LearnSite.Common.Photo.GetStudentPhotoUrl(snuma, sex).Replace("~", "..");
+                    dt.Rows[i][0] = "stu" + snuma;
+                    dt.Rows[i][3] = imgurl;
+                }
+            }
+            else
+            {
+                DataRow dw = dt.NewRow();
+                dw[0] = "stu" + Snum;
+                dw[1] = Sname;
+                dw[2] = Sex;
+                dw[3] = LearnSite.Common.Photo.GetStudentPhotoUrl(Snum, Sex).Replace("~", "..");
+                dt.Rows.Add(dw);
+            }
+
+            return dt;
         }
 
+        /// <summary>
+        /// 聊天表情图标
+        /// </summary>
         public DataTable Emo()
         {
-            return null;
+            DataTable dt = new DataTable();
+            dt.Columns.Add("Emo", typeof(string));
+            for (int i = 1; i < 61; i++)
+            {
+                string num = i.ToString("D2");
+                string emourl = "../code/imgchat/emo/emo_" + num + ".gif";
+                DataRow row = dt.NewRow();
+                row[0] = emourl;
+                dt.Rows.Add(row);
+            }
+            return dt;
         }
 
         public string GroupTeam(int Sgrade, int Sclass, int Sgroup)

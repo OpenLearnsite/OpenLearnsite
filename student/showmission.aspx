@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" AutoEventWireup="true"  StylesheetTheme="Student"  CodeFile="showmission.aspx.cs" Inherits="Student_showmission" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGaugePanel" TagName="GaugePanel" Src="~/student/controls/GaugePanel.ascx" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="HeadContent" Runat="Server">
 <link rel="stylesheet" href="../js/vendors/vditor/index.css" />
@@ -22,7 +23,7 @@
     <div class="prog-card" style="background:linear-gradient(160deg,#fff 0%,#f0f7ff 100%);">
         <div class="prog-card__body">
             <div class="course-node-head" style="text-align:center;padding:20px 20px 24px;border-bottom:1px solid #e2e8f0;margin:-14px -20px 16px; border-radius:0.75rem 0.75rem 0 0;">
-                <asp:Label ID="LabelMtitle" runat="server" CssClass="course-node-title" style="font-size:clamp(18px,2.5vw,24px);font-weight:800;color:#0f172a;letter-spacing:-0.02em;"></asp:Label>
+                <asp:Label ID="LabelMtitle" runat="server" CssClass="course-node-title text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight"></asp:Label>
             </div>
             <div class="hidden" style="display:none;">
                 <asp:Label ID="LabelSnum" runat="server" Visible="False"></asp:Label>
@@ -59,7 +60,7 @@
                     <div class="prog-guide-copy"><asp:Literal ID="LiteralActivityGuideSteps" runat="server"></asp:Literal></div>
                 </div>
             </asp:Panel>
-            <div id="Mcontent" style="color:#334155;line-height:1.85;font-size:1.05rem;word-wrap:break-word;word-break:break-word;" runat="server"></div>
+            <div id="Mcontent" style="color:#334155;line-height:1.85;font-size:1.125rem;word-wrap:break-word;word-break:break-word;" runat="server"></div>
             <div id="McontentRenderer" style="display:none;"></div>
         </div>
     </div>
@@ -231,6 +232,8 @@
                 </asp:Panel>
             </div>
         </div>
+
+        <ucGaugePanel:GaugePanel ID="ctlGauge" runat="server" />
     </div>
 
 </div>
@@ -244,6 +247,9 @@
         hiddenMissionRawId: '<%= HiddenMissionRaw.ClientID %>',
         revealToggleId: '<%= revealToggle.ClientID %>',
         revealToggleStatusId: '<%= revealToggleStatus.ClientID %>'
+    };
+    window.__contentShowMarkdown = {
+        contentId: '<%= Mcontent.ClientID %>'
     };
 </script>
 <script type="text/javascript" src="../js/content-show-markdown.js"></script>

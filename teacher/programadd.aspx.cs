@@ -86,7 +86,8 @@ public partial class Teacher_programadd : System.Web.UI.Page
                 lmodel.Ltitle = Texttitle.Text.Trim();
                 lmodel.Ltype = 5;//页面类型为5 编程
                 lmodel.Lxid = mid;
-                lbll.Add(lmodel);
+                int newLid = lbll.Add(lmodel);
+                ctlGauge.SaveTo(newLid, Mcid, lmodel.Ltype, mid);
                 System.Threading.Thread.Sleep(500);
                 string url = "~/teacher/courseshow.aspx?cid=" + Mcid.ToString();
                 Response.Redirect(url, false);

@@ -3826,7 +3826,7 @@ window.onload = function() {
  * 图片上传配置
  */
 const ImageUploadConfig = {
-    uploadUrl: 'upimg.ashx?action=image',
+    uploadUrl: 'upimg.ashx?action=image&domain=survey',
     maxFileSize: 5 * 1024 * 1024, // 5MB
     allowedTypes: ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp']
 };
@@ -3947,11 +3947,10 @@ function uploadImageToServer(file, questionId) {
  */
 function getImageUrl(fileName) {
     if (!fileName) return '';
-    // 如果已经是完整路径，直接返回
-    if (fileName.includes('/')) {
-        return fileName;
-    }
-    // 否则补全路径
+    // 完整 URL 或站点绝对路径直接返回
+    if (fileName.startsWith('http')) return fileName;
+    if (fileName.startsWith('/')) return fileName;
+    // 其余视为 uploads 下的相对路径（可能是 业务域/年/月/文件名）
     return '../webform/uploads/' + fileName;
 }
 

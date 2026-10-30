@@ -63,7 +63,7 @@ namespace LearnSite.DAL
 					new SqlParameter("@Qweek", SqlDbType.NVarChar,50),
 					new SqlParameter("@Qip", SqlDbType.NVarChar,50),
 					new SqlParameter("@Qmachine", SqlDbType.NVarChar,50),
-					new SqlParameter("@Qnote", SqlDbType.NVarChar,50),
+					new SqlParameter("@Qnote", SqlDbType.NVarChar,200),
 					new SqlParameter("@Qwork", SqlDbType.Int,4),
 					new SqlParameter("@Qgrade", SqlDbType.Int,4),
 					new SqlParameter("@Qterm", SqlDbType.Int,4),
@@ -187,7 +187,7 @@ namespace LearnSite.DAL
 					new SqlParameter("@Qweek", SqlDbType.NVarChar,50),
 					new SqlParameter("@Qip", SqlDbType.NVarChar,50),
 					new SqlParameter("@Qmachine", SqlDbType.NVarChar,50),
-					new SqlParameter("@Qnote", SqlDbType.NVarChar,50),
+					new SqlParameter("@Qnote", SqlDbType.NVarChar,200),
 					new SqlParameter("@Qwork", SqlDbType.Int,4),
 					new SqlParameter("@Qgrade", SqlDbType.Int,4),
 					new SqlParameter("@Qterm", SqlDbType.Int,4),
@@ -235,6 +235,24 @@ namespace LearnSite.DAL
             string mysql = "update Signin set Qwork=(select count(*) from Works where Wcid=" + Wcid + " and Wsid=" + Qsid +") where Qsid=" + Qsid + " and Qyear=" + Qyear + " and Qmonth=" + Qmonth + " and Qday=" + Qday;
             DbHelperSQL.ExecuteSql(mysql);        
         }
+
+        /// <summary>
+        /// 数据收集（Ltype=40）提交后更新今天签到行的 Qwork：取该学生在这张收集表的提交条数。
+        /// 收集表只写 QfData、不写 Works，原来只统计 Works 的 Qwork 会一直是 0，
+        /// 导致 start.aspx 的「已经提交作品」和卡片上色漏掉这类环节。
+        /// </summary>
+        public void UpdateQworkByQf(int Qsid, int Qfid)
+        {
+            DateTime Qdate = DateTime.Now;
+            string mysql = "update Signin set Qwork=(select count(*) from QfData where Qid=@Qfid and Dsid=@Qsid)"
+                + " where Qsid=@Qsid and Qyear=" + Qdate.Year + " and Qmonth=" + Qdate.Month + " and Qday=" + Qdate.Day;
+            SqlParameter[] parameters = {
+                new SqlParameter("@Qfid", SqlDbType.Int,4),
+                new SqlParameter("@Qsid", SqlDbType.Int,4)};
+            parameters[0].Value = Qfid;
+            parameters[1].Value = Qsid;
+            DbHelperSQL.ExecuteSql(mysql, parameters);
+        }
         /// <summary>
         /// 更新一条数据（给学生学习表现评分）
         /// </summary>
@@ -249,7 +267,7 @@ namespace LearnSite.DAL
             SqlParameter[] parameters = {
 					new SqlParameter("@Qid", SqlDbType.Int,4),
 					new SqlParameter("@Qattitude", SqlDbType.Int,4),
-					new SqlParameter("@Qnote", SqlDbType.NVarChar,50),
+					new SqlParameter("@Qnote", SqlDbType.NVarChar,200),
 					new SqlParameter("@Qcid", SqlDbType.Int,4)};
             parameters[0].Value = Qid;
             parameters[1].Value = Qattitude;
@@ -273,6 +291,13 @@ namespace LearnSite.DAL
 			parameters[0].Value = Qid;
 
 			DbHelperSQL.ExecuteSql(strSql.ToString(),parameters);
+            // v64：整条签到记录删掉时，连带清掉它的加减分明细（手动补行撤销的场景）
+            if (HasSigninScore())
+            {
+                SqlParameter[] pd = { new SqlParameter("@Qid", SqlDbType.Int, 4) };
+                pd[0].Value = Qid;
+                DbHelperSQL.ExecuteSql("DELETE FROM SigninScore WHERE Qid=@Qid", pd);
+            }
 		}
         /// <summary>
         /// 清除几年前的签到记录
@@ -697,7 +722,9 @@ namespace LearnSite.DAL
             StringBuilder strSql = new StringBuilder();
             strSql.Append("select distinct Qid, Qnum, Sname,Sleader,Sgroup,Qip,right(Qdate,8) as Qdate ");
             strSql.Append(" FROM Signin,Students ");
-            strSql.Append(" WHERE Sgrade=@Sgrade AND Sclass=@Sclass AND Qday=@Qday AND Qmonth=@Qmonth AND Qyear=@Qyear AND Qsid=Sid ORDER BY Qdate ASC");
+            strSql.Append(" WHERE Sgrade=@Sgrade AND Sclass=@Sclass AND Qday=@Qday AND Qmonth=@Qmonth AND Qyear=@Qyear AND Qsid=Sid ");
+            // v62 / T6：排除「按学号评」补出来的行，否则学生端「今天签到的同学」会凭空多出未签到的学生
+            strSql.Append(" AND ISNULL(Qmachine,'') <> '手动评价' ORDER BY Qdate ASC");
             SqlParameter[] parameters = {
 					new SqlParameter("@Sgrade", SqlDbType.Int,4),
                     new SqlParameter("@Sclass", SqlDbType.Int,4),
@@ -841,6 +868,43 @@ namespace LearnSite.DAL
             parameters[4].Value = Qday;
 
             return DbHelperSQL.Query(strSql.ToString(), parameters);
+        }
+        /// <summary>
+        /// v62 / T9：学号排序·简洁视图的数据源。
+        /// 与 StartSignClass 的区别：
+        ///   ① 以 Students 为主表 LEFT JOIN Signin ⇒ includeAbsent=true 时未签到学生也在名单里（Qpresent=0）
+        ///   ② 额外带出 Sid（未签到学生扣分要先造行，必须知道 Qsid）与 Qpresent 标志
+        /// 注意：**不能用 StartSignClass 加列** —— Bll.StartSignTable 是按列序号写 Px/Py 的。
+        /// </summary>
+        public DataTable StartSignSimple(int Sgrade, int Sclass, int Qyear, int Qmonth, int Qday, bool includeAbsent)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("select ISNULL(sg.Qid,0) as Qid, ISNULL(sg.Qip,'') as Qip, st.Snum as Qnum, st.Sname as Qname, ");
+            strSql.Append(" st.Sleader as Sleader, st.Sgroup as Sgroup, ISNULL(st.Sgtitle,'') as Sgtitle, ");
+            strSql.Append(" ISNULL(sg.Qattitude,0) as Qattitude, ISNULL(LEFT(sg.Qmachine,12),'') as QmachineShort, ");
+            strSql.Append(" ISNULL(sg.Qnote,'') as Qnote, ISNULL(sg.Qwork,0) as Qwork, ISNULL(sg.Qgroup,'') as Qgroup, ");
+            strSql.Append(" ISNULL(sg.Qgscore,0) as Qgscore, st.Sid as Sid, ");
+            strSql.Append(" CASE WHEN sg.Qid IS NULL THEN 0 ELSE 1 END as Qpresent ");
+            strSql.Append(" FROM Students st LEFT JOIN Signin sg ON sg.Qsid = st.Sid ");
+            strSql.Append("   AND sg.Qyear=@Qyear AND sg.Qmonth=@Qmonth AND sg.Qday=@Qday ");
+            strSql.Append(" WHERE st.Sgrade=@Sgrade AND st.Sclass=@Sclass ");
+            if (!includeAbsent)
+            {
+                strSql.Append(" AND sg.Qid IS NOT NULL ");
+            }
+            strSql.Append(" ORDER BY st.Snum ASC ");
+            SqlParameter[] parameters = {
+				new SqlParameter("@Sgrade", SqlDbType.Int,4),
+                    new SqlParameter("@Sclass", SqlDbType.Int,4),
+                    new SqlParameter("@Qyear", SqlDbType.Int,4),
+                    new SqlParameter("@Qmonth", SqlDbType.Int,4),
+                    new SqlParameter("@Qday", SqlDbType.Int,4)};
+            parameters[0].Value = Sgrade;
+            parameters[1].Value = Sclass;
+            parameters[2].Value = Qyear;
+            parameters[3].Value = Qmonth;
+            parameters[4].Value = Qday;
+            return DbHelperSQL.Query(strSql.ToString(), parameters).Tables[0];
         }
         /// <summary>
         /// 返回今天作品未提交的学生 Qid, Qnum, Sname,Sscore
@@ -1152,16 +1216,38 @@ namespace LearnSite.DAL
             }
             
 
-            string mysql = "select count(1) from Signin where Qsid=" + Qsid + " and Qday=" + Qday + " and Qmonth=" + Qmonth + " and Qyear=" + Qyear;
-            if (!DbHelperSQL.Exists(mysql))
+            string mysql = "select count(1) from Signin where Qsid=@Qsid and Qday=@Qday and Qmonth=@Qmonth and Qyear=@Qyear";
+            SqlParameter[] countParams = {
+					new SqlParameter("@Qsid", SqlDbType.Int,4),
+					new SqlParameter("@Qday", SqlDbType.Int,4),
+					new SqlParameter("@Qmonth", SqlDbType.Int,4),
+					new SqlParameter("@Qyear", SqlDbType.Int,4)};
+            countParams[0].Value = Qsid;
+            countParams[1].Value = Qday;
+            countParams[2].Value = Qmonth;
+            countParams[3].Value = Qyear;
+            if (!DbHelperSQL.Exists(mysql, countParams))
             {
                 Add(qmodel);
                 sg = 2;
             }
             else
             {
-                string sqlstr = "update Signin set Qip='" + Qip + "',Qmachine='" + Qmachine + "' where Qsid=" + Qsid + " and Qyear=" + Qyear + " and Qmonth=" + Qmonth + " and Qday=" + Qday;
-                DbHelperSQL.ExecuteSql(sqlstr);
+                string sqlstr = "update Signin set Qip=@Qip,Qmachine=@Qmachine where Qsid=@Qsid and Qyear=@Qyear and Qmonth=@Qmonth and Qday=@Qday";
+                SqlParameter[] updateParams = {
+					new SqlParameter("@Qip", SqlDbType.NVarChar,50),
+					new SqlParameter("@Qmachine", SqlDbType.NVarChar,50),
+					new SqlParameter("@Qsid", SqlDbType.Int,4),
+					new SqlParameter("@Qyear", SqlDbType.Int,4),
+					new SqlParameter("@Qmonth", SqlDbType.Int,4),
+					new SqlParameter("@Qday", SqlDbType.Int,4)};
+                updateParams[0].Value = Qip;
+                updateParams[1].Value = Qmachine;
+                updateParams[2].Value = Qsid;
+                updateParams[3].Value = Qyear;
+                updateParams[4].Value = Qmonth;
+                updateParams[5].Value = Qday;
+                DbHelperSQL.ExecuteSql(sqlstr, updateParams);
                 sg = 3;
             }
             return sg;
@@ -1357,12 +1443,16 @@ namespace LearnSite.DAL
             StringBuilder strSql = new StringBuilder();
             strSql.Append("SELECT Qattitude FROM Signin ");
             strSql.Append("WHERE Qnum = @Snum ");
-            strSql.Append("AND CONVERT(nvarchar(10), Qdate, 120) = CONVERT(nvarchar(10), GETDATE(), 120)");
+            strSql.Append("AND Qdate >= @today AND Qdate < @tomorrow");
 
             SqlParameter[] parameters = {
-                new SqlParameter("@Snum", SqlDbType.NVarChar, 50)
+                new SqlParameter("@Snum", SqlDbType.NVarChar, 50),
+                new SqlParameter("@today", SqlDbType.DateTime),
+                new SqlParameter("@tomorrow", SqlDbType.DateTime)
             };
             parameters[0].Value = Snum;
+            parameters[1].Value = DateTime.Today;
+            parameters[2].Value = DateTime.Today.AddDays(1);
 
             DataSet ds = DbHelperSQL.Query(strSql.ToString(), parameters);
             if (ds.Tables[0].Rows.Count > 0)
@@ -1547,6 +1637,408 @@ namespace LearnSite.DAL
 
             return DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
         }
+        /// <summary>
+        /// v62：给选中的签到记录**累加**表现分并追加评语（批量评价 / 弹窗累加共用入口）。
+        /// ⚠️ Qnote 原为 nvarchar(50)，累加拼接 5 条就满 ⇒ 必须先跑 1.9.3.2 迁移扩到 200。
+        /// Qcid>0 时才写（0 = 不动原值）。
+        /// </summary>
+        private static int _qnoteMaxChars = -1;
+
+        /// <summary>
+        /// Signin.Qnote 当前能放多少**字符**（nvarchar 的 max_length 是字节数 ⇒ /2）。
+        /// 结果缓存在静态字段里，每进程只查一次。
+        /// </summary>
+        private static int QnoteMaxChars()
+        {
+            if (_qnoteMaxChars > 0) { return _qnoteMaxChars; }
+            int bytes = DbHelperSQL.FindNum("select max_length from sys.columns where object_id=OBJECT_ID('Signin') and name='Qnote'");
+            _qnoteMaxChars = bytes > 0 ? bytes / 2 : 50;
+            return _qnoteMaxChars;
+        }
+
+        /// <summary>v64：SigninScore 明细表是否已建（迁移 1.9.3.3）。没建就静默跳过明细，主流程不受影响。</summary>
+        private static int _hasSigninScore = -1;
+        private static bool HasSigninScore()
+        {
+            if (_hasSigninScore < 0)
+            {
+                _hasSigninScore = DbHelperSQL.TabExists("SigninScore") ? 1 : 0;
+            }
+            return _hasSigninScore == 1;
+        }
+
+        public int AddAttitudeScoreList(List<int> qids, int delta, string addNote, int qcid)
+        {
+            return AddAttitudeScoreList(qids, delta, addNote, qcid, "个人");
+        }
+
+        /// <summary>同上，source 标记来源（个人弹窗 / 批量工具条），只写进明细表 Ssource。</summary>
+        public int AddAttitudeScoreList(List<int> qids, int delta, string addNote, int qcid, string source)
+        {
+            if (qids == null || qids.Count == 0) return 0;
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("UPDATE Signin SET ");
+            strSql.Append("Qattitude = ISNULL(Qattitude,0) + @Delta, ");
+            // 按**当前列宽**截断：迁移 1.9.3.2（扩到 200）执行前后都不会因超长报 8152
+            strSql.Append("Qnote = LEFT(CASE WHEN ISNULL(Qnote,'') = '' THEN @Note ELSE Qnote + '; ' + @Note END, @MaxLen), ");
+            strSql.Append("Qcid = CASE WHEN @Qcid > 0 THEN @Qcid ELSE Qcid END ");
+            strSql.Append("WHERE Qid IN (");
+            for (int i = 0; i < qids.Count; i++)
+            {
+                strSql.Append("@Qid" + i);
+                strSql.Append(i < qids.Count - 1 ? "," : ")");
+            }
+            SqlParameter[] parameters = new SqlParameter[qids.Count + 4];
+            parameters[0] = new SqlParameter("@Delta", SqlDbType.Int, 4);
+            parameters[1] = new SqlParameter("@Note", SqlDbType.NVarChar, 200);
+            parameters[2] = new SqlParameter("@Qcid", SqlDbType.Int, 4);
+            parameters[3] = new SqlParameter("@MaxLen", SqlDbType.Int, 4);
+            parameters[0].Value = delta;
+            parameters[1].Value = addNote == null ? "" : addNote;
+            parameters[2].Value = qcid;
+            parameters[3].Value = QnoteMaxChars();
+            for (int i = 0; i < qids.Count; i++)
+            {
+                parameters[i + 4] = new SqlParameter("@Qid" + i, SqlDbType.Int, 4);
+                parameters[i + 4].Value = qids[i];
+            }
+            int n = DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+
+            // v64：同步写一条明细（单人 / 批量共用），供「本课表现分列表」逐条查看与删除。
+            //      表还没建（没跑 1.9.3.3）就跳过 —— 分值照旧累加，页面只是没明细可列。
+            if (HasSigninScore())
+            {
+                StringBuilder ins = new StringBuilder();
+                ins.Append("INSERT INTO SigninScore(Qid,Qsid,Qnum,Qname,Scdate,Sscore,Snote,Ssource) ");
+                ins.Append("SELECT Qid,Qsid,Qnum,Qname,GETDATE(),@Delta,@Note,@Src FROM Signin WHERE Qid IN (");
+                for (int i = 0; i < qids.Count; i++)
+                {
+                    ins.Append("@Qid" + i);
+                    ins.Append(i < qids.Count - 1 ? "," : ")");
+                }
+                SqlParameter[] ps = new SqlParameter[qids.Count + 3];
+                ps[0] = new SqlParameter("@Delta", SqlDbType.Int, 4);
+                ps[1] = new SqlParameter("@Note", SqlDbType.NVarChar, 200);
+                ps[2] = new SqlParameter("@Src", SqlDbType.NVarChar, 20);
+                ps[0].Value = delta;
+                ps[1].Value = addNote == null ? "" : addNote;
+                ps[2].Value = string.IsNullOrEmpty(source) ? "个人" : source;
+                for (int i = 0; i < qids.Count; i++)
+                {
+                    ps[i + 3] = new SqlParameter("@Qid" + i, SqlDbType.Int, 4);
+                    ps[i + 3].Value = qids[i];
+                }
+                DbHelperSQL.ExecuteSql(ins.ToString(), ps);
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// v62：撤销一次累加 —— 分值减回去、评语恢复成操作前的原文（undo 栈里存着）。
+        /// v64：同时把最近一条对应明细删掉（否则列表里会残留一条已经退回去的记录）。
+        /// </summary>
+        public int UndoAttitudeScore(int Qid, int delta, string origNote)
+        {
+            string sql = "UPDATE Signin SET Qattitude = ISNULL(Qattitude,0) - @Delta, Qnote = @Note WHERE Qid = @Qid";
+            SqlParameter[] parameters = {
+                new SqlParameter("@Delta", SqlDbType.Int,4),
+                new SqlParameter("@Note", SqlDbType.NVarChar,200),
+                new SqlParameter("@Qid", SqlDbType.Int,4)};
+            parameters[0].Value = delta;
+            parameters[1].Value = origNote == null ? "" : origNote;
+            parameters[2].Value = Qid;
+            int n = DbHelperSQL.ExecuteSql(sql, parameters);
+            if (HasSigninScore())
+            {
+                SqlParameter[] pd = {
+                    new SqlParameter("@Qid", SqlDbType.Int,4),
+                    new SqlParameter("@Delta", SqlDbType.Int,4)};
+                pd[0].Value = Qid;
+                pd[1].Value = delta;
+                DbHelperSQL.ExecuteSql("DELETE FROM SigninScore WHERE Scid IN (SELECT TOP 1 Scid FROM SigninScore WHERE Qid=@Qid AND Sscore=@Delta ORDER BY Scid DESC)", pd);
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// v64：本课（这条签到记录）的加减分明细，最新在前。
+        /// v65：取之前先做一次「历史评语对账」——明细表是 1.9.3.3 才有的，
+        ///      之前加的分数只留在 Signin.Qnote 里，不补成明细老师就看不到、也删不掉。
+        /// </summary>
+        public DataTable GetScoreDetails(int Qid)
+        {
+            if (!HasSigninScore() || Qid <= 0)
+            {
+                return new DataTable();
+            }
+            ReconcileScoreDetails(Qid);
+            string sql = "SELECT Scid,Sscore,Snote,Scdate,Ssource FROM SigninScore WHERE Qid=@Qid ORDER BY Scid DESC";
+            SqlParameter[] parameters = { new SqlParameter("@Qid", SqlDbType.Int, 4) };
+            parameters[0].Value = Qid;
+            return DbHelperSQL.Query(sql, parameters).Tables[0];
+        }
+
+        /// <summary>
+        /// v65：把 Qnote 里**没有对应明细**的评语补成明细行（Ssource='历史'），
+        /// 让「本课表现分」列表与 Signin.Qattitude 对齐。规则：
+        ///   ① 评语按 "; " 拆开，先按原文精确匹配已有明细，匹配不上再按「包含」匹配
+        ///      （批量写的是 "+1 保持卫生"，弹窗写的是 "保持卫生"，文本不完全一样）；
+        ///   ② 剩下的历史评语逐条补明细，**第一条吃掉全部差额**（Qattitude − 明细分之和），其余记 0；
+        ///   ③ 没有历史评语但差额不为 0（例如只改了分没写评语）→ 补一条「历史加分」。
+        /// 幂等：补完再算，差额为 0 且无未匹配评语，直接返回。
+        /// </summary>
+        private void ReconcileScoreDetails(int Qid)
+        {
+            string signSql = "SELECT ISNULL(Qattitude,0) AS Att, ISNULL(Qnote,'') AS Note, Qdate FROM Signin WHERE Qid=@Qid";
+            SqlParameter[] ps = { new SqlParameter("@Qid", SqlDbType.Int, 4) };
+            ps[0].Value = Qid;
+            DataTable dtSign = DbHelperSQL.Query(signSql, ps).Tables[0];
+            if (dtSign.Rows.Count == 0) { return; }
+
+            int att = Convert.ToInt32(dtSign.Rows[0]["Att"]);
+            string note = dtSign.Rows[0]["Note"].ToString();
+            object qdate = dtSign.Rows[0]["Qdate"];
+            if (att == 0 && note == "") { return; }
+
+            DataTable dtDet = DbHelperSQL.Query(
+                "SELECT Sscore,Snote FROM SigninScore WHERE Qid=" + Qid.ToString() + " ORDER BY Scid ASC").Tables[0];
+            int sum = 0;
+            List<string> have = new List<string>();
+            for (int i = 0; i < dtDet.Rows.Count; i++)
+            {
+                sum += dtDet.Rows[i]["Sscore"] == DBNull.Value ? 0 : Convert.ToInt32(dtDet.Rows[i]["Sscore"]);
+                have.Add(dtDet.Rows[i]["Snote"] == DBNull.Value ? "" : dtDet.Rows[i]["Snote"].ToString());
+            }
+
+            // ① 评语与已有明细配对（全局最优优先，避免「+1 保持卫生」抢走 +5 那条明细）
+            List<string> missing = new List<string>();
+            if (note != "")
+            {
+                string[] parts = note.Split(new string[] { "; " }, StringSplitOptions.None);
+                bool[] usedP = new bool[parts.Length];
+                bool[] usedD = new bool[have.Count];
+                // 候选对：{分数, part 下标, 明细下标}，分数越大越优先
+                List<int[]> pairs = new List<int[]>();
+                for (int p = 0; p < parts.Length; p++)
+                {
+                    for (int d = 0; d < have.Count; d++)
+                    {
+                        int sc = NoteMatchScore(parts[p], have[d],
+                            dtDet.Rows[d]["Sscore"] == DBNull.Value ? 0 : Convert.ToInt32(dtDet.Rows[d]["Sscore"]));
+                        if (sc > 0) { pairs.Add(new int[] { sc, p, d }); }
+                    }
+                }
+                pairs.Sort(delegate(int[] a, int[] b) { return b[0].CompareTo(a[0]); });
+                for (int k = 0; k < pairs.Count; k++)
+                {
+                    int p = pairs[k][1];
+                    int d = pairs[k][2];
+                    if (usedP[p] || usedD[d]) { continue; }
+                    usedP[p] = true;
+                    usedD[d] = true;
+                }
+                for (int p = 0; p < parts.Length; p++)
+                {
+                    if (!usedP[p] && parts[p] != "") { missing.Add(parts[p]); }
+                }
+            }
+
+            int diff = att - sum;
+            if (missing.Count == 0 && diff == 0) { return; }
+            if (missing.Count == 0) { missing.Add("历史加分"); }
+
+            for (int i = 0; i < missing.Count; i++)
+            {
+                SqlParameter[] pi = {
+                    new SqlParameter("@Qid", SqlDbType.Int, 4),
+                    new SqlParameter("@S", SqlDbType.Int, 4),
+                    new SqlParameter("@N", SqlDbType.NVarChar, 200),
+                    new SqlParameter("@Src", SqlDbType.NVarChar, 20)};
+                pi[0].Value = Qid;
+                pi[1].Value = (i == 0) ? diff : 0;
+                pi[2].Value = missing[i];
+                pi[3].Value = "历史";
+                DbHelperSQL.ExecuteSql(
+                    "INSERT INTO SigninScore(Qid,Qsid,Qnum,Qname,Scdate,Sscore,Snote,Ssource) "
+                    + "SELECT Qid,Qsid,Qnum,Qname,ISNULL(Qdate,GETDATE()),@S,@N,@Src FROM Signin WHERE Qid=@Qid", pi);
+            }
+        }
+
+        /// <summary>评语与明细的匹配分（0 = 不匹配）；分值一致的优先级最高。</summary>
+        private static int NoteMatchScore(string part, string note, int detailScore)
+        {
+            if (string.IsNullOrEmpty(part) || string.IsNullOrEmpty(note)) { return 0; }
+            if (part == note) { return 100; }
+            string cp = StripScorePrefix(part);
+            string cn = StripScorePrefix(note);
+            if (cp != "" && cp == cn)
+            {
+                int pn = PrefixScore(part);
+                if (pn == 0) { return 80; }              // 都不带前缀
+                return (pn == detailScore) ? 95 : 70;    // 前缀分值与明细一致 → 强匹配
+            }
+            if (part.IndexOf(note) >= 0) { return 60; }
+            return 0;
+        }
+
+        /// <summary>去掉评语开头的「+1 」「-2 」前缀（批量评价写入时会带）。</summary>
+        private static string StripScorePrefix(string s)
+        {
+            if (string.IsNullOrEmpty(s)) { return ""; }
+            if (s[0] != '+' && s[0] != '-') { return s; }
+            int j = 1;
+            while (j < s.Length && s[j] >= '0' && s[j] <= '9') { j++; }
+            if (j == 1) { return s; }
+            if (j < s.Length && (s[j] == ' ' || s[j] == '\u3000')) { j++; }
+            return s.Substring(j);
+        }
+
+        /// <summary>取评语前缀里的分值（"+5 保持卫生" → 5；没前缀 → 0）。</summary>
+        private static int PrefixScore(string s)
+        {
+            if (string.IsNullOrEmpty(s) || (s[0] != '+' && s[0] != '-')) { return 0; }
+            int j = 1;
+            while (j < s.Length && s[j] >= '0' && s[j] <= '9') { j++; }
+            if (j == 1) { return 0; }
+            int v;
+            if (!int.TryParse(s.Substring(1, j - 1), out v)) { return 0; }
+            return s[0] == '-' ? -v : v;
+        }
+
+        /// <summary>
+        /// v64：删除一条明细 —— 分值减回去、评语里去掉这一条（只出现一次），返回被删的明细条数。
+        /// ⚠️ 老数据（v64 之前）没有明细，列表里本来就不会出现，不受影响。
+        /// </summary>
+        public int DeleteScoreDetail(int Scid)
+        {
+            if (!HasSigninScore() || Scid <= 0) { return 0; }
+            string sel = "SELECT TOP 1 Qid,Sscore,Snote FROM SigninScore WHERE Scid=@Scid";
+            SqlParameter[] psel = { new SqlParameter("@Scid", SqlDbType.Int, 4) };
+            psel[0].Value = Scid;
+            DataTable dt = DbHelperSQL.Query(sel, psel).Tables[0];
+            if (dt.Rows.Count == 0) { return 0; }
+
+            int qid = dt.Rows[0]["Qid"] == DBNull.Value ? 0 : Convert.ToInt32(dt.Rows[0]["Qid"]);
+            int score = dt.Rows[0]["Sscore"] == DBNull.Value ? 0 : Convert.ToInt32(dt.Rows[0]["Sscore"]);
+            string note = dt.Rows[0]["Snote"] == DBNull.Value ? "" : dt.Rows[0]["Snote"].ToString();
+
+            SqlParameter[] pdel = { new SqlParameter("@Scid", SqlDbType.Int, 4) };
+            pdel[0].Value = Scid;
+            DbHelperSQL.ExecuteSql("DELETE FROM SigninScore WHERE Scid=@Scid", pdel);
+
+            if (qid > 0)
+            {
+                string cur = DbHelperSQL.FindString("SELECT ISNULL(Qnote,'') FROM Signin WHERE Qid=" + qid.ToString());
+                string newNote = RemoveOneNote(cur, note);
+                SqlParameter[] pup = {
+                    new SqlParameter("@Score", SqlDbType.Int,4),
+                    new SqlParameter("@Note", SqlDbType.NVarChar,200),
+                    new SqlParameter("@Qid", SqlDbType.Int,4)};
+                pup[0].Value = score;
+                pup[1].Value = newNote;
+                pup[2].Value = qid;
+                DbHelperSQL.ExecuteSql("UPDATE Signin SET Qattitude = ISNULL(Qattitude,0) - @Score, Qnote = @Note WHERE Qid=@Qid", pup);
+            }
+            return 1;
+        }
+
+        /// <summary>从 "; " 拼接的评语串里去掉**一处**指定评语；找不到就原样返回。</summary>
+        private static string RemoveOneNote(string joined, string note)
+        {
+            if (string.IsNullOrEmpty(joined)) { return ""; }
+            if (string.IsNullOrEmpty(note)) { return joined; }
+            string[] parts = joined.Split(new string[] { "; " }, StringSplitOptions.None);
+            int hit = -1;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (parts[i] == note) { hit = i; break; }
+            }
+            // v65：明细里存的是「保持卫生」，Qnote 里可能是「+1 保持卫生」⇒ 去掉分值前缀再比一次
+            if (hit < 0)
+            {
+                string cn = StripScorePrefix(note);
+                if (cn != "")
+                {
+                    for (int i = 0; i < parts.Length; i++)
+                    {
+                        if (StripScorePrefix(parts[i]) == cn) { hit = i; break; }
+                    }
+                }
+            }
+            if (hit < 0) { return joined; }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (i == hit) { continue; }
+                if (sb.Length > 0) { sb.Append("; "); }
+                sb.Append(parts[i]);
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// v62 / T6：给未签到的学生补一条签到记录（打 Qmachine='手动评价' 标记），返回 Qid。
+        /// 判重键与 SigninToday 完全一致（Qsid + 年/月/日）⇒ 学生迟到登录时
+        /// SigninToday 的 else 分支会把 Qmachine 覆盖成真实机器名（标记自动消失），而 Qattitude 保留。
+        /// 已存在则直接返回既有 Qid。
+        /// </summary>
+        public int EnsureManualSignin(string Qnum, string Qname, int Qgrade, int Qclass, int Qsyear, int Qterm, string Qtitle, string Qsession)
+        {
+            // 按学号解析 Qsid —— 判重键必须是 Qsid+年/月/日，和 SigninToday 完全一致
+            int Qsid = DbHelperSQL.FindNum("select TOP 1 Sid from Students where Snum='" + Qnum.Replace("'", "''") + "'");
+            if (Qsid <= 0) { return 0; }
+            DateTime now = DateTime.Now;
+            string existSql = "SELECT TOP 1 Qid FROM Signin WHERE Qsid=" + Qsid
+                + " AND Qyear=" + now.Year + " AND Qmonth=" + now.Month + " AND Qday=" + now.Day;
+            int existed = DbHelperSQL.FindNum(existSql);
+            if (existed > 0)
+            {
+                return existed;
+            }
+            int Qcid = 0;
+            string cid = new LearnSite.BLL.Room().GetRcid(Qgrade, Qclass);
+            if (!string.IsNullOrEmpty(cid))
+            {
+                Qcid = Int32.Parse(cid);
+            }
+            string sql = @"INSERT INTO Signin (Qnum,Qattitude,Qdate,Qyear,Qmonth,Qday,Qweek,Qip,Qmachine,Qnote,Qwork,Qgrade,Qterm,Qsid,Qname,Qclass,Qsyear,Qcid,Qtitle,Qsession)
+                           VALUES (@Qnum,0,@Qdate,@Qyear,@Qmonth,@Qday,@Qweek,'','手动评价','',0,@Qgrade,@Qterm,@Qsid,@Qname,@Qclass,@Qsyear,@Qcid,@Qtitle,@Qsession);
+                           SELECT SCOPE_IDENTITY();";
+            SqlParameter[] parameters = {
+                new SqlParameter("@Qnum", SqlDbType.VarChar,50),
+                new SqlParameter("@Qdate", SqlDbType.DateTime),
+                new SqlParameter("@Qyear", SqlDbType.Int,4),
+                new SqlParameter("@Qmonth", SqlDbType.Int,4),
+                new SqlParameter("@Qday", SqlDbType.Int,4),
+                new SqlParameter("@Qweek", SqlDbType.NVarChar,20),
+                new SqlParameter("@Qgrade", SqlDbType.Int,4),
+                new SqlParameter("@Qterm", SqlDbType.Int,4),
+                new SqlParameter("@Qsid", SqlDbType.Int,4),
+                new SqlParameter("@Qname", SqlDbType.NVarChar,50),
+                new SqlParameter("@Qclass", SqlDbType.Int,4),
+                new SqlParameter("@Qsyear", SqlDbType.Int,4),
+                new SqlParameter("@Qcid", SqlDbType.Int,4),
+                new SqlParameter("@Qtitle", SqlDbType.NVarChar,100),
+                new SqlParameter("@Qsession", SqlDbType.NVarChar,20)};
+            parameters[0].Value = Qnum;
+            parameters[1].Value = now;
+            parameters[2].Value = now.Year;
+            parameters[3].Value = now.Month;
+            parameters[4].Value = now.Day;
+            parameters[5].Value = now.DayOfWeek.ToString();
+            parameters[6].Value = Qgrade;
+            parameters[7].Value = Qterm;
+            parameters[8].Value = Qsid;
+            parameters[9].Value = Qname;
+            parameters[10].Value = Qclass;
+            parameters[11].Value = Qsyear;
+            parameters[12].Value = Qcid;
+            parameters[13].Value = Qtitle == null ? "" : Qtitle;
+            parameters[14].Value = Qsession == null ? "" : Qsession;
+            object obj = DbHelperSQL.GetSingle(sql, parameters);
+            return obj == null ? 0 : Convert.ToInt32(obj);
+        }
+
         /// <summary>
         /// 根据学生ID和课程ID获取签到记录
         /// </summary>

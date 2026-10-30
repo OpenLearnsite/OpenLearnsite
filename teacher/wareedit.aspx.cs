@@ -16,6 +16,11 @@ public partial class teacher_wareedit : System.Web.UI.Page
             {
                 Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "网页课件添加";
                 missionview();
+                if (Request.QueryString["mid"] != null)
+                {
+                    // Ltype=38 网页课件；环节键为 ListMenu.Lid，这里用 学案+类型+环节id 反查
+                    ctlGauge.LoadByLxid(Int32.Parse(Request.QueryString["mcid"].ToString()), 38, Int32.Parse(Request.QueryString["mid"].ToString()));
+                }
             }
                 Cid = Request.QueryString["mcid"].ToString();
         }
@@ -81,6 +86,10 @@ public partial class teacher_wareedit : System.Web.UI.Page
                 lmodel.Lxid = Mid;
 
                 lbll.UpdateMenuThree(lmodel);
+
+                // 环节评价配置（Ltype=38 网页课件）；UpdateMenuThree 不碰 GaugeTask，配置不会丢
+                ctlGauge.SaveByLxid(Mcid, 38, Mid);
+
                 System.Threading.Thread.Sleep(500);
                 string url = "~/teacher/courseshow.aspx?cid=" + Mcid.ToString();
                 Response.Redirect(url, false);

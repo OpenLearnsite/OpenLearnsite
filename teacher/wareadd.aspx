@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/teacher/Teach.master" EnableEventValidation="false"  CodeFile="wareadd.aspx.cs" Inherits="teacher_wareadd" ResponseEncoding="utf-8" %>
+<%@ Register TagPrefix="ucGauge" TagName="GaugeSetup" Src="~/teacher/controls/GaugeSetup.ascx" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
 <link href="../css/theme/teacher/wareadd.css" rel="stylesheet" />
@@ -16,7 +17,7 @@
 
         <section class="admin-form-panel">
             <h2 class="admin-form-section-title">课件设置</h2>
-            <p class="admin-form-section-desc">填写主题名称，设置是否发布，并从右侧上传文件中选择 HTML 首页。</p>
+            <p class="admin-form-section-desc">填写主题名称，设置是否发布与完成方式，并从右侧上传文件中选择 HTML 首页。</p>
             <div class="admin-form-grid">
                 <div class="admin-form-field">
                     <label class="admin-form-label" for="<%= Texttitle.ClientID %>">课件主题</label>
@@ -27,11 +28,22 @@
                     <label class="admin-form-label" for="<%= CheckPublish.ClientID %>">发布状态</label>
                     <div class="admin-form-static"><asp:CheckBox ID="CheckPublish" runat="server" Text="是否发布" Checked="True" /></div>
                 </div>
+                <div class="admin-form-field">
+                    <label class="admin-form-label" for="<%= RBLcollect.ClientID %>">完成方式</label>
+                    <div class="admin-form-static" style="display:flex;align-items:center;">
+                        <asp:RadioButtonList ID="RBLcollect" runat="server" RepeatDirection="Horizontal" RepeatLayout="Flow" style="display:flex;gap:1.2rem;">
+                            <asp:ListItem Text="普通记录" Value="0" Selected="True" />
+                            <asp:ListItem Text="数据收集" Value="1" />
+                        </asp:RadioButtonList>
+                    </div>
+                </div>
                 <div class="admin-form-field admin-form-field-wide">
                     <label class="admin-form-label" for="<%= TextBoxHtml.ClientID %>">课件首页</label>
                     <asp:TextBox ID="TextBoxHtml" runat="server" Width="300px" CssClass="admin-form-input"></asp:TextBox>
                 </div>
             </div>
+
+            <ucGauge:GaugeSetup ID="ctlGauge" runat="server" />
         </section>
 
         <section class="admin-form-panel">
@@ -88,7 +100,7 @@
                     window.parent.postMessage(JSON.stringify(message), "*"); // 向父页面发送消息
                 </code>
                 
-                <button type="button" onclick="copyIntegrationCode();" class="absolute top-2 right-2 bg-slate-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer border-0">
+                <button type="button" onclick="copyIntegrationCode();" style="background:#475569;color:#ffffff;" class="absolute top-2 right-2 bg-slate-600 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer border-0">
                     复制代码
                 </button>
             </div>

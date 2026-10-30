@@ -20,6 +20,7 @@ public partial class pingjia_pingjia : System.Web.UI.Page
                 DDLgrade.SelectedIndex = 0;
                 Getclass();
                 DDLclass.SelectedIndex = 0;
+                ApplySavedSettings();
                 RefreshStudentScores();
                 showstudents();
                 UpdateWeightSumLabel();
@@ -60,6 +61,97 @@ public partial class pingjia_pingjia : System.Web.UI.Page
             {
                 Labelmsg.Text = "数据更新异常：" + ex.Message;
             }
+        }
+
+        /// <summary>
+        /// 评分权重设置的存储顺序（逗号分隔，共 23 项）：
+        /// 7 项权重 work,quiz,idle,attitude,signin,typer,game；
+        /// 16 个勾选 work,group,discuss,form,survey,web,peer,autonomic,solve,learn,quiz,idle,attitude,signin,typing,game2
+        /// </summary>
+        private const int ScoreSettingCount = 23;
+
+        /// <summary>
+        /// 进入页面时套用该教师上次保存的权重与勾选；未保存过则保持页面默认值
+        /// </summary>
+        private void ApplySavedSettings()
+        {
+            try
+            {
+                LearnSite.BLL.Teacher tbll = new LearnSite.BLL.Teacher();
+                string saved = tbll.GetScoreWeight(tcook.Hid);
+                if (string.IsNullOrEmpty(saved)) { return; }
+                string[] p = saved.Split(',');
+                if (p.Length < ScoreSettingCount) { return; }
+
+                SetDDL(DDLwork, p[0]);
+                SetDDL(DDLquiz, p[1]);
+                SetDDL(DDLidle, p[2]);
+                SetDDL(DDLattitude, p[3]);
+                SetDDL(DDLsignin, p[4]);
+                SetDDL(DDLtyper, p[5]);
+                SetDDL(DDLgame, p[6]);
+
+                ChkWork.Checked = p[7] == "1";
+                ChkGroup.Checked = p[8] == "1";
+                ChkDiscuss.Checked = p[9] == "1";
+                ChkForm.Checked = p[10] == "1";
+                ChkSurvey.Checked = p[11] == "1";
+                ChkWeb.Checked = p[12] == "1";
+                ChkPeer.Checked = p[13] == "1";
+                ChkAutonomic.Checked = p[14] == "1";
+                ChkSolve.Checked = p[15] == "1";
+                ChkLearn.Checked = p[16] == "1";
+                ChkQuiz.Checked = p[17] == "1";
+                ChkIdle.Checked = p[18] == "1";
+                ChkAttitude.Checked = p[19] == "1";
+                ChkSignin.Checked = p[20] == "1";
+                ChkTyping.Checked = p[21] == "1";
+                ChkGame2.Checked = p[22] == "1";
+            }
+            catch (Exception ex)
+            {
+                Labelmsg.Text = "读取权重设置失败：" + ex.Message;
+            }
+        }
+
+        /// <summary>
+        /// 保存当前权重与勾选到该教师（改动即存，跨设备生效）
+        /// </summary>
+        private void SaveScoreSettings()
+        {
+            try
+            {
+                LearnSite.BLL.Teacher tbll = new LearnSite.BLL.Teacher();
+                tbll.SetScoreWeight(tcook.Hid, BuildSettingsString());
+            }
+            catch (Exception ex)
+            {
+                Labelmsg.Text = "权重设置保存失败：" + ex.Message;
+            }
+        }
+
+        private string BuildSettingsString()
+        {
+            string[] v = new string[] {
+                DDLwork.SelectedValue, DDLquiz.SelectedValue, DDLidle.SelectedValue,
+                DDLattitude.SelectedValue, DDLsignin.SelectedValue, DDLtyper.SelectedValue, DDLgame.SelectedValue,
+                Flag(ChkWork), Flag(ChkGroup), Flag(ChkDiscuss), Flag(ChkForm), Flag(ChkSurvey),
+                Flag(ChkWeb), Flag(ChkPeer), Flag(ChkAutonomic), Flag(ChkSolve), Flag(ChkLearn),
+                Flag(ChkQuiz), Flag(ChkIdle), Flag(ChkAttitude), Flag(ChkSignin), Flag(ChkTyping), Flag(ChkGame2)
+            };
+            return string.Join(",", v);
+        }
+
+        private static string Flag(CheckBox chk)
+        {
+            return chk.Checked ? "1" : "0";
+        }
+
+        private static void SetDDL(DropDownList ddl, string value)
+        {
+            if (string.IsNullOrEmpty(value)) { return; }
+            ListItem item = ddl.Items.FindByValue(value);
+            if (item != null) { ddl.SelectedValue = value; }
         }
 
     /// <summary>
@@ -180,6 +272,13 @@ public partial class pingjia_pingjia : System.Web.UI.Page
     protected void Btntermview_Click(object sender, EventArgs e)
     {
         Response.Redirect("~/teacher/termview.aspx", false);
+    }
+
+    /// <summary>学期汇总（teacher/gaugeterm.aspx），带上当前年级、班级</summary>
+    protected void BtnGaugeTerm_Click(object sender, EventArgs e)
+    {
+        Response.Redirect("~/teacher/gaugeterm.aspx?grade=" + DDLgrade.SelectedValue
+            + "&class=" + DDLclass.SelectedValue, false);
     }
 
     private void showstudents()
@@ -315,7 +414,7 @@ public partial class pingjia_pingjia : System.Web.UI.Page
 
             string[] headerNames = new string[]
             {
-                "学号", "班级", "姓名", "作品", "讨论", "小组", "调查", "表单",
+                "学号", "班级", "姓名", "作品", "讨论", "小组", "H5", "表单",
                 "测验", "阅读", "互评", "网页", "自主", "解答", "中文", "英文",
                 "拼音", "游戏", "检测", "表现", "签到", "学分", "总分", "评定",
             };
@@ -409,40 +508,48 @@ public partial class pingjia_pingjia : System.Web.UI.Page
     protected void DDLwork_SelectedIndexChanged(object sender, EventArgs e)
     {
         UpdateWeightSumLabel();
+        SaveScoreSettings();
     }
 
     protected void DDLquiz_SelectedIndexChanged(object sender, EventArgs e)
     {
         UpdateWeightSumLabel();
+        SaveScoreSettings();
     }
 
     protected void DDLidle_SelectedIndexChanged(object sender, EventArgs e)
     {
         UpdateWeightSumLabel();
+        SaveScoreSettings();
     }
 
     protected void DDLtyper_SelectedIndexChanged(object sender, EventArgs e)
     {
         UpdateWeightSumLabel();
+        SaveScoreSettings();
     }
 
     protected void DDLattitude_SelectedIndexChanged(object sender, EventArgs e)
     {
         UpdateWeightSumLabel();
+        SaveScoreSettings();
     }
 
     protected void DDLsignin_SelectedIndexChanged(object sender, EventArgs e)
     {
         UpdateWeightSumLabel();
+        SaveScoreSettings();
     }
 
     protected void DDLgame_SelectedIndexChanged(object sender, EventArgs e)
     {
         UpdateWeightSumLabel();
+        SaveScoreSettings();
     }
 
     protected void Chk_CheckedChanged(object sender, EventArgs e)
     {
         UpdateWeightSumLabel();
+        SaveScoreSettings();
     }
 }

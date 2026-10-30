@@ -145,6 +145,55 @@ $(document).ready(function () {
 	
 	
 	
+	// ── 附件栏同步 ──
+	// 右侧“附件管理”由服务端按当前学生的 Chatfile/{sid}/ 目录渲染，只列自己的文件；
+	// 组员上传的附件靠聊天消息里的 Chatfile 链接补齐（自己的、组员的、历史记录共用 view()）
+	var fileSeen = {};
+	var FILE_IMG_EXT = "jpg,jpeg,png,gif";   // 与 DiskInfo 一致：图片直接在聊天区显示，不进附件栏
+
+	function fileKey(url) {
+		return String(url || "").replace(/^(\.\.\/|\/)+/, "").split("?")[0];
+	}
+
+	// 先把页面已渲染出来的附件登记掉，避免重复追加
+	function seedFilePanel() {
+		var links = document.querySelectorAll(".chat03_file ul li a[href]");
+		for (var i = 0; i < links.length; i++) {
+			fileSeen[fileKey(links[i].getAttribute("href"))] = 1;
+		}
+	}
+
+	function syncFilePanel(word) {
+		if (!word || word.indexOf("Chatfile/") < 0) {
+			return;
+		}
+		var matches = String(word).match(/Chatfile\/[^\s"'<>()]+/g);
+		if (!matches) {
+			return;
+		}
+		for (var i = 0; i < matches.length; i++) {
+			var key = fileKey(matches[i]);
+			if (fileSeen[key]) {
+				continue;
+			}
+			var fileName = key.substring(key.lastIndexOf("/") + 1);
+			try { fileName = decodeURIComponent(fileName); } catch (e) { }
+			var ext = fileName.substring(fileName.lastIndexOf(".") + 1).toLowerCase();
+			fileSeen[key] = 1;
+			if (FILE_IMG_EXT.indexOf(ext) > -1) {
+				continue;
+			}
+			var shortName = fileName.split(".")[0];
+			if (shortName.length > 6) {
+				shortName = shortName.substring(0, 6);
+			}
+			$(".chat03_file ul").append(
+				"<li><a href='javascript:;'><img src='../images/FileType/" + ext + ".gif' /></a>" +
+				"<a href='../" + key + "' target='_blank'>" + shortName + "</a></li>");
+		}
+	}
+
+	seedFilePanel();
 	showhistory();
 	if (chatState.transport === 'polling') {
 		startPollingFallback(chatState.transportHint || '已启用兼容模式 — 自动刷新中');
@@ -190,21 +239,68 @@ $(document).ready(function () {
 		showhistory();
     });
 
-	//上线下线信息
-	function onoffline(msg){		
-		if (!window.ws || !isconneted) {
+	//上下线信息：txtform 用 presence-on / presence-off 标识，word 留空，
+	//这样服务端不会写聊天记录、也不会触发敏感词告警
+	var presenceSeen = {};                 // 学号 -> 最近一次收到其上线通知的时间
+	var lastAnnounceAt = 0;                // 自己最近一次广播上线的时间
+	var PRESENCE_HEARTBEAT_MS = 30000;     // 心跳间隔
+	var PRESENCE_TTL_MS = 45000;           // 超过这个时间没收到心跳就判离线
+	var PRESENCE_REANNOUNCE_GAP_MS = 3000; // 收到他人上线通知时，最短补发间隔（用于收敛）
+
+	function sendPresence(txtform){
+		if (!window.ws || window.ws.readyState !== WebSocket.OPEN) {
 			return;
 		}
 		var dic = [];
-        dic.push("");
-        dic.push(msg);
-        dic.push(snum);
-        dic.push(sname);
-        dic.push("isline");
-        dic.push(sgroup);
-        dic.push("");
-		var dicstr = JSON.stringify(dic);
-		window.ws.send(dicstr);//发送信息
+		dic.push("");
+		dic.push("");
+		dic.push(snum);
+		dic.push(sname);
+		dic.push(txtform);
+		dic.push(sgroup);
+		dic.push("");
+		try {
+			window.ws.send(JSON.stringify(dic));
+		} catch (e) {
+			console.error('[presence] 发送失败', e);
+		}
+	}
+
+	function announcePresence(minGapMs){
+		var now = new Date().getTime();
+		if (now - lastAnnounceAt < (minGapMs || 0)) {
+			return;
+		}
+		lastAnnounceAt = now;
+		sendPresence('presence-on');
+	}
+
+	// 更新成员行的小圆点与头像灰度：label/img 的 online|offline 类
+	function setMemberOnline(snumValue, online){
+		var key = String(snumValue == null ? '' : snumValue).replace(/^stu/, '');
+		if (!key) {
+			return;
+		}
+		var row = document.getElementById('stu' + key);
+		if (!row) {
+			return;
+		}
+		var label = row.getElementsByTagName('label')[0];
+		var img = row.getElementsByTagName('img')[0];
+		var cls = online ? 'online' : 'offline';
+		if (label) { label.className = cls; }
+		if (img) { img.className = cls; }
+	}
+
+	function markAllOffline(){
+		presenceSeen = {};
+		var rows = document.querySelectorAll('.chat03_content ul li');
+		for (var i = 0; i < rows.length; i++) {
+			var rowId = rows[i].id || '';
+			if (rowId.indexOf('stu') === 0) {
+				setMemberOnline(rowId.substring(3), false);
+			}
+		}
 	}
 
     $(".chat02_bar li button").click(function () {
@@ -255,6 +351,18 @@ $(document).ready(function () {
 			}).done(function (res) {
 				try {
 					var saveResult = typeof res === 'string' ? JSON.parse(res) : res;
+					if (saveResult && saveResult.muted) {
+						// 已被老师禁言：服务端没有保存，撤销本地已显示的那条消息
+						$(".mes .message").last().remove();
+						clearPendingMessage(localMessageKey);
+						updateStatus('muted', '本组已被老师禁言，暂时不能发言');
+						if (!window.__muteNotified) {
+							window.__muteNotified = true;
+							alert('本组已被老师禁言，暂时不能发送消息。');
+						}
+						return;
+					}
+					window.__muteNotified = false;
 					if (saveResult && saveResult.index) {
 						registerRenderedMessage(saveResult.index);
 						clearPendingMessage(localMessageKey);
@@ -269,6 +377,7 @@ $(document).ready(function () {
     });
 
     function view(user, word,talktime, messageId) {
+        syncFilePanel(word);
         if (messageId && hasRenderedMessage(messageId)) {
             return;
         }
@@ -320,11 +429,7 @@ $(document).ready(function () {
 			isconneted = true;
 
 			try {
-				var idstr = '#stu' + snum + ' label';
-				var imgstr = '#stu' + snum + ' img';
-				$(idstr).removeClass('offline').addClass('online');
-				$(imgstr).removeClass('offline').addClass('online');
-				onoffline('..上线了');
+				markSelfOnlineAndAnnounce();
 			} catch (e) {
 				console.error('[WS] onopen 注册失败:', e);
 			}
@@ -334,7 +439,38 @@ $(document).ready(function () {
 			try {
 				var msg = JSON.parse(evt.data);
 				var txtform = msg[4];
-				if (txtform != 'chat') return;
+
+				// 上下线通知：不进入聊天区，只更新成员行状态
+				if (txtform === 'presence-on' || txtform === 'presence-off') {
+					var psnum = msg[2];
+					if (txtform === 'presence-on') {
+						if (String(psnum) !== String(snum)) {
+							presenceSeen[psnum] = new Date().getTime();
+							setMemberOnline(psnum, true);
+							// 对方可能没收到我的上线广播（双方几乎同时打开），隔一小段时间补发一次
+							announcePresence(PRESENCE_REANNOUNCE_GAP_MS);
+						}
+					} else {
+						delete presenceSeen[psnum];
+						setMemberOnline(psnum, false);
+					}
+					return;
+				}
+
+				if (txtform != 'chat') {
+					// 老师禁言/解禁提示：只更新状态条，不进聊天区
+					if (txtform === 'mute-notice') {
+						updateStatus('muted', msg[1] || '本组已被老师禁言');
+					}
+					// 老师换学案上课或清空了本课记录：刷新页面进入新的聊天分组，避免停留在上一节
+					else if (txtform === 'reload-notice') {
+						if (window.__reloading) return;
+						window.__reloading = true;
+						alert(msg[1] || '老师已开始新的一课，聊天窗口将自动刷新。');
+						location.reload();
+					}
+					return;
+				}
 				var textstr = msg[1];
 				var snumstr = msg[2];
 				var namestr = msg[3];
@@ -343,10 +479,8 @@ $(document).ready(function () {
 
 				if (sgroup == sgroupstr) {
 					view(namestr, textstr, talktimestr);
-					var sid = '#stu' + snumstr + ' label';
-					var simg = '#stu' + snumstr + ' img';
-					$(sid).removeClass('offline').addClass('online');
-					$(simg).removeClass('offline').addClass('online');
+					presenceSeen[snumstr] = new Date().getTime();
+					setMemberOnline(snumstr, true);
 				} else {
 					if (snum.charAt(0) == 's') {
 						view(namestr, textstr, talktimestr);
@@ -357,10 +491,11 @@ $(document).ready(function () {
 			}
 		});
 
+		// 自己这一侧的连接断开时，同伴状态无法再确认，全部置为离线
 		window.ws.addEventListener('close', function (e) {
 			console.log('[WS] onclose 触发, code:', e.code);
 			isconneted = false;
-			$(".chat03_content li img").removeClass('online').addClass('offline');
+			markAllOffline();
 			if (!chatState.fallbackActive) {
 				startPollingFallback('实时连接已断开，已切换到兼容模式');
 			}
@@ -387,11 +522,7 @@ $(document).ready(function () {
 				chatState.wsOpened = true;
 				clearWebSocketFallbackTimer();
 				try {
-					var idstr = '#stu' + snum + ' label';
-					var imgstr = '#stu' + snum + ' img';
-					$(idstr).removeClass('offline').addClass('online');
-					$(imgstr).removeClass('offline').addClass('online');
-					onoffline('..上线了');
+					markSelfOnlineAndAnnounce();
 				} catch (e) {
 					console.error(e);
 				}
@@ -401,6 +532,36 @@ $(document).ready(function () {
 				clearInterval(statusPoll);
 			}
 		}, 1000);
+
+		// 在线心跳：定期续期自己的在线状态，并把长时间没心跳的同伴置为离线
+		var presencePoll = setInterval(function () {
+			if (chatState.fallbackActive) {
+				clearInterval(presencePoll);
+				return;
+			}
+			if (isconneted) {
+				announcePresence(PRESENCE_HEARTBEAT_MS);
+			}
+			var now = new Date().getTime();
+			for (var key in presenceSeen) {
+				if (now - presenceSeen[key] > PRESENCE_TTL_MS) {
+					delete presenceSeen[key];
+					setMemberOnline(key, false);
+				}
+			}
+		}, 10000);
+
+		// 关闭聊天窗/离开页面时广播下线，让同组同学立即看到离线
+		function notifyPresenceOff(){
+			sendPresence('presence-off');
+		}
+		window.addEventListener('pagehide', notifyPresenceOff);
+		window.addEventListener('beforeunload', notifyPresenceOff);
+	}
+
+	function markSelfOnlineAndAnnounce(){
+		setMemberOnline(snum, true);
+		announcePresence(PRESENCE_REANNOUNCE_GAP_MS);
 	}
 
 	function startPollingFallback(reason) {
@@ -412,6 +573,9 @@ $(document).ready(function () {
 		isconneted = false;
 		clearWebSocketFallbackTimer();
 		updateStatus('fallback', reason || chatState.transportHint || '已启用兼容模式 — 自动刷新中', 'polling');
+
+		// 兼容模式收不到上下线通知，只能按未知处理
+		markAllOffline();
 
 		if (window.ws && window.ws.readyState === WebSocket.OPEN) {
 			try {
@@ -485,7 +649,9 @@ $(document).ready(function () {
 			$(".textarea").append(span);
 			$(".textarea").append("&nbsp;");
 			//console.log(span) ;
-			$(".wl_emo_main").hide();
+			// 必须隐藏整个面板：隐藏 .wl_emo_main 会让内容区永久 display:none，
+			// 面板只剩白底，且再也无法双击选择第二个表情
+			$(".wl_emo_box").hide();
 		}		
 	}),
 	

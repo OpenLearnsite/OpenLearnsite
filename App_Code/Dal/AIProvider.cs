@@ -23,9 +23,9 @@ namespace LearnSite.DAL
         {
             StringBuilder strSql=new StringBuilder();
             strSql.Append("insert into AIProvider(");
-            strSql.Append("DisplayName,ProviderName,ModelName,ApiKey,BaseUrl,IsDefault)");
+            strSql.Append("DisplayName,ProviderName,ModelName,ApiKey,BaseUrl,IsDefault,Hid)");
             strSql.Append(" values (");
-            strSql.Append("@DisplayName,@ProviderName,@ModelName,@ApiKey,@BaseUrl,@IsDefault)");
+            strSql.Append("@DisplayName,@ProviderName,@ModelName,@ApiKey,@BaseUrl,@IsDefault,@Hid)");
             strSql.Append(";select @@IDENTITY");
             SqlParameter[] parameters = {
                     new SqlParameter("@DisplayName", SqlDbType.NVarChar,50),
@@ -33,13 +33,15 @@ namespace LearnSite.DAL
                     new SqlParameter("@ModelName", SqlDbType.NVarChar,50),
                     new SqlParameter("@ApiKey", SqlDbType.NVarChar,200),
                     new SqlParameter("@BaseUrl", SqlDbType.NVarChar,200),
-                    new SqlParameter("@IsDefault", SqlDbType.Bit,1)};
+                    new SqlParameter("@IsDefault", SqlDbType.Bit,1),
+                    new SqlParameter("@Hid", SqlDbType.Int,4)};
             parameters[0].Value = model.DisplayName;
             parameters[1].Value = model.ProviderName;
             parameters[2].Value = model.ModelName;
             parameters[3].Value = model.ApiKey;
             parameters[4].Value = model.BaseUrl;
             parameters[5].Value = model.IsDefault;
+            parameters[6].Value = (object)model.Hid ?? DBNull.Value;
 
             object obj = DbHelperSQL.GetSingle(strSql.ToString(),parameters);
             if (obj == null)
@@ -64,7 +66,8 @@ namespace LearnSite.DAL
             strSql.Append("ModelName=@ModelName,");
             strSql.Append("ApiKey=@ApiKey,");
             strSql.Append("BaseUrl=@BaseUrl,");
-            strSql.Append("IsDefault=@IsDefault");
+            strSql.Append("IsDefault=@IsDefault,");
+            strSql.Append("Hid=@Hid");
             strSql.Append(" where Id=@Id");
             SqlParameter[] parameters = {
                     new SqlParameter("@DisplayName", SqlDbType.NVarChar,50),
@@ -73,6 +76,7 @@ namespace LearnSite.DAL
                     new SqlParameter("@ApiKey", SqlDbType.NVarChar,200),
                     new SqlParameter("@BaseUrl", SqlDbType.NVarChar,200),
                     new SqlParameter("@IsDefault", SqlDbType.Bit,1),
+                    new SqlParameter("@Hid", SqlDbType.Int,4),
                     new SqlParameter("@Id", SqlDbType.Int,4)};
             parameters[0].Value = model.DisplayName;
             parameters[1].Value = model.ProviderName;
@@ -80,7 +84,8 @@ namespace LearnSite.DAL
             parameters[3].Value = model.ApiKey;
             parameters[4].Value = model.BaseUrl;
             parameters[5].Value = model.IsDefault;
-            parameters[6].Value = model.Id;
+            parameters[6].Value = (object)model.Hid ?? DBNull.Value;
+            parameters[7].Value = model.Id;
 
             int rows=DbHelperSQL.ExecuteSql(strSql.ToString(),parameters);
             if (rows > 0)
@@ -123,7 +128,7 @@ namespace LearnSite.DAL
         public LearnSite.Model.AIProvider GetModel(int Id)
         {
             StringBuilder strSql=new StringBuilder();
-            strSql.Append("select  top 1 Id,DisplayName,ProviderName,ModelName,ApiKey,BaseUrl,IsDefault from AIProvider ");
+            strSql.Append("select  top 1 Id,DisplayName,ProviderName,ModelName,ApiKey,BaseUrl,IsDefault,Hid from AIProvider ");
             strSql.Append(" where Id=@Id");
             SqlParameter[] parameters = {
                     new SqlParameter("@Id", SqlDbType.Int,4)
@@ -186,6 +191,14 @@ namespace LearnSite.DAL
                         model.IsDefault=false;
                     }
                 }
+                if(row.Table.Columns.Contains("Hid") && row["Hid"]!=null && row["Hid"].ToString()!="")
+                {
+                    int hid;
+                    if(int.TryParse(row["Hid"].ToString(), out hid))
+                    {
+                        model.Hid=hid;
+                    }
+                }
             }
             return model;
         }
@@ -196,7 +209,7 @@ namespace LearnSite.DAL
         public DataSet GetList(string strWhere)
         {
             StringBuilder strSql=new StringBuilder();
-            strSql.Append("select Id,DisplayName,ProviderName,ModelName,ApiKey,BaseUrl,IsDefault ");
+            strSql.Append("select Id,DisplayName,ProviderName,ModelName,ApiKey,BaseUrl,IsDefault,Hid ");
             strSql.Append(" FROM AIProvider ");
             if(strWhere.Trim()!="")
             {
@@ -207,20 +220,26 @@ namespace LearnSite.DAL
         }
         
         /// <summary>
-        /// 设置默认模型
+        /// 设置默认模型（仅在该教师账号的配置范围内重置默认标记）
         /// </summary>
-        public bool SetDefault(int Id)
+        public bool SetDefault(int Id, int hid)
         {
-            // First reset all to false
-            string resetSql = "UPDATE AIProvider SET IsDefault = 0";
-            DbHelperSQL.ExecuteSql(resetSql);
-            
-            // Then set the selected to true
-            string updateSql = "UPDATE AIProvider SET IsDefault = 1 WHERE Id = @Id";
+            // First reset this teacher's providers to false
+            string resetSql = "UPDATE AIProvider SET IsDefault = 0 WHERE Hid = @Hid";
+            SqlParameter[] resetParams = {
+                new SqlParameter("@Hid", SqlDbType.Int, 4)
+            };
+            resetParams[0].Value = hid;
+            DbHelperSQL.ExecuteSql(resetSql, resetParams);
+
+            // Then set the selected to true (限定归属该教师，避免越权设置他人配置)
+            string updateSql = "UPDATE AIProvider SET IsDefault = 1 WHERE Id = @Id AND Hid = @Hid";
             SqlParameter[] parameters = {
-                new SqlParameter("@Id", SqlDbType.Int, 4)
+                new SqlParameter("@Id", SqlDbType.Int, 4),
+                new SqlParameter("@Hid", SqlDbType.Int, 4)
             };
             parameters[0].Value = Id;
+            parameters[1].Value = hid;
             
             int rows = DbHelperSQL.ExecuteSql(updateSql, parameters);
             return rows > 0;

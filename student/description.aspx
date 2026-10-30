@@ -1,12 +1,14 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Scm.master" AutoEventWireup="true" StylesheetTheme="Student"  CodeFile="description.aspx.cs" Inherits="Student_description" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cpcm" Runat="Server">
+<script src="../markdown/lib/marked.min.js"></script>
+<link href="../css/theme/teacher/content-show-markdown.css" rel="stylesheet" />
 <style>
     #Mcontent.mission-show-content img,
     #Mcontent img {
-        max-width: 500px !important;
-        width: auto !important;
+        max-width: 100% !important;
         height: auto !important;
+        border-radius: 0.75rem;
     }
 </style>
 <div class="w-full mx-auto space-y-6" style="max-width:none;">
@@ -32,7 +34,7 @@
         <!-- Content Area -->
         <div id="Mcontent" class="mt-8 text-slate-700 leading-loose text-lg mission-show-content" style="word-wrap:break-word; word-break:break-word;" runat="server">	
         </div>
-        <style>#Mcontent img { max-width: 500px !important; width: auto !important; height: auto !important; }</style>
+        <style>#Mcontent img { max-width: 100% !important; height: auto !important; border-radius: 0.75rem; }</style>
         
         <!-- Star Rating Section -->
         <div class="mt-8 pt-6 border-t border-slate-100">
@@ -46,6 +48,7 @@
                     <span class="star" data-value="5">★</span>
                 </div>
                 
+                <div id="readCountdown" class="text-sm font-semibold text-slate-500"></div>
                 <asp:Button ID="Btnread" runat="server" onclick="Btnread_Click" Text="确定" 
                     ToolTip="选择后评价" Enabled="False"
                     CssClass="px-8 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-600 hover:to-indigo-700 transition duration-300 shadow-md border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" />
@@ -111,43 +114,109 @@
 
     function setbar() {
         var btnid = "<%= Btnread.ClientID %>";
-        if (document.getElementById(btnid) != null) {
-             document.getElementById(btnid).disabled = false;
+        var btn = document.getElementById(btnid);
+        if (btn != null) {
+            // v71：倒计时结束且已选星级，才真正允许点击「确定」
+            btn.disabled = !(currentRating > 0 && cdDone);
         }
     }
-        
-    (function() {
-        function fixImages() {
-            var mcontent = document.getElementById('<%= Mcontent.ClientID %>');
-            if (!mcontent) {
-                mcontent = document.querySelector('[id$="Mcontent"]') || document.getElementById('Mcontent');
-            }
-            if (!mcontent) {
-                return;
-            }
-            
-            var imgs = mcontent.getElementsByTagName('img');
-            
-            for (var i = 0; i < imgs.length; i++) {
-                var img = imgs[i];
 
-                img.removeAttribute('width');
-                img.removeAttribute('height');
-                img.style.maxWidth = '500px';
-                img.style.width = 'auto';
-                img.style.height = 'auto';
-            }
+    /* ── v71：确定按钮上方的 30 秒阅读倒计时 ──
+       只有倒计时结束（并且已选星级）后「确定」才可点击；
+       切换标签页 / 离开本页时暂停，回来从剩余秒数继续（sessionStorage 保留进度）。 */
+    var cdTotal = 30;
+    var cdRemain = cdTotal;
+    var cdDone = false;
+    var cdTimer = null;
+    var cdLast = null;
+    var cdKey = "descCountdown:" + location.pathname + location.search;
+    var cdTip = document.getElementById("readCountdown");
+    var cdBtn = document.getElementById("<%= Btnread.ClientID %>");
+
+    function cdRender(left) {
+        if (!cdTip) { return; }
+        if (cdDone) {
+            cdTip.textContent = "阅读时间已到，可以提交";
+            return;
         }
+        if (typeof left !== "number") { left = cdRemain; }
+        cdTip.textContent = "请先阅读内容，" + Math.max(1, Math.ceil(left)) + " 秒后可提交";
+    }
 
-        fixImages();
-        setTimeout(fixImages, 100);
-        setTimeout(fixImages, 300);
-        setTimeout(fixImages, 500);
+    function cdSave() {
+        try {
+            sessionStorage.setItem(cdKey, JSON.stringify({ remain: Math.max(0, cdRemain), done: cdDone }));
+        } catch (e) { }
+    }
 
-        window.addEventListener('load', function() {
-            fixImages();
-            setTimeout(fixImages, 200);
-        });
-    })();
+    function cdPause() {
+        if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+        if (cdLast !== null) {
+            cdRemain = Math.max(0, cdRemain - (Date.now() - cdLast) / 1000);
+            cdLast = null;
+        }
+        cdRender();
+        cdSave();
+    }
+
+    function cdTick() {
+        var left = cdRemain;
+        if (cdLast !== null) { left = cdRemain - (Date.now() - cdLast) / 1000; }
+        if (left <= 0) {
+            cdDone = true;
+            cdRemain = 0;
+            if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+            cdLast = null;
+            cdRender();
+            cdSave();
+            setbar();
+            return;
+        }
+        cdRender(left);
+    }
+
+    function cdResume() {
+        if (!cdBtn || cdDone || cdTimer || document.hidden) { return; }
+        cdLast = Date.now();
+        cdTimer = setInterval(cdTick, 200);
+        cdTick();
+    }
+
+    function cdInit() {
+        if (!cdBtn) {
+            // 已评价过（确定按钮不渲染）时不需要倒计时
+            if (cdTip) { cdTip.style.display = "none"; }
+            return;
+        }
+        try {
+            var raw = sessionStorage.getItem(cdKey);
+            if (raw) {
+                var o = JSON.parse(raw);
+                if (o && o.done) {
+                    cdDone = true;
+                    cdRemain = 0;
+                } else if (o && typeof o.remain === "number" && o.remain > 0) {
+                    cdRemain = Math.min(cdTotal, o.remain);
+                }
+            }
+        } catch (e) { }
+        cdRender();
+        setbar();
+        cdResume();
+    }
+
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden) { cdPause(); } else { cdResume(); }
+    });
+    window.addEventListener("pagehide", cdPause);
+    window.addEventListener("pageshow", function () { cdResume(); });
+
+    cdInit();
 </script>
+<script type="text/javascript">
+    window.__contentShowMarkdown = {
+        contentId: '<%= Mcontent.ClientID %>'
+    };
+</script>
+<script type="text/javascript" src="../js/content-show-markdown.js"></script>
 </asp:Content>

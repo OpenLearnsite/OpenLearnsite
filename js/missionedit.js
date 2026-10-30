@@ -33,6 +33,44 @@ function initializeMissionEditKindEditorToolbarHooks(editor) {
   
   initializeEditorUploadModal();
   editor.__missionEditKindEditorHooksBound = true;
+
+  // KindEditor 的 clickToolbar 处理器是「追加」语义：原生插件（如右键表格属性）后续加载时
+  // 会再注册同名处理器，导致一次点击同时打开原生对话框和页面弹窗并残留遮罩。
+  // 这里让页面弹窗独占这些按钮：先清空，再屏蔽后续同名注册。
+  var missionEditHookNames = ['image', 'flv', 'table'];
+  var missionEditOrigHandler = editor.handler;
+  editor.handler = function (name, fn) {
+    if (typeof fn === 'function'
+      && missionEditHookNames.indexOf(String(name).replace('clickToolbar', '')) > -1
+      && (editor._handlers[name] || []).length > 0) {
+      return editor;
+    }
+    return missionEditOrigHandler.apply(this, arguments);
+  };
+  missionEditHookNames.forEach(function (name) {
+    editor._handlers['clickToolbar' + name] = [];
+  });
+
+  // 插件是懒加载的：在插件脚本加载完成前重复点击同一按钮，会让插件被重复执行、
+  // 注册多个处理器，一次点击弹出多个对话框（如“超级链接”“scratch”）。
+  // 加载期间忽略重复点击，只保留首次点击的回调。
+  var missionEditPendingClick = {};
+  var missionEditOrigClickToolbar = editor.clickToolbar;
+  editor.clickToolbar = function (name, fn) {
+    if (typeof fn === 'function' || this._handlers['clickToolbar' + name]) {
+      return missionEditOrigClickToolbar.apply(this, arguments);
+    }
+    if (missionEditPendingClick[name]) {
+      return this;
+    }
+    missionEditPendingClick[name] = true;
+    var self = this;
+    this.loadPlugin(name, function () {
+      missionEditPendingClick[name] = false;
+      self.handler('clickToolbar' + name);
+    });
+    return this;
+  };
   
   editor.clickToolbar('image', function () {
     uploadModal.open('image');
@@ -58,6 +96,7 @@ KindEditor.ready(function (K) {
       initializeEditorUploadModal();
       uploadModal.config.kindEditor = this;
       initializeMissionEditKindEditorToolbarHooks(this);
+      window.setTimeout(autoSelectInitialEditor, 0);
     }
   });
 });
@@ -76,7 +115,61 @@ function isLikelyMarkdown(content) {
     || /^#{1,6}\s/m.test(content)
     || /^\s*[-*+]\s/m.test(content)
     || /^\s*\d+\.\s/m.test(content)
-    || /\[[^\]]+\]\([^)]+\)/.test(content);
+    || /\[[^\]]+\]\([^)]+\)/.test(content)
+    || /!\[[^\]]*\]\([^)]+\)/.test(content)
+    || /^\s*>\s/m.test(content)
+    || /\*\*[^*\n]+\*\*/.test(content)
+    || /^\s*\|.+\|\s*$/m.test(content)
+    || /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/m.test(content);
+}
+
+// 活动正文可能被 KindEditor 用 <p>/<br> 包裹后存回，先还原成纯文本再判定，
+// 避免“用 Vditor 保存的 Markdown 再次编辑时被判断成非 Markdown”。
+function looksLikeMarkdownContent(content) {
+  if (!content) {
+    return false;
+  }
+
+  if (isLikelyMarkdown(content)) {
+    return true;
+  }
+
+  var normalized = String(content)
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(?:p|div|li|h[1-6]|tr|blockquote|pre|section|article)>/gi, '\n')
+    .replace(/<[^>]*>/g, '');
+  return isLikelyMarkdown(normalized);
+}
+
+function editorChoiceStorageKey() {
+  var missionCid = window.__missioneditConfig && window.__missioneditConfig.myCid;
+  return missionCid ? 'missionedit_editor_' + missionCid : '';
+}
+
+function readEditorChoice() {
+  var key = editorChoiceStorageKey();
+  if (!key) {
+    return '';
+  }
+
+  try {
+    return window.localStorage.getItem(key) || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function rememberEditorChoice(type) {
+  var key = editorChoiceStorageKey();
+  if (!key || !type) {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(key, type);
+  } catch (e) {}
 }
 
 function normalizeEditorContent(content) {
@@ -124,6 +217,27 @@ function shouldRestoreSavedMarkdown(currentHtml) {
   var currentNormalized = normalizeEditorContent(currentHtml);
   var savedNormalized = normalizeEditorContent(lastVditorHtml);
   return currentNormalized === '' || currentNormalized === savedNormalized;
+}
+
+function autoSelectInitialEditor() {
+  var selector = document.getElementById('editorSelector');
+  var field = document.getElementById(window.__missioneditConfig.mcontentId);
+  if (!selector || !field) {
+    return;
+  }
+
+  // 优先恢复该活动上次保存时使用的编辑器，避免只靠正文启发式判断。
+  var remembered = readEditorChoice();
+  if (remembered === 'kindeditor' || remembered === 'wangeditor' || remembered === 'vditor') {
+    selector.value = remembered;
+    switchEditor(remembered);
+    return;
+  }
+
+  if (looksLikeMarkdownContent(field.value)) {
+    selector.value = 'vditor';
+    switchEditor('vditor');
+  }
 }
 
 function getSelectedVditorPasteMode() {
@@ -481,6 +595,7 @@ function syncEditorsBeforeSubmit() {
     return true;
   }
 
+  rememberEditorChoice(currentEditor);
   return applyEditorSyncState(syncState);
 }
 

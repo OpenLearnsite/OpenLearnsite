@@ -19,6 +19,7 @@ namespace LearnSite.Model
         private string _apikey;
         private string _baseurl;
         private bool _isdefault;
+        private int? _hid;
 
         /// <summary>
         /// 
@@ -81,6 +82,15 @@ namespace LearnSite.Model
         {
             set { _isdefault = value; }
             get { return _isdefault; }
+        }
+
+        /// <summary>
+        /// 归属教师账号（Teacher.Hid）。API Key 与「教师账号 + 其管辖班级」绑定。
+        /// </summary>
+        public int? Hid
+        {
+            set { _hid = value; }
+            get { return _hid; }
         }
         #endregion Model
     }

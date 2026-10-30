@@ -15,6 +15,11 @@ public partial class Teacher_topicedit : System.Web.UI.Page
             {
                 Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "学案讨论主题添加页面";
                 showtopic();
+                if (Request.QueryString["tid"] != null)
+                {
+                    // Ltype=3 讨论；环节键为 ListMenu.Lid，这里用 学案+类型+环节id 反查
+                    ctlGauge.LoadByLxid(Int32.Parse(Request.QueryString["tcid"].ToString()), 3, Int32.Parse(Request.QueryString["tid"].ToString()));
+                }
             }
         }
         else
@@ -74,6 +79,9 @@ public partial class Teacher_topicedit : System.Web.UI.Page
                 lmodel.Ltitle = Texttitle.Text.Trim();
                 lmodel.Lshow = Tclose;
                 lbll.UpdateLtitle(lmodel);
+
+                // 环节评价配置（Ltype=3 讨论）；UpdateLtitle 不碰 GaugeTask，配置不会丢
+                ctlGauge.SaveByLxid(Tcid, 3, Tid);
 
                 System.Threading.Thread.Sleep(200);
                 string url = "~/teacher/topicshow.aspx?tid=" + Tid;

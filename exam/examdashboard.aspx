@@ -2,7 +2,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script src="/js/jquery-1.8.2.min.js" type="text/javascript"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="../code/chart.js"></script>
     <style>
         .dashboard-page { min-height: calc(100vh - 8rem); padding: 1rem; background: #f8fafc; }
         .dashboard-shell { margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
@@ -11,6 +11,11 @@
         .dashboard-links { display: flex; gap: 0.75rem; flex-wrap: wrap; }
         .dashboard-link { color: #475569; padding: 0.4rem 0.9rem; background: #f1f5f9; border-radius: 0.5rem; text-decoration: none; font-size: 0.85rem; border: 1px solid #e2e8f0; }
         .dashboard-link:hover { background: #e2e8f0; color: #1e293b; }
+        .link-off { cursor: default; opacity: 0.55; }
+        .dashboard-link.link-off:hover { background: #f1f5f9; color: #475569; }
+        /* 右上角「使用帮助」按钮：与其它页面的 qf-help 保持一致的深黄样式 */
+        .qf-help { background: #C8A200; border: 1px solid #B08E00; color: #ffffff; }
+        .qf-help:hover { background: #B08E00; color: #ffffff; }
         
         .stats-grid { display: flex; gap: 0.75rem; overflow-x: auto; padding-bottom: 0.5rem; }
         .stats-grid::-webkit-scrollbar { height: 6px; }
@@ -73,11 +78,13 @@
             <header class="dashboard-header">
                 <h1 class="dashboard-title">检测管理仪表盘<span style="font-size: 13px; color: #ef4444; margin-left: 10px; font-weight: normal;">（功能尚未全部完成，仅可使用"题库管理"——>添加题库，为学案中的添加测验的题库导入所用。）</span></h1>
                 <div class="dashboard-links">
-                    <a href="examlist.aspx" class="dashboard-link">检测列表</a>
-                    <a href="exammonitor.aspx" class="dashboard-link">📡 检测监控</a>
-                    <a href="paper/paperlist.aspx" class="dashboard-link">试卷管理</a>
+                    <a href="../examext/index.htm?mode=teacher" class="dashboard-link" target="_blank" rel="noopener">检测功能2</a>
+                    <a href="examlist.aspx" class="dashboard-link link-off">检测列表</a>
+                    <a href="exammonitor.aspx" class="dashboard-link link-off">📡 检测监控</a>
+                    <a href="paper/paperlist.aspx" class="dashboard-link link-off">试卷管理</a>
                     <a href="question/banklist.aspx" class="dashboard-link">题库管理</a>
-                    <a href="examadd.aspx" class="dashboard-link">创建检测</a>
+                    <a href="examadd.aspx" class="dashboard-link link-off">创建检测</a>
+                    <asp:HyperLink ID="HLHelp" runat="server" NavigateUrl="~/help/teacher-exam.html" Target="_blank" CssClass="dashboard-link qf-help" ToolTip="打开检测与题库使用帮助">使用帮助</asp:HyperLink>
                 </div>
             </header>
 
@@ -144,7 +151,7 @@
             <div class="recent-section">
                 <div class="section-header">
                     <h3 class="section-title">最近检测</h3>
-                    <a href="examlist.aspx" class="view-all">查看全部 →</a>
+                    <a href="examlist.aspx" class="view-all link-off">查看全部 →</a>
                 </div>
                 <table class="table">
                     <thead>
@@ -171,8 +178,8 @@
                                     <td><%# Eval("ParticipantCount") %> 人</td>
                                     <td><%# Eval("AvgScore") %> 分</td>
                                     <td>
-                                        <a href='exammonitor.aspx?id=<%# Eval("ExamId") %>' class="view-all">监控</a>
-                                        <a href='examresult.aspx?id=<%# Eval("ExamId") %>' class="view-all" style="margin-left:10px">结果</a>
+                                        <a href='exammonitor.aspx?id=<%# Eval("ExamId") %>' class="view-all link-off">监控</a>
+                                        <a href='examresult.aspx?id=<%# Eval("ExamId") %>' class="view-all link-off" style="margin-left:10px">结果</a>
                                     </td>
                                 </tr>
                             </ItemTemplate>
@@ -227,6 +234,12 @@
 
     <script type="text/javascript">
         $(document).ready(function () {
+            // 检测列表 / 检测监控 / 试卷管理 / 创建检测 / 查看全部 / 行内监控与结果：功能未完成，保留原链接但不跳转
+            $('.link-off').on('click', function (e) {
+                e.preventDefault();
+                return false;
+            });
+
             var examTrendCtx = document.getElementById('examTrendChart').getContext('2d');
             new Chart(examTrendCtx, {
                 type: 'line',

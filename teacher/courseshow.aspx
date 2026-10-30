@@ -54,6 +54,9 @@
                                 <span id="ReadonlyNote" class="course-show-tool-readonly-note" runat="server" hidden="hidden">当前为旧版学案视图，部分新增与编辑入口已按原逻辑禁用</span>
                             </div>
                             <div class="course-show-hero-actions">
+                                <a id="HeroGaugeLink" runat="server" class="course-show-hero-edit" title="查看本班学生自评" aria-label="查看学生自评">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 12 2 2 4-5"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                                </a>
                                 <a id="HeroEditLink" runat="server" class="course-show-hero-edit" title="编辑横幅" aria-label="编辑横幅">
                                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path><path d="M16.5 4.5a2.12 2.12 0 1 1 3 3L12 15l-4 1 1-4 7.5-7.5z"></path></svg>
                                 </a>
@@ -190,6 +193,10 @@
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 9h10"></path><path d="M7 13h6"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">网页课件</span><span class="course-show-tool-subtitle">嵌入课件</span></span>
                     </asp:LinkButton>
+                    <asp:LinkButton ID="LinkBtnWholeGauge" runat="server" OnClick="LinkBtnWholeGauge_Click" CssClass="course-show-tool course-show-tool-gauge" title="整课评价">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 3v3"></path><path d="M16 3v3"></path><path d="M8 11l2.2 2.2L16 8"></path><path d="M8 17h8"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">整课评价</span><span class="course-show-tool-subtitle">本课一次 · 自评+组评</span></span>
+                    </asp:LinkButton>
                 </div>
             </section>
 
@@ -250,7 +257,7 @@
                                         <asp:HyperLink ID="LinkBtnEdit" runat="server" NavigateUrl="#" Text="活动编辑" ToolTip="编辑该活动内容" CssClass="course-edit-primary-btn course-show-row-edit"></asp:HyperLink>
                                     </div>
                                     <div class="course-show-menu-col-state">
-                                        <asp:LinkButton ID="LinkBtnShow" runat="server" CausesValidation="false" CommandName="P" CommandArgument='<%# Eval("Lid") %>' Text='<%# Eval("lshow") %>' ToolTip="True显示，False隐藏" CssClass="course-show-state-btn"></asp:LinkButton>
+                                        <asp:LinkButton ID="LinkBtnShow" runat="server" CausesValidation="false" CommandName="P" CommandArgument='<%# Eval("Lid") %>' Text='<%# Eval("lshow") %>' ToolTip="True已发布（学生导航可见），False未发布（学生导航不可见）；学生能否进入由上课页的隐藏/显示开关控制" CssClass="course-show-state-btn"></asp:LinkButton>
                                     </div>
                                     <div class="course-show-menu-col-del">
                                         <asp:LinkButton ID="LinkBtnDel" runat="server" CausesValidation="false" CommandName="D" CommandArgument='<%# Eval("Lid") %>' Text="删除" ToolTip="请认真确定是否删除，不可恢复！" CssClass="course-show-danger-btn"></asp:LinkButton>
@@ -272,6 +279,7 @@
                         <p class="course-show-preview-desc course-show-section-desc">下方内容继续沿用原有学案正文输出，只优化首屏阅读层次。</p>
                     </div>
                     <asp:HyperLink ID="CourseEditLink" runat="server" CssClass="course-edit-primary-btn" Text="学案编辑"></asp:HyperLink>
+                    <asp:HyperLink ID="CourseQfLink" runat="server" CssClass="course-edit-primary-btn" Text="数据收集表" ToolTip="管理本学案的数据收集表与汇总大屏"></asp:HyperLink>
                 </div>
                 <div id="Ccontent" class="course-show-content course-show-preview-content" runat="server"></div>
             </section>

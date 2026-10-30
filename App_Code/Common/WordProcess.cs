@@ -1622,6 +1622,24 @@ namespace LearnSite.Common
             return str;
         }
 
+        /// <summary>
+        /// 3D 作品预览（glb/gltf/stl），走 plugins/model/3Dviewer.html
+        /// </summary>
+        public static string model3dhtml(string modelurl, string modelType)
+        {
+            string str = "";
+            string modelpath = HttpContext.Current.Server.MapPath(modelurl);
+
+            if (File.Exists(modelpath))
+            {
+                string viewurl = modelurl.Replace("~", "../..");
+                string iframeurl = "../plugins/model/3Dviewer.html?type=" + HttpUtility.UrlEncode(modelType) + "&file=" + HttpUtility.UrlEncode(viewurl);
+                str = "<iframe src='" + iframeurl + "' width='100%' height='100%' style='min-height:560px;border:0;background:#0f172a;' id='Iframe3D' title='3D作品预览'></iframe>";
+            }
+
+            return str;
+        }
+
         public static string dxfhtml(string dxfurl)
         {
             string str = "";

@@ -7,7 +7,7 @@
     <title>学生成绩分析</title>
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="../css/theme/teacher/Analysis.css" />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="../code/chart.js"></script>
     <style type="text/css">
         .analysis-page { background: #f8fafc; min-height: 100vh; }
         .analysis-header { background: linear-gradient(135deg, #312e81 0%, #4338ca 100%); color: white; padding: 2rem; }

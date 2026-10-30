@@ -152,7 +152,9 @@ namespace LearnSite.BLL
         private static LearnSite.Model.AIProvider GetDefaultProvider()
         {
             LearnSite.BLL.AIProvider providerBll = new LearnSite.BLL.AIProvider();
-            List<LearnSite.Model.AIProvider> providers = providerBll.GetModelList("");
+            // 教师端生成优先使用当前教师账号名下的配置；无 Teacher Cookie 时回退到全部配置
+            int hid = GetCurrentTeacherHid();
+            List<LearnSite.Model.AIProvider> providers = hid > 0 ? providerBll.GetModelList("Hid=" + hid) : providerBll.GetModelList("");
             if (providers == null || providers.Count == 0)
             {
                 return null;
@@ -160,6 +162,19 @@ namespace LearnSite.BLL
 
             LearnSite.Model.AIProvider provider = providers.FirstOrDefault(p => p.IsDefault);
             return provider ?? providers[0];
+        }
+
+        /// <summary>读取当前登录教师的 Hid（无 Teacher Cookie 时返回 0）。</summary>
+        private static int GetCurrentTeacherHid()
+        {
+            try
+            {
+                return new LearnSite.Model.TeaCook().Hid;
+            }
+            catch
+            {
+                return 0;
+            }
         }
 
         private static string BuildProviderDisplayName(LearnSite.Model.AIProvider provider)

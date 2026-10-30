@@ -1,5 +1,323 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-10-30 (v2.0.0.8)
+
+### 版本发布
+- **v2.0.0.8 发布**：将 dev 分支全部更新合入 master 发布线（上一发布线版本为 v2.0.0.7）。
+- 本次版本包含 2026-09-28 至 2026-10-30 的全部更新，重点内容：
+  - 新功能：自定义座位与环境视图（按班级拖拽保存座位布局、上课页环境视图、列间距留白、签到偏好记忆）、快捷评语管理增强（支持 emoji 图标与负分）、数据收集表大屏/批阅打分与盲评投影、学案阅读倒计时、3D 作品在线预览（glb/gltf/stl）、AI 密钥按教师账号与班级绑定、检测练习子系统（examext）直连平台题库、题库拖拽题型、学案与活动编辑器记忆上次编辑器模式。
+  - 问题修复：评价控件页面级注册避免部署环境解析失败、学案/课程正文统一 Markdown 渲染并放开图片宽度、锁定成员退组按班级持久化、新增学生预填学号算法优化、docx 作品预览留白修复、未签到名单自适应等宽网格布局、总评折算字段修正、版本更新检查带时间戳误报消除等。
+  - 升级增强：数据库升级链路补充并更新至 1.9.4.25（新建 SeatLayout、SeatLayoutItem、SeatColGap 表，补充 Teacher.Hsignsort、Teacher.Hscoreweight 等字段）；更新站点基础配置与本地化静态资源。
+- 详细条目见下方 2026-09-28 至 2026-10-26 各日期段落，完整发布说明见 `docs/releases/RELEASE_NOTES_2026-10-30.md`。
+
+## 2026-10-26
+
+### 新功能
+- **自定义座位与环境视图**：新增 `teacher/zuowei.aspx(.cs)`，按班级用拖拽方式把学生放入「行 × 列」格位并保存（`SeatLayout` / `SeatLayoutItem`）；`teacher/start.aspx(.cs)` 新增 `RBsort=4`「环境视图」，按已保存布局渲染当天签到学生，布局外的学生追加到末尾，未保存布局时回退按学号排序的普通列表。
+- **座位列间距**：`start.aspx` 在机房/环境视图提供「列间距」数字设置，按「班级 + 视图」保存到 `SeatColGap`，用于在保持表格宽度的前提下单独拉大某两列之间的留白，方便快速定位学生。
+- **签到视图偏好记忆**：新增 `Teacher.Hsignsort`，`start.aspx` 优先读 `Session`、其次读教师偏好；切页返回或退出重新登录后仍保持上次选择的视图，不再每次回落到机房视图。
+- **快捷评语管理增强**：`teacher/scoresettings.aspx(.cs)` 支持为快捷评语设置图标（内置常用 emoji 选择器）、录入负整数分值、通过下拉选择要修改/删除的条目；`start.aspx` 工具条新增「管理快捷评语」入口，批量评价增加防重复提交令牌。
+- **开始页提交统计补齐**：`start.aspx` 学生卡片新增作品数色点，并按当前学案累计作品数、数据收集表提交数与整课评价提交状态；`student/qfc.ashx` 提交成功后同步更新当天 `Signin.Qwork`，收集表不再因只写 `QfData` 而在开始页漏统计。
+- **数据收集表盲评与未交名单**：`teacher/qfdetail.aspx(.cs)` 支持「显示姓名」开关（关闭时以「作品1、作品2…」代替）和「显示未上交名单」，用红底/灰底区分「已签到未交」与「今天未签到」，便于投屏盲评和课堂催交。
+- **学案阅读倒计时**：`student/description.aspx` 增加 30 秒阅读倒计时，倒计时结束且已选星级后才允许点击「确定」；切换标签页时暂停、返回继续，并用 `sessionStorage` 保留剩余进度。
+
+### 问题修复
+- **快捷评语写入失败仍提示成功**：`App_Code/Bll/GaugeScoreOption` 在 `Insert` 返回 0（底层 `SqlHelper` 吞异常）时显式返回失败；`scoresettings` 保存后重新从数据库加载列表，避免页面显示成功但数据实际未落库。
+- **快捷评语分值符号处理**：`teacher/attitude.aspx.cs` 加分项按录入值（允许负数）处理，扣分项统一取负，修复加减分项混用时的符号错误。
+- **学习进度页自动刷新残留**：移除 `teacher/learnrate.aspx(.cs)` 的隐藏刷新按钮与 `js/learnrate.js`，该页不再每 5 秒自动回发，减少课堂高峰的无谓请求。
+
+### 升级增强
+- **数据库迁移 1.9.4.23 / 1.9.4.24 / 1.9.4.25**（`UpdateTable1954/1955/1956`）：新建 `SeatLayout`、`SeatLayoutItem`、`SeatColGap` 三张表，并为 `Teacher` 增加 `Hsignsort` 字段；均使用 `IF NOT EXISTS` 幂等判断，可在 `upgrade.aspx` 重复执行。
+
+### 涉及文件
+- 座位与上课页：`teacher/zuowei.aspx(.cs)`（新增）、`teacher/start.aspx(.cs)`、`css/theme/teacher/start-card.css`
+- 评价与评语：`teacher/scoresettings.aspx(.cs)`、`teacher/attitude.aspx.cs`、`teacher/signinmanage.aspx`、`App_Code/{Bll,Dal}/Teacher.cs`、`App_Code/Bll/GaugeScoreOption.cs`
+- 收集表：`teacher/qfdetail.aspx(.cs)`、`student/qfc.ashx`、`App_Code/{Bll,Dal}/Signin.cs`
+- 学生端：`student/description.aspx`
+- 迁移与清理：`App_Code/Utility/{UpdateGrade.cs,DbMigration.cs}`、`teacher/learnrate.aspx(.cs)`、`js/learnrate.js`（删除）
+
+## 2026-10-21
+
+### 新功能
+- **学生导航完成标识扩展到评价与收集表**：`student/Scm.master(.cs)` 将已完成的本课评价（`Ltype=41`）、完成自评的活动（`GaugeFeedback.Frole=0`）与已提交的收集表（`QfData`）并入完成集合，导航显示完成勾。评价类改用琥珀色内联 SVG 勾，避免 `U+2714` 被系统 emoji 字体接管后颜色失效；作品与收集表仍用绿色勾，教师可一眼区分「交了作品」和「做了评价」。
+- **学期汇总入口**：`pingjia/pingjia.aspx(.cs)` 在「学期查询」旁新增「学期汇总」按钮，携带当前年级/班级跳转 `teacher/gaugeterm.aspx`，减少教师重复选择班级。
+- **学案候选与学期卡片统一口径**：新增 `App_Code/Common/CoursePick.cs`（过滤与排序和 `teacher/course.aspx`「我的学案」保持一致）与 `CourseCard.cs`（三上至六下 8 个学期选项卡、正方形学案卡片、作业完成度、按 `Skdj` 上课登记判定「正在学」），供 `teacher/gaugesum.aspx`、`teacher/gaugeterm.aspx`、`student/mycoursegauge.aspx` 复用，避免各页自定义条件造成学案漏列或错列。
+
+### 问题修复
+- **收集表提交未计入课堂参与统计**：`student/qfc.ashx` 提交成功后补登 `Bll.MenuWorks.MarkDone`（按 `Ltype=40` 与收集表 id 反查 `Lid`），使 `teacher/learnrate.aspx` 的参与统计包含收集表；补登失败被捕获，不影响提交结果。
+- **评价控件在部分部署环境解析失败**：为使用 `GaugeSetup` / `GaugePanel` 的 32 个页面补页面级 `<%@ Register %>` 指令，不再只依赖 `web.config` 的 `<pages><controls>` 全局注册；当目标环境未加载该配置节（如沿用旧 `web.config` 或 Mono/XSP 覆盖配置）时，页面不会再因未知前缀抛解析异常。
+
+### 升级增强
+- **Qf 计分补列脚本**：新增 `database/upgrade_qfscore_1931.sql`，提供 `QfTask.Qaswork/Qfull`、`QfData.Dscore/Dfull` 的幂等补列与核对查询，内容与迁移 1.9.4.19 等价，便于运维手动执行或排查。
+- **`website.xml` 补充 `UnSignScore`（默认 30）**：便于学校按需调整未签到扣分；代码侧仍有默认值兜底，旧配置不受影响。
+
+### 涉及文件
+- 学生端：`student/Scm.master`、`student/Scm.master.cs`、`student/qfc.ashx`、`student/mycoursegauge.aspx(.cs)`、`css/theme/student/course-card.css`
+- 教师端：`pingjia/pingjia.aspx(.cs)`、`teacher/gaugesum.aspx.cs`、`teacher/gaugeterm.aspx.cs`、`teacher/{ware,console,program,html,graph,kitymind,pixel,python,qrcode,topic,txtform,mission,excel}add|edit.aspx`、`teacher/qfshow.aspx`
+- 学生端补充：`student/{console,program,qfshow,showmission,topicdiscuss,txtform,ware}.aspx`（页面级控件注册）
+- 公共类：`App_Code/Common/CourseCard.cs`、`App_Code/Common/CoursePick.cs`（新增）
+- 脚本/文档：`database/upgrade_qfscore_1931.sql`、`docs/help/README.md`、`docs/help/teacher-gauge.md`、`docs/help/teacher-qf.md`、`help/teacher-gauge.html`、`website.xml`
+
+## 2026-10-18
+
+> 本轮按 `fix/` 补丁包合并「上课开始页（teacher/start.aspx）界面改造」线，**只取 start 线相关文件**（课堂评价系统 / 数据收集表等其它线暂不引入）。合并遵循「以补丁为准 + 保留本机增量」，未整包覆盖。
+
+### 新功能
+- **上课开始页（`teacher/start.aspx`）界面改造（T1–T11）**：
+  - **学生卡片**（T3/T10）：签到名单由旧 `div` 列表改为三行卡片（姓名 + 组图标 + 表现分胶囊 / 座位·学号·组号 / 作业分），左侧 4px 完成度色条，作业分显示为红色 `🖊分数`，机器号改为深红 `#991b1b`；**列数仍由服务端 `RepeatColumns` 决定**（机房视图按 `sctm.Column`，表格行优先渲染，机房行列保真，未用 JS 重排），窗口收窄时按宽度逐级收起座位/学号并在 tooltip 保留信息。
+  - **多选批量评价**（T5/T7）：卡片左上勾选框 + 工具条「已选 N / 快捷评语 / 分值数字框 / 应用（累加）/ 撤销上次 / 清空」；撤销按本地 undo 栈反向下发，可恢复原评语；单人弹窗为**累加**口径。
+  - **按学号评（未签到也能评）**（T6）：`Dal.Signin.EnsureManualSignin` 按 `Qsid+年/月/日` 造 `Signin` 行并打 `Qmachine='手动评价'` 标记；学生迟到登录时标记被真实机器名覆盖、分数保留；「今天签到的同学」与已签到人数均排除该标记。
+  - **学号简洁视图**（T9）：`RBsort=1` 时一行 10 人只显示姓名/学号/机器号，新增「未签到也排入名单」开关（依赖 T6 造行）。
+  - **疑似换位置提示**（T11）：按「座位号数字 = 学号末两位」判据算出疑似名单，卡片橙色高亮，仅提示不改数据。
+  - **上课超时自动释放**（T1）：`Page_Load` 每 2 分钟回发时，若「最近一次上课登记」超过阈值（`website.xml` 的 `TeachingAutoReleaseMinutes`，本次发 60）则自动下课（清 `Session[Hid+"teaching"]` + `Room.Rset=0`），并新增「下课」按钮；**未新增任何列**。
+  - **切页回来学案显示不对**（T2）：`Dal.Room.GetCurrentTeachingClass` 的 SQL 补带 `Rcid`，命中上课班级时按 `Rcid` 选中 `DDLCid`。
+  - **学案下拉标注**（v67/v68）：下拉项标注【已学】/【未学】，默认选中「已学最后一课的下一课」。
+- **评价弹窗改版（T4/T8）**：`js/attitude-modal.js` 弹窗宽度 400→620、评语改 4 列、高度自适应（上限 70vh，超出内部滚动）；`teacher/attitude.aspx(.cs)` 弹窗内点评语为**累加**该分值（实时显示「本次 +N / 累计 M」），并新增「本次评价明细」列表可逐条删除。
+
+### 问题修复
+- **快捷评语/评分项分值读取统一 `Math.Abs`**：`attitude.aspx`、`signinmanage.aspx`、`scoresettings.aspx` 的 `data-score` 与显示统一用 `Math.Abs(Convert.ToInt32(Eval("score")))` 配合符号前缀，避免扣分项显示成 `--1`；`ScoreOptions` 从 `website.xml` 读取（此前该 key 不在文件里，`SetValue` 静默失败、自定义加减分项存不下来）。
+- **评语累加被 `Qnote` 字段截断**：`Signin.Qnote` 由 `nvarchar(50)` 扩到 `200`，并在写入端加 `LEFT(...)` 截断保护（见迁移 1.9.4.17）。
+- **`XmlHelp` 读取含注释的 `website.xml` 抛异常**：`GetValue`/`SetValue` 遍历子节点时跳过非元素节点（`XmlComment`），避免强转抛错。
+
+### 升级增强
+- **数据库迁移 1.9.4.17：`Signin.Qnote` 扩到 `NVARCHAR(200)`**（`UpdateGrade.UpdateTable1948`，幂等：读 `sys.columns` 长度，`nvarchar` 的 `max_length` 为字节数，≥400 直接返回）。
+- **数据库迁移 1.9.4.18：新增课堂表现分逐条明细表 `SigninScore`**（`UpdateGrade.UpdateTable1949`，幂等：表已存在直接返回；供单人评分页逐条加/删并回退分值）。
+- ⚠️ **迁移号说明**：本机迁移号 `1.9.3.2/1.9.3.3` 已被占用（AIChatLog / QfData.Dscore），故补丁里的 Qnote / SigninScore 顺延为 **1.9.4.17 / 1.9.4.18**（补丁原为 1.9.3.2 / 1.9.3.3，未照搬）。
+- **`website.xml` 新增 `ScoreOptions`（默认 12 条）与 `TeachingAutoReleaseMinutes`（60）**；其余键（含本机 3D、`EnableGroupChat=true`、`UITheme`、localdb 连接串等）保持本机值不变。
+
+### 涉及文件
+- 页面：`teacher/start.aspx`、`teacher/start.aspx.cs`、`teacher/attitude.aspx`、`teacher/attitude.aspx.cs`、`teacher/signinmanage.aspx`、`teacher/scoresettings.aspx`
+- 脚本/样式：`js/attitude-modal.js`、`css/theme/teacher/start-card.css`（新增）
+- 业务层：`App_Code/Bll/Skdj.cs`、`App_Code/Bll/Signin.cs`
+- 数据层：`App_Code/Dal/Skdj.cs`、`App_Code/Dal/Signin.cs`、`App_Code/Dal/Room.cs`
+- 工具/迁移：`App_Code/Common/XmlHelp.cs`、`App_Code/Common/XmlHelpCore.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`
+- 配置：`website.xml`
+
+### 新功能（第二轮：课堂评价系统 / 数据收集表配套版）
+> 承接上一条 start.aspx 改造，本轮整包引入 `fix/` 补丁的「课堂评价（Gauge）+ 数据收集表（Qf）」配套版，同样遵循「以补丁为准 + 保留本机增量」，**只取 Gauge/Qf 相关文件与 hunk**，未整包覆盖。
+
+- **教师端环节自评配置（GaugeSetup）**：在 `teacher/{ware,console,program,html,graph,kitymind,pixel,python,qrcode,topic,txtform,mission,excel}add|edit` 等 24 个内容增/改页的「基础设置」面板注入 `<ucGauge:GaugeSetup ID="ctlGauge" />`，保存时调用 `ctlGauge.SaveTo(...)` / `SaveByLxid(...)` 把环节的评价配置写入 `GaugeTask`；`web.config` 注册全局 `ucGauge` 前缀（`teacher/controls/GaugeSetup.ascx`）。新增页用 `int newLid = lbll.Add(lmodel); SaveTo(newLid, …)`，编辑页在 `Page_Load` 调 `LoadByLxid/LoadFrom` 回填。
+- **学生端自评/互评卡片（GaugePanel）**：`student/{console,program,topicdiscuss,txtform,showmission,ware}.aspx(.cs)` 注入 `<ucGaugePanel:GaugePanel ID="ctlGauge" />`，在提交作品后按 `Bind`/`BindReady` 显示本环节的学生自评（`web.config` 前缀 `ucGaugePanel`，`student/controls/GaugePanel.ascx`）。
+- **导航与入口**：`teacher/Teach.master` 增「学生自评 / 学案评价汇总 / 学期评价汇总」三项（`gaugeshow.aspx`、`gaugesum.aspx`、`gaugeterm.aspx`）并接入 section 高亮；`student/Scm.master.cs` 增 `case "40"`（数据收集表 `qfshow.aspx`）与 `case "41"`（整课评价 `student/gauge.aspx`）；`teacher/courseshow.aspx(.cs)` 增「整课评价」入口（`HeroGaugeLink`/`LinkBtnWholeGauge`）与 40/41 类型分支；9 个 `*show.aspx(.cs)` 增「查看学生自评」入口 `LinkGauge`（指向 `gaugeshow.aspx?cid=`）。
+- **评价数据页**：`teacher/workcheck.aspx(.cs)` 增「环节自评分」列（`Labelself`，复用 `GaugeCidReport`）；`teacher/gaugeitem.aspx(.cs)` 增「素养类型」列（`GaugeDim` 归轴，条目文本行首方括号）。
+- **数据收集表配套 API**：`App_Code/{Dal,Bll}/QfData` 增 `GetScoreByCid/FillFullByQid/MaxScoreByQid`；`QfTask` 增 `Qaswork`（是否算作品）/`Qfull`（标准满分）、`QfData` 增 `Dfull`（满分快照）；`Submit` 时按支架 JSON（`Common.QfScore.TryParse`）解析得分回填。
+
+### 升级增强（Gauge/Qf 迁移）
+- **迁移 1.9.4.19**（`UpdateTable1950`）：`QfTask` 加 `Qaswork BIT DEFAULT(0)`、`Qfull INT DEFAULT(0)`；`QfData` 加 `Dfull INT DEFAULT(0)`；**`QfData.Dscore` 由 `int NOT NULL default -1` 改为可空**（摘除默认约束 + `alter column ... int null` + `-1→NULL`），使「NULL=未判分」与既有 `Dscore>=0` 判断口径兼容；并调 `BackfillQfScore` 用 `QfScore.TryParse` 回填历史行。
+- **迁移 1.9.4.20**（`UpdateTable1951`）：新建 `GaugeTask` 表（`Thid/Tterm/Tcid/Tlid/Tmid/Tltype/Tself/TselfGid/TselfItems/Tpeer/TpeerGid/TpeerItems/Tdate`）+ 索引 `IX_GaugeTask_Tlid`；`GaugeFeedback` 加 `Frole`(默认 1)/`Fterm`/`Flid` 并回填 `Frole=1`；加宽 `GaugeItem.Mitem`→`nvarchar(200)`、`Gauge.Title`→`200`、`GaugeFeedback.Fselect`→`500`。
+- **迁移 1.9.4.21**（`UpdateTable1952`）：再次回填 `GaugeFeedback.Frole`。
+- ⚠️ **迁移号说明**：补丁原编号与本机已占用的 `1.9.3.x` 冲突，故按本机序列顺延为 **1.9.4.19 / 1.9.4.20 / 1.9.4.21**。`sql/learnsite.sql` 同步补 `GaugeTask` 建表 + 索引（供新装库）。
+
+### 问题修复
+- **`Works.GetGroupWorks` 签名统一**：`App_Code/{Dal,Bll}/Works.GetGroupWorks` 由 `(int Sgroup)` 改为 `(int Sid, int Wmid)`（按 `Sid` 反查 `Sgroup` 并按 `Sgrade/Sclass` 三收口、参数化 SQL），`student/showmission.aspx.cs` 的 `showgroupWork` 改为传 `cook.Sid`，避免按组号取错表。
+- **`Computer.TimePassed()` 空值兜底**：登录时间为空或非合法时间（教师页 / 升级前旧 Cookie）时返回 0，不再抛 `ArgumentNullException`。
+- **`Bll.GaugeFeedback` 字段补齐**：`App_Code/{Model,Dal,Bll}/GaugeFeedback` 采纳补丁的超集版本（`Frole/Fterm/Flid/Fsid` + `GetListByLidRole/DeleteByFlid/GetListByNum/DeleteByLid`），并在 `BllDataTableMappers.MapGaugeFeedbackList` 补回对应映射；`App_Code/Utility/DbHelperSQL.cs` 采纳补丁版（提供 `WidenColumn` 等）。
+
+### 涉及文件（节选）
+- 新增：`teacher/{gaugeset,gaugeshow,gaugesum,gaugeterm,gaugewhole,qfshow}.aspx(.cs)`、`teacher/controls/{GaugeSetup.ascx(.cs)}`、`student/{gauge,mycoursegauge,qfshow}.aspx(.cs)`、`student/controls/GaugePanel.ascx(.cs)`、`student/{gauge-save,gaugewhole-save}.ashx`、`App_Code/{Bll,Dal,Model}/GaugeTask.cs`、`App_Code/Bll/GaugeReport.cs`、`App_Code/Common/{GaugeConfig,GaugeDim,GaugeItems,GaugeRadar,GaugeScore,QfScore}.cs`、`css/theme/{teacher,student}/gauge-*.css`、`js/gauge-panel.js`、`js/gaugeterm.js`
+- 修改：上述 24 个 `teacher/*add|edit`、6 个 `student/*` 页、`teacher/Teach.master`、`student/Scm.master(.cs)`、`teacher/courseshow.aspx(.cs)`、9 个 `*show.aspx(.cs)`、`teacher/workcheck.aspx(.cs)`、`teacher/gaugeitem.aspx(.cs)`、`App_Code/{Dal,Bll}/QfData.cs`、`{Dal,Bll,Model}/QfTask.cs`、`App_Code/Utility/{UpdateGrade.cs,DbMigration.cs}`、`web.config`、`website.xml`、`sql/learnsite.sql`
+
+### 显示链路静态核查（收尾验证，未改动任何代码）
+> 目的：确认 Gauge/Qf 合并后各页面无「显示类」回归。方法：全站静态扫描 + 全站 `aspnet_compiler` 预编译（0 错误）。结论：**合并范围内无回归**。
+
+- **SkinID 核查（运行期白屏/黄页高发点）**：全站页面用到的 SkinID（`LabelMsgRed`、`GVmission`、`GridViewInfo` 等 36 个）全部在 `App_Themes/{Teacher,Student}/SkinFile.skin` 中有定义，无缺失。
+- **CSS `<link>` 核查（按浏览器语义：`..` 在站点根截断）**：teacher 全站与合并新增页的 `<link href>` 全部可解析到实际文件（含 `/css/theme/teacher/{gaugeitem,gauge-show,workcheck}.css`）。`teacher/controls/GaugeSetup.ascx` 的 `../css/theme/teacher/gauge-setup.css` 按宿主页目录（均在 `/teacher/` 下）解析为 `/css/theme/teacher/gauge-setup.css`，正常，无需改。
+- **图片/字体 `url()` 核查**：合并范围内（`teacher/*` 与改动的 student 页）**0 缺图**。扫出的其余缺项均为既有第三方/遗留资源（`plugins/canvas-editor` 用根相对 `/canvas-editor/...`、`plugins/luckysheet`、`plugins/canvas-ppt`、`wuziqi`、`ai/handnum` jquery-ui、`js` bootstrap glyphicon、`mxgraph`、`css/theme/student` 背景图、`webform` summernote），与本次合并无关。
+- **遗留缺口（真缺，属历史遗留，不在合并范围）**：21 个 student 编辑页引用 `../deepseek/all.min.css`，但仓库根无 `deepseek` 目录、全库无 `all.min.css` → 该 FontAwesome 样式表缺失。影响评估：
+  - 涉及页：`draw、excel、handnum、htmledit、htmleditor、iframe、markdown、mqtt、mxgraph、pixel、pptist、programing、pythonblock、pythonblockly、qrcode、sokoban、style、website、webstore、webstoresql、word`。
+  - 其中 4 页（`htmledit、htmleditor、pythonblock、pythonblockly`）另链了**可用**的本地 `../code/css/font-awesome.min.css`（FA 4.7.0，`code/fonts/fontawesome-webfont.*` 齐全）→ 图标**实际不受影响**。
+  - 其余 **17 页**：`<i class="fa fa-...">` 均带文字标签（保存作品/返回学案/撤销…），缺失仅使**图标空白**，文字与功能不受影响（纯装饰性）。
+  - 例外：`mxgraph` 用 `fa-book-open`，该名称为 FA5 才有，FA4.7 中不存在，即便补 FA4 样式表也仍空白。
+  - 可选修复（**本次未执行**）：将上述 `../deepseek/all.min.css` 改指仓库内已可用的 `../code/css/font-awesome.min.css`（`student/python.aspx` 即为此写法）。
+- ⚠️ 说明：`fix/` 与 `_bak/` 目录**不要随站点发布**（`fix/web.config` 含 `MachineToApplication` 节会导致 `ASPCONFIG` 预编译错误）；线上仅发布站点根内容。
+
+## 2026-10-16
+
+### 新功能
+- **学生端学案/课程正文统一 Markdown 渲染**：`student/showcourse.aspx`、`student/description.aspx` 接入 `js/content-show-markdown.js`（配合 `markdown/lib/marked.min.js`、`content-show-markdown.css`），与 `student/showmission.aspx` 使用同一套 Markdown 渲染规则；`description.aspx` 移除原先强制图片 `max-width:500px` 的定时脚本，正文图片改由 Markdown 样式统一控制（最大宽度 100%、圆角），避免宽图被压小、窄图被拉伸。
+- **教师编辑页记住上次使用的编辑器并增强 Markdown 识别**：`js/courseedit.js`、`js/missionedit.js` 按学案/活动把上次保存所用的编辑器记入 `localStorage`，再次打开编辑页时优先恢复该编辑器（不再对已有学案/活动一律回落到默认 KindEditor）；同时扩充 Markdown 自动识别规则（图片、引用、加粗、表格、分隔线），并新增 `looksLikeMarkdownContent` 先剥离 `<style>/<script>/<br>` 与 HTML 标签再判定，避免被 KindEditor 包裹过的 Markdown 再次编辑时被误判为非 Markdown。`teacher/courseedit.aspx`、`teacher/missionedit.aspx` 的脚本引用追加 `?v=20261012` 破缓存。
+
+### 问题修复
+- **新增学生页预填学号不是「班级最后一个学号的后一位」**：`teacher/studentadd.aspx` 预填学号原先取 `Students.Snum` 的最大值，而 `Snum` 是 `nvarchar` 列，`max()` 按字符串比较（如 `'9'` 会大于 `'10'`），取到的并不是数值最大；同时调用处没有 +1，`DelStudents.GetNewSnum` 仅跳过「已删除学号」列表，在正常班级里会原样返回班里最大的学号本身，导致预填学号与已有学号重复、提交时被「该学号已经存在」拦下。现 `Dal.Students.GetMaxSnum` 只统计纯数字学号并按数值取最大，调用处改为「最大值 + 1」，学生注册页 `student/register.aspx` 的同源问题一并修正。
+- **「锁定成员退组」勾选无效**：`teacher/grouping.aspx` 的「锁定成员退组」原先只是页面临时勾选框，不落库、刷新即回到默认状态，也不约束学生端操作，因此看起来「无效」。现在该开关按年级+班级持久化到 `Room.Rquitlock`（默认 1 锁定，与页面默认勾选一致）：勾选/取消会立即保存并提示，若该班级暂无 `Room` 记录会自动补插一条，保证「取消锁定」也能生效；学生端「我的小组」(`profile/mygroup.aspx`) 自行退组时读取同一状态，锁定时提示「老师已锁定本班成员退组」并阻止退组；教师端手动退组时若未解锁也会提示先取消锁定，且组长（`Sleader=1`）不能直接退组，需先撤销组长任命。
+
+### 升级增强
+- **数据库迁移 1.9.4.16：`Room` 表新增 `Rquitlock` 列**：为让「锁定成员退组」按班级持久化生效，`Room` 新增 `Rquitlock bit`，默认值 `1`（锁定）。新装/空库由 `sql/learnsite.sql`、`sql/learnsite_xg.sql` 建表语句直接带该列；老库升级由 `DbMigration` 注册的 `1.9.4.16`（`UpdateGrade.UpdateTable1947`，幂等判断 `sys.columns`）自动补齐。**注意**：升级后默认即为「锁定」状态，学生不能自行退组；如需默认放行，教师端在 `teacher/grouping.aspx` 取消勾选即可，或将迁移默认值 `DEFAULT` 改为 `0`。
+
+### 涉及文件
+- 学号生成流程：`App_Code/Dal/Students.cs`、`teacher/studentadd.aspx.cs`、`student/register.aspx.cs`
+- Markdown 与编辑器：`js/courseedit.js`、`js/missionedit.js`、`teacher/courseedit.aspx`、`teacher/missionedit.aspx`、`student/showmission.aspx`、`student/showcourse.aspx`、`student/description.aspx`
+- 分组与退组：`teacher/grouping.aspx`、`teacher/grouping.aspx.cs`、`profile/mygroup.aspx.cs`、`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
+
+## 2026-10-15
+
+### 新功能
+- **3D 作品在线预览（glb / gltf / stl）**：新增三维模型在线预览能力。所有走 `ViewPage.SelectWritePlugin` 的作品预览页（学生/教师端作品查看、圈主展示、评价、精品作品、下载作品等）遇到 `glb`、`gltf`、`stl` 类型作品时自动切换为 3D 视图：`ViewPage` 新增三分支调用新方法 `WordProcess.model3dhtml`，通过内嵌 `plugins/model/3Dviewer.html`（本地 three.js r165 + GLTFLoader / STLLoader / OrbitControls）渲染模型，支持鼠标左键旋转、右键平移、滚轮缩放，并按模型包围盒自动取景；模型文件与 glTF 关联资源均按站点根相对路径解析，无需额外部署在线资源。作品类型白名单同步放开，教师/学生可上传并预览上述三类文件。
+
+### 问题修复
+- **部分电脑无法在线预览 docx 作品**：内嵌的 `plugins/docx/index.html` 预览脚本在预览组件未就绪、取回的是登录页/错误页、或命中旧缓存响应时都会静默留白（同一作品在不同电脑上表现不一致时最难定位）；且原先使用顶层 `let/const` 声明，存在与页面其它脚本同名变量冲突的风险。现改为 IIFE 封装，脚本地址追加版本号强制刷新缓存、`fetch` 使用 `no-store` 绕过陈旧响应，并在组件缺失、非文件响应（HTTP 错误或返回 `text/html`）或渲染异常时给出明确文字提示与「下载查看」兜底链接，避免继续无声失败。
+
+### 涉及文件
+- Docx 预览模板：`plugins/docx/index.html`
+- 预览分发：`App_Code/Common/ViewPage.cs`、`App_Code/Common/WordProcess.cs`
+- 3D 预览页与本地库：`plugins/model/3Dviewer.html`、`plugins/model/lib/three.module.js`、`plugins/model/lib/GLTFLoader.js`、`plugins/model/lib/STLLoader.js`、`plugins/model/lib/OrbitControls.js`、`plugins/model/lib/BufferGeometryUtils.js`
+- 文件类型图标：`images/filetype/stl.gif`、`images/filetype/glb.gif`、`images/filetype/gltf.gif`
+- 类型白名单与 MIME 映射：`website.xml`、`web.config`、`web.config.docker`
+
+## 2026-10-12
+
+### 新功能
+- **AI API Key 按「教师账号 + 班级」绑定**：`teacher/aiconfig.aspx` 新增/编辑 AI 提供商时，配置自动归属当前登录教师账号（新增 `AIProvider.Hid`），教师只能看到、编辑、删除、设为默认自己账号下的配置，越权操作被拒绝。学生端按「年级/班级 → `Room.Rhid` → 教师账号」定位所用 Key：只有该教师账号配置过 Provider 的学生才能使用 AI（含课堂 AI 助手、学生测验 AI 评估）；其他班级的学生需其对应教师账号也完成配置后方可使用，未配置时助手不可用/测验自动降级为规则评估。教师侧 AI 生成（活动计划、量规）优先取本教师账号的默认 Provider，避免多教师各自设默认后误用他人 Key。
+- **入口页待执行迁移自动提示**：登录页与教师首页新增迁移检查，若 `_DbMigrations` 中仍有未执行的迁移记录，先提示再跳转 `upgrade.aspx`，避免旧库在缺列状态下继续进入业务页面引发连锁异常；迁移表读取异常时静默放行，不阻塞正常访问。
+- **网页活动新增「完成方式」开关（普通记录 / 数据收集）**：`teacher/wareadd.aspx` 在「发布状态」旁新增开关，写入 `Mission.Mdatacollect`。普通记录维持原行为——学生点「保存」上传作品后才算完成课堂活动任务；数据收集则把该活动的完成判定交给绑定收集页：`student/ware.aspx` 识别首页 `qf{qid}.html`、隐藏「保存」按钮并改为提交状态提示，学生在收集页提交数据后即登记完成记录（导航显示「已完成」），与普通模式点「保存」后的效果一致。
+
+### 问题修复
+- **收集表页面信息缺失 / 教师预览串号**：学生从学案菜单打开被绑定为收集页的网页节点时，iframe 原先直连 `~/store/{学案id}/qf{qid}.html` 静态文件，绕过 `student/qf.aspx`、拿不到 `QF_ID`/`QF_ME`，页面表现为「信息缺失」；现由 `student/ware.aspx` 识别该文件并改写为 `qf.aspx` 入口，自动注入身份并支持回填与提交。同时修复同一浏览器内教师与学生 cookie 共存时，教师端「学生详细收集页」显示的是同浏览器登录学生、而非下拉选中学生的问题：`qf.aspx` 与 `qfc.ashx` 在显式带 `sid` 且教师为收集表创建者时强制走教师预览分支，学生端提交身份仍只认 cookie，无法借 `sid` 越权。
+- **未签到名单姓名被主题样式压缩**：教师上课页与签到管理页的未签到卡片姓名原先受主题 `.divunline .labelname` 规则影响被压到 9px；改为直接命中元素的 `.unlinename` 类并加 `!important`，同时统一卡内字号，长姓名在窄卡片中仍清晰可读。
+
+### 升级增强
+- **数据库迁移 1.9.4.14**：`AIProvider` 表新增 `Hid`（归属教师账号）列；历史记录该列为空，不再对任何教师可见，需教师各自重新配置。同步进 `sql/learnsite.sql`，覆盖全新安装。
+- **数据库迁移 1.9.4.15**：`Mission` 表新增 `Mdatacollect`（完成方式：0=普通记录，1=数据收集）列，历史活动默认为 0（普通记录），不影响既有行为。同步进 `sql/learnsite.sql`，覆盖全新安装。
+
+### 涉及文件
+- AI 配置与绑定：`teacher/aiconfig.aspx`、`teacher/aiprovider_api.ashx`、`css/theme/teacher/aiconfig.css`、`App_Code/Bll/AIProvider.cs`、`App_Code/Dal/AIProvider.cs`、`App_Code/Model/AIProvider.cs`、`App_Code/Bll/BllDataTableMappers.cs`
+- 学生端 AI：`student/aichat.ashx`、`student/uploadexam.ashx`、`webform/uploadanswer.ashx`、`App_Code/Bll/AIActivityPlanDraftGenerator.cs`、`App_Code/Bll/AIGaugeGenerator.cs`、`App_Code/Bll/AIStudentExamGenerator.cs`
+- 收集表与学案网页：`student/ware.aspx.cs`、`student/qf.aspx.cs`、`student/qfc.ashx`
+- 活动完成方式：`teacher/wareadd.aspx`、`teacher/wareadd.aspx.cs`、`student/ware.aspx`、`App_Code/Model/Mission.cs`、`App_Code/Dal/Mission.cs`
+- 迁移与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`sql/learnsite.sql`、`index.aspx.cs`、`teacher/index.aspx.cs`
+- 教师端布局：`teacher/start.aspx`、`teacher/signinmanage.aspx`
+
+## 2026-10-08
+
+### 新功能
+- **评分权重设置按教师持久化**：`pingjia.aspx` 的 7 项评分权重与 16 个计分项勾选改为保存到 `Teacher.Hscoreweight`，改动即存、进入页面自动套用；教师更换设备或浏览器后无需重新配置（旧库缺该字段时自动跳过，降级为不记忆，不影响页面主流程）。
+
+### 问题修复
+- **版本更新检查永久误报**：修复 `release.log` 包含构建时间戳时侧边栏始终显示「⭐ 发现新版」的问题。服务端 `ReleaseLogHelper` 原正则限制版本号最多 4 段（`{0,3}`），导致带时间戳的 5 段版本（如 `v2.0.0.7.20260928163932`）被截断为 4 段，而客户端拉取远端原文为 5 段，比对时末段补 0 恒判定远端更新；现将服务端正则放开为无段数上限（`*`），两端解析规则对齐，彻底消除误报。
+- **学生总评折算字段错误**：总分折算的「网页」「互评」两项原先引用不存在的 `Swebscore` / `Speerscore`，使整条折算 SQL 报错、总评无法更新；现改为实际字段 `Swebstudy`、`Speerevalscore`。
+- **「检测」权重口径修正**：折算中「检测」权重由误作用于「解答」`Sidle` 改为作用于 `Sdetect`（examext 试卷每次准确率累计），并在折算前先刷新 `Sdetect`：只统计当前学期（以 `Signin.Qterm=当前学期` 的实际日期区间为界），未安装 examext 时跳过，避免影响未启用检测的部署。
+- **未签到名单错位/溢出**：教师上课页与签到管理页的未签到名单由固定 20 列 `DataList` 改为等宽自适应网格（`RepeatLayout=Flow` + Grid），自动换行、每行撑满、长姓名换行不溢出。
+
+### 升级增强
+- **数据库迁移 1.9.4.12**：`Teacher` 表新增 `Hscoreweight`，保存 `pingjia.aspx` 的评分权重与勾选设置，教师跨设备复用。
+- **数据库迁移 1.9.4.13**：把 examext 附加表纳入统一迁移，`upgrade.aspx` 升级/全新安装时自动补建 `xztunit`、`xztquesdb`、`xztimgdb`、`xztexam`、`xztqutestrec`、`xztstscore`、`xztsysset`、`xztrandqu`，不再需要手工执行 `examext/帮助说明/Createxztdb.sql`；逐表「不存在才建」，对已装 examext 的库无副作用。建表结构取 examext 现有最新形态（含 `exsource`、`optstats`、`xztstscore.examdata nvarchar(4000)`），并在建表后重跑 1935/1936/1937 兜底补列，避免全新装库时补列先于建表被跳过。
+- 以上迁移同步进 `sql/learnsite.sql`，覆盖全新安装。
+
+### 涉及文件
+- 版本检测：`App_Code/Common/ReleaseLogHelper.cs`、`Tests/CommonLogicTests/CommonLogicTests.cs`
+- 评分与总评：`pingjia/pingjia.aspx.cs`、`App_Code/Bll/Teacher.cs`、`App_Code/Dal/Teacher.cs`、`App_Code/Dal/Students.cs`
+- 教师端布局：`teacher/start.aspx`、`teacher/signinmanage.aspx`
+- 数据库与升级：`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`、`sql/learnsite.sql`
+
+## 2026-10-07
+
+### 新功能
+- **教师栏目推送（学生统一跳转）**：教师在上课页每个栏目旁新增「推送」按钮，点击后把栏目写入本班 `Room.Rlid` 并刷新推送时间；学生端母版每 5 秒轮询新接口 `student/navpush.ashx`，以「栏目Id@推送时间」作为一次推送标识，命中后统一跳转到该栏目，同一栏目可重复推送；仅上课中（`Rcid` 有值）下发，避免下课后把学生拉走。
+- **学生导航栏目左侧悬浮**：上课页新增「导航栏目」开关，按班级保存到 `Room.Rnavpos`；学生端导航条默认在顶部，开启后可竖排在活动内容左侧悬浮跟随（sticky，宽度随栏目文字自适应，上限约 16 个中文宽），窄屏自动回退顶部。
+- **已完成活动绿色标记**：学生导航按钮对已完成栏目显示绿色底色与右侧对勾，覆盖闯关模式与整课活动计划（`MenuWorks` 有该生记录即视为完成）。
+- **编辑器「iframe 结构」插入**：教师内容编辑的文件上传弹窗与 KindEditor 插入文件插件新增「iframe结构」按钮，当文件链接为 `.htm/.html` 时一键插入带「全屏 / 还原」按钮的 iframe 结构，便于嵌入在线网页或演示。
+- **教师使用帮助入口与单功能帮助页**：上课开始页、备课学案页、检测仪表盘、课堂管理中心新增「使用帮助」按钮，并新增四篇教师单功能帮助页（上课开始、备课、检测与题库、课堂管理中心），同步产出 `help/teacher-*.html`。
+
+### 问题修复
+- **登录/签到链路高并发优化**：`Signin`、`Students`、`Computers`、`Room` 的热点查询改为具名参数化 SQL，消除字符串拼接并让查询走索引；`index.aspx` 版本自检结果在进程内缓存，避免每次访问登录页都执行元数据查询，降低高并发下的 CPU 占用。
+- **KindEditor 弹窗重复与遮罩残留**：修复编辑器 `clickToolbar` 处理器被原生插件重复注册、懒加载插件在加载期间被重复点击导致一次弹出多个对话框、以及文件管理器关闭后遮罩残留与 `body` 滚动锁死的问题。
+- **编辑器尺寸异常**：为各内容编辑器补齐 `width:'100%'` 与显式高度，修复编辑区固定 650px 宽、仅约 100px 高的问题。
+- **迁移回填「一刀切」**：「标记已完成」改为只回填到「当前检测版本」及之前，之后的迁移保留为待执行，避免把未真正执行的迁移误标为已完成。
+- **历史迁移未登记导致旧库缺列**：将原先只挂在旧库升级分支的 `Quiz/QuizGrade/Result/Room/Signin/Survey/SurveyFeedback/SurveyItem/SurveyQuestion` 补字段迁移补登记到统一迁移链（1.9.4.3–1.9.4.11），修复全新安装或已通过升级的库缺失这些列的问题。
+- **空库升级误导**：升级页明确空库（无任何业务表）时必须先导入 `sql/learnsite.sql`，并停止执行升级、给出清晰提示，避免用户误以为升级可替代建库脚本。
+- **SQL 批次注释吞语句**：`SqlHelper` 执行多语句脚本时保留换行，修复批次开头 `--` 注释把整批 SQL 一起注释掉、导致建表/加列被静默跳过的问题。
+- **快速模式学案漂移**：上课页勾选或切换「快速模式」时同步固化当前学案到 `Room.Rcid`，修复学生登录后进入「我的课程」或上一次旧学案的问题。
+- **课堂活动作品统计**：上课签到页新增「活动」下拉，可按当前学案的具体栏目统计作品完成情况。
+- **界面细节**：学生学案内容页、活动页、学号查询页头部与留白收敛，学号卡片改为响应式网格并固定清晰；教师端内容编辑按钮统一为 `content-add-primary/secondary` 等样式。
+
+### 升级增强
+- **数据库迁移 1.9.4.0**：为 `Signin`（`Qsid+日期`、`日期` 含 `Qsid`、`Qnum+Qdate`）、`Students.Snum`、`Computers.Pip` 补充非聚集索引，优化登录/签到热点查询。
+- **数据库迁移 1.9.4.1 / 1.9.4.2**：`Room` 表新增 `Rlid`/`Rpushtime`（栏目推送）与 `Rnavpos`（学生导航位置）。
+- **数据库迁移 1.9.4.3–1.9.4.11**：补登记 Quiz、QuizGrade、Result、Room、Signin、Survey、SurveyFeedback、SurveyItem、SurveyQuestion 等历史缺列迁移，均幂等并带表/列存在性守卫。
+- 以上迁移由 `upgrade.aspx` 自动补建，并同步 `sql/learnsite.sql` 覆盖全新安装。
+
+### 涉及文件
+- 登录与性能：`index.aspx.cs`、`App_Code/Dal/Signin.cs`、`Students.cs`、`Computers.cs`、`Room.cs`、`App_Code/Utility/SqlHelper.cs`
+- 导航推送与学生端：`App_Code/Bll/Room.cs`、`teacher/start.aspx(.cs)`、`student/Scm.master(.cs)`、`student/navpush.ashx`
+- 编辑器：`teacher/editor-upload-modal.js`、`js/courseedit.js`、`js/missionadd.js`、`js/missionedit.js`、`js/kitymindedit.js` 等编辑器脚本、`kindeditor/plugins/insertfile/insertfile.js`
+- 数据库与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`manager/dbupgrade.aspx(.cs)`、`upgrade.aspx(.cs)`、`sql/learnsite.sql`
+- 帮助文档：`docs/help/teacher-start.md`、`teacher-course.md`、`teacher-exam.md`、`teacher-manage.md`、`docs/help/README.md`、`docs/help/02-teacher.md`、`docs/help/img/`、`help/teacher-*.html`、`teacher/course.aspx`、`teacher/teachermanage.aspx`、`teacher/qfmanage.aspx`、`teacher/helper.aspx`、`exam/examdashboard.aspx`
+- 界面样式：`css/theme/shared/shell-density.css`、`css/theme/student/StyleSheet.css`、`css/theme/student/showmission.css`、`css/theme/teacher/htmladd.css`、`student/Stud.master`、`student/mynum.aspx`、`student/showcourse.aspx`、`student/showmission.aspx`、`teacher/Teach.master`、`teacher/*edit.aspx`、`teacher/reorder.aspx`、`teacher/worknoscore.aspx`
+
+## 2026-10-02
+
+### 新功能
+- **拖拽题题型**：考试编辑器新增拖拽题，教师上传目标图后可在画布上拖拽绘制热区、为每个热区设置分值与正确答案（支持图片素材或纯文字标签），素材池可打乱顺序、题目总分按热区自动汇总；学生答题页可真正拖拽作答并按热区独立部分给分，放对几个得几个的分。同步新增考试 HTML 模板能力（整卷默认 + 单题覆盖、实时预览、脚本重新执行）。
+- **题库单元分类与筛选**：题库（`ExamQuestionBank`）新增「单元」字段，题库列表可按学科/年级/单元筛选并显示分类标签；题目列表可按题型/难度/知识点/标签/年级组合筛选，分页携带筛选条件；年级字典补齐到 1–10 年级。
+- **题库批量导出**：题目列表新增批量导出，可按勾选或当前筛选导出为可直接回粘导入页的文本，也可导出 ZIP（自动打包题目引用的图片/音视频，拖拽题素材与热区答案图片一并处理）。
+- **examext 检测练习子系统**：新增独立练习/测试子系统 `examext/`，教师可从平台题库选题组卷、设置随机练习、按班级指派并查看逐题/单元/班级分析；学生可进行题库自主复习与在线测试。客观题（单选/多选/判断/填空/多项填空/下拉/拖拽）改为服务端统一判分，学生端取题接口剥离正确答案。学生端 `student/examlist.aspx` 新增「检测练习」入口，管理端设置页与考试仪表盘新增管理端入口。
+- **栏目隐藏（`Lhide`）与学生导航自动刷新**：教师上课页可把「已发布」栏目设为隐藏，学生端仍显示栏目名称但显示锁图标、不可进入（与「是否发布」相互独立）；学生导航条每 30 秒轮询新接口 `student/navrender.aspx`，教师隐藏/显示后免刷新自动增删。
+- **护眼平台底色主题**：管理端新增「界面外观 - 平台底色」，提供淡豆沙绿（默认）、米杏暖白、浅灰蓝三种护眼底色，保存到 `website.xml`，作用于教师/学生/管理端及未套用母版的独立弹窗工具页。
+
+### 问题修复
+- **图片上传/删除接口安全加固**：`webform/upimg.ashx` 的上传、删除、保存操作新增教师登录校验，删除时拒绝 `..` 与目录外路径，修复未授权操作与目录穿越风险。
+- **上传文件无限堆积**：图片改按「业务域/年/月」分目录存放，考试作答 JSON 按 `exam_{eid}.json` 覆盖同名，修复旧实现每次保存都生成新随机文件名导致目录持续膨胀的问题。
+- **题库导入多空字段冲突与多项填空丢分**：导入多空答案分隔符由 `|` 改为 `@@`，字段数超过 8 个直接报错；多项填空改为把答案写入 `Blanks[].Answer`，使服务端判分器能正确判分。
+- **图片路径解析 404**：`exam.js` / `survey.js` 的 `getImageUrl` 修正判断，仅 `http`/`/` 开头直返，其余补 `uploads/` 前缀，修复新式分目录路径被误当完整路径。
+- **旧库缺列导致导航点击无反应**：栏目读取/更新对 `Lhide` 列做存在性守卫，并在缺失时自动补建迁移 `1.9.3.9`，修复旧库下隐藏开关点击无效。
+- **班级下拉显示/取值错误**：教师作品打包页班级下拉补齐 `DataTextField`/`DataValueField`。
+- **离线环境样式/图表丢失**：`filenotfound.htm`、`noaccess.htm`、`test.htm`、`webform/Analysis.aspx`、考试仪表盘的外链 CDN（Tailwind / chart.js）改用本地资源。
+- **其他**：作品打包弹窗尺寸由 300 调整为 720×640；教师作品页移除与「学期总评」重复的入口。
+
+### 升级增强
+- **数据库迁移 1.9.3.5**：examext 试卷新增 `exsource`（题目来源标记）、作答记录新增 `optstats`（选项分布 JSON）。
+- **数据库迁移 1.9.3.6**：examext 新增随机练习题级选择表 `xztrandqu`。
+- **数据库迁移 1.9.3.7**：加宽 `xztstscore.examdata` 至 `nvarchar(4000)`，支持 50 题以上试卷完整作答明细。
+- **数据库迁移 1.9.3.8**：题库 `ExamQuestionBank` 新增 `Unit` 单元字段。
+- **数据库迁移 1.9.3.9**：导航表 `ListMenu` 新增 `Lhide` 隐藏标记。
+- 以上迁移均幂等、带表存在性守卫，`upgrade.aspx` 自动补建，并同步 `sql/learnsite.sql`、`sql/learnsite_xg.sql` 覆盖全新安装。
+
+### 涉及文件
+- 题库与考试编辑：`exam/question/banklist.aspx(.cs)`、`questionadd.aspx(.cs)`、`questionimport.aspx(.cs)`、`questionlist.aspx(.cs)`、`questionexport.ashx`、`exam/GetGradeList.ashx`、`exam/examdashboard.aspx`、`student/examlist.aspx`、`webform/exam.aspx`、`webform/exam.js`、`webform/preview.js`、`webform/preview.css`、`webform/preview.aspx`、`webform/paper.css`、`webform/tuozhuai.html`、`webform/img/`
+- 判分与渲染工具：`App_Code/Utility/ExamGrader.cs`、`ExamQuestionRender.cs`、`ExamBankAnalyzer.cs`、`App_Code/Common/ExamDict.cs`、`App_Code/Bll/Exam.cs`、`App_Code/Dal/ExamData.cs`、`App_Code/Model/Exam.cs`
+- examext 检测子系统：`examext/`
+- 导航与主题：`App_Code/Bll|Dal|Model/ListMenu.cs`、`App_Code/Common/XmlHelp.cs`、`student/Scm.master(.cs)`、`student/navrender.aspx(.cs)`、`student/Stud.master`、`teacher/start.aspx(.cs)`、`teacher/courseshow.aspx`、`manager/setting.aspx(.cs)`、`manager/Manage.master`、`teacher/Teach.master`、`lessons/prescm.master`、`profile/Pf.master`、`Global.asax`、`css/theme/shared/shadcn-b38ovusq4-baseline.css`、`css/theme/teacher/setting.css`、`website.xml`
+- 修复与离线：`webform/upimg.ashx`、`webform/survey.js`、`webform/Analysis.aspx`、`teacher/workpackage.aspx(.cs)`、`teacher/works.aspx(.cs)`、`js/works.js`、`filenotfound.htm`、`noaccess.htm`、`test.htm`
+- 数据库与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
+- 帮助文档：`docs/help/`、`help/05-overview.html`
+
+## 2026-09-29
+
+### 新功能
+- **AI 知识库（学案绑定 + 教师管理）**：教师可在学案编辑页为课程手动指定知识库，或留空按「年级+标题」自动匹配；新增教师「知识库」管理页支持 zip/md 批量上传、列表与删除。学生端 AI 助手按当前学案注入对应知识库内容，回答更贴合本节课堂。
+- **学生 AI 对话记录与自动管控**：对话按「学生+日期」落库（`AIChatLog`），并按敏感词、刷屏、重复、乱输入等规则自动计算越界分（`AIChatGuard`）。教师新增「对话审查」页，可按全部/按日/违规筛选、查看详情并批量断开或恢复；另新增规则设置页，可调整提醒/断开阈值、敏感词与白名单。
+- **小组聊天每课隔离与教师管控**：聊天记录按「年级-班级-组号-学案」隔离，教师切换学案点「上课」或清空本课后自动通知已打开窗口刷新，避免上一节内容串到本节；上课页新增「清空本课聊天记录」，聊天管理页新增按组清空与禁言/解禁、全部解除、清空全部记录。
+- **数据收集表（quickform 式）**：把测验「JSON 定义 + JSON 作答 + 服务端聚合大屏」的范式抽成通用能力，教师可在学案下新建多张收集表、上传学生 H5 与汇总大屏模板；学生经 `/student/qf.aspx?qid=` 填表提交（同一学生重复提交为修改不新增），教师大屏 `/teacher/qfdash.aspx` 无模板时用内置表格视图并 10 秒自刷新，支持 CSV 导出。
+- **学生端 AI 助手开关**：教师上课页新增「AI 助手」复选框，控制学生页面右下角机器人入口的显隐，配置持久化到 `website.xml` 的 `EnableAIChat`，缺省为开。
+- **学生详细收集页与数据分批阅**：新增 `teacher/qfdetail.aspx`，教师可按学生收集页模板原样查看某个学生填写的具体内容，支持按「班级 / 学号 / 姓名」筛选和「上一个 / 下一个」切换；并可直接打 A–E 数据分（对应 10/8/6/4/2，满分 10）。打过分的学生会被锁定、不能重新提交（前端与服务端同时拦截），可「取消打分」退回未打分状态；姓名下拉对已打分的显示 ✔。收集表列表新增「批阅数」列与「批阅」入口。
+- **收集表模板改存学案空间**：绑定学案的收集表，学生收集页与大屏模板改存到学案文件空间 `~/store/{学案id}/qf{收集表id}.html`、`qftpl{收集表id}.html`，随学案包一起分发；未绑定学案仍沿用旧的全局目录，读取时学案空间优先、旧目录兜底。打包前会把历史仅存于 `App_Data` 的模板同步进学案空间。
+- **学案包导入导出覆盖收集表/知识库/调查**：导出 `Course.xml` 增加 `QfTask`、`CourseKB` 及 `Survey/SurveyQuestion/SurveyItem`（老库缺表时自动跳过，不影响导出）；导入时收集表生成新 Qid、模板文件按新旧 Qid 映射改名，并导入学案-知识库绑定；旧版学案导入由「仅测验」改为测验与调查都导入。收集表列表支持按学案年级/学期筛选，已绑定学案的显示学案标题与「x年级·第x学期」。
+- **学期 H5 分与成绩表标签**：`Students.Svscore`（原「调查」）改为累加「绑定在本年级本学案学期」的收集表数据分，未绑定收集表的分不计入；`pingjia` 成绩表与导出把该列标签由「调查」改为「H5」。
+
+### 问题修复
+- **AI 对话管控误判**：修复把数字当成「散落字母噪声」导致正常表述（如「超过18岁」）被记风险分的问题，删除低阈值 `stray-letters-lite` 规则并新增代码/学科标记豁免；修复刷屏时间窗不滑动导致学生当天累计超限后每条消息都被判刷屏的问题；乱输入命中时显示真实类型而非兜底的「无效短消息」。
+- **小组聊天窗口界面**：修复表情面板双击后变白、第二次选不中表情，成员栏与表情栏为空，附件栏缺本组附件，成员上下线状态不更新等问题；修正 tinybox 浮层水平居中与聊天窗口媒体查询断点；工具栏图标改用相对路径并加版本参数破缓存。
+- **协作填表页版式**：补回 `student/txtform.aspx` 缺失的样式引用，`student/txtformresult.aspx` 帖子列表由表格改为卡片并补充 `box-sizing`、`overflow-x`，避免操作面板掉到页面下方与横向溢出。
+- **学案编辑页知识库下拉**：补齐知识库下拉与绑定保存逻辑，避免上游代码覆盖后该下拉为空。
+- **数据分默认值导致未打分显示为 F**：`QfData.Dscore` 新增时默认值为 0，而 0 现在等于 F，使未打分的新提交一进来就显示成 F；已在提交时显式写入 -1（不依赖列默认值），并通过迁移把默认约束改为 -1、把历史被回填的 0 分改回未打分。
+- **教师预览学生时串内容**：详细收集页以 `?sid=` 只读预览某学生，但收集页模板通常把表单草稿按固定键存进 `localStorage` 且回填是「合并」，不处理会看到上一个学生留下的内容；现预览模式下屏蔽本机存储。
+- **收集页脚本注入位置**：`QfTemplateHelper.InjectScript` 优先插到 `<head>` 开标签之后，确保 `qf-client.js` 早于模板自己的脚本执行、能读到注入的 `QF_SID`。
+- **升级页「当前版本」口径不一致**：`upgrade.aspx` 的「当前版本」改为取 `_DbMigrations` 里最后一个已执行迁移版本，与「目标版本」同一套编号口径；迁移表不存在时退回旧的表/字段存在性推断。
+
+### 升级增强
+- **数据库迁移 1.9.3.0 / 1.9.3.1 / 1.9.3.2**：依次新增 `QfTask`+`QfData`（数据收集表）、`CourseKB`（学案-知识库绑定）、`AIChatLog`+`AIChatGuard`（AI 对话记录与管控）；均用 `TabExists`/`IndexExists` 幂等，`upgrade.aspx` 自动补建，同时覆盖老库升级与全新安装。
+- **数据库迁移 1.9.3.3 / 1.9.3.4**：为 `QfData` 增加数据分字段 `Dscore`（-1 未打分，10/8/6/4/2/0 对应 A–F）；随后修正其默认约束为 -1，并把历史被回填的 0 分改为未打分，避免旧提交误显示为 F。
+- **教师端入口补充**：左侧导航新增「知识库」「数据收集」两个入口；学案列表行与学案内容页补充「数据收集表」入口，便于直接进入收集表管理页与汇总大屏。
+
+### 涉及文件
+- AI 知识库：`App_Code/Common/KbHelper.cs`、`App_Code/Model|Dal|Bll/CourseKB.cs`、`teacher/kbmanage.aspx(.cs)`、`teacher/courseedit.aspx(.cs)`
+- AI 对话记录与管控：`App_Code/Common/AIChatGuardHelper.cs`、`App_Code/Model|Dal|Bll/AIChatLog.cs`、`AIChatGuard.cs`、`student/aichat.ashx`、`js/aichat.js`、`teacher/aichatlog.aspx(.cs)`、`teacher/aichatguard.aspx(.cs)`、`css/theme/teacher/aiconfig.css`
+- 小组聊天：`App_Code/Common/chathistory.cs`、`App_Code/ChatServer/ChatServer.cs`、`App_Code/Dal/Students.cs`、`student/chat.aspx(.cs)`、`chatpoll.ashx`、`savechat.ashx`、`code/imgchat/chat.js`、`css/theme/student/chat.css`、`js/tinybox.css`、`teacher/chatmanage.aspx(.cs)`
+- 数据收集表：`App_Code/Model|Dal|Bll/QfTask.cs`、`QfData.cs`、`App_Code/Common/QfTemplateHelper.cs`、`student/qf.aspx(.cs)`、`qfc.ashx`、`teacher/qfmanage.aspx(.cs)`、`qfdetail.aspx(.cs)`、`qfdash.aspx.cs`、`teacher/course.aspx.cs`、`js/qf-client.js`、`help/qfmanage.html`
+- 学案导入导出：`App_Code/Store/ImportCourse.cs`、`App_Code/Store/Package.cs`、`App_Code/Utility/SqlHelper.cs`
+- 学生端：`student/Scm.master(.cs)`、`student/Stud.master`、`student/txtform.aspx`、`txtformresult.aspx`
+- 教师端与配置：`teacher/Teach.master`、`teacher/start.aspx(.cs)`、`teacher/course.aspx`、`teacher/courseshow.aspx(.cs)`、`teacher/aiconfig.aspx`、`App_Code/Common/XmlHelp.cs`
+- 数据库与升级：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`、`App_Code/Dal/Students.cs`、`pingjia/pingjia.aspx(.cs)`、`upgrade.aspx.cs`、`database/upgrade_*.sql`
 ## 2026-09-28 (v2.0.0.7)
 
 ### 版本发布
@@ -8,6 +326,29 @@
   - 新功能：课堂调查活动、上传空间文件夹上传与插入表格面板、导出到 OpenLearn-Next 数据迁移导出、打字计时设置与学生端倒计时自动结算、课堂测验系统、资源免学分下载、分数/等级显示切换。
   - 问题修复：测验多选/填空评分规则、像素画与 Python 绘画作品保存展播、学期成绩表测验列取值、学号查询相片过淡、作品互评投票按钮显示不全、管理导出页跨平台兼容等。
 - 详细条目见下方 2026-07-02 至 2026-09-19 各日期段落，完整发布说明见 `docs/releases/RELEASE_NOTES_2026-09-28.md`。
+
+## 2026-09-25
+
+### 新功能
+- **学段作息表档案（小学/初中/高中）**：新增 `TimeSlotProfiles` 表并在 `TimeSlots`、`CourseSchedule` 上增加 `ProfileID`，用可配置的年级区间把班级映射到对应学段的作息表。管理员在新增的「系统设置 - 作息学段」（`manager/timeslotprofiles.aspx`）设置各学段对应哪些年级；教师在「课表管理 - 作息时间」按学段维护每节课时间。当前节次判定、上课登记、签到、教师“当前/下一节课”均按班级/学生年级自动选用对应学段作息，解决小初高作息不同却只能共用一套时间的问题。
+
+### 问题修复
+- **小组合作组长面板不可见、无法给组员评分**：`Students.Sleader` 为 `bit` 类型，而 `IsLeader`/`IsLeaderSid` 用 `obj.ToString()=="1"` 判断导致恒为 false，组长看不到“小组合作区”；同时 `showmission` 评分表把学生 `Sid` 误当组号查询。现修正组长判定与组号查询，并补齐 `GroupSnum`、`TotalSgscore`，使小组作品得分可正确计入组员总分，且修正了小组名称按组号更新的问题。
+- **学案编辑学期/课节下拉框已选值不可见**：母版页对 `main select` 强制 `padding-right:2.4rem`，紧凑下拉框被挤压后已选值被裁掉。已覆盖该右内边距并固定宽度不收缩。
+- **上课登记表显示全部教师记录**：`teacher/skdjshow.aspx` 现按当前登录教师的 `Sstid` 过滤列表与导出，只显示本人任教记录。
+- **PPTist 在线演示文稿不显示且无外部滚动条**：内嵌片段使用相对资源路径，在 `circleshow` 等页面会解析到错误目录导致 JS/CSS 404；且 PPTist 全局样式把 `html/body` 设为 `overflow:hidden` 锁死页面滚动。已改为绝对路径并恢复外层垂直滚动。
+
+### 升级增强
+- **数据库迁移 1.9.2.1**：创建 `TimeSlotProfiles`、补 `TimeSlots.ProfileID`、`CourseSchedule.ProfileID`，并自动创建“默认作息(1-12)”、回填现有课表与节次，升级后行为与升级前一致；`sql/learnsite.sql`、`sql/learnsite_xg.sql` 同步覆盖全新安装。
+
+### 涉及文件
+- 分组协作：`App_Code/Dal/Students.cs`、`App_Code/Bll/Students.cs`、`student/showmission.aspx.cs`、`profile/mygroup.aspx.cs`、`teacher/grouping.aspx.cs`
+- 作息与课表：`App_Code/Model/TimeSlotProfile.cs`、`App_Code/Dal/TimeSlotProfileDAL.cs`、`App_Code/Bll/TimeSlotProfileBLL.cs`、`App_Code/Model/CourseScheduleModel.cs`、`App_Code/Dal/CourseScheduleDAL.cs`、`App_Code/Bll/CourseScheduleBLL.cs`、`App_Code/Common/TimeSlotHelper.cs`、`kcb/CourseSchedule.aspx(.cs)`、`kcb/TimeSlotManagement.aspx(.cs)`、`manager/timeslotprofiles.aspx(.cs)`、`manager/Manage.master`
+- 教师端：`App_Code/Dal/Skdj.cs`、`App_Code/Bll/Skdj.cs`、`teacher/skdjshow.aspx.cs`、`teacher/courseedit.aspx`、`css/theme/teacher/courseedit.css`、`teacher/missionadd.aspx`、`teacher/missionedit.aspx`、`teacher/start.aspx.cs`
+- 学生端与接口：`student/register.aspx.cs`、`api/LabLoginApi.ashx`、`App_Code/Dal/Room.cs`、`App_Code/Dal/Courses.cs`
+- 数据库与升级：`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`、`sql/learnsite.sql`、`sql/learnsite_xg.sql`
+- 插件资源：`plugins/PPTist/ppt.html`
+
 
 ## 2026-09-19
 

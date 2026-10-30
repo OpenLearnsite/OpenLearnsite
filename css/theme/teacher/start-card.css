@@ -1,0 +1,265 @@
+/** v60 · start.aspx 学生卡片（T3 + T10）
+ *  列数由服务端 DataList 的 RepeatColumns 决定（机房视图 = sctm.Column，实测 6 列 x 8 行 = 48 格）
+ *  table 行优先渲染 => 机房行列天然保真，本文件只负责卡片外观（不重排 DOM、不用 JS）。
+ *  只作用于 .divonline（已签到卡）；未签到卡 .divunline 结构未变，不在此文件覆盖。
+ */
+table[id*=DLonline] {
+    width: 100% !important;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 8px;
+}
+table[id*=DLonline] td { padding: 0 !important; vertical-align: top; }
+
+.divonline {
+    position: relative;
+    display: block;
+    /* ↓ 覆盖主题基座 StyleSheet.css 的旧规则：.divonline{width:90px;text-align:center} */
+    width: auto;
+    float: none;
+    margin: 0;
+    box-sizing: border-box;
+    height: 78px;
+    padding: 7px 9px 7px 13px;
+    background: #ffffff;
+    border: 1px solid #eef2f8;
+    border-radius: 10px;
+    text-align: left;
+    overflow: hidden;
+    transition: border-color .14s, box-shadow .14s;
+}
+.divonline:hover {
+    transform: none;
+    border-color: #c7d2fe;
+    box-shadow: 0 4px 12px rgba(79,70,229,.10);
+}
+.divonline::before {
+    content: "";
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--wk, #e9eef6);
+}
+.scc-r1 { display: flex; align-items: center; gap: 4px; height: 22px; }
+.scc-r2 { display: flex; align-items: center; gap: 6px; height: 16px; margin-top: 2px; }
+.scc-r3 { display: flex; align-items: center; gap: 6px; height: 16px; margin-top: 2px; }
+
+/* 限定 .divonline 内，避免影响未签到名单(.divunline .labelname 有自己一套)
+   ↓ 同时重置主题基座 .labelname{width:80px;height:14px;border:1px solid #E7E7E7;background:#F3F3F3} */
+.divonline .labelname {
+    display: block;
+    width: auto; max-width: 100%; height: auto;
+    flex: 0 1 auto;
+    font-size: 13px; font-weight: 800; color: #1e293b;
+    line-height: 18px;
+    padding: 0; margin: 0; border: 0;
+    box-sizing: border-box;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    min-width: 0; cursor: pointer;
+    background: transparent !important;
+}
+.scc-r1 .grp { flex: 0 0 auto; line-height: 0; }
+.scc-r1 .grp img { width: 13px; height: 13px; display: block; }
+
+.att {
+    margin-left: auto; flex: 0 0 auto;
+    font-size: 10.5px !important; font-weight: 800;
+    border-radius: 999px; padding: 0 7px; line-height: 17px;
+    background: #f1f5f9; color: #94a3b8;
+}
+.att.p { background: #dcfce7; color: #15803d; }
+.att.n { background: #fee2e2; color: #b91c1c; }
+
+.scc-r2 .num-wrap { font-size: 10.5px; font-weight: 600; color: #94a3b8; }
+.scc-r2 .st { font-size: 10.5px; font-weight: 700; color: #991b1b; margin-left: auto; }
+.scc-r3 .gs { font-size: 10.5px; font-weight: 600; color: #64748b; }
+.scc-r3 .ws { margin-left: auto; font-size: 11px; font-weight: 800; color: #b91c1c; }
+.scc-r3 .ws.z { color: #d5dbe4; }
+
+.divonline.empty {
+    background: #f8fafc;
+    border-style: dashed;
+    display: flex; align-items: center; justify-content: center;
+}
+.divonline.empty::before { background: #eef2f8; }
+.divonline.empty .scc-r1,
+.divonline.empty .scc-r3 { display: none; }
+.divonline.empty .scc-r2 { height: auto; margin: 0; }
+.divonline.empty .scc-r2 .num-wrap { display: none; }
+.divonline.empty .scc-r2 .st { font-size: 11px; color: #b8c2ce; margin: 0; }
+
+.divonline .lockbtn { position: absolute; right: 7px; bottom: 5px; opacity: 0; }
+.divonline:hover .lockbtn { opacity: 1; }
+
+@media (max-width: 1320px) { .scc-r2 .st { display: none; } }
+@media (max-width: 960px)  { .scc-r2 .num-wrap { display: none; } }
+
+/* ══════════════════════════════════════════════════════════════
+   v62 追加：批量评价工具条(T5/T7) / 疑似换位置(T11) / 学号简洁视图(T9) / 未签到灰显(T9)
+   ══════════════════════════════════════════════════════════════ */
+
+/* 勾选框：放在人名前，不占额外行高 */
+.divonline .pick { flex: 0 0 auto; margin: 0 2px 0 0; line-height: 1; }
+
+/* 姓名前的作品数量色块（默认灰 = 没有作品；BackColor 由服务端按 Qwork 覆盖） */
+.divonline .wkdot {
+    flex: 0 0 auto;
+    display: inline-block;
+    width: 6px; height: 14px;
+    margin: 0 2px 0 0;
+    border-radius: 3px;
+    background: #e9eef6;
+}
+/* 未签到并入名单的卡不显示作品色块（没有签到行就没有作品计数） */
+.divonline.absent .wkdot { display: none; }
+.divonline .pick input {
+    width: 13px; height: 13px; margin: 0; vertical-align: middle;
+    accent-color: #4f46e5; cursor: pointer;
+}
+
+/* T9：未签到（灰显并入名单）。结构不变，只换色 + 虚线，方便与已签到区分 */
+.divonline.absent { background: #f8fafc; border-style: dashed; }
+.divonline.absent::before { background: #e2e8f0; }
+.divonline.absent .labelname { color: #94a3b8; font-weight: 700; }
+.divonline.absent .scc-r2 .st { color: #b8c2ce; font-weight: 600; }
+.divonline.absent .att { background: #f1f5f9; color: #cbd5e1; }
+.divonline.absent .scc-r3 .ws { color: #d5dbe4; }
+
+/* T11：疑似换位置 → 卡片橙色高亮（只提示，不改数据） */
+.divonline.warn { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,.18); }
+
+/* T5 / T7：批量评价工具条 */
+.scc-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 10px 4px 2px; padding: 8px 10px;
+    background: #fff; border: 1px solid #eef2f8; border-radius: 10px;
+}
+.scc-bar-tip { font-size: 12px; color: #64748b; }
+.scc-bar-tip b { font-size: 13px; color: #4f46e5; font-weight: 800; }
+.scc-bar-sel {
+    height: 28px; width: 132px; padding: 0 8px; box-sizing: border-box;
+    border: 1px solid #cbd5e1; border-radius: 8px; background: #fff;
+    font-size: 12.5px; color: #1e293b; outline: none; vertical-align: middle;
+}
+.scc-bar-sel:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,.10); }
+
+/* v63：分值框 + 自定义 −/＋ 按钮（原生 spinner 只有几像素，改大按钮）
+   整组与左侧下拉同宽 132px：40 + 52 + 40 */
+.scc-numgroup {
+    display: inline-flex; align-items: center; height: 28px; width: 132px;
+    border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; overflow: hidden;
+    vertical-align: middle;
+}
+.scc-numgroup:focus-within { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,.10); }
+.scc-numgroup .scc-bar-num {
+    flex: 1 1 auto; width: 100%; min-width: 0; height: 26px; padding: 0;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none !important;
+    text-align: center; font-weight: 800; font-size: 13px; color: #1e293b; outline: none;
+    -moz-appearance: textfield; appearance: textfield;
+}
+.scc-numgroup .scc-bar-num::-webkit-outer-spin-button,
+.scc-numgroup .scc-bar-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.scc-step {
+    flex: 0 0 40px; width: 40px; height: 26px; margin: 0; padding: 0;
+    border: 0; background: #f1f5f9; color: #4338ca;
+    font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer;
+}
+.scc-step:hover { background: #e0e7ff; }
+.scc-step:active { background: #c7d2fe; }
+.scc-bar-btn {
+    height: 28px; padding: 0 14px; border: 1px solid transparent; border-radius: 8px;
+    background: #4f46e5; color: #fff; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; vertical-align: middle;
+}
+.scc-bar-btn:hover { background: #4338ca; }
+.scc-bar-ghost { background: #f1f5f9; color: #475569; }
+.scc-bar-ghost:hover { background: #e2e8f0; }
+.scc-bar-msg { font-size: 12px; font-weight: 700; color: #16a34a; }
+
+/* T11：疑似换位置区域（琥珀色警示） */
+.scc-warn {
+    margin: 8px 4px 2px; padding: 10px 12px;
+    background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px;
+}
+.scc-warn.scc-warn-ok { background: #f0fdf4; border-color: #bbf7d0; }
+.scc-warn.scc-warn-ok .scc-warn-h { color: #15803d; }
+.scc-warn-h { font-size: 12.5px; font-weight: 800; color: #b45309; margin-bottom: 4px; }
+.scc-warn-list { font-size: 12px; color: #78350f; line-height: 1.9; }
+.scc-warn-list .w-row { display: block; }
+.scc-warn-list .w-to { color: #b45309; font-weight: 700; }
+.scc-warn-list .w-owner { color: #92400e; opacity: .78; }
+.scc-warn-list .w-ok { color: #15803d; }
+
+/* T9：说明行 + 未签到并入开关 */
+.scc-mini-line {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin: 8px 6px 0; font-size: 12px; color: #64748b;
+}
+.scc-mini-line .scc-mini-t { font-weight: 800; color: #334155; font-size: 12.5px; }
+.scc-mini-line b { color: #4f46e5; font-weight: 800; }
+.scc-mini-chk { font-size: 12px; color: #475569; }
+.scc-mini-chk input { vertical-align: middle; margin: 0 4px 0 0; }
+
+/* T9：学号简洁视图（RBsort=学号排序 时给 gridWrap 挂 .mini）——一行 10 人，只留姓名 + 学号·机器号 */
+.scc-wrap.mini table[id*=DLonline] { border-spacing: 5px; }
+.scc-wrap.mini .divonline { height: 46px; padding: 4px 8px 4px 11px; }
+.scc-wrap.mini .scc-r1 { height: 20px; }
+.scc-wrap.mini .scc-r1 .grp,
+.scc-wrap.mini .scc-r1 .att,
+.scc-wrap.mini .scc-r3 { display: none; }
+.scc-wrap.mini .scc-r2 { height: 18px; margin-top: 1px; }
+.scc-wrap.mini .scc-r2 .num-wrap { font-size: 10px; color: #94a3b8; }
+.scc-wrap.mini .scc-r2 .st { font-size: 10px; }
+
+/* ═══ v64：机房视图「每列全选」 ═══
+   DLonline 表是 width:100% + table-layout:fixed + border-spacing:8px（左右各留 8px、列间 8px）
+   ⇒ 这里用同样参数的 grid 才与下面每一列严格对齐（列数由服务端写进 style）。 */
+.scc-colbar {
+    display: grid;
+    padding: 0 8px;
+    margin: 0 0 2px;
+}
+.scc-colbar .colpick {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    height: 24px; border: 1px dashed #dbe3ee; border-radius: 8px;
+    background: #f8fafc; color: #64748b;
+    font-size: 11.5px; font-weight: 700; cursor: pointer;
+    user-select: none; transition: all .12s;
+}
+.scc-colbar .colpick:hover { border-color: #a5b4fc; background: #eef2ff; color: #4338ca; }
+.scc-colbar .colpick.on { border-style: solid; border-color: #a5b4fc; background: #e0e7ff; color: #4338ca; }
+.scc-colbar .colpick input { width: 13px; height: 13px; margin: 0; accent-color: #4f46e5; cursor: pointer; }
+
+/* ═══ v65：点卡片 = 勾选（整卡可点的视觉反馈） ═══ */
+.divonline[onclick] { cursor: pointer; }
+.divonline.picked {
+    border-color: #6366f1;
+    background: #f5f7ff;
+    box-shadow: 0 0 0 2px rgba(99,102,241,.20);
+}
+.divonline.picked.absent { background: #eef2ff; }
+
+/* ═══ v69：列间距（机房视图 / 环境视图） ═══
+   · 设置面板：数字输入，0–60 px
+   · 表格里插入的空单元格由服务端给 Width，这里只保留无边框/无背景
+   · 列头 grid 里对应位置插入同宽占位 div，保证列头与卡片上下对齐 */
+.scc-gappanel {
+    margin: 8px 4px 2px; padding: 10px 12px;
+    background: #fff; border: 1px solid #eef2f8; border-radius: 10px;
+}
+.scc-gaphead {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+.scc-gaphead-t { font-size: 12px; font-weight: 800; color: #334155; }
+.scc-gapwrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.scc-gapitem {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 7px; border: 1px dashed #dbe3ee; border-radius: 8px;
+    background: #f8fafc; color: #64748b; font-size: 11.5px; font-weight: 700;
+}
+.scc-gapinput {
+    width: 46px; height: 24px; padding: 0 4px; box-sizing: border-box;
+    border: 1px solid #cbd5e1; border-radius: 6px; background: #fff;
+    color: #1e293b; font-size: 12px; font-weight: 800; text-align: center; outline: none;
+}
+.scc-gapinput:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79,70,229,.10); }

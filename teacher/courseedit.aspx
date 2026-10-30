@@ -407,6 +407,74 @@
             color: #475569;
         }
 
+        /* 数据收集表区块：整行铺开，避免与紧凑字段挤在同一格 */
+        .course-edit-field-qf {
+            grid-column: 1 / -1;
+        }
+
+        .course-edit-qf-tip {
+            margin-top: 0.15rem;
+            font-size: 0.75rem;
+            line-height: 1.6;
+            color: #94a3b8;
+        }
+
+        .course-edit-qf-list {
+            list-style: none;
+            margin: 0.4rem 0 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .course-edit-qf-item {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4rem 0.75rem;
+            padding: 0.55rem 0.7rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.7rem;
+            background: #ffffff;
+        }
+
+        .course-edit-qf-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .course-edit-qf-meta {
+            font-size: 0.74rem;
+            color: #64748b;
+        }
+
+        .course-edit-qf-links {
+            margin-left: auto;
+            display: flex;
+            gap: 0.7rem;
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+
+        .course-edit-qf-links a {
+            color: #4338ca;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .course-edit-qf-links a:hover { text-decoration: underline; }
+
+        .course-edit-qf-empty {
+            margin-top: 0.4rem;
+            font-size: 0.76rem;
+            color: #94a3b8;
+            line-height: 1.6;
+        }
+
+        .course-edit-qf-actions { margin-top: 0.6rem; }
+
     </style>
     
 
@@ -459,11 +527,41 @@
                         </div>
                     </div>
 
+                    <div class="course-edit-field course-edit-field-compact course-edit-field-kb">
+                        <label class="course-edit-label" for="<%= DDLkb.ClientID %>">知识库</label>
+                        <asp:DropDownList ID="DDLkb" runat="server" Font-Size="9pt" CssClass="course-edit-select"></asp:DropDownList>
+                        <div class="course-edit-static" style="font-size:0.72rem;color:#94a3b8;line-height:1.5;">留空则按“年级+标题”自动匹配本课知识库；也可手动指定。</div>
+                    </div>
+
                     <div class="course-edit-field course-edit-field-compact course-edit-field-publish-wrap">
                         <span class="course-edit-label">发布设置</span>
                         <label class="course-edit-publish" for="<%= CheckPublish.ClientID %>">
                             <asp:CheckBox ID="CheckPublish" runat="server" Text="是否发布" Checked="True" />
                         </label>
+                    </div>
+
+                    <div class="course-edit-field course-edit-field-wide course-edit-field-qf">
+                        <span class="course-edit-label">数据收集表</span>
+                        <div class="course-edit-qf-tip">用收集表把 AI 生成的 H5 接起来：学生填表即入库，老师用大屏看汇总（1 个学案可建多个收集表）。</div>
+                        <asp:Repeater ID="RepeaterQf" runat="server">
+                            <HeaderTemplate><ul class="course-edit-qf-list"></HeaderTemplate>
+                            <ItemTemplate>
+                                <li class="course-edit-qf-item">
+                                    <span class="course-edit-qf-title"><%# Server.HtmlEncode(Convert.ToString(Eval("Qtitle"))) %></span>
+                                    <span class="course-edit-qf-meta">qid <%# Eval("Qid") %> · 已收 <%# Eval("Qcount") %> 条 · <%# Convert.ToInt32(Eval("Qpublish")) == 1 ? "已停止" : "开放中" %></span>
+                                    <span class="course-edit-qf-links">
+                                        <a href="qfmanage.aspx?qid=<%# Eval("Qid") %>" target="_blank">管理</a>
+                                        <a href="qfdash.aspx?qid=<%# Eval("Qid") %>" target="_blank">大屏</a>
+                                        <a href="../student/qf.aspx?qid=<%# Eval("Qid") %>" target="_blank">学生页</a>
+                                    </span>
+                                </li>
+                            </ItemTemplate>
+                            <FooterTemplate></ul></FooterTemplate>
+                        </asp:Repeater>
+                        <asp:Literal ID="LitQfEmpty" runat="server"></asp:Literal>
+                        <div class="course-edit-qf-actions">
+                            <asp:Button ID="BtnNewQf" runat="server" Text="新建收集表" OnClick="BtnNewQf_Click" CausesValidation="false" CssClass="course-edit-secondary-btn" />
+                        </div>
                     </div>
                     <asp:HiddenField ID="HiddenBannerUrl" runat="server" />
                     <asp:HiddenField ID="HiddenCourseId" runat="server" Value='<%= myCid() %>' />
@@ -480,6 +578,7 @@
                     <div>
                         <h2 class="course-edit-section-title">内容编辑</h2>
                         <p class="course-edit-section-desc">支持 KindEditor、WangEditor 和 Vditor 三种模式切换。</p>
+                        <p class="course-edit-section-desc" style="color:#dc2626;font-weight:700;">若某些按钮点击后页面卡住，可以按F12开发者工具，出现后或关闭后可以正常使用，具体问题还在解决。</p>
                     </div>
                     <div>
                         <label class="course-edit-label">编辑器</label>
@@ -697,5 +796,5 @@
         };
     </script>
     <script type="text/javascript" src="/js/course-banner-modal.js"></script>
-    <script type="text/javascript" src="../js/courseedit.js"></script>
+    <script type="text/javascript" src="../js/courseedit.js?v=20261012"></script>
 </asp:Content>

@@ -319,6 +319,21 @@ namespace LearnSite.DBUtility
                 string strConsole = "select * from Consoles where Ncid=" + Cid;
                 string strProblem = "select  * from Problems where Pcid=" + Cid;
                 string strJudgeArg = "select  * from JudgeArg where Jcid=" + Cid;
+                // 数据收集表（只导出收集表定义，不含学生提交数据 QfData）
+                bool hasQfTask = DbHelperSQL.TabExists("QfTask");
+                string strQfTask = "select * from QfTask where Qcid=" + Cid;
+                // 学案-知识库绑定
+                bool hasCourseKB = DbHelperSQL.TabExists("CourseKB");
+                string strCourseKB = "select * from CourseKB where Cid=" + Cid;
+                // 学案调查/测验：问卷、题目、选项（老题的 Qcid/Mcid 可能未回填，用 Vcid 关联兜底）
+                bool hasSurvey = DbHelperSQL.TabExists("Survey");
+                bool hasSurveyQuestion = DbHelperSQL.TabExists("SurveyQuestion");
+                bool hasSurveyItem = DbHelperSQL.TabExists("SurveyItem");
+                string strSurvey = "select * from Survey where Vcid=" + Cid;
+                string strSurveyQuestion = "select * from SurveyQuestion where Qcid=" + Cid
+                    + " or Qvid in (select Vid from Survey where Vcid=" + Cid + ")";
+                string strSurveyItem = "select * from SurveyItem where Mcid=" + Cid
+                    + " or Mvid in (select Vid from Survey where Vcid=" + Cid + ")";
                 try
                 {
                     SqlDataAdapter dac = new SqlDataAdapter(strCourse, conn);
@@ -339,6 +354,43 @@ namespace LearnSite.DBUtility
                     dap.Fill(ds, "Problem");
                     SqlDataAdapter daj = new SqlDataAdapter(strJudgeArg, conn);
                     daj.Fill(ds, "JudgeArg");
+
+                    // 老库里没有 QfTask 表时跳过，避免整份学案导出失败
+                    if (hasQfTask)
+                    {
+                        SqlDataAdapter daq = new SqlDataAdapter(strQfTask, conn);
+                        daq.Fill(ds, "QfTask");
+                        daq.Dispose();
+                    }
+
+                    // 学案-知识库绑定
+                    if (hasCourseKB)
+                    {
+                        SqlDataAdapter dak = new SqlDataAdapter(strCourseKB, conn);
+                        dak.Fill(ds, "CourseKB");
+                        dak.Dispose();
+                    }
+
+                    // 学案调查/测验：题目与选项的查询依赖 Survey 表，缺表时一并跳过
+                    if (hasSurvey)
+                    {
+                        SqlDataAdapter das = new SqlDataAdapter(strSurvey, conn);
+                        das.Fill(ds, "Survey");
+                        das.Dispose();
+
+                        if (hasSurveyQuestion)
+                        {
+                            SqlDataAdapter dasq = new SqlDataAdapter(strSurveyQuestion, conn);
+                            dasq.Fill(ds, "SurveyQuestion");
+                            dasq.Dispose();
+                        }
+                        if (hasSurveyItem)
+                        {
+                            SqlDataAdapter dasi = new SqlDataAdapter(strSurveyItem, conn);
+                            dasi.Fill(ds, "SurveyItem");
+                            dasi.Dispose();
+                        }
+                    }
 
                     dac.Dispose();
                     dam.Dispose();
@@ -690,7 +742,9 @@ namespace LearnSite.DBUtility
                     if (!varLine.Trim().Equals("GO", StringComparison.OrdinalIgnoreCase))
                     {
                         str.Append(varLine);
-                        str.Append(" ");
+                        // 必须保留换行：若拼接成一行，批次开头的 "--" 注释会把整批 SQL 一起注释掉，
+                        // 导致注释头后面的建表/加列语句被静默跳过。保留换行后注释只作用于本行。
+                        str.Append("\n");
                     }
                     else
                     {

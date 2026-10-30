@@ -130,6 +130,12 @@ namespace LearnSite.Model
         public int? SubjectId { get; set; }
         public int? GradeId { get; set; }
         public int? CourseId { get; set; }
+
+        /// <summary>
+        /// 单元（题库分类维度，配合年级使用，如“1初识过程与控制”）
+        /// </summary>
+        public string Unit { get; set; }
+
         public string Description { get; set; }
         public int QuestionCount { get; set; }
         public int Status { get; set; }
@@ -412,6 +418,40 @@ namespace LearnSite.Model
         public bool Required { get; set; }       // 是否必填
         public string Answer { get; set; }       // 正确答案
         public decimal Score { get; set; }       // 该空分值
+    }
+
+    /// <summary>
+    /// 拖拽题配置（题库题型 15）：学生看到背景图，把素材拖到图上热区。
+    /// </summary>
+    public class DragConfig
+    {
+        public string TargetImage { get; set; }                // 背景图文件名（不含目录）
+        public bool RandomOrder { get; set; }                  // 学生作答时是否打乱素材顺序
+        public double? TargetScale { get; set; }               // 背景图显示比例（原图宽的倍数）；null = 适应宽度
+        public List<DragItemConfig> Items { get; set; }        // 可拖拽素材（图片 / 文字）
+        public List<DragHotspotConfig> Hotspots { get; set; }  // 热区（含正确答案与分值）
+    }
+
+    /// <summary>
+    /// 拖拽题素材
+    /// </summary>
+    public class DragItemConfig
+    {
+        public string Type { get; set; }   // image | text
+        public string Value { get; set; }  // 图片文件名 或 文字内容
+    }
+
+    /// <summary>
+    /// 拖拽题热区，坐标一律为百分比（0-100）
+    /// </summary>
+    public class DragHotspotConfig
+    {
+        public double X { get; set; }
+        public double Y { get; set; }
+        public double W { get; set; }
+        public double H { get; set; }
+        public double Score { get; set; }   // 该热区分值
+        public string Answer { get; set; }  // 正确答案：对应素材的 Value
     }
 
     /// <summary>

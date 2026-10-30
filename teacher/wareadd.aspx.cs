@@ -49,6 +49,8 @@ public partial class teacher_wareadd : System.Web.UI.Page
                 mission.Mdate = DateTime.Now;
                 mission.Mhit = 0;
                 mission.Mgroup = false;
+                // 完成方式：普通记录=点保存算完成；数据收集=学生在收集页提交即算完成
+                mission.Mdatacollect = RBLcollect.SelectedValue == "1";
                 
                 int mid = missionbll.Add(mission);
                 LearnSite.Model.ListMenu lmodel = new LearnSite.Model.ListMenu();
@@ -58,7 +60,8 @@ public partial class teacher_wareadd : System.Web.UI.Page
                 lmodel.Ltitle = Texttitle.Text.Trim();
                 lmodel.Ltype = 38;//网页课件
                 lmodel.Lxid = mid;
-                lbll.Add(lmodel);
+                int newLid = lbll.Add(lmodel);
+                ctlGauge.SaveTo(newLid, Mcid, lmodel.Ltype, mid);
                 System.Threading.Thread.Sleep(500);
                 string url = "~/teacher/courseshow.aspx?cid=" + Mcid.ToString();
                 Response.Redirect(url, false);

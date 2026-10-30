@@ -47,6 +47,7 @@ namespace LearnSite.ChatServer
         {
             try
             {
+                group = LearnSite.Common.chathistory.ExtractDisplayGroup(group);
                 var filterResult = _filter.FilterWithResult(word);
                 _logger.LogMessage(group, snum, sname, word, filterResult.FilteredText, filterResult.Hits);
 
@@ -214,13 +215,16 @@ namespace LearnSite.ChatServer
             var filterResult = _filter.FilterWithResult(msg.Word);
             var filteredWord = filterResult.FilteredText;
 
+            // 日志与告警里的“小组”仍按组号展示，隔离键只用于分组路由
+            string displayGroup = LearnSite.Common.chathistory.ExtractDisplayGroup(msg.Sgroup);
+
             // 日志记录（仅记录有内容的聊天/协作消息；跳过锁/空消息，避免日志噪音）
             bool shouldLog = !string.IsNullOrEmpty(msg.Word) || msg.Txtform == "chat";
             if (shouldLog)
             {
                 try
                 {
-                    _logger.LogMessage(msg.Sgroup, msg.Snum, msg.Sname, msg.Word, filteredWord, filterResult.Hits);
+                    _logger.LogMessage(displayGroup, msg.Snum, msg.Sname, msg.Word, filteredWord, filterResult.Hits);
                 }
                 catch (Exception ex)
                 {
@@ -234,13 +238,25 @@ namespace LearnSite.ChatServer
                 SensitiveAlertStore.Add(new SensitiveAlertEntry
                 {
                     Time = DateTime.Now,
-                    Group = msg.Sgroup,
+                    Group = displayGroup,
                     Snum = msg.Snum,
                     Sname = msg.Sname,
                     OriginalWord = msg.Word,
                     FilteredWord = filteredWord,
                     Hits = filterResult.Hits
                 });
+            }
+
+            // 该小组已被老师禁言：只提示发送者本人，不广播给其他成员
+            if (msg.Txtform == "chat" && LearnSite.Common.chathistory.IsMuted(msg.Sgroup))
+            {
+                try
+                {
+                    var muteNotice = BuildMessage("", "本组已被老师禁言，暂时不能发言。", msg.Snum, msg.Sname, "mute-notice", msg.Sgroup, DateTime.Now.ToString());
+                    client.Context.SendText(muteNotice);
+                }
+                catch { }
+                return;
             }
 
             // 构建广播消息（使用过滤后的内容）
@@ -250,6 +266,43 @@ namespace LearnSite.ChatServer
 
             // 广播到同组成员（日志失败不影响广播）
             Broadcast(msg.Sgroup, broadcast, client.Context.ClientId);
+        }
+
+        /// <summary>
+        /// 老师禁言/解禁后向该小组在线成员推送提示（不写入聊天记录）
+        /// </summary>
+        public void BroadcastMuteNotice(string scope, bool muted)
+        {
+            if (string.IsNullOrEmpty(scope)) return;
+
+            try
+            {
+                string text = muted ? "本组已被老师禁言，暂时不能发言。" : "本组禁言已解除，可以继续发言。";
+                var notice = BuildMessage("", text, "", "", "mute-notice", scope, DateTime.Now.ToString());
+                Broadcast(scope, notice, null);
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// 老师换学案上课或清空本课记录后，通知该班已打开聊天窗口的学生刷新页面，
+        /// 让学生进入新的聊天分组，避免还停留在上一节的记录里。
+        /// </summary>
+        public void BroadcastClassReloadNotice(string classPrefix, string text)
+        {
+            if (string.IsNullOrEmpty(classPrefix)) return;
+
+            try
+            {
+                var notice = BuildMessage("", text, "", "", "reload-notice", "", DateTime.Now.ToString());
+                foreach (var kv in _clients)
+                {
+                    if (string.IsNullOrEmpty(kv.Value.Group)) continue;
+                    if (!kv.Value.Group.StartsWith(classPrefix, StringComparison.Ordinal)) continue;
+                    try { kv.Value.Context.SendText(notice); } catch { }
+                }
+            }
+            catch { }
         }
 
         private ChatMessage ParseMessage(string raw)

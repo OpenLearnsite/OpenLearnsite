@@ -116,7 +116,8 @@ public partial class Teacher_missionadd : System.Web.UI.Page
                 else
                     lmodel.Ltype = 6;//描述页面
                 lmodel.Lxid = mid;
-                lbll.Add(lmodel);
+                int newLid = lbll.Add(lmodel);
+                ctlGauge.SaveTo(newLid, Mcid, lmodel.Ltype, mid);
                 System.Threading.Thread.Sleep(500);
                 string url = "~/teacher/courseshow.aspx?cid=" + Mcid.ToString();
                 Response.Redirect(url, false);

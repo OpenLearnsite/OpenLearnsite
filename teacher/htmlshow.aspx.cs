@@ -9,6 +9,8 @@ public partial class teacher_htmlshow : System.Web.UI.Page
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
+        if (Request.QueryString["mcid"] != null)
+            LinkGauge.NavigateUrl = "~/teacher/gaugeshow.aspx?cid=" + Request.QueryString["mcid"].ToString();
         if (!IsPostBack)
         {
             Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "网页设计主题";

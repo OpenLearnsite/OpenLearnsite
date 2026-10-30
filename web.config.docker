@@ -37,6 +37,16 @@
                 <!-- 200MB -->
             </requestFiltering>
         </security>
+        <staticContent>
+            <remove fileExtension=".bin" />
+            <remove fileExtension=".glb" />
+            <remove fileExtension=".gltf" />
+            <remove fileExtension=".stl" />
+            <mimeMap fileExtension=".bin" mimeType="application/octet-stream" />
+            <mimeMap fileExtension=".glb" mimeType="model/gltf-binary" />
+            <mimeMap fileExtension=".gltf" mimeType="model/gltf+json" />
+            <mimeMap fileExtension=".stl" mimeType="model/stl" />
+        </staticContent>
         <defaultDocument>
             <files>
                 <add value="index.aspx" />
