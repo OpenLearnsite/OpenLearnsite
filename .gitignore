@@ -57,8 +57,9 @@ graphify-out/
 /webform/uploads/
 /Chatfile/
 
-# Trae IDE 本地目录
+# Trae / Qoder IDE 本地目录
 /.trae/
+/.qoder/
 
 # Windows 系统缩略图/文件夹缓存
 Thumbs.db

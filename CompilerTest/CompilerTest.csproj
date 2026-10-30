@@ -55,38 +55,6 @@
     </Reference>
     <Reference Include="NPOI.OpenXmlFormats">
       <HintPath>../Bin/NPOI.OpenXmlFormats.dll</HintPath>
-    <Reference Include="ICSharpCode.SharpZipLib">
-      <HintPath>..\Bin\ICSharpCode.SharpZipLib.dll</HintPath>
-    </Reference>
-    <Reference Include="SimplePsd">
-      <HintPath>..\Bin\SimplePsd.dll</HintPath>
-    </Reference>
-    <Reference Include="SwfDotNet.IO">
-      <HintPath>..\Bin\SwfDotNet.IO.dll</HintPath>
-    </Reference>
-    <Reference Include="mxgraph">
-      <HintPath>..\Bin\mxgraph.dll</HintPath>
-    </Reference>
-    <Reference Include="zlib.net">
-      <HintPath>..\Bin\zlib.net.dll</HintPath>
-    </Reference>
-    <Reference Include="NPinyin">
-      <HintPath>..\Bin\NPinyin.dll</HintPath>
-    </Reference>
-    <Reference Include="Newtonsoft.Json">
-      <HintPath>..\Bin\Newtonsoft.Json.dll</HintPath>
-    </Reference>
-    <Reference Include="NPOI">
-      <HintPath>..\Bin\NPOI.dll</HintPath>
-    </Reference>
-    <Reference Include="NPOI.OOXML">
-      <HintPath>..\Bin\NPOI.OOXML.dll</HintPath>
-    </Reference>
-    <Reference Include="NPOI.OpenXml4Net">
-      <HintPath>..\Bin\NPOI.OpenXml4Net.dll</HintPath>
-    </Reference>
-    <Reference Include="NPOI.OpenXmlFormats">
-      <HintPath>..\Bin\NPOI.OpenXmlFormats.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

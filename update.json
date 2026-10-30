@@ -1,7 +1,7 @@
 {
-  "version": "v2.0.0.7.20260928163932",
+  "version": "v2.0.0.8",
   "downloadUrl": "https://gitee.com/nylon26/openlearnsite/releases",
   "htmlUrl": "https://gitee.com/nylon26/openlearnsite/releases",
-  "notes": "v2.0.0.7 新增课堂调查活动、上传空间文件夹上传、导出到 OpenLearn-Next 迁移工具、打字计时自动结算；修复测验评分规则、像素画/Python 作品展播、学期成绩表测验列等多项问题",
-  "publishedAt": "2026-09-28T08:39:32Z"
+  "notes": "v2.0.0.8 新增自定义座位与环境视图、快捷评语增强、数据收集表大屏/批阅与盲评、阅读倒计时；新增 3D 作品预览（glb/gltf/stl）；支持 AI 密钥按教师与班级绑定；新增检测练习与题库单元分类；统一学案 Markdown 渲染与样式收敛；数据库迁移升级至 1.9.4.25",
+  "publishedAt": "2026-10-30T11:08:00Z"
 }
