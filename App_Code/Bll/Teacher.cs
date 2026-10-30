@@ -52,6 +52,20 @@ namespace LearnSite.BLL
         {
             dal.SetScoreWeight(Hid, json);
         }
+        /// <summary>
+        /// 读取该教师上次选择的签到视图（start.aspx 用），未设置时返回 3（机房视图）
+        /// </summary>
+        public int GetSignSort(int Hid)
+        {
+            return dal.GetSignSort(Hid);
+        }
+        /// <summary>
+        /// 保存该教师上次选择的签到视图（start.aspx 用）
+        /// </summary>
+        public void SetSignSort(int Hid, int signSort)
+        {
+            dal.SetSignSort(Hid, signSort);
+        }
 		/// <summary>
 		/// 是否存在该记录
 		/// </summary>

@@ -70,7 +70,6 @@ public partial class teacher_learnrate : System.Web.UI.Page
 
             dt.Dispose();//强制释放
             Labelmsg.Text = "最近刷新：" + dt2.ToString("HH:mm:ss") + "，耗时 " + LearnSite.Common.Computer.DatagoneMilliseconds(dt1, dt2) + " 毫秒";
-            Btnreflash.ToolTip = "刷新";
             this.Page.Title = LabelGradeClass.Text;
         }
     }
@@ -140,11 +139,6 @@ public partial class teacher_learnrate : System.Web.UI.Page
             e.Row.Attributes.Add("onclick", "this.style.backgroundColor='#D8E0D8'; this.style.color='buttontext';this.style.cursor='default';");
         }
     }
-    protected void Btnreflash_Click(object sender, EventArgs e)
-    {
-        showrate();
-    }
-
     protected void BtnreflashText_Click(object sender, EventArgs e)
     {
         showrate();

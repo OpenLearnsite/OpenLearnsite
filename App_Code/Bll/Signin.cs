@@ -55,6 +55,12 @@ namespace LearnSite.BLL
         {
             dal.UpdateQwork(Qsid,Wcid);
         }
+
+        /// <summary>数据收集提交后更新今天签到行的作品计数（供 start.aspx 统计/上色）</summary>
+        public void UpdateQworkByQf(int Qsid, int Qfid)
+        {
+            dal.UpdateQworkByQf(Qsid, Qfid);
+        }
                 /// <summary>
         /// 更新一条数据（给学生学习表现评分）
         /// </summary>

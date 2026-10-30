@@ -1,5 +1,31 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-10-26
+
+### 新功能
+- **自定义座位与环境视图**：新增 `teacher/zuowei.aspx(.cs)`，按班级用拖拽方式把学生放入「行 × 列」格位并保存（`SeatLayout` / `SeatLayoutItem`）；`teacher/start.aspx(.cs)` 新增 `RBsort=4`「环境视图」，按已保存布局渲染当天签到学生，布局外的学生追加到末尾，未保存布局时回退按学号排序的普通列表。
+- **座位列间距**：`start.aspx` 在机房/环境视图提供「列间距」数字设置，按「班级 + 视图」保存到 `SeatColGap`，用于在保持表格宽度的前提下单独拉大某两列之间的留白，方便快速定位学生。
+- **签到视图偏好记忆**：新增 `Teacher.Hsignsort`，`start.aspx` 优先读 `Session`、其次读教师偏好；切页返回或退出重新登录后仍保持上次选择的视图，不再每次回落到机房视图。
+- **快捷评语管理增强**：`teacher/scoresettings.aspx(.cs)` 支持为快捷评语设置图标（内置常用 emoji 选择器）、录入负整数分值、通过下拉选择要修改/删除的条目；`start.aspx` 工具条新增「管理快捷评语」入口，批量评价增加防重复提交令牌。
+- **开始页提交统计补齐**：`start.aspx` 学生卡片新增作品数色点，并按当前学案累计作品数、数据收集表提交数与整课评价提交状态；`student/qfc.ashx` 提交成功后同步更新当天 `Signin.Qwork`，收集表不再因只写 `QfData` 而在开始页漏统计。
+- **数据收集表盲评与未交名单**：`teacher/qfdetail.aspx(.cs)` 支持「显示姓名」开关（关闭时以「作品1、作品2…」代替）和「显示未上交名单」，用红底/灰底区分「已签到未交」与「今天未签到」，便于投屏盲评和课堂催交。
+- **学案阅读倒计时**：`student/description.aspx` 增加 30 秒阅读倒计时，倒计时结束且已选星级后才允许点击「确定」；切换标签页时暂停、返回继续，并用 `sessionStorage` 保留剩余进度。
+
+### 问题修复
+- **快捷评语写入失败仍提示成功**：`App_Code/Bll/GaugeScoreOption` 在 `Insert` 返回 0（底层 `SqlHelper` 吞异常）时显式返回失败；`scoresettings` 保存后重新从数据库加载列表，避免页面显示成功但数据实际未落库。
+- **快捷评语分值符号处理**：`teacher/attitude.aspx.cs` 加分项按录入值（允许负数）处理，扣分项统一取负，修复加减分项混用时的符号错误。
+- **学习进度页自动刷新残留**：移除 `teacher/learnrate.aspx(.cs)` 的隐藏刷新按钮与 `js/learnrate.js`，该页不再每 5 秒自动回发，减少课堂高峰的无谓请求。
+
+### 升级增强
+- **数据库迁移 1.9.4.23 / 1.9.4.24 / 1.9.4.25**（`UpdateTable1954/1955/1956`）：新建 `SeatLayout`、`SeatLayoutItem`、`SeatColGap` 三张表，并为 `Teacher` 增加 `Hsignsort` 字段；均使用 `IF NOT EXISTS` 幂等判断，可在 `upgrade.aspx` 重复执行。
+
+### 涉及文件
+- 座位与上课页：`teacher/zuowei.aspx(.cs)`（新增）、`teacher/start.aspx(.cs)`、`css/theme/teacher/start-card.css`
+- 评价与评语：`teacher/scoresettings.aspx(.cs)`、`teacher/attitude.aspx.cs`、`teacher/signinmanage.aspx`、`App_Code/{Bll,Dal}/Teacher.cs`、`App_Code/Bll/GaugeScoreOption.cs`
+- 收集表：`teacher/qfdetail.aspx(.cs)`、`student/qfc.ashx`、`App_Code/{Bll,Dal}/Signin.cs`
+- 学生端：`student/description.aspx`
+- 迁移与清理：`App_Code/Utility/{UpdateGrade.cs,DbMigration.cs}`、`teacher/learnrate.aspx(.cs)`、`js/learnrate.js`（删除）
+
 ## 2026-10-21
 
 ### 新功能

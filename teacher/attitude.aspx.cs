@@ -66,8 +66,8 @@ public partial class Teacher_attitude : System.Web.UI.Page
 
             if (data != null)
             {
-                AppendOptions(data.add, 1);
-                AppendOptions(data.sub, -1);
+                AppendOptions(data.add, false);
+                AppendOptions(data.sub, true);
             }
         }
         catch
@@ -84,14 +84,14 @@ public partial class Teacher_attitude : System.Web.UI.Page
         }
     }
 
-    private void AppendOptions(List<ScoreOption> options, int sign)
+    private void AppendOptions(List<ScoreOption> options, bool forceNegative)
     {
         if (options == null) return;
         foreach (ScoreOption o in options)
         {
             if (o == null || string.IsNullOrEmpty(o.name)) continue;
-            // v64：xml 里扣分项分值现在直接写 -1 ⇒ 取绝对值再乘符号，避免负负得正
-            int value = Math.Abs(o.score) * sign;
+            // 加分项按录入值（可为负）；扣分项统一为负值
+            int value = forceNegative ? -Math.Abs(o.score) : o.score;
             string text = string.IsNullOrEmpty(o.icon) ? o.name : o.icon + " " + o.name;
             // v66：value 必须唯一！分值只有 1 / -1 两种，12 条评语全同值
             //      ⇒ RadioButtonList 回发时按值找项，永远命中第一条，选别的等于没选。

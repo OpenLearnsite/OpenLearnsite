@@ -70,9 +70,9 @@
                     <div class="score-options-container">
                         <asp:Repeater ID="rptAddOptions" runat="server">
                             <ItemTemplate>
-                                <button type="button" class="score-option-btn add" data-score="<%# Math.Abs(Convert.ToInt32(Eval("score"))) %>" data-reason="<%# Eval("name") %>" onclick="toggleScoreOption(this)" autocomplete="off">
-                                <%# Eval("name") %> +<%# Math.Abs(Convert.ToInt32(Eval("score"))) %>
-                            </button>
+                                <button type="button" class="score-option-btn add" data-score="<%# Convert.ToInt32(Eval("score")) %>" data-reason="<%# Eval("name") %>" onclick="toggleScoreOption(this)" autocomplete="off">
+                                <%# Eval("name") %> <%# Convert.ToInt32(Eval("score")) >= 0 ? "+" + Eval("score") : Eval("score").ToString() %>
+                                </button>
                             </ItemTemplate>
                         </asp:Repeater>
                     </div>
@@ -204,7 +204,7 @@
                 }
             });
             
-            document.getElementById('totalAddScore').textContent = '+' + totalAdd;
+            document.getElementById('totalAddScore').textContent = (totalAdd >= 0 ? '+' : '') + totalAdd;
             document.getElementById('totalSubScore').textContent = '-' + totalSub;
         }
 

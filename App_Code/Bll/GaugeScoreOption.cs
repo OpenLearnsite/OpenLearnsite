@@ -88,8 +88,13 @@ namespace LearnSite.BLL
             int sort = 0;
             foreach (LearnSite.Model.GaugeScoreOption row in rows)
             {
-                LearnSite.DAL.GaugeScoreOption.Insert(
-                    row.Okind, row.Oname, row.Oscore, row.Oicon, sort++);
+                if (LearnSite.DAL.GaugeScoreOption.Insert(
+                    row.Okind, row.Oname, row.Oscore, row.Oicon, sort++) <= 0)
+                {
+                    // 底层 SqlHelper 会吞掉 SQL 异常并返回 0，这里必须显式失败，
+                    // 否则页面会显示“保存成功”但实际没写进库
+                    return false;
+                }
             }
             _seeded = true;
             return true;

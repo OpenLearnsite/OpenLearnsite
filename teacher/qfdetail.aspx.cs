@@ -124,6 +124,17 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         BindMeta(row);
         BindFrame(row);
         BindScore(score);
+        BindMissing(row);
+    }
+
+    /// <summary>「显示未上交名单」勾选状态变化：AutoPostBack 后由 Page_Load 重新绑定，无需额外处理</summary>
+    protected void ChkMissing_CheckedChanged(object sender, EventArgs e)
+    {
+    }
+
+    /// <summary>「显示姓名」勾选状态变化：AutoPostBack 后由 Page_Load 重新构建姓名下拉，无需额外处理</summary>
+    protected void ChkShowName_CheckedChanged(object sender, EventArgs e)
+    {
     }
 
     #region  渲染
@@ -141,6 +152,11 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         BtnPrev.Enabled = false;
         BtnNext.Enabled = false;
         BtnDelete.Enabled = false;
+        ChkMissing.Enabled = false;
+        ChkShowName.Enabled = false;
+        PanelMissing.Visible = false;
+        LitMissingHead.Text = "";
+        LitMissing.Text = "";
     }
 
     /// <summary>
@@ -159,6 +175,8 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         BtnNext.Enabled = index < rows.Rows.Count - 1;
         // 显式复位：上一轮若是空列表（BindEmpty 把它置灰）会被 ViewState 带过来
         BtnDelete.Enabled = true;
+        ChkMissing.Enabled = true;
+        ChkShowName.Enabled = true;
     }
 
     /// <summary>构建三个筛选下拉，并把它们都定位到当前学生</summary>
@@ -183,8 +201,10 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         SelectByValue(DDLClass, currentClass.ToString());
 
         // 学号 / 姓名：只列当前班级的学生（没有班级信息时列全部），值都是该条提交的 Did
+        bool showName = ChkShowName.Checked;
         DDLSnum.Items.Clear();
         DDLName.Items.Clear();
+        int shown = 0;
         foreach (DataRow row in rows.Rows)
         {
             if (currentClass > 0 && ToInt(row["Dclass"]) != currentClass)
@@ -193,10 +213,20 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
             string did = ToInt(row["Did"]).ToString();
             DDLSnum.Items.Add(new ListItem(Str(row["Dsnum"]), did));
 
-            // 姓名下拉里给已打数据分（批阅过）的学生加 ✔ 标识
-            string name = Str(row["Dsname"]);
-            if (ToScore(row["Dscore"]) >= 0)
-                name += " ✔";
+            shown++;
+            string name;
+            if (!showName)
+            {
+                // 不显示姓名：用「作品1、作品2…」代替，便于盲评
+                name = "作品" + shown;
+            }
+            else
+            {
+                name = Str(row["Dsname"]);
+                // 姓名下拉里给已打数据分（批阅过）的学生加 ✔ 标识
+                if (ToScore(row["Dscore"]) >= 0)
+                    name += " ✔";
+            }
             DDLName.Items.Add(new ListItem(name, did));
         }
         SelectByValue(DDLSnum, currentDid);
@@ -225,15 +255,10 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         return 0;
     }
 
-    /// <summary>当前学生信息与提交时间，以及这次打分归属的学案/年级/学期</summary>
+    /// <summary>这次打分归属的学案/年级/学期（「正在查看：姓名 学号 班级 提交时间」这一行已按需求去除）</summary>
     private void BindMeta(DataRow row)
     {
         StringBuilder sb = new StringBuilder();
-        sb.Append("正在查看：<b>").Append(Html(row["Dsname"])).Append("</b>");
-        sb.Append("　学号 ").Append(Html(row["Dsnum"]));
-        sb.Append("　").Append(ToInt(row["Dclass"])).Append("班 ").Append(ToInt(row["Dgroup"])).Append("组");
-        sb.Append("　提交时间 ").Append(Html(row["Dtime"]));
-        sb.Append("<br/>");
 
         // 收集表本身没有年级/学期，打分归属的学期由它绑定的学案决定（pingjia 的 H5 分按学案学期累加）
         if (currentTask.Qcid > 0)
@@ -301,6 +326,83 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
             : "尚未打分（学生可以重新提交）";
     }
 
+    /// <summary>
+    /// 勾选「显示未上交名单」后，列出本班今天还没有提交该收集表的学生：
+    /// 红底＝今天已签到但未提交，灰底＝今天未签到（口径与 webform/Analysis.aspx 的未测验学生名单一致）。
+    /// </summary>
+    private void BindMissing(DataRow row)
+    {
+        bool show = ChkMissing.Checked;
+        PanelMissing.Visible = show;
+        if (!show)
+        {
+            LitMissingHead.Text = "";
+            LitMissing.Text = "";
+            return;
+        }
+
+        int grade = ToInt(row["Dgrade"]);
+        int cls = ToInt(row["Dclass"]);
+        string head = "本班未上交名单";
+        if (cls <= 0)
+        {
+            LitMissingHead.Text = head;
+            LitMissing.Text = "<span class=\"qfd-no-missing\">当前提交没有班级信息，无法统计本班名单。</span>";
+            return;
+        }
+
+        DataTable dt;
+        try
+        {
+            StringBuilder sql = new StringBuilder();
+            sql.Append("SELECT s.Snum, s.Sname, ");
+            sql.Append("CASE WHEN EXISTS(SELECT 1 FROM Signin q WHERE q.Qsid=s.Sid");
+            sql.Append(" AND q.Qyear=YEAR(GETDATE()) AND q.Qmonth=MONTH(GETDATE()) AND q.Qday=DAY(GETDATE()))");
+            sql.Append(" THEN 1 ELSE 0 END AS IsSigned ");
+            sql.Append("FROM Students s ");
+            sql.Append("WHERE NOT EXISTS(SELECT 1 FROM QfData d WHERE d.Qid=").Append(currentQid).Append(" AND d.Dsid=s.Sid)");
+            sql.Append(" AND s.Sclass=").Append(cls);
+            if (grade > 0)
+                sql.Append(" AND s.Sgrade=").Append(grade);
+            sql.Append(" ORDER BY s.Snum");
+
+            dt = LearnSite.DBUtility.DbHelperSQL.Query(sql.ToString()).Tables[0];
+        }
+        catch
+        {
+            LitMissingHead.Text = head;
+            LitMissing.Text = "<span class=\"qfd-no-missing\">读取学生名单失败。</span>";
+            return;
+        }
+
+        if (dt.Rows.Count == 0)
+        {
+            LitMissingHead.Text = head + "（0 人）";
+            LitMissing.Text = "<span class=\"qfd-no-missing\">本班学生都已提交。</span>";
+            return;
+        }
+
+        int signedNo = 0;
+        StringBuilder tags = new StringBuilder();
+        tags.Append("<div class=\"qfd-error-list\">");
+        foreach (DataRow r in dt.Rows)
+        {
+            bool signed = ToInt(r["IsSigned"]) > 0;
+            if (signed)
+                signedNo++;
+            tags.Append("<span class=\"qfd-error-tag").Append(signed ? "" : " not-signed")
+                .Append("\" title=\"").Append(signed ? "已签到，未提交" : "今天未签到").Append("\">")
+                .Append(Html(LastTwo(r["Snum"]))).Append(' ').Append(Html(r["Sname"]))
+                .Append("</span>");
+        }
+        tags.Append("</div>");
+
+        int unsignedNo = dt.Rows.Count - signedNo;
+        LitMissingHead.Text = head + "（" + dt.Rows.Count + " 人）"
+            + "<span class=\"qfd-missing-legend\">红底＝已签到未上交（" + signedNo + " 人）　灰底＝今天未签到（" + unsignedNo + " 人）</span>";
+        LitMissing.Text = tags.ToString();
+    }
+
     #endregion  渲染
 
     #region  交互
@@ -359,6 +461,7 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         BindMeta(row);
         BindFrame(row);
         BindScore(ToScore(row["Dscore"]));
+        BindMissing(row);
     }
 
     /// <summary>
@@ -463,6 +566,7 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         BindMeta(row);
         BindFrame(row);
         BindScore(ToScore(row["Dscore"]));
+        BindMissing(row);
     }
 
     /// <summary>在结果集里定位某条提交，找不到返回 -1</summary>
@@ -542,6 +646,13 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
     private static string Html(object value)
     {
         return HttpUtility.HtmlEncode(value == null ? "" : value.ToString());
+    }
+
+    /// <summary>学号只显示后两位，和 webform/Analysis.aspx 的未测验学生名单一致</summary>
+    private static string LastTwo(object value)
+    {
+        string num = Str(value).Trim();
+        return num.Length <= 2 ? num : num.Substring(num.Length - 2);
     }
 
     #endregion  小工具

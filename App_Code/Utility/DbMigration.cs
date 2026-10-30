@@ -187,6 +187,9 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.20", Description = "新增环节评价配置表 GaugeTask，GaugeFeedback 增加 Frole/Fterm/Flid 并加宽文本列", Apply = UpdateGrade.UpdateTable1951 },
             new MigrationEntry { Version = "1.9.4.21", Description = "回填 GaugeFeedback.Frole（历史作品互评统一置 1）", Apply = UpdateGrade.UpdateTable1952 },
             new MigrationEntry { Version = "1.9.4.22", Description = "课堂评价配置入库：新增 GaugeConfig（键值）与 GaugeScoreOption（快捷评语）表", Apply = UpdateGrade.UpdateTable1953 },
+            new MigrationEntry { Version = "1.9.4.23", Description = "新增自定义座位布局表 SeatLayout 与 SeatLayoutItem", Apply = UpdateGrade.UpdateTable1954 },
+            new MigrationEntry { Version = "1.9.4.24", Description = "新增列间距配置表 SeatColGap（按班级 + 视图）", Apply = UpdateGrade.UpdateTable1955 },
+            new MigrationEntry { Version = "1.9.4.25", Description = "教师表增加签到视图偏好字段 Teacher.Hsignsort（退出再登录仍保持所选视图）", Apply = UpdateGrade.UpdateTable1956 },
         };
 
         // ---------------------------------------------------------------

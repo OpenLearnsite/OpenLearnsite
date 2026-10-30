@@ -19,6 +19,10 @@ public partial class Teacher_start : System.Web.UI.Page
     private System.Collections.Generic.HashSet<string> _warnQnums = new System.Collections.Generic.HashSet<string>();
     // v62 / T1：本次是否因"上课超时"被自动释放，用于给老师一句提示
     private bool _autoReleased = false;
+    // v69：当前视图的列间距（长度 = 列数-1，单位 px），Page_PreRender 时据此生成列间距样式
+    private int[] _colGaps = new int[0];
+    // v69：列间距上限（px），与前端数字框 max 保持一致
+    private const int MaxColGap = 60;
 
     protected void Page_Load(object sender, EventArgs e)
     {
@@ -29,6 +33,9 @@ public partial class Teacher_start : System.Web.UI.Page
 
             if (!IsPostBack)
             {
+                // 批量评价防重复提交令牌（F5 会重放上一次 POST，同一令牌只认一次）
+                HFbatchToken.Value = Guid.NewGuid().ToString();
+
                 // 每次首次进入页面时清除上课状态的Session，实现点击导航链接后退出上课状态
                 Session.Remove(Hid + "teaching");
                 Session.Remove(Hid + "grade");
@@ -43,6 +50,8 @@ public partial class Teacher_start : System.Web.UI.Page
                 BtnEndClass.Attributes["OnClick"] = "return confirm('确定下课？将结束本节课（取消「正在上课」状态）并让全班下线。');";
                 // v62 / T9：恢复「未签到也排入名单」开关（存在 Session，切页回来不丢）
                 ChkShowAbsent.Checked = (Session[Hid + "showAbsent"] != null && Session[Hid + "showAbsent"].ToString() == "1");
+                // v70：恢复上次选择的签到视图（存在 Session，切页回来仍是同一个视图）
+                RestoreSortView();
 
                 GradeClass();
 
@@ -485,6 +494,10 @@ public partial class Teacher_start : System.Web.UI.Page
     /// </summary>
     protected void Page_PreRender(object sender, EventArgs e)
     {
+        // v69：列间距（机房/环境视图）——补读配置，并生成对应列的 padding-right 样式
+        EnsureColGaps();
+        LitGapCss.Text = BuildGapCss(DLonline.RepeatColumns, _colGaps);
+
         if (string.IsNullOrEmpty(DDLgrade.SelectedValue) || string.IsNullOrEmpty(DDLclass.SelectedValue))
         {
             return;
@@ -743,8 +756,15 @@ public partial class Teacher_start : System.Web.UI.Page
             gridWrap.Attributes["class"] = miniMode ? "scc-wrap mini" : "scc-wrap";
 
             DataTable dtSign;
+            int envCols = 0;
+            //环境视图：按自定义座位布局（SeatLayout/SeatLayoutItem）排布
+            if (SignSort.Equals("4"))
+            {
+                dtSign = BuildEnvironmentTable(Rgrade, Rclass, Qyear, Qmonth, Qday, out envCols);
+                DLonline.RepeatColumns = envCols > 0 ? envCols : 8;
+            }
             //机房视图
-            if (SignSort.Equals("3"))
+            else if (SignSort.Equals("3"))
             {
                 LearnSite.Model.SeatCollect sctm = sg.StartSignTable(Rgrade, Rclass, Qyear, Qmonth, Qday, pcroom);
                 dtSign = sctm.Dt;
@@ -768,13 +788,30 @@ public partial class Teacher_start : System.Web.UI.Page
             //      不会像原来那样把第一格挤掉、整列错位。
             // v64：学号简洁视图也必须「横向填充」——原来是 Vertical（列优先），
             //      10 列 30 人时第一行显示成 1、4、7…，老师要的第一行是 1-10 号。
-            DLonline.RepeatDirection = (SignSort.Equals("3") || miniMode)
+            DLonline.RepeatDirection = (SignSort.Equals("3") || SignSort.Equals("4") || miniMode)
                 ? RepeatDirection.Horizontal : RepeatDirection.Vertical;
+
+            // v69：列间距只对机房视图(3) / 环境视图(4) 生效，按「班级 + 视图」存 SeatColGap
+            int gapView = GapViewId(SignSort);
+            bool hasCards = dtSign != null && dtSign.Rows.Count > 0;
+            bool canGap = gapView > 0 && hasCards && DLonline.RepeatColumns > 1;
+            gapBtnBox.Visible = canGap;
+            gapPanelBox.Visible = canGap;
+            _colGaps = canGap ? LoadColGaps(Rgrade, Rclass, gapView, DLonline.RepeatColumns) : new int[0];
+            if (canGap)
+            {
+                BuildGapPanel(DLonline.RepeatColumns, _colGaps);
+            }
+            else
+            {
+                LitGapInputs.Text = "";
+                HFcolGaps.Value = "";
+                LabelgapMsg.Text = "";
+            }
 
             // v64：机房视图 → 每列上方生成一个「全选」复选框（列数 = sctm.Column，与表格同宽对齐）
             //      没有卡片时（未上课 / 没人签到）不显示，避免出现一排空的全选框
-            BuildColPick((SignSort.Equals("3") && dtSign != null && dtSign.Rows.Count > 0)
-                ? DLonline.RepeatColumns : 0);
+            BuildColPick((SignSort.Equals("3") && hasCards) ? DLonline.RepeatColumns : 0);
 
             // v62 / T11：必须在 DataBind 之前算出「疑似换位置」，ItemDataBound 才有得高亮
             BuildSeatWarn(dtSign);
@@ -789,6 +826,146 @@ public partial class Teacher_start : System.Web.UI.Page
 
             UpdatePickCount();
         }
+    }
+
+    /// <summary>
+    /// v68：环境视图（RBsort=4）——按「自定义座位」保存的布局排布当天签到学生。
+    /// 布局格内没有学生的位置生成空位行（QmachineShort="空位"），布局之外的学生追加到末尾；
+    /// 尚未保存过布局时回退为按学号排序的普通列表（8 列）。
+    /// </summary>
+    private DataTable BuildEnvironmentTable(int Sgrade, int Sclass, int Qyear, int Qmonth, int Qday, out int envCols)
+    {
+        envCols = 8;
+        LearnSite.BLL.Signin sg = new LearnSite.BLL.Signin();
+        DataTable src = sg.StartSignClass(Sgrade, Sclass, Qyear, Qmonth, Qday, "1");
+
+        int rows = 0;
+        int cols = 0;
+        DataTable items = null;
+        try
+        {
+            DataTable lt = DbHelperSQL.Query("SELECT TOP 1 Slrows,Slcols FROM SeatLayout WHERE Sgrade="
+                + Sgrade + " AND Sclass=" + Sclass).Tables[0];
+            if (lt.Rows.Count > 0)
+            {
+                rows = Convert.ToInt32(lt.Rows[0]["Slrows"]);
+                cols = Convert.ToInt32(lt.Rows[0]["Slcols"]);
+            }
+            if (rows > 0 && cols > 0)
+            {
+                items = DbHelperSQL.Query("SELECT Sid,Snum,Sname,Px,Py FROM SeatLayoutItem WHERE Sgrade="
+                    + Sgrade + " AND Sclass=" + Sclass + " ORDER BY Py ASC, Px ASC").Tables[0];
+            }
+        }
+        catch
+        {
+            rows = 0;
+            cols = 0;
+            items = null;
+        }
+
+        if (rows <= 0 || cols <= 0 || items == null)
+        {
+            return src;   // 尚未自定义座位：普通学号列表
+        }
+        envCols = cols;
+
+        // 当天签到学生按学号索引
+        Dictionary<string, DataRow> byNum = new Dictionary<string, DataRow>(StringComparer.OrdinalIgnoreCase);
+        foreach (DataRow r in src.Rows)
+        {
+            string num = Convert.ToString(r["Qnum"]).Trim();
+            if (num != "" && !byNum.ContainsKey(num))
+            {
+                byNum[num] = r;
+            }
+        }
+
+        // 布局项：坐标 -> 学号
+        Dictionary<string, string> cellNum = new Dictionary<string, string>();
+        foreach (DataRow r in items.Rows)
+        {
+            int px = Convert.ToInt32(r["Px"]);
+            int py = Convert.ToInt32(r["Py"]);
+            string num = Convert.ToString(r["Snum"]).Trim();
+            if (num == "" || px < 1 || px > cols || py < 1 || py > rows)
+            {
+                continue;
+            }
+            cellNum[py + "_" + px] = num;
+        }
+
+        DataTable result = src.Clone();
+        HashSet<string> usedNum = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int py = 1; py <= rows; py++)
+        {
+            for (int px = 1; px <= cols; px++)
+            {
+                string num;
+                DataRow match;
+                if (cellNum.TryGetValue(py + "_" + px, out num)
+                    && byNum.TryGetValue(num, out match)
+                    && !usedNum.Contains(num))
+                {
+                    DataRow copy = result.NewRow();
+                    copy.ItemArray = match.ItemArray;
+                    // 自定义座位不是机房机位，清空座位号，避免「疑似换位置」误报
+                    copy["QmachineShort"] = "";
+                    result.Rows.Add(copy);
+                    usedNum.Add(num);
+                }
+                else
+                {
+                    result.Rows.Add(EmptySeatRow(result, "空位"));
+                }
+            }
+        }
+
+        // 布局之外的学生（未排座 / 新转入）追加到末尾，保证不漏人
+        foreach (DataRow r in src.Rows)
+        {
+            string num = Convert.ToString(r["Qnum"]).Trim();
+            if (num != "" && usedNum.Contains(num))
+            {
+                continue;
+            }
+            DataRow copy = result.NewRow();
+            copy.ItemArray = r.ItemArray;
+            copy["QmachineShort"] = "";
+            result.Rows.Add(copy);
+            if (num != "")
+            {
+                usedNum.Add(num);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>生成一个空位行；各列按数据类型给默认值，避免绑定/ItemDataBound 出错</summary>
+    private static DataRow EmptySeatRow(DataTable dt, string seatText)
+    {
+        DataRow dr = dt.NewRow();
+        foreach (DataColumn c in dt.Columns)
+        {
+            if (c.DataType == typeof(string))
+            {
+                dr[c] = "";
+            }
+            else if (c.DataType == typeof(bool))
+            {
+                dr[c] = false;
+            }
+            else
+            {
+                dr[c] = Activator.CreateInstance(c.DataType);
+            }
+        }
+        if (dt.Columns.Contains("QmachineShort"))
+        {
+            dr["QmachineShort"] = seatText;
+        }
+        return dr;
     }
 
     /// <summary>
@@ -825,6 +1002,11 @@ public partial class Teacher_start : System.Web.UI.Page
         string Rclass = DDLclass.SelectedValue;
         string Rcid = DDLCid.SelectedValue;
         string Houseid = DDLhouse.SelectedValue;
+        // 自定义座位入口：始终按当前年级/班级生成，不依赖是否已选学案
+        if (!string.IsNullOrEmpty(Rgrade) && !string.IsNullOrEmpty(Rclass))
+        {
+            HLzuowei.NavigateUrl = "~/teacher/zuowei.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass;
+        }
         if (!string.IsNullOrEmpty(Rcid))
         {
             HylkDiskGroup.NavigateUrl = "~/teacher/sharegview.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass;
@@ -899,6 +1081,112 @@ public partial class Teacher_start : System.Web.UI.Page
         }
     }
 
+    private Dictionary<string, int> _qfCounts;
+    private bool _qfCountsLoaded;
+    private Dictionary<string, int> _wkCounts;
+    private bool _wkCountsLoaded;
+    private HashSet<string> _wholeNums;
+    private bool _wholeNumsLoaded;
+
+    /// <summary>
+    /// 当前学案「整课评价」（ListMenu.Ltype=41）已提交的学生学号：
+    /// 提交写在 GaugeFeedback，自评行按 Fnum 归属，组内互评行按评价人 Fsid 归属。
+    /// 每次请求只查一次；表或数据缺失时返回 null，不影响原有作品统计。
+    /// </summary>
+    private HashSet<string> WholeSubmittedNums()
+    {
+        if (_wholeNumsLoaded) return _wholeNums;
+        _wholeNumsLoaded = true;
+        try
+        {
+            string cid = DDLCid.SelectedValue;
+            if (string.IsNullOrEmpty(cid)) return _wholeNums;
+            int c = Int32.Parse(cid);
+            _wholeNums = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            DataTable self = DbHelperSQL.Query(
+                "SELECT DISTINCT f.Fnum AS num FROM GaugeFeedback f INNER JOIN ListMenu m ON m.Lid=f.Flid"
+                + " WHERE f.Fcid=" + c + " AND m.Lcid=" + c + " AND m.Ltype=41"
+                + " AND (f.Fwid IS NULL OR f.Fwid=0) AND f.Frole=0").Tables[0];
+            foreach (DataRow row in self.Rows)
+            {
+                string num = Convert.ToString(row["num"]).Trim();
+                if (num != "") _wholeNums.Add(num);
+            }
+
+            DataTable peer = DbHelperSQL.Query(
+                "SELECT DISTINCT s.Snum AS num FROM GaugeFeedback f INNER JOIN ListMenu m ON m.Lid=f.Flid"
+                + " INNER JOIN Students s ON s.Sid=f.Fsid"
+                + " WHERE f.Fcid=" + c + " AND m.Lcid=" + c + " AND m.Ltype=41"
+                + " AND (f.Fwid IS NULL OR f.Fwid=0) AND f.Frole=1").Tables[0];
+            foreach (DataRow row in peer.Rows)
+            {
+                string num = Convert.ToString(row["num"]).Trim();
+                if (num != "") _wholeNums.Add(num);
+            }
+        }
+        catch
+        {
+            _wholeNums = null;
+        }
+        return _wholeNums;
+    }
+
+    /// <summary>
+    /// 当前学案下每个学生提交的数据收集表条数（「全部活动」时与作品数累加）。
+    /// 每次请求只查一次；表或数据缺失时返回 null，不影响原有作品统计。
+    /// </summary>
+    private Dictionary<string, int> QfCounts()
+    {
+        if (_qfCountsLoaded) return _qfCounts;
+        _qfCountsLoaded = true;
+        try
+        {
+            string cid = DDLCid.SelectedValue;
+            if (string.IsNullOrEmpty(cid)) return _qfCounts;
+            DataTable dt = DbHelperSQL.Query(
+                "SELECT d.Dsnum, COUNT(*) AS c FROM QfData d INNER JOIN QfTask t ON t.Qid=d.Qid WHERE t.Qcid=" + Int32.Parse(cid) + " GROUP BY d.Dsnum").Tables[0];
+            _qfCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataRow row in dt.Rows)
+            {
+                string num = Convert.ToString(row["Dsnum"]).Trim();
+                if (num != "") _qfCounts[num] = Convert.ToInt32(row["c"]);
+            }
+        }
+        catch
+        {
+            _qfCounts = null;
+        }
+        return _qfCounts;
+    }
+
+    /// <summary>
+    /// 当前学案下每个学生提交的作品条数（「全部活动」时按学案累计，而不是只看签到行里单个活动的 Qwork）。
+    /// </summary>
+    private Dictionary<string, int> WorkCounts()
+    {
+        if (_wkCountsLoaded) return _wkCounts;
+        _wkCountsLoaded = true;
+        try
+        {
+            string cid = DDLCid.SelectedValue;
+            if (string.IsNullOrEmpty(cid)) return _wkCounts;
+            DataTable dt = DbHelperSQL.Query(
+                "SELECT Wnum, COUNT(*) AS c FROM Works WHERE Wcid=" + Int32.Parse(cid) + " GROUP BY Wnum").Tables[0];
+            _wkCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataRow row in dt.Rows)
+            {
+                string num = Convert.ToString(row["Wnum"]).Trim();
+                if (num != "") _wkCounts[num] = Convert.ToInt32(row["c"]);
+            }
+        }
+        catch
+        {
+            _wkCounts = null;
+        }
+        return _wkCounts;
+    }
+
     private void HowManyWork()
     {
         int i = 0;
@@ -953,15 +1241,30 @@ public partial class Teacher_start : System.Web.UI.Page
                 cbgrade.Checked = isChecked;
             }
             
-            // 若教师选择了具体活动，作品完成情况只统计该活动（栏目 Lxid 对应）的作品数量
+            // 若教师选择了具体活动，作品完成情况只统计该活动（栏目 Lxid 对应）的提交数量
             if (DDLWorkActivity != null && !string.IsNullOrEmpty(DDLWorkActivity.SelectedValue)
                 && !string.IsNullOrEmpty(DDLCid.SelectedValue))
             {
                 int lidVal;
                 if (int.TryParse(DDLWorkActivity.SelectedValue, out lidVal) && lidVal > 0)
                 {
+                    int ltype = LearnSite.DBUtility.DbHelperSQL.FindNum("SELECT TOP 1 Ltype FROM ListMenu WHERE Lid=" + lidVal);
                     int lxid = LearnSite.DBUtility.DbHelperSQL.FindNum("SELECT Lxid FROM ListMenu WHERE Lid=" + lidVal);
-                    if (lxid > 0)
+                    if (lxid > 0 && ltype == 40)
+                    {
+                        // 数据收集环节（Ltype=40）：提交写的是 QfData，不是 Works
+                        string qfSql = "SELECT COUNT(*) FROM QfData WHERE Qid=" + lxid + " AND Dsnum='" + myqnum + "'";
+                        Qwork = LearnSite.DBUtility.DbHelperSQL.FindNum(qfSql);
+                    }
+                    else if (ltype == 41)
+                    {
+                        // 整课评价（Ltype=41，Lxid=0）：提交写在 GaugeFeedback，自评按 Fnum、组内互评按评价人 Fsid 归属
+                        string wholeSql = "SELECT CASE WHEN EXISTS(SELECT 1 FROM GaugeFeedback f WHERE f.Flid=" + lidVal
+                            + " AND (f.Fwid IS NULL OR f.Fwid=0) AND ((f.Frole=0 AND f.Fnum='" + myqnum
+                            + "') OR (f.Frole=1 AND f.Fsid=(SELECT TOP 1 Sid FROM Students WHERE Snum='" + myqnum + "')))) THEN 1 ELSE 0 END";
+                        Qwork = LearnSite.DBUtility.DbHelperSQL.FindNum(wholeSql);
+                    }
+                    else if (lxid > 0)
                     {
                         string workSql = "SELECT COUNT(*) FROM Works WHERE Wnum='" + myqnum + "' AND Wcid=" + DDLCid.SelectedValue + " AND Wmid=" + lxid;
                         Qwork = LearnSite.DBUtility.DbHelperSQL.FindNum(workSql);
@@ -973,32 +1276,45 @@ public partial class Teacher_start : System.Web.UI.Page
                     lb.Text = Qwork.ToString();
                 }
             }
-            
-            switch (Qwork)
+            else if (myqnum != "" && !string.IsNullOrEmpty(DDLCid.SelectedValue))
             {
-                case 1:
-                    hl.BackColor = Labelone.BackColor;
-                    break;
-                case 2:
-                    hl.BackColor = Labeltwo.BackColor;
-                    break;
-                case 3:
-                    hl.BackColor = Labelthree.BackColor;
-                    break;
-                case 4:
-                    hl.BackColor = Labelfour.BackColor;
-                    break;
+                // 「全部活动」：累计当前学案下所有活动的提交（作品 + 数据收集 + 整课评价），
+                // 不再只依赖签到行 Signin.Qwork（它只在最近一次上传时按单个活动 Wcid 重算）
+                int total = 0;
+                int n;
+                Dictionary<string, int> wkCounts = WorkCounts();
+                if (wkCounts != null && wkCounts.TryGetValue(myqnum, out n)) total += n;
+                Dictionary<string, int> qfCounts = QfCounts();
+                if (qfCounts != null && qfCounts.TryGetValue(myqnum, out n)) total += n;
+                HashSet<string> wholeNums = WholeSubmittedNums();
+                if (wholeNums != null && wholeNums.Contains(myqnum)) total += 1;
+                if (total > Qwork)
+                {
+                    Qwork = total;
+                    lb.Text = Qwork.ToString();
+                }
             }
-            if (Qwork > 4)
+            
+            // 作品数量颜色：取图例 Label 的色值，同时给「姓名前的色块」和「卡片左侧色条」上色
+            Color wkColor = Labelnocolor.BackColor;// 0 个作品 = 图例中的灰色
+            if (Qwork == 1) wkColor = Labelone.BackColor;
+            else if (Qwork == 2) wkColor = Labeltwo.BackColor;
+            else if (Qwork == 3) wkColor = Labelthree.BackColor;
+            else if (Qwork == 4) wkColor = Labelfour.BackColor;
+            else if (Qwork > 4) wkColor = Labelmore.BackColor;
+
+            Label lwk = (Label)e.Item.FindControl("Labelwk");
+            if (lwk != null)
             {
-                hl.BackColor = Labelmore.BackColor;
+                lwk.BackColor = wkColor;
+                lwk.ToolTip = Qwork > 0 ? ("已提交作品 " + Qwork + " 个") : "没有作品";
             }
             // v60：完成度颜色同时写到卡片根节点 --wk，供左侧 4px 色条使用
             System.Web.UI.HtmlControls.HtmlGenericControl cardBox0 =
                 (System.Web.UI.HtmlControls.HtmlGenericControl)e.Item.FindControl("cardBox");
-            if (cardBox0 != null && !hl.BackColor.IsEmpty && hl.BackColor != Color.Silver)
+            if (cardBox0 != null && Qwork > 0)
             {
-                cardBox0.Attributes["style"] = "--wk:" + ColorTranslator.ToHtml(hl.BackColor) + ";";
+                cardBox0.Attributes["style"] = "--wk:" + ColorTranslator.ToHtml(wkColor) + ";";
             }
 
             // v62 / T9：未签到并入名单的卡（有姓名但 Qid=0）—— 灰显、座位显示「—」、不挂评价弹窗
@@ -1020,7 +1336,7 @@ public partial class Teacher_start : System.Web.UI.Page
                 // v63：这台电脑的 IP 不在机房座位表里 → 座位号显示「未绑定机位」
                 //      （这类学生已被挪到名单末尾，不再占用第一行第一列）
                 Label lseat = (Label)e.Item.FindControl("LabelQmachine");
-                if (lseat != null && lseat.Text.Trim() == "")
+                if (lseat != null && lseat.Text.Trim() == "" && !RBsort.SelectedValue.Equals("4"))
                 {
                     lseat.Text = "未绑定机位";
                     lseat.ToolTip = "这台电脑的 IP 不在机房座位表里，已排到名单末尾";
@@ -1304,8 +1620,50 @@ public partial class Teacher_start : System.Web.UI.Page
                 "setTimeout(function(){location.href=location.pathname+location.search;},400);", true);
         }
     }
+    /// <summary>v70：恢复上次选择的签到视图——Session 优先，其次教师库内偏好（Teacher.Hsignsort），都没有时默认机房视图</summary>
+    private void RestoreSortView()
+    {
+        string Hid = tcook.Hid.ToString();
+        string v = Convert.ToString(Session[Hid + "signsort"]);
+        if (string.IsNullOrEmpty(v))
+        {
+            int dbView = 3;
+            try
+            {
+                dbView = new LearnSite.BLL.Teacher().GetSignSort(tcook.Hid);
+            }
+            catch
+            {
+                dbView = 3;
+            }
+            v = dbView.ToString();
+            Session[Hid + "signsort"] = v;
+        }
+        ListItem it = RBsort.Items.FindByValue(v);
+        if (it == null)
+        {
+            return;
+        }
+        RBsort.ClearSelection();
+        it.Selected = true;
+    }
     protected void RBsort_SelectedIndexChanged(object sender, EventArgs e)
     {
+        // v70：记住当前视图，切到其他页面再回来仍显示该视图；同时写入教师偏好，退出再登录也保持
+        string Hid = tcook.Hid.ToString();
+        Session[Hid + "signsort"] = RBsort.SelectedValue;
+        int view;
+        if (int.TryParse(RBsort.SelectedValue, out view))
+        {
+            try
+            {
+                new LearnSite.BLL.Teacher().SetSignSort(tcook.Hid, view);
+            }
+            catch
+            {
+                // 迁移未执行或数据库异常时不影响本页切换
+            }
+        }
         ShowSigin();
     }
     protected void CheckBoxip_CheckedChanged(object sender, EventArgs e)
@@ -2612,8 +2970,8 @@ public partial class Teacher_start : System.Web.UI.Page
             }
             if (data != null)
             {
-                AppendQuick(data.add, 1);
-                AppendQuick(data.sub, -1);
+                AppendQuick(data.add, false);
+                AppendQuick(data.sub, true);
             }
         }
         catch
@@ -2623,30 +2981,52 @@ public partial class Teacher_start : System.Web.UI.Page
         if (DDLquick.Items.Count == 1)
         {
             // 与 attitude.aspx 一致的兜底 6 条
-            DDLquick.Items.Add(new ListItem("乐于助人", "2"));
-            DDLquick.Items.Add(new ListItem("表现优秀", "1"));
-            DDLquick.Items.Add(new ListItem("有开小差", "-1"));
-            DDLquick.Items.Add(new ListItem("乱扔垃圾", "-2"));
-            DDLquick.Items.Add(new ListItem("上课迟到", "-3"));
-            DDLquick.Items.Add(new ListItem("损坏公物", "-4"));
+            DDLquick.Items.Add(new ListItem("乐于助人", "2|乐于助人"));
+            DDLquick.Items.Add(new ListItem("表现优秀", "1|表现优秀"));
+            DDLquick.Items.Add(new ListItem("有开小差", "-1|有开小差"));
+            DDLquick.Items.Add(new ListItem("乱扔垃圾", "-2|乱扔垃圾"));
+            DDLquick.Items.Add(new ListItem("上课迟到", "-3|上课迟到"));
+            DDLquick.Items.Add(new ListItem("损坏公物", "-4|损坏公物"));
         }
     }
 
-    private void AppendQuick(List<QkOption> opts, int sign)
+    private void AppendQuick(List<QkOption> opts, bool forceNegative)
     {
         if (opts == null) return;
         foreach (QkOption o in opts)
         {
             if (o == null || string.IsNullOrEmpty(o.name)) continue;
             string text = (string.IsNullOrEmpty(o.icon) ? "" : o.icon + " ") + o.name;
-            // v64：xml 里扣分项的分值现在直接写成 -1 ⇒ 统一取绝对值再乘符号，避免「负负得正」
-            DDLquick.Items.Add(new ListItem(text, (Math.Abs(o.score) * sign).ToString()));
+            // 加分项按录入值（可为负）；扣分项统一为负值
+            int value = forceNegative ? -Math.Abs(o.score) : o.score;
+            // 值里带上名称：仅用分值作 value 时，多条分值相同的评语在回发时
+            // 会被 LoadPostData 匹配到同值的第一个选项，导致记录成别的评语
+            DDLquick.Items.Add(new ListItem(text, value + "|" + o.name));
         }
     }
 
     protected void BtnBatchApply_Click(object sender, EventArgs e)
     {
-        LabelbatchMsg.Text = BatchApply();
+        string Hid = tcook.Hid.ToString();
+        string token = HFbatchToken.Value;
+        string lastToken = Session[Hid + "batchToken"] as string;
+
+        // 同一表单重复提交（按 F5 重放上一次 POST）：不重复加分，只回显上次结果
+        if (!string.IsNullOrEmpty(token) && token == lastToken)
+        {
+            LabelbatchMsg.Text = (Session[Hid + "batchMsg"] as string) ?? "";
+            // 跳过重复提交后也要换新令牌，否则页面仍带着旧令牌，下一次正常提交会被误判为重复
+            HFbatchToken.Value = Guid.NewGuid().ToString();
+            ShowSigin();
+            return;
+        }
+
+        string msg = BatchApply();
+        Session[Hid + "batchToken"] = token;
+        Session[Hid + "batchMsg"] = msg;
+        LabelbatchMsg.Text = msg;
+        // 换新令牌，页面不重载也能再次提交
+        HFbatchToken.Value = Guid.NewGuid().ToString();
         ShowSigin();
     }
 
@@ -2670,6 +3050,7 @@ public partial class Teacher_start : System.Web.UI.Page
         {
             return "请先选一条快捷评语";
         }
+        // 选项值已带名称（唯一），回发能精确命中选中项；记录文字保留 emoji 前缀
         string reason = DDLquick.SelectedItem.Text;
 
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
@@ -2931,6 +3312,185 @@ public partial class Teacher_start : System.Web.UI.Page
             sb.Append("全选</label>");
         }
         LitColPick.Text = sb.ToString();
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // v69：列间距（机房视图 / 环境视图）
+    //   · 数据存 SeatColGap：按「班级 + 视图」一行，Sgaps 为 N-1 个 0-60 的像素值（CSV）
+    //   · 渲染：Page_PreRender 时生成对应列 td 的 padding-right 样式（见 BuildGapCss）
+    //   · 保存：数字输入 → HFcolGaps(CSV) → BtnSaveGaps_Click 校验后写库
+    // ════════════════════════════════════════════════════════════════
+    private static int GapViewId(string signSort)
+    {
+        if (signSort != null && signSort.Equals("3")) { return 3; }
+        if (signSort != null && signSort.Equals("4")) { return 4; }
+        return 0;
+    }
+
+    private static int ClampGap(int v)
+    {
+        if (v < 0) { return 0; }
+        if (v > MaxColGap) { return MaxColGap; }
+        return v;
+    }
+
+    /// <summary>读取某班级某视图的列间距；数量不足补 0、超出截断，迁移未执行时全部按 0</summary>
+    private int[] LoadColGaps(int grade, int clazz, int view, int cols)
+    {
+        int n = cols > 1 ? cols - 1 : 0;
+        int[] arr = new int[n];
+        if (n <= 0 || view <= 0) { return arr; }
+        try
+        {
+            DataTable dt = DbHelperSQL.Query("SELECT TOP 1 Sgaps FROM SeatColGap WHERE Sgrade="
+                + grade + " AND Sclass=" + clazz + " AND Sview=" + view).Tables[0];
+            if (dt.Rows.Count > 0)
+            {
+                string[] parts = Convert.ToString(dt.Rows[0]["Sgaps"]).Split(',');
+                for (int i = 0; i < n; i++)
+                {
+                    int v = 0;
+                    if (i < parts.Length) { int.TryParse(parts[i].Trim(), out v); }
+                    arr[i] = ClampGap(v);
+                }
+            }
+        }
+        catch
+        {
+            // 表尚未创建（迁移未执行）时按全部 0 处理，不影响签到页
+        }
+        return arr;
+    }
+
+    private static string JoinGaps(int[] gaps, int n)
+    {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < n; i++)
+        {
+            if (i > 0) { sb.Append(','); }
+            sb.Append((gaps != null && i < gaps.Length) ? ClampGap(gaps[i]) : 0);
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>生成数字输入框（第 1↔2 列 … 第 N-1↔N 列），并把当前值写进 HFcolGaps</summary>
+    private void BuildGapPanel(int cols, int[] gaps)
+    {
+        if (cols <= 1)
+        {
+            LitGapInputs.Text = "";
+            HFcolGaps.Value = "";
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < cols - 1; i++)
+        {
+            int v = (gaps != null && i < gaps.Length) ? ClampGap(gaps[i]) : 0;
+            sb.Append("<label class=\"scc-gapitem\">列 " + (i + 1).ToString() + " ↔ " + (i + 2).ToString());
+            sb.Append(" <input type=\"number\" class=\"scc-gapinput\" name=\"scgap" + i.ToString()
+                + "\" min=\"0\" max=\"" + MaxColGap.ToString()
+                + "\" step=\"2\" value=\"" + v.ToString() + "\" /></label>");
+        }
+        LitGapInputs.Text = sb.ToString();
+        HFcolGaps.Value = JoinGaps(gaps, cols - 1);
+    }
+
+    /// <summary>保存列间距：按当前班级 + 视图 upsert 一行，然后刷新面板 / 列头，PreRender 重新排版</summary>
+    protected void BtnSaveGaps_Click(object sender, EventArgs e)
+    {
+        int grade = 0, clazz = 0;
+        int.TryParse(DDLgrade.SelectedValue, out grade);
+        int.TryParse(DDLclass.SelectedValue, out clazz);
+        int view = GapViewId(RBsort.SelectedValue);
+        int cols = DLonline.RepeatColumns;
+        int n = cols > 1 ? cols - 1 : 0;
+        if (grade <= 0 || clazz <= 0 || view <= 0 || n <= 0)
+        {
+            LabelgapMsg.Text = "当前视图不支持列间距";
+            return;
+        }
+
+        // 以表单里数字框的实际值为准（name=scgap0…），HFcolGaps 仅作兜底：
+        // 这样即使前端脚本没执行，也不会把老师刚输入的值丢掉
+        string[] parts = (HFcolGaps.Value ?? "").Split(',');
+        int[] gaps = new int[n];
+        for (int i = 0; i < n; i++)
+        {
+            int v = 0;
+            string fv = Request.Form["scgap" + i.ToString()];
+            if (string.IsNullOrEmpty(fv) || !int.TryParse(fv, out v))
+            {
+                v = 0;
+                if (i < parts.Length) { int.TryParse(parts[i].Trim(), out v); }
+            }
+            gaps[i] = ClampGap(v);
+        }
+        string csv = JoinGaps(gaps, n);
+
+        try
+        {
+            DataTable dt = DbHelperSQL.Query("SELECT TOP 1 Gid FROM SeatColGap WHERE Sgrade="
+                + grade + " AND Sclass=" + clazz + " AND Sview=" + view).Tables[0];
+            if (dt.Rows.Count > 0)
+            {
+                DbHelperSQL.ExecuteSql("UPDATE SeatColGap SET Sgaps='" + csv + "', Supdate=GETDATE() WHERE Sgrade="
+                    + grade + " AND Sclass=" + clazz + " AND Sview=" + view);
+            }
+            else
+            {
+                DbHelperSQL.ExecuteSql("INSERT INTO SeatColGap(Sgrade,Sclass,Sview,Sgaps,Supdate) VALUES("
+                    + grade + "," + clazz + "," + view + ",'" + csv + "',GETDATE())");
+            }
+            _colGaps = gaps;
+            // v69：保存后必须重新绑定 DataList——PostBack 时 Page_Load 不会再跑 ShowSigin，
+            //      只靠 Page_PreRender 可能取不到 DataList 生成的 Table，导致看不到效果。
+            ShowSigin();
+            // 保存后保持面板展开，方便连续调整
+            gapPanelBox.Attributes["style"] = "display:block;";
+            LabelgapMsg.Text = "列间距已保存：" + csv;
+        }
+        catch (Exception ex)
+        {
+            LabelgapMsg.Text = "保存失败：" + ex.Message;
+        }
+    }
+
+    /// <summary>
+    /// 生成列间距样式：给每行第 c+1 个 td 加 padding-right，卡片（width:auto）随之变窄，
+    /// 空出的位置就形成该列与下一列之间的留白。表格总体仍是 width:100%，不会被撑开。
+    /// </summary>
+    private string BuildGapCss(int cols, int[] gaps)
+    {
+        if (cols <= 1 || gaps == null || gaps.Length == 0) { return ""; }
+        StringBuilder sb = new StringBuilder();
+        int n = 0;
+        for (int c = 0; c < cols - 1 && c < gaps.Length; c++)
+        {
+            int g = ClampGap(gaps[c]);
+            if (g <= 0) { continue; }
+            sb.Append("table[id*=DLonline] tr>td:nth-child(" + (c + 1).ToString() + "){padding-right:"
+                + g.ToString() + "px !important;}");
+            n++;
+        }
+        if (n == 0) { return ""; }
+        return "<style type=\"text/css\">" + sb.ToString() + "</style>";
+    }
+
+    /// <summary>
+    /// 非首次进入（PostBack）时 Page_Load 不会重跑 ShowSigin，这里补读一次列间距，
+    /// 保证批量评价等回发后列间留白仍然存在。
+    /// </summary>
+    private void EnsureColGaps()
+    {
+        if (_colGaps != null && _colGaps.Length > 0) { return; }
+        int view = GapViewId(RBsort.SelectedValue);
+        int cols = DLonline.RepeatColumns;
+        if (view <= 0 || cols <= 1) { return; }
+        int grade = 0, clazz = 0;
+        int.TryParse(DDLgrade.SelectedValue, out grade);
+        int.TryParse(DDLclass.SelectedValue, out clazz);
+        if (grade <= 0 || clazz <= 0) { return; }
+        _colGaps = LoadColGaps(grade, clazz, view, cols);
     }
 
     // ScoreOptions 的 JSON 结构（与 attitude.aspx 一致）
