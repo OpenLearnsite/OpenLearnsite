@@ -128,6 +128,7 @@ public partial class Teacher_graphedit : System.Web.UI.Page
             string mgid = mission.Mgid.ToString();
             if (DDLMgid.Items.FindByValue(mgid) != null)
                 DDLMgid.SelectedValue = mgid;
+
             string examurl = mission.Mexample;
             if (!string.IsNullOrEmpty(examurl))
             {

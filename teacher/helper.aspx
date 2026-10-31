@@ -93,6 +93,18 @@
                                 <span class="helper-tool-link__note">先在线编辑并保存到本地，再导入对应流程图课堂内容继续使用。</span>
                             </div>
                         </a>
+                        <a href="../flowchart/cartoon.html" target="_blank" class="helper-tool-link">
+                            <div class="helper-tool-link__content">
+                                <img src="../images/mxgraph.png" alt="" class="helper-tool-link__icon" />
+                                <span class="helper-tool-link__title">通用步骤</span>
+                            </div>
+                        </a>
+                        <a href="../flowchart/index.html" target="_blank" class="helper-tool-link">
+                            <div class="helper-tool-link__content">
+                                <img src="../images/mxgraph.png" alt="" class="helper-tool-link__icon" />
+                                <span class="helper-tool-link__title">新流程图</span>
+                            </div>
+                        </a>
                         <a href="../blockly/index.html" target="_blank" class="helper-tool-link">
                             <div class="helper-tool-link__content">
                                 <img src="../images/vote.png" alt="" class="helper-tool-link__icon" />

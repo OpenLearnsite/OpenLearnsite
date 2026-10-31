@@ -668,6 +668,7 @@ namespace LearnSite.BLL
                             case "5"://scratch编程
                             case "8"://py编程
                             case "10"://流程图
+                            case "42"://新流程图
                             case "11"://像素画
                             case "12"://单网页
                             case "13"://拼图
@@ -935,6 +936,7 @@ namespace LearnSite.BLL
                             case "5":
                             case "8":
                             case "10":
+                            case "42":
                             case "11":
                             case "12":
                             case "13":

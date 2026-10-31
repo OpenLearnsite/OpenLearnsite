@@ -1,0 +1,91 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+
+const BOARD_PAGE = 'flowchart/index.html';
+const HOST_PAGE = 'student/newflowchart.aspx';
+
+/**
+ * student/newflowchart.aspx.cs 会把 flowchart/index.html 读成文本，
+ * 在 /student/newflowchart.aspx 这个 URL 下原样输出（只替换 <!--FC-CFG-->）。
+ * 因此页面里每个相对路径都必须同时适配两种打开方式：
+ *   - 直接访问 /flowchart/index.html
+ *   - 学生端渲染在 /student/newflowchart.aspx
+ */
+function resolveScripts(html, pagePath) {
+  const srcs = Array.from(html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)).map((match) => match[1]);
+  return srcs.map((src) => ({
+    src,
+    path: new URL(src, 'http://localhost' + pagePath).pathname,
+  }));
+}
+
+function repoFile(sitePath) {
+  return sitePath.replace(/^\/+/, '');
+}
+
+describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打开方式', () => {
+  const html = fs.readFileSync(BOARD_PAGE, 'utf8');
+
+  it('所有本地脚本在两种打开方式下都解析到同一个站点路径', () => {
+    const fromBoard = resolveScripts(html, '/flowchart/index.html');
+    const fromStudent = resolveScripts(html, '/student/newflowchart.aspx');
+
+    expect(fromBoard.length).toBeGreaterThan(0);
+    expect(fromBoard.map((item) => item.src)).toEqual(fromStudent.map((item) => item.src));
+
+    fromBoard.forEach((item, index) => {
+      // 曾经这里写成 src="pyodide-loader.js"，在学生端被解析成 /student/... 而 404
+      expect(item.path, item.src + ' 在学生端解析不一致').toBe(fromStudent[index].path);
+    });
+  });
+
+  it('pyodide-loader.js 与 python-examples.js 解析到 /flowchart/ 目录', () => {
+    const scripts = resolveScripts(html, '/student/newflowchart.aspx');
+
+    const loader = scripts.find((item) => item.src.indexOf('pyodide-loader.js') >= 0);
+    const examples = scripts.find((item) => item.src.indexOf('python-examples.js') >= 0);
+
+    expect(loader).toBeTruthy();
+    expect(examples).toBeTruthy();
+    expect(loader.path).toBe('/flowchart/pyodide-loader.js');
+    expect(examples.path).toBe('/flowchart/python-examples.js');
+  });
+
+  it('脚本引用的文件在仓库里真实存在', () => {
+    resolveScripts(html, '/flowchart/index.html').forEach((item) => {
+      expect(fs.existsSync(repoFile(item.path)), item.path + ' 不存在').toBe(true);
+    });
+  });
+
+  it('Pyodide 引擎目录默认路径在两种打开方式下一致，且引擎文件存在', () => {
+    const match = html.match(/pyBase\)\|\|'([^']+)'/);
+    expect(match).toBeTruthy();
+
+    const pyBase = match[1];
+    const fromBoard = new URL(pyBase, 'http://localhost/flowchart/index.html').pathname;
+    const fromStudent = new URL(pyBase, 'http://localhost/student/newflowchart.aspx').pathname;
+
+    expect(fromBoard).toBe(fromStudent);
+    expect(fs.existsSync(repoFile(fromBoard) + 'pyodide.js')).toBe(true);
+  });
+
+  it('解析器能识别出会把学生端带偏的裸相对路径', () => {
+    // 回归样例：以前写成 src="pyodide-loader.js"，
+    // 直接打开时是 /flowchart/pyodide-loader.js，学生端却变成 /student/pyodide-loader.js
+    const broken = '<script src="pyodide-loader.js"></script>';
+    const fromBoard = resolveScripts(broken, '/flowchart/index.html')[0].path;
+    const fromStudent = resolveScripts(broken, '/student/newflowchart.aspx')[0].path;
+
+    expect(fromBoard).toBe('/flowchart/pyodide-loader.js');
+    expect(fromStudent).toBe('/student/pyodide-loader.js');
+    expect(fromBoard).not.toBe(fromStudent);
+  });
+
+  it('学生端壳页确实按 /student/ 路径输出画板 HTML（本约定的前提）', () => {
+    const cs = fs.readFileSync('student/newflowchart.aspx.cs', 'utf8');
+
+    expect(cs).toContain('~/flowchart/index.html');
+    expect(cs).toContain('<!--FC-CFG-->');
+    expect(cs).toContain('Response.Write(tpl)');
+  });
+});

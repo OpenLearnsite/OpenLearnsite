@@ -78,6 +78,7 @@ public partial class Teacher_graphadd : System.Web.UI.Page
                 mission.Mexample = exampleurl;//编程实例
 
                 int mid = missionbll.Add(mission);
+
                 LearnSite.Model.ListMenu lmodel = new LearnSite.Model.ListMenu();
                 lmodel.Lcid = Mcid;
                 lmodel.Lshow = CheckPublish.Checked;

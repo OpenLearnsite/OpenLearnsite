@@ -2101,19 +2101,47 @@ namespace LearnSite.BLL
                         System.IO.File.WriteAllText(SaveFile, cf);
                         flen = codefile.Length;
 
-                        if (codedict != null && width != null && height != null )
+                        /* 缩略图统一走老流程图的服务端渲染：
+                           thumb = 新画板生成的 mxXmlCanvas2D 方言 XML（URL 编码）；
+                           老画板仍旧用 exml（同样方言），png 分支保留兼容旧客户端。 */
+                        string pngdata = HttpContext.Current.Request.Form["png"];
+                        string thumbsvg = HttpContext.Current.Request.Form["thumb"];
+                        if (!String.IsNullOrEmpty(pngdata))
                         {
-                            string cd = HttpUtility.UrlDecode(codedict);
-                            int w = int.Parse(width);
-                            int h = int.Parse(height);
-                            Color background =Color.Transparent;
-                            Image image = mxUtils.CreateImage(w, h, background);
-                            Graphics g = Graphics.FromImage(image);
-                            g.SmoothingMode = SmoothingMode.HighQuality;
-                            mxSaxOutputHandler handler = new mxSaxOutputHandler(new mxGdiCanvas2D(g));
-                            handler.Read(new XmlTextReader(new StringReader(cd)));
+                            int bi = pngdata.IndexOf("base64,");
+                            string b64 = bi >= 0 ? pngdata.Substring(bi + 7) : pngdata;
+                            byte[] pb = Convert.FromBase64String(b64);
+                            System.IO.File.WriteAllBytes(thumbnailpath, pb);
+                            plen = pb.Length;
+                        }
+                        else
+                        {
+                            string cd = null;
+                            if (!String.IsNullOrEmpty(thumbsvg))
+                            {
+                                cd = HttpUtility.UrlDecode(thumbsvg);
+                            }
+                            else if (codedict != null && width != null && height != null)
+                            {
+                                cd = HttpUtility.UrlDecode(codedict);
+                            }
 
-                            image.Save(thumbnailpath, ImageFormat.Png);
+                            if (cd != null && width != null && height != null)
+                            {
+                                int w, h;
+                                if (int.TryParse(width, out w) && int.TryParse(height, out h) && w > 0 && h > 0)
+                                {
+                                    Color background = Color.Transparent;
+                                    Image image = mxUtils.CreateImage(w, h, background);
+                                    Graphics g = Graphics.FromImage(image);
+                                    g.SmoothingMode = SmoothingMode.HighQuality;
+                                    mxSaxOutputHandler handler = new mxSaxOutputHandler(new mxGdiCanvas2D(g));
+                                    handler.Read(new XmlTextReader(new StringReader(cd)));
+
+                                    image.Save(thumbnailpath, ImageFormat.Png);
+                                    plen = 0;
+                                }
+                            }
                         }
                     }
 

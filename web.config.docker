@@ -42,10 +42,14 @@
             <remove fileExtension=".glb" />
             <remove fileExtension=".gltf" />
             <remove fileExtension=".stl" />
+            <remove fileExtension=".wasm" />
+            <remove fileExtension=".mjs" />
             <mimeMap fileExtension=".bin" mimeType="application/octet-stream" />
             <mimeMap fileExtension=".glb" mimeType="model/gltf-binary" />
             <mimeMap fileExtension=".gltf" mimeType="model/gltf+json" />
             <mimeMap fileExtension=".stl" mimeType="model/stl" />
+            <mimeMap fileExtension=".wasm" mimeType="application/wasm" />
+            <mimeMap fileExtension=".mjs" mimeType="text/javascript" />
         </staticContent>
         <defaultDocument>
             <files>

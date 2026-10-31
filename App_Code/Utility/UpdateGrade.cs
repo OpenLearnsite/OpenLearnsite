@@ -4484,5 +4484,39 @@ CREATE TABLE [dbo].[SigninScore](
                 "WHERE t.name='Teacher' AND c.name='Hsignsort') " +
                 "ALTER TABLE Teacher ADD [Hsignsort] int NULL");
         }
+
+        /// <summary>
+        /// 1.9.4.26：流程图学案扩展字段。
+        ///   Mcode    —— 教师填写的代码实例（NTEXT，可空）
+        ///   Mflowgen —— 学案级「代码 ⇄ 流程图」开关（INT，NULL = 跟随全局）
+        /// 只加这两列，不登记进 Model/Dal，避免迁移未跑时整条 Mission 读取失败。
+        /// </summary>
+        public static void UpdateTable19426()
+        {
+            if (!DbHelperSQL.TabExists("Mission")) { return; }
+            if (!DbHelperSQL.ColumnExists("Mission", "Mcode"))
+            {
+                DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Mission] ADD [Mcode] NTEXT NULL");
+            }
+            if (!DbHelperSQL.ColumnExists("Mission", "Mflowgen"))
+            {
+                DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Mission] ADD [Mflowgen] INT NULL");
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.27 —— Mission.Mstyle：新流程图（Ltype=42）的学案级画板样式
+        ///   0 / NULL = 标准画板（flowchart/index.html）
+        ///   1        = 卡通式画板（flowchart/cartoon.html）
+        /// 同样只加列，不登记进 Model/Dal。
+        /// </summary>
+        public static void UpdateTable19427()
+        {
+            if (!DbHelperSQL.TabExists("Mission")) { return; }
+            if (!DbHelperSQL.ColumnExists("Mission", "Mstyle"))
+            {
+                DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Mission] ADD [Mstyle] INT NULL");
+            }
+        }
     }
 }

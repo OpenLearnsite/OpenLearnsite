@@ -1987,6 +1987,9 @@ public partial class Teacher_start : System.Web.UI.Page
                         case "10"://流程图
                             imgurl = "~/images/mxgraph.png";
                             break;
+                        case "42"://新流程图
+                            imgurl = "~/images/mxgraph.png";
+                            break;
                         case "11"://像素画
                             imgurl = "~/images/pixel.png";
                             break;

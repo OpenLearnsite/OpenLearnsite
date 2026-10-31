@@ -483,6 +483,35 @@ namespace LearnSite.Common
         }
 
         /// <summary>
+        /// 流程图互转模式（全局开关）：
+        ///   2 = 双向（默认）、1 = 只允许「流程图 → 代码」、0 = 两个都关。
+        /// website.xml 里 key 缺失 ⇒ 2（老库不用改也能用）。
+        /// </summary>
+        public static int GetFlowGenMode()
+        {
+            if (!HasKey("EnableFlowGen")) { return 2; }
+            string s = GetValue("EnableFlowGen", FieldStr);
+            if (string.IsNullOrEmpty(s)) { return 2; }
+            s = s.Trim().ToLower();
+            if (s == "true" || s == "both" || s == "2") { return 2; }
+            if (s == "tocode" || s == "1") { return 1; }
+            return 0;
+        }
+
+        /// <summary>
+        /// 设置流程图互转模式。
+        /// 与 SetValue 不同：key 不存在时会**自动补上**（SetValue 只改已存在的 key，
+        /// 漏同步 website.xml 时设置会静默失败）。
+        /// </summary>
+        public static bool SetFlowGenMode(int mode)
+        {
+            if (mode < 0) { mode = 0; }
+            if (mode > 2) { mode = 2; }
+            EnsureKey("EnableFlowGen", mode.ToString());
+            return SetValue("EnableFlowGen", FieldStr, mode.ToString());
+        }
+
+        /// <summary>
         /// 获取平台护眼底色主题：green（淡豆沙绿）、warm（米杏暖白）、cool（浅灰蓝），默认 green
         /// </summary>
         /// <returns></returns>
@@ -689,6 +718,49 @@ namespace LearnSite.Common
             }
             return "";
         }
+        /// <summary>website.xml 里是否存在该 key（GetValue 对缺失 key 返回 "0"，靠它区分「没配」和「配了 0」）</summary>
+        private static bool HasKey(string key)
+        {
+            try
+            {
+                XmlDocument xmlDoc = siteXml();
+                XmlNode root = xmlDoc.SelectSingleNode("/LearnSite/website");
+                if (root == null) { return false; }
+                foreach (XmlNode xn in root.ChildNodes)
+                {
+                    if (xn.NodeType != XmlNodeType.Element) { continue; }
+                    if (((XmlElement)xn).GetAttribute("key") == key) { return true; }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+            return false;
+        }
+
+        /// <summary>key 不存在就追加一条（存在则不动）。返回 true = 现在一定存在</summary>
+        private static bool EnsureKey(string key, string value)
+        {
+            if (HasKey(key)) { return true; }
+            try
+            {
+                XmlDocument xmlDoc = siteXml();
+                XmlNode root = xmlDoc.SelectSingleNode("/LearnSite/website");
+                if (root == null) { return false; }
+                XmlElement xe = xmlDoc.CreateElement("add");
+                xe.SetAttribute("key", key);
+                xe.SetAttribute(FieldStr, value);
+                root.AppendChild(xe);
+                xmlDoc.Save(xmlFile());
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         /// <summary>
         /// 读取
         /// </summary>

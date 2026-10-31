@@ -179,6 +179,26 @@
                         </div>
                     </div>
 
+                    <div class="mgr-section">
+                        <div class="mgr-section__head">
+                            <span class="mgr-section__title">流程图与代码</span>
+                            <span class="mgr-section__hint">控制流程图学案里「代码 ⇄ 流程图」两个方向是否开放。学案里单独选过就以学案为准。</span>
+                        </div>
+                        <div class="mgr-field-grid">
+                            <div class="mgr-field-card mgr-field-card--full">
+                                <span class="mgr-label">代码 ⇄ 流程图 生成</span>
+                                <div class="mgr-inline-row">
+                                    <asp:DropDownList ID="DDLFlowGen" runat="server" AutoPostBack="True" CssClass="mgr-select" onselectedindexchanged="DDLFlowGen_SelectedIndexChanged" ToolTip="默认双向：学生写代码会自动画流程图、改流程图会自动更新代码。">
+                                        <asp:ListItem Value="2">双向：代码 ⇄ 流程图</asp:ListItem>
+                                        <asp:ListItem Value="1">单向：只能用「流程图 → 代码」</asp:ListItem>
+                                        <asp:ListItem Value="0">都关闭：流程图和代码都自己写</asp:ListItem>
+                                    </asp:DropDownList>
+                                </div>
+                                <span class="mgr-help">选了「都关闭」以后，学生端只保留「✅ 检查代码」，防止学生用代码自动生成流程图偷懒。</span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="mgr-section mgr-section--warn">
                         <div class="mgr-section__head">
                             <span class="mgr-section__title">批量操作</span>

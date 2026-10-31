@@ -1,5 +1,30 @@
 # 更新日志 (CHANGELOG)
 
+## 2026-11-01
+
+### 新功能
+- **新流程图课堂类型（Ltype=42）**：新增学生端 `student/newflowchart.aspx(.cs)` 与教师端 `newgraphadd` / `newgraphedit` / `newgraphshow`，活动按 `Mission.Mstyle` 选择画板、按 `Mission.Mflowgen` 决定「代码 ⇄ 流程图」开放范围；学生端以 `window.__FC_CFG` 内联注入配置，不再使用 iframe，页面弹窗、输入框与移动端手势行为保持一致。
+- **标准画板与通用步骤画板**：`flowchart/index.html` 提供左侧常用图形/标签工具、运行面板（播放、单步、重来、速度、自动判断）与 Python 代码面板；`flowchart/cartoon.html`（通用步骤）提供自动对齐、一键排版、文字标签吸附合并、导入导出 XML，并可直接保存到平台。两个画板统一「开始/结束」圆角矩形（rx=12）、处理步骤直角矩形与直角折线。
+- **Pyodide 真实 Python 运行**：新增 `flowchart/pyodide-loader.js` 统一封装引擎加载（并发去重、失败可重试、`file://` 明确报错、stdout/stderr 流式 UTF-8 解码、`input()` 注入、预留 `loadPackages` 扩展库入口），`pyodide/` 内置 0.27 运行时，课堂可离线使用完整语法与标准库；代码面板新增示例下拉（教师工具，学生端隐藏）与「检查代码」入口（默认隐藏）。
+- **教师端入口与全局开关**：`teacher/helper.aspx` 静态链接新增「通用步骤」「新流程图」；`teacher/courseshow.aspx` 支持新建、查看、删除与编辑 Ltype=42 活动；`manager/setting.aspx` 新增「代码 ⇄ 流程图」全局开关（`website.xml` 的 `EnableFlowGen`，2 双向 / 1 只流程图→代码 / 0 都关闭）。
+
+### 问题修复
+- **新流程图保存失败**：保存请求补齐 `exml` 字段，避免服务端 `@Wdict` 未传值导致 SQL 报错；`Works.SaveGraph` 支持 `thumb`（画板方言 XML）与 `png`（base64）两种缩略图来源，并对宽高与空值做容错，旧客户端行为不变。
+- **学生端画板工具栏与宿主按钮消失**：`flowchart/index.html` 的外部脚本改用 `../flowchart/` 前缀，修复被 `student/newflowchart.aspx` 以 `/student/` 路径原样输出时脚本 404、进而整段初始化中断的问题。
+- **学生端顶栏精简**：学生页不再显示「示例」下拉与「导出 XML / 导入 XML」（均为教师工具，模拟学生预览也不显示）。
+- **通用步骤文字标签吸附**：文字标签拖到图形上改为替换图形文字并删除标签本身，修复标签残留与图形被误删。
+
+### 升级增强
+- **数据库迁移 1.9.4.26 / 1.9.4.27**：`Mission` 增加 `Mcode`（代码实例）、`Mflowgen`（学案级代码⇄流程图开关）、`Mstyle`（画板样式：0 标准 / 1 通用步骤）；均为幂等加列，未执行迁移时相关下拉项自动隐藏，老库可正常使用。
+- **静态资源 MIME**：`web.config` 与 `web.config.docker` 补充 `.wasm`（`application/wasm`）与 `.mjs`（`text/javascript`），保证 IIS / Mono 下 Pyodide 与 ES Module 正常加载。
+
+### 涉及文件
+- 学生端：`student/newflowchart.aspx(.cs)`（新增）、`student/program.aspx.cs`、`student/Scm.master.cs`、`student/mytotal.aspx.cs`
+- 教师端：`teacher/newgraphadd.aspx(.cs)`、`teacher/newgraphedit.aspx(.cs)`、`teacher/newgraphshow.aspx(.cs)`（新增）、`teacher/courseshow.aspx(.cs)`、`teacher/helper.aspx`、`teacher/start.aspx.cs`、`manager/setting.aspx(.cs)`
+- 画板与引擎：`flowchart/index.html`、`flowchart/cartoon.html`、`flowchart/pyodide-loader.js`、`flowchart/python-examples.js`、`pyodide/`（新增本地运行时）
+- 公共类与配置：`App_Code/Common/FlowTask.cs`（新增）、`App_Code/Common/XmlHelp.cs`、`App_Code/Bll/{Courses,Works}.cs`、`App_Code/Utility/{UpdateGrade,DbMigration}.cs`、`web.config`、`web.config.docker`
+- 测试：`Tests/unit/{pyodide-loader,python-examples,flowchart-asset-paths}.test.js`（新增 35 个用例，单元测试共 139 个全部通过）
+
 ## 2026-10-30 (v2.0.0.8)
 
 ### 版本发布

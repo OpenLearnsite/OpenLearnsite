@@ -173,6 +173,10 @@
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="4" rx="1"></rect><rect x="14" y="10" width="6" height="4" rx="1"></rect><rect x="4" y="16" width="6" height="4" rx="1"></rect><path d="M10 6h4"></path><path d="M17 10V8H7v8"></path><path d="M10 18h4"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">流程图</span><span class="course-show-tool-subtitle">图形化表达</span></span>
                     </asp:LinkButton>
+                    <asp:LinkButton ID="LinkButtonNewGraph" runat="server" OnClick="LinkBtnNewGraph_Click" CssClass="course-show-tool course-show-tool-graph" title="新流程图（代码 ⇄ 流程图）">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="4" rx="1"></rect><rect x="14" y="10" width="7" height="4" rx="1"></rect><rect x="3" y="16" width="7" height="4" rx="1"></rect><path d="M10 6h4"></path><path d="M17.5 10V8H6.5v8"></path><path d="M10 18h4"></path><path d="M18 8l1.5 2-1.5 2"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">新流程图</span><span class="course-show-tool-subtitle">代码 ⇄ 流程图</span></span>
+                    </asp:LinkButton>
                     <asp:LinkButton ID="LinkButtonPixel" runat="server" OnClick="LinkButtonPixel_Click" CssClass="course-show-tool course-show-tool-pixel" title="在线应用">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h3v3H7z"></path><path d="M11 4h3v3h-3z"></path><path d="M15 4h3v3h-3z"></path><path d="M7 8h3v3H7z"></path><path d="M11 8h3v3h-3z"></path><path d="M15 8h3v3h-3z"></path><path d="M7 12h3v3H7z"></path><path d="M11 12h3v3h-3z"></path><path d="M15 12h3v3h-3z"></path><path d="M11 16h3v3h-3z"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">主题应用</span><span class="course-show-tool-subtitle">主题实验 / 创作</span></span>
