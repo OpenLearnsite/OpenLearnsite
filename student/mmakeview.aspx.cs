@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text;
 using System.Web;
 
@@ -43,7 +43,7 @@ public partial class Student_mmakeview : System.Web.UI.Page
         }
 
         // 没开「学生互看」就退回列表页
-        if (LearnSite.Common.HwTask.GetShare(wmodel.Wmid) != 1)
+        if (LearnSite.Common.MmakeTask.GetShare(wmodel.Wmid) != 1)
         {
             Response.Redirect(ResolveUrl("~/student/mmakegallery.aspx") + "?lid=" + lid, false);
             return;
@@ -68,7 +68,7 @@ public partial class Student_mmakeview : System.Web.UI.Page
             return;
         }
 
-        tpl = tpl.Replace("<!--HW-CFG-->", BuildConfig(wmodel, lid));
+        tpl = tpl.Replace("<!--MMAKE-CFG-->", BuildConfig(wmodel, lid));
         Response.Write(tpl);
         Response.End();
     }
@@ -83,7 +83,7 @@ public partial class Student_mmakeview : System.Web.UI.Page
 
         StringBuilder sb = new StringBuilder();
         sb.Append("<base href=\"").Append(ResolveUrl("~/mmake/")).Append("\">");
-        sb.Append("<script>window.__HW_CFG={");
+        sb.Append("<script>window.__MMAKE_CFG={");
         sb.Append("mode:'view',");
         sb.Append("title:").Append(JsonStr(title)).Append(",");
         sb.Append("saveUrl:'',");

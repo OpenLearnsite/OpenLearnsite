@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Web;
 
@@ -25,7 +25,7 @@ public partial class Teacher_mmakewall : System.Web.UI.Page
         }
         BackUrl = ResolveUrl("~/teacher/newhwshow.aspx") + "?mcid=" + mcid + "&mid=" + mid;
 
-        if (LearnSite.Common.HwTask.GetShow(mid) != 1)
+        if (LearnSite.Common.MmakeTask.GetShow(mid) != 1)
         {
             Response.Write("<div style='padding:40px;font:16px/1.8 sans-serif;color:#b91c1c'>"
                 + "本环节还没有打开「允许大屏展示」，请先到活动编辑页打开该开关。</div>");

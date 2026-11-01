@@ -2,8 +2,8 @@
  * host-bridge.js —— 「硬件模拟」与 LearnSite 平台之间的宿主桥
  *
  * 运行环境有两种：
- *   1) 直接访问 /mmake/index.html（帮助中心静态入口）—— 无 __HW_CFG，功能全开；
- *   2) 由 student/mmake.aspx、teacher/newhwshow.aspx 等薄壳页注入 __HW_CFG，
+ *   1) 直接访问 /mmake/index.html（帮助中心静态入口）—— 无 __MMAKE_CFG，功能全开；
+ *   2) 由 student/mmake.aspx、teacher/newhwshow.aspx 等薄壳页注入 __MMAKE_CFG，
  *      页面内资源通过 <base href="../mmake/"> 解析。
  *
  * 本桥只做「宿主相关」的事，不改动 Mmake 自身的积木、仿真与舞台逻辑：
@@ -18,7 +18,7 @@
 (function (global) {
   'use strict';
 
-  var CFG = global.__HW_CFG || {};
+  var CFG = global.__MMAKE_CFG || {};
   var ZKB = global.ZKB;
   var ws = null;
   var dirty = true;
@@ -86,13 +86,13 @@
   /* ---------------- 顶部宿主按钮 ---------------- */
   function buildHostBar() {
     var bar = $('topbar');
-    if (!bar || $('hw-host-bar')) return;
+    if (!bar || $('mmake-host-bar')) return;
     var group = bar.querySelector('.tb-group');
     if (!group) return;
 
     if (cfg('saveUrl', '') && !cfg('readonly', false)) {
       var btnSave = el('button', 'tb-btn primary', '💾 保存到平台');
-      btnSave.id = 'hw-save';
+      btnSave.id = 'mmake-save';
       btnSave.title = '把积木工程与工作区截图保存到本课作品库';
       btnSave.addEventListener('click', function () { save('manual'); });
       group.appendChild(btnSave);
@@ -100,14 +100,14 @@
 
     if (cfg('caseHtml', '')) {
       var btnCase = el('button', 'tb-btn', '📋 任务说明');
-      btnCase.id = 'hw-case';
+      btnCase.id = 'mmake-case';
       btnCase.addEventListener('click', showCase);
       group.appendChild(btnCase);
     }
 
     if (cfg('galleryUrl', '')) {
       var btnGallery = el('button', 'tb-btn', '👀 同学作品');
-      btnGallery.id = 'hw-gallery';
+      btnGallery.id = 'mmake-gallery';
       btnGallery.title = '看本班同学在同一环节保存的硬件模拟作品';
       btnGallery.addEventListener('click', function () {
         flush(true);
@@ -118,7 +118,7 @@
 
     if (cfg('backUrl', '')) {
       var btnBack = el('button', 'tb-btn', '← 返回课程');
-      btnBack.id = 'hw-back';
+      btnBack.id = 'mmake-back';
       btnBack.addEventListener('click', function () {
         flush(true);
         location.href = cfg('backUrl', '');
@@ -129,8 +129,8 @@
     /* 右上角保存状态 */
     var spacer = bar.querySelector('.tb-spacer');
     if (spacer) {
-      var st = el('span', 'hw-save-state', '');
-      st.id = 'hw-save-state';
+      var st = el('span', 'mmake-save-state', '');
+      st.id = 'mmake-save-state';
       spacer.parentNode.insertBefore(st, spacer);
     }
   }
@@ -239,8 +239,8 @@
   function applyReadonly() {
     var pane = $('center-pane');
     if (!pane) return;
-    var mask = el('div', 'hw-readonly-mask', '只读作品 · 积木不可编辑');
-    mask.id = 'hw-readonly-mask';
+    var mask = el('div', 'mmake-readonly-mask', '只读作品 · 积木不可编辑');
+    mask.id = 'mmake-readonly-mask';
     pane.appendChild(mask);
     hide('btn-new');
     hide('btn-open');
@@ -253,17 +253,17 @@
 
   /* 任务说明弹窗 */
   function showCase() {
-    var mask = $('hw-case-mask');
+    var mask = $('mmake-case-mask');
     if (!mask) {
-      mask = el('div', 'hw-mask');
-      mask.id = 'hw-case-mask';
-      var box = el('div', 'hw-case-box');
-      var head = el('div', 'hw-case-head');
+      mask = el('div', 'mmake-mask');
+      mask.id = 'mmake-case-mask';
+      var box = el('div', 'mmake-case-box');
+      var head = el('div', 'mmake-case-head');
       head.appendChild(el('strong', null, cfg('caseTitle', '任务说明')));
-      var close = el('button', 'hw-case-close', '×');
+      var close = el('button', 'mmake-case-close', '×');
       close.addEventListener('click', function () { mask.classList.add('hidden'); });
       head.appendChild(close);
-      var body = el('div', 'hw-case-body');
+      var body = el('div', 'mmake-case-body');
       body.innerHTML = cfg('caseHtml', '');
       box.appendChild(head);
       box.appendChild(body);
@@ -462,12 +462,12 @@
 
   function setStatus(text) {
     lastStatus = text;
-    var n = $('hw-save-state');
+    var n = $('mmake-save-state');
     if (n) n.textContent = text;
   }
 
   /* 对外接口：便于后续展示页 / 测试调用 */
-  global.HW = {
+  global.Mmake = {
     cfg: CFG,
     workspace: function () { return ws; },
     collect: collect,

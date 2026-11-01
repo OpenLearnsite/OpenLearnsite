@@ -4,7 +4,7 @@
  * ============================================================ */
 
 /* 顶栏右侧保存状态 */
-.hw-save-state {
+.mmake-save-state {
   color: #9aa3af;
   font-size: 12px;
   white-space: nowrap;
@@ -12,7 +12,7 @@
 }
 
 /* 任务说明弹窗 */
-.hw-mask {
+.mmake-mask {
   position: fixed;
   inset: 0;
   z-index: 3000;
@@ -22,9 +22,9 @@
   justify-content: center;
   padding: 24px;
 }
-.hw-mask.hidden { display: none !important; }
+.mmake-mask.hidden { display: none !important; }
 
-.hw-case-box {
+.mmake-case-box {
   width: min(720px, 92vw);
   max-height: 82vh;
   background: #fff;
@@ -35,7 +35,7 @@
   overflow: hidden;
 }
 
-.hw-case-head {
+.mmake-case-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -46,7 +46,7 @@
   color: var(--c-text, #2b2f36);
 }
 
-.hw-case-close {
+.mmake-case-close {
   border: none;
   background: transparent;
   font-size: 22px;
@@ -54,9 +54,9 @@
   cursor: pointer;
   color: var(--c-text2, #6b7280);
 }
-.hw-case-close:hover { color: var(--c-danger, #e0483e); }
+.mmake-case-close:hover { color: var(--c-danger, #e0483e); }
 
-.hw-case-body {
+.mmake-case-body {
   padding: 16px 18px 22px;
   overflow: auto;
   font-size: 14px;
@@ -64,10 +64,10 @@
   color: var(--c-text, #2b2f36);
   user-select: text;
 }
-.hw-case-body img { max-width: 100%; }
+.mmake-case-body img { max-width: 100%; }
 
 /* 只读遮罩：作品展示页禁止编辑积木 */
-.hw-readonly-mask {
+.mmake-readonly-mask {
   position: absolute;
   inset: 0;
   z-index: 60;

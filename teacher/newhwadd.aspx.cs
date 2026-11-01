@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -20,7 +20,7 @@ public partial class Teacher_newhwadd : System.Web.UI.Page
             {
                 Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "硬件模拟主题添加";
                 ShowMgid();
-                if (!LearnSite.Common.HwTask.Ready())
+                if (!LearnSite.Common.MmakeTask.Ready())
                 {
                     CheckShare.Enabled = false;
                     CheckShow.Enabled = false;
@@ -92,9 +92,9 @@ public partial class Teacher_newhwadd : System.Web.UI.Page
 
                 int mid = missionbll.Add(mission);
 
-                if (mid > 0 && LearnSite.Common.HwTask.Ready())
+                if (mid > 0 && LearnSite.Common.MmakeTask.Ready())
                 {
-                    LearnSite.Common.HwTask.Save(mid, CheckShare.Checked, CheckShow.Checked);
+                    LearnSite.Common.MmakeTask.Save(mid, CheckShare.Checked, CheckShow.Checked);
                 }
 
                 LearnSite.Model.ListMenu lmodel = new LearnSite.Model.ListMenu();

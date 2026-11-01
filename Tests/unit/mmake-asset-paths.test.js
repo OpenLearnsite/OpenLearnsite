@@ -13,11 +13,11 @@ const XFYUN_JS = 'mmake/js/xfyun.js';
 
 /**
  * 硬件模拟的学生页是一个「薄壳」：student/mmake.aspx.cs 读出 mmake/index.html
- * 原文后注入 window.__HW_CFG，再由 host-bridge.js 接管保存 / 只读 / 入口隐藏。
+ * 原文后注入 window.__MMAKE_CFG，再由 host-bridge.js 接管保存 / 只读 / 入口隐藏。
  * 这里守住三条最容易回归的约定：
  *   1) index.html 必须保留占位注释，否则服务端注入会落空；
  *   2) 薄壳必须注入 <base href=".../mmake/">，否则裸相对路径在 /student/ 下会 404；
- *   3) host-bridge.js 仍然是「读 __HW_CFG + 定时保存 + 载入 mxml」的实现。
+ *   3) host-bridge.js 仍然是「读 __MMAKE_CFG + 定时保存 + 载入 mxml」的实现。
  */
 function assetsOf(html) {
   const tags = html.match(/<(?:script|link)[^>]*>/g) || [];
@@ -37,7 +37,7 @@ describe('硬件模拟静态资源：mmake/ 目录', () => {
   const html = fs.readFileSync(INDEX, 'utf8');
 
   it('保留了服务端注入用的占位注释', () => {
-    expect(html).toContain('<!--HW-CFG-->');
+    expect(html).toContain('<!--MMAKE-CFG-->');
   });
 
   it('引入了平台宿主桥（脚本与样式）', () => {
@@ -63,15 +63,15 @@ describe('硬件模拟静态资源：mmake/ 目录', () => {
 describe('学生端薄壳页：student/mmake.aspx.cs 与 mmakeview.aspx.cs', () => {
   it('薄壳注入 <base href> 指向 /mmake/ 并替换占位注释', () => {
     const cs = fs.readFileSync(SHELL, 'utf8');
-    expect(cs).toContain('<!--HW-CFG-->');
+    expect(cs).toContain('<!--MMAKE-CFG-->');
     expect(cs).toContain('ResolveUrl("~/mmake/")');
-    expect(cs).toContain('window.__HW_CFG');
+    expect(cs).toContain('window.__MMAKE_CFG');
     expect(cs).toContain('Response.Write(tpl)');
   });
 
   it('学生页按教师开关决定是否给「同学作品」入口', () => {
     const cs = fs.readFileSync(SHELL, 'utf8');
-    expect(cs).toContain('HwTask.GetShare');
+    expect(cs).toContain('MmakeTask.GetShare');
     expect(cs).toContain('mmakegallery.aspx');
     expect(cs).toContain('galleryUrl');
   });
@@ -102,7 +102,7 @@ describe('宿主桥 host-bridge.js', () => {
   const js = fs.readFileSync(BRIDGE, 'utf8');
 
   it('读取平台配置并按间隔自动保存', () => {
-    expect(js).toContain('__HW_CFG');
+    expect(js).toContain('__MMAKE_CFG');
     expect(js).toContain('autosaveSeconds');
     expect(js).toContain('sendBeacon');
   });
@@ -223,16 +223,16 @@ describe('讯飞 AI 凭据：按教师账号', () => {
   it('前端优先使用宿主注入的教师凭据', () => {
     const js = fs.readFileSync(XFYUN_JS, 'utf8');
     expect(js).toContain('hostCreds');
-    expect(js).toContain('__HW_CFG');
+    expect(js).toContain('__MMAKE_CFG');
     expect(js).toContain('fromHost');
   });
 });
 
 /**
- * 工作台与相关页面已经统一改用 Mmake 命名，代码里不允许再出现旧的 hwsim 标识
+ * 工作台与相关页面已经统一改用 Mmake 命名，代码里不允许再出现旧的 hwsim / HW 标识
  * （历史数据库里的 Wtype/Mfiletype 值按约定不做迁移，但代码本身不再写旧名）。
  */
-describe('命名收口：代码中不再残留 hwsim', () => {
+describe('命名收口：代码中不再残留 hwsim / HW', () => {
   const ROOTS = ['student', 'teacher', 'App_Code', 'mmake'];
   const EXTS = /\.(cs|aspx|ashx|js|css)$/i;
 
@@ -244,7 +244,7 @@ describe('命名收口：代码中不再残留 hwsim', () => {
         const p = path.join(dir, name);
         const st = fs.statSync(p);
         if (st.isDirectory()) { walk(p); continue; }
-        if (EXTS.test(name) && /hwsim/i.test(fs.readFileSync(p, 'utf8'))) { hits.push(p); }
+        if (EXTS.test(name) && /(hwsim|__HW_CFG|HW-CFG|HwTask)/i.test(fs.readFileSync(p, 'utf8'))) { hits.push(p); }
       }
     };
     ROOTS.forEach(walk);

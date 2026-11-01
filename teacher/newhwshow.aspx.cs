@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Web;
 using System.Web.UI;
@@ -47,8 +47,8 @@ public partial class Teacher_newhwshow : System.Web.UI.Page
         LabelMdate.Text = model.Mdate.ToString();
 
         int mid = Int32.Parse(Mid);
-        CheckShare.Checked = LearnSite.Common.HwTask.GetShare(mid) == 1;
-        CheckShow.Checked = LearnSite.Common.HwTask.GetShow(mid) == 1;
+        CheckShare.Checked = LearnSite.Common.MmakeTask.GetShare(mid) == 1;
+        CheckShow.Checked = LearnSite.Common.MmakeTask.GetShow(mid) == 1;
 
         int Mgid = model.Mgid.Value;
         if (Mgid != 0)

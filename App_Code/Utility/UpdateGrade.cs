@@ -4523,7 +4523,7 @@ CREATE TABLE [dbo].[SigninScore](
         /// 1.9.4.28 —— 硬件模拟学案（Ltype=43）的课堂开关：
         ///   Mshare = 1 允许学生互看本环节作品
         ///   Mshow  = 1 允许教师把作品投到大屏
-        /// 同样只加列，不登记进 Model/Dal，迁移未跑时 HwTask 返回 0、页面照常能用。
+        /// 同样只加列，不登记进 Model/Dal，迁移未跑时 MmakeTask 返回 0、页面照常能用。
         /// </summary>
         public static void UpdateTable19428()
         {

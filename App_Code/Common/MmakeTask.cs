@@ -15,7 +15,7 @@ namespace LearnSite.Common
     /// Mshare 语义：1 = 允许学生互看本环节作品；0 / NULL = 不给看。
     /// Mshow  语义：1 = 允许教师把作品投到大屏；0 / NULL = 不开放。
     /// </summary>
-    public class HwTask
+    public class MmakeTask
     {
         private static readonly object _lock = new object();
         private static int _cols = 0;   // 0=还没查过 1=两列都在 2=缺列

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Web;
 
@@ -43,7 +43,7 @@ public partial class Student_mmakegallery : System.Web.UI.Page
         int mid = lmodel.Lxid.Value;
 
         // 教师没开「学生互看」就直接打回硬件模拟页，不给看
-        if (LearnSite.Common.HwTask.GetShare(mid) != 1)
+        if (LearnSite.Common.MmakeTask.GetShare(mid) != 1)
         {
             Response.Redirect(BackUrl, false);
             return;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -21,7 +21,7 @@ public partial class Teacher_newhwedit : System.Web.UI.Page
                 Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "硬件模拟修改页面";
                 ShowMgid();
                 missionview();
-                if (!LearnSite.Common.HwTask.Ready())
+                if (!LearnSite.Common.MmakeTask.Ready())
                 {
                     CheckShare.Enabled = false;
                     CheckShow.Enabled = false;
@@ -95,9 +95,9 @@ public partial class Teacher_newhwedit : System.Web.UI.Page
 
                 missionbll.Update(mission);
 
-                if (LearnSite.Common.HwTask.Ready())
+                if (LearnSite.Common.MmakeTask.Ready())
                 {
-                    LearnSite.Common.HwTask.Save(mid, CheckShare.Checked, CheckShow.Checked);
+                    LearnSite.Common.MmakeTask.Save(mid, CheckShare.Checked, CheckShow.Checked);
                 }
 
                 LearnSite.Model.ListMenu lmodel = new LearnSite.Model.ListMenu();
@@ -154,8 +154,8 @@ public partial class Teacher_newhwedit : System.Web.UI.Page
             if (DDLMgid.Items.FindByValue(mgid) != null)
                 DDLMgid.SelectedValue = mgid;
 
-            CheckShare.Checked = LearnSite.Common.HwTask.GetShare(Mid) == 1;
-            CheckShow.Checked = LearnSite.Common.HwTask.GetShow(Mid) == 1;
+            CheckShare.Checked = LearnSite.Common.MmakeTask.GetShare(Mid) == 1;
+            CheckShow.Checked = LearnSite.Common.MmakeTask.GetShow(Mid) == 1;
 
             string examurl = mission.Mexample;
             if (!string.IsNullOrEmpty(examurl))

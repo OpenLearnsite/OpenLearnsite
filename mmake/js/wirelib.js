@@ -513,10 +513,10 @@
   /* ============================================================
    * 硬件 3D 缩略（用 CSS 类拼装，与拓展库风格一致）
    * ============================================================ */
-  function hwThumb(id) {
+  function mmakeThumb(id) {
     var M = ZKB.devMeta3D && ZKB.devMeta3D[id];
     if (M && M.thumb) return M.thumb();
-    return '<div class="hw-fallback">' + (ZKB.deviceMeta ? (ZKB.deviceMeta(id) || {}).name || id : id) + '</div>';
+    return '<div class="mmake-fallback">' + (ZKB.deviceMeta ? (ZKB.deviceMeta(id) || {}).name || id : id) + '</div>';
   }
 
   /* ============================================================
@@ -764,7 +764,7 @@
         '<i class="wl-anchor l" data-side="l" title="点击拖出连接线"></i>' +
         '<i class="wl-anchor r" data-side="r" title="点击拖出连接线"></i>' +
         '<div class="wl-part-in" style="transform:scale(' + (pos.k || 1) + ')">' +
-        hwThumb(id) + '</div>' +
+        mmakeThumb(id) + '</div>' +
         '<div class="wl-part-n">' + esc(nm) + '</div>' +
         (c ? '<div class="wl-port-tag" style="background:' + colorOfPort(c.port) + '">' + c.port + '</div>'
           : '<div class="wl-port-tag none">未连接</div>') +

@@ -1,10 +1,10 @@
-using System;
+﻿using System;
 using System.Text;
 using System.Web;
 
 /// <summary>
 /// 学生端「硬件模拟」薄壳页：
-/// 把 /mmake/index.html 原样输出，只在 &lt;!--HW-CFG--&gt; 处注入本课配置
+/// 把 /mmake/index.html 原样输出，只在 &lt;!--MMAKE-CFG--&gt; 处注入本课配置
 /// （保存地址、返回地址、学案说明、已有工程 xml、自动保存间隔等）。
 /// 页面不带母版，是纯 HTML，不会吃到主题样式。
 /// </summary>
@@ -52,12 +52,12 @@ public partial class Student_mmake : System.Web.UI.Page
             return;
         }
 
-        tpl = tpl.Replace("<!--HW-CFG-->", BuildConfig(lid));
+        tpl = tpl.Replace("<!--MMAKE-CFG-->", BuildConfig(lid));
         Response.Write(tpl);
         Response.End();
     }
 
-    /// <summary>拼出 &lt;base&gt; + window.__HW_CFG = {...}</summary>
+    /// <summary>拼出 &lt;base&gt; + window.__MMAKE_CFG = {...}</summary>
     private string BuildConfig(int lid)
     {
         string backUrl = ResolveUrl("~/student/program.aspx") + "?lid=" + lid;
@@ -120,7 +120,7 @@ public partial class Student_mmake : System.Web.UI.Page
                 catch { }
 
                 // 只有教师在本环节打开「允许学生互看作品」时，才给学生看同学作品的入口
-                if (LearnSite.Common.HwTask.GetShare(mid) == 1)
+                if (LearnSite.Common.MmakeTask.GetShare(mid) == 1)
                 {
                     galleryUrl = ResolveUrl("~/student/mmakegallery.aspx") + "?lid=" + lid;
                 }
@@ -144,7 +144,7 @@ public partial class Student_mmake : System.Web.UI.Page
 
         StringBuilder sb = new StringBuilder();
         sb.Append("<base href=\"").Append(ResolveUrl("~/mmake/")).Append("\">");
-        sb.Append("<script>window.__HW_CFG={");
+        sb.Append("<script>window.__MMAKE_CFG={");
         sb.Append("mode:'student',");
         sb.Append("title:").Append(JsonStr(caseTitle)).Append(",");
         sb.Append("saveUrl:").Append(JsonStr(saveUrl + "?id=" + id)).Append(",");
