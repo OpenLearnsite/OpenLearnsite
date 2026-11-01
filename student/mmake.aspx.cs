@@ -162,7 +162,8 @@ public partial class Student_mmake : System.Web.UI.Page
         // 学生不显示「⚙ AI 设置」（凭据由服务端注入，学生不该也不能改）
         sb.Append("allowAI:true,");
         sb.Append("allowAIConfig:false,");
-        sb.Append("allowExamples:true,");
+        // 学生端不显示「示例」与「教材」两个入口（教师上传的示例也不注入）
+        sb.Append("allowExamples:false,");
         sb.Append("allowOpenFile:true,");
         sb.Append("allowSaveFile:true,");
         sb.Append("readonly:false,");

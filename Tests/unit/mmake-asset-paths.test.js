@@ -216,6 +216,7 @@ describe('讯飞 AI 凭据：按教师账号', () => {
     expect(shell).toContain('xfyun:');
     expect(shell).toContain('allowAI:true,');
     expect(shell).toContain('allowAIConfig:false,');
+    expect(shell).toContain('allowExamples:false,');
     /* 只读展示页仍然不给 AI 调用 */
     expect(view).toContain('allowAI:false,');
   });

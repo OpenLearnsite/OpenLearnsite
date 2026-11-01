@@ -176,13 +176,14 @@
   }
 
   /* ---------------- 能力自检 ---------------- */
-  /* 教材示例：发布版数据文件是空的，有数据才把入口从 .tb-off 里放出来 */
+  /* 教材示例：宿主关闭 allowExamples 或有数据时才放出入口，否则保持 .tb-off */
   function applyCapabilities() {
     var tbBtn = $('btn-textbook');
     var tbWrap = tbBtn ? tbBtn.parentNode : null;
     if (tbWrap && tbWrap.classList) {
       var groups = ZKB.TEXTBOOK_GROUPS;
-      if (groups && groups.length) tbWrap.classList.remove('tb-off');
+      var allowed = cfg('allowExamples', true);
+      if (allowed && groups && groups.length) tbWrap.classList.remove('tb-off');
       else tbWrap.classList.add('tb-off');
     }
 
