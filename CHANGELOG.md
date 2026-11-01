@@ -1,4 +1,25 @@
-# 更新日志 (CHANGELOG)
+﻿# 更新日志 (CHANGELOG)
+
+## 2026-11-02
+
+### 新功能
+- **学生端硬件模拟入口精简**：`student/mmake.aspx` 隐藏「示例」「教材」「同学作品」三个入口（`allowExamples:false`，`galleryUrl` 保持为空，教师示例不再注入）；`mmakegallery.aspx` 与 `mmakeview.aspx` 仍可按原链接直接访问。
+- **空白新工程引导**：学生首次进入且本课还没有保存作品时，画布保持空白，中央显示「从左侧拖入积木开始搭建」提示；放下第一块积木后提示自动消失，只读展示页不显示该提示。
+
+### 问题修复
+- **浏览器缓存串账号**：学生页注入 `userKey`（学生号 + 学案号），`store.js` 的 localStorage 键与 IndexedDB 库按该标识分库；只读预览页 `readonly:true` 时不再读写本地缓存，换账号登录不再看到上一位同学的作品。
+- **学生端顶栏文案统一**：「任务说明」「返回课程」「保存到平台」分别改为「查看学案」「返回学案」「在线保存」，与平台学案用语保持一致。
+
+### 升级增强
+- **工作台全量改名（hwsim → mmake）**：目录 `hwsim/` 改为 `mmake/`（与上游 Mmake 工程命名一致）；页面地址 `student/mmake.aspx`、`student/mmakegallery.aspx`、`student/mmakeview.aspx`、教师大屏 `teacher/mmakewall.aspx`、保存接口 `student/uploadmmake.ashx` 一并改名，类名、控件名与 `Works.SaveMmake` 同步；写入标识改为 `Wtype=mmake`、`Mfiletype=mmake`。按约定不迁移历史数据：旧记录的 `Wtype/Mfiletype` 仍为 `hwsim`，旧作品预览会回退为默认样式，外部保存的旧书签链接会 404。
+- **HW 前缀统一为 Mmake**：宿主配置占位改为 `<!--MMAKE-CFG-->`、注入对象改为 `window.__MMAKE_CFG`；`App_Code/Common/HwTask.cs` 更名为 `MmakeTask.cs`（类名同步）；`host-bridge.js` 对外接口 `HW` 改为 `Mmake`；宿主桥的 `hw-*` DOM id / CSS 类与 `wirelib.js` 的 `hwThumb` 一并改为 `mmake-*` / `mmakeThumb`。
+
+### 涉及文件
+- 工作台：`mmake/`（原 `hwsim/`）、`mmake/host-bridge.js(.css)`、`mmake/js/{store,app,xfyun}.js`
+- 学生端：`student/mmake.aspx(.cs)`、`student/mmakegallery.aspx(.cs)`、`student/mmakeview.aspx(.cs)`、`student/uploadmmake.ashx`
+- 教师端：`teacher/mmakewall.aspx(.cs)`、`teacher/newhwadd.aspx.cs`、`teacher/newhwedit.aspx.cs`、`teacher/newhwshow.aspx.cs`、`teacher/courseshow.aspx(.cs)`、`teacher/helper.aspx`、`teacher/xfyun.aspx.cs`
+- 公共类：`App_Code/Common/{MmakeTask,ViewPage}.cs`、`App_Code/Bll/Works.cs`
+- 测试：`Tests/unit/mmake-asset-paths.test.js`（25 个用例）
 
 ## 2026-11-01
 
@@ -12,12 +33,6 @@
 - **硬件模拟 v2：教材示例**：补齐 `mmake/js/textbook-examples.js`，按湘科版六年级上册（认识掌控板、传感器探秘、智能控制）与下册（智能小车、创意作品、综合实践）编排 18 个活动，共 6 个单元；示例以 MicroPython 源码存储，载入时由 `ZKB.Py2Blocks.parse` 反解成积木，学生可直接修改、运行或上传真机。示例内容为项目组自建，教师可按教材逐条校对。有数据时顶部「教材 ▾」入口自动放出（`host-bridge.js` 的 `applyCapabilities`），数据为空时保持隐藏。
 - **硬件模拟 v2：讯飞 AI 按教师账号配置**：新增教师端 `teacher/xfyun.aspx(.cs)`「讯飞 AI 技能设置」，按教师账号保存 APPID 与语音/文字/图像三组 APIKey、APISecret；学生进入该教师的硬件模拟学案时，`student/mmake.aspx.cs` 按「学案 → 课程 `Chid` → `Teacher.Txfyun`」取出凭据并以 `window.__MMAKE_CFG.xfyun` 注入，`mmake/js/xfyun.js` 优先使用宿主凭据（不落学生浏览器存储）；学生端 `allowAI:true` 可真实调用 AI 能力，同时 `allowAIConfig:false` 隐藏「⚙ AI 设置」入口，避免学生看到或改动教师的 Key。
 - **硬件模拟 v2：WebSerial 真机与 3D 视图**：`mmake/js/serial-link.js`（连接、raw REPL、上传运行）与 `mmake/js/board3d.js`（3D 掌控板 + 扩展板 + 拖拽连线）已随工作台提供；`host-bridge.js` 新增能力自检，在 `navigator.serial` 不可用时记录「请用 Chrome / Edge 且 https 或 localhost」提示，虚拟仿真与舞台不受影响。
-- **工作台全量改名（hwsim → mmake）**：目录 `hwsim/` 改为 `mmake/`（与上游 Mmake 工程命名一致）；页面地址 `student/mmake.aspx`、`student/mmakegallery.aspx`、`student/mmakeview.aspx`、教师大屏 `teacher/mmakewall.aspx`、保存接口 `student/uploadmmake.ashx` 一并改名，类名、控件名与 `Works.SaveMmake` 同步；写入标识改为 `Wtype=mmake`、`Mfiletype=mmake`。按约定不迁移历史数据：旧记录的 `Wtype/Mfiletype` 仍为 `hwsim`，旧作品预览会回退为默认样式，外部保存的旧书签链接会 404。
-- **HW 前缀统一为 Mmake**：宿主配置占位改为 `<!--MMAKE-CFG-->`、注入对象改为 `window.__MMAKE_CFG`；`App_Code/Common/HwTask.cs` 更名为 `MmakeTask.cs`（类名同步）；`host-bridge.js` 对外接口 `HW` 改为 `Mmake`；宿主桥的 `hw-*` DOM id / CSS 类与 `wirelib.js` 的 `hwThumb` 一并改为 `mmake-*` / `mmakeThumb`。
-- **学生端入口精简**：`student/mmake.aspx` 隐藏「示例」「教材」与「同学作品」三个入口（`allowExamples:false`，`galleryUrl` 保持为空），教师示例也不再注入；`mmakegallery.aspx` 与 `mmakeview.aspx` 仍可按原链接直接访问。
-- **顶栏按钮文案**：`host-bridge.js` 的「任务说明」「返回课程」「保存到平台」分别改为「查看学案」「返回学案」「在线保存」。
-- **空白新工程引导**：学生首次进入且本课还没有作品时，画布保持空白，中央显示「从左侧拖入积木开始搭建」提示；放下第一块积木后提示自动消失，只读展示页不显示该提示。
-- **浏览器缓存按账号隔离**：学生页注入 `userKey`（学生号 + 学案号），`store.js` 的 localStorage 键与 IndexedDB 库按该标识分库，换账号登录不再看到上一位同学的作品；只读预览页 `readonly:true` 时不再读写本地缓存。
 
 ### 问题修复
 - **新流程图保存失败**：保存请求补齐 `exml` 字段，避免服务端 `@Wdict` 未传值导致 SQL 报错；`Works.SaveGraph` 支持 `thumb`（画板方言 XML）与 `png`（base64）两种缩略图来源，并对宽高与空值做容错，旧客户端行为不变。
