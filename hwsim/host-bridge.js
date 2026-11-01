@@ -60,6 +60,7 @@
     applyTitle();
     buildHostBar();
     applyPermissions();
+    injectTeacherExample();
     bindDirty();
     bindAutosave();
     loadInitialProject();
@@ -165,6 +166,49 @@
   function hide(id) {
     var n = $(id);
     if (n) n.style.display = 'none';
+  }
+
+  /* ---------------- 教师上传的示例工程 ---------------- */
+  /* 把 Mission.Mexample 挂到顶部「示例」菜单，学生可一键打开（对应教师端
+     「示例工程文件」里写的“学生可从「示例」里打开”） */
+  function injectTeacherExample() {
+    var xml = cfg('exampleXml', '');
+    if (!xml || cfg('readonly', false) || !cfg('allowExamples', true)) return;
+
+    var item = {
+      name: '📌 ' + (cfg('exampleName', '') || '本课示例'),
+      desc: '老师为本课上传的示例工程',
+      xml: xml
+    };
+    try {
+      if (ZKB.Project && ZKB.Project.parse) {
+        var parsed = ZKB.Project.parse(xml, 'example.mxml');
+        var pure = parsed && parsed.xml ? parsed.xml : xml;
+        item.xml = ZKB.Project.remapTypes ? ZKB.Project.remapTypes(pure) : pure;
+        if (parsed && parsed.devices) item.devices = parsed.devices;
+      }
+    } catch (e) { }
+
+    if (!ZKB.EXAMPLES) ZKB.EXAMPLES = [];
+    for (var i = 0; i < ZKB.EXAMPLES.length; i++) {
+      if (ZKB.EXAMPLES[i].name === item.name) return; /* 已注入过 */
+    }
+    ZKB.EXAMPLES.unshift(item);
+    renderExampleMenu();
+  }
+
+  /* 与 app.js 初始化时的菜单模板保持一致；点击仍由容器上的监听按 data-i 取 ZKB.EXAMPLES */
+  function renderExampleMenu() {
+    var menu = $('examples-menu');
+    if (!menu || !ZKB.EXAMPLES) return;
+    menu.innerHTML = ZKB.EXAMPLES.map(function (ex, i) {
+      return '<button type="button" class="menu-item" data-i="' + i + '" title="' + esc(ex.desc || '') + '">' + esc(ex.name || '') + '</button>';
+    }).join('') + '<div class="menu-sep"></div>' +
+      '<div class="menu-item" style="color:#6b7280;cursor:default">示例会载入所需拓展设备</div>';
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   function applyReadonly() {

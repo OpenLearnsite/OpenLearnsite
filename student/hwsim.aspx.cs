@@ -65,6 +65,8 @@ public partial class Student_hwsim : System.Web.UI.Page
         string caseTitle = "";
         string caseHtml = "";
         string xml = "";
+        string exampleXml = "";
+        string exampleName = "";
         string id = "";
         string galleryUrl = "";
         bool isTeacherPreview = false;
@@ -90,6 +92,18 @@ public partial class Student_hwsim : System.Web.UI.Page
                 {
                     caseTitle = model.Mtitle;
                     caseHtml = HttpUtility.HtmlDecode(model.Mcontent);
+
+                    // 教师上传的示例工程：xmlRead 顺带剥掉 mxml 里的 meta 注释，
+                    // 学生可从顶部「示例」菜单一键打开
+                    if (!string.IsNullOrEmpty(model.Mexample))
+                    {
+                        try
+                        {
+                            exampleXml = LearnSite.Common.XmlHelp.xmlRead(model.Mexample);
+                            exampleName = LearnSite.Common.WordProcess.getshortfname(model.Mexample);
+                        }
+                        catch { }
+                    }
                 }
 
                 // 只有教师在本环节打开「允许学生互看作品」时，才给学生看同学作品的入口
@@ -125,6 +139,8 @@ public partial class Student_hwsim : System.Web.UI.Page
         sb.Append("caseTitle:").Append(JsonStr(caseTitle)).Append(",");
         sb.Append("caseHtml:").Append(JsonStr(caseHtml)).Append(",");
         sb.Append("xml:").Append(JsonStr(xml)).Append(",");
+        sb.Append("exampleXml:").Append(JsonStr(exampleXml)).Append(",");
+        sb.Append("exampleName:").Append(JsonStr(exampleName)).Append(",");
         sb.Append("galleryUrl:").Append(JsonStr(galleryUrl)).Append(",");
         sb.Append("autosaveSeconds:60,");
         sb.Append("allowDevice:true,");

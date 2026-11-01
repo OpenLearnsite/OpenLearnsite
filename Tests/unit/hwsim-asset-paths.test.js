@@ -71,6 +71,20 @@ describe('学生端薄壳页：student/hwsim.aspx.cs 与 hwsimview.aspx.cs', () 
     expect(cs).toContain('galleryUrl');
   });
 
+  it('把教师上传的示例工程透传给工作台「示例」菜单', () => {
+    const cs = fs.readFileSync(SHELL, 'utf8');
+    expect(cs).toContain('Mexample');
+    expect(cs).toContain('exampleXml');
+    const js = fs.readFileSync(BRIDGE, 'utf8');
+    expect(js).toContain('injectTeacherExample');
+    expect(js).toContain('examples-menu');
+  });
+
+  it('硬件模拟重复保存覆盖同名文件，不随自动保存累积旧文件', () => {
+    const works = fs.readFileSync('App_Code/Bll/Works.cs', 'utf8');
+    expect(works).toContain('string OnlyFileName = Wnum + "_" + Wcid + "_" + Wmid;');
+  });
+
   it('只读预览页复用同一份画板并强制只读', () => {
     const cs = fs.readFileSync(VIEW, 'utf8');
     expect(cs).toContain('~/hwsim/index.html');

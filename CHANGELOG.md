@@ -7,7 +7,7 @@
 - **标准画板与通用步骤画板**：`flowchart/index.html` 提供左侧常用图形/标签工具、运行面板（播放、单步、重来、速度、自动判断）与 Python 代码面板；`flowchart/cartoon.html`（通用步骤）提供自动对齐、一键排版、文字标签吸附合并、导入导出 XML，并可直接保存到平台。两个画板统一「开始/结束」圆角矩形（rx=12）、处理步骤直角矩形与直角折线。
 - **Pyodide 真实 Python 运行**：新增 `flowchart/pyodide-loader.js` 统一封装引擎加载（并发去重、失败可重试、`file://` 明确报错、stdout/stderr 流式 UTF-8 解码、`input()` 注入、预留 `loadPackages` 扩展库入口），`pyodide/` 内置 0.27 运行时，课堂可离线使用完整语法与标准库；代码面板新增示例下拉（教师工具，学生端隐藏）与「检查代码」入口（默认隐藏）。
 - **教师端入口与全局开关**：`teacher/helper.aspx` 静态链接新增「通用步骤」「新流程图」；`teacher/courseshow.aspx` 支持新建、查看、删除与编辑 Ltype=42 活动；`manager/setting.aspx` 新增「代码 ⇄ 流程图」全局开关（`website.xml` 的 `EnableFlowGen`，2 双向 / 1 只流程图→代码 / 0 都关闭）。
-- **硬件模拟课堂类型（Ltype=43）**：新增 `hwsim/` 静态工作台（Blockly 积木生成 MicroPython，支持虚拟仿真、舞台与 Chromium 浏览器 WebSerial 连真机上传）与 `hwsim/host-bridge.js` 平台宿主桥；学生端 `student/hwsim.aspx(.cs)` 以薄壳方式注入 `window.__HW_CFG`（工程、保存地址、返回地址、任务说明、自动保存间隔），每 60 秒自动保存，离开页面前用 `sendBeacon` 兜底。教师端新增 `teacher/newhwadd` / `newhwedit` / `newhwshow`，可按环节打开「允许学生互看作品」（`Mission.Mshare`）与「大屏展示」（`Mission.Mshow`）。
+- **硬件模拟课堂类型（Ltype=43）**：新增 `hwsim/` 静态工作台（Blockly 积木生成 MicroPython，支持虚拟仿真、舞台与 Chromium 浏览器 WebSerial 连真机上传）与 `hwsim/host-bridge.js` 平台宿主桥；学生端 `student/hwsim.aspx(.cs)` 以薄壳方式注入 `window.__HW_CFG`（工程、保存地址、返回地址、任务说明、自动保存间隔），每 60 秒自动保存，离开页面前用 `sendBeacon` 兜底。教师端新增 `teacher/newhwadd` / `newhwedit` / `newhwshow`，可按环节打开「允许学生互看作品」（`Mission.Mshare`）与「大屏展示」（`Mission.Mshow`）；教师上传的示例工程会出现在学生端「示例」菜单，自动保存按固定文件名覆盖，不随 60 秒保存累积旧文件。
 - **硬件模拟互看与大屏**：新增学生端 `student/hwsimgallery.aspx(.cs)`（本班作品列表）与 `student/hwsimview.aspx(.cs)`（只读预览，积木不可编辑、不能保存、不能连真机），教师端 `teacher/hwsimwall.aspx(.cs)` 提供 15 秒自动刷新的大屏展示；作品保存时同时落盘 `.mxml` 工程、生成的 MicroPython 代码与积木工作区 PNG 缩略图，`App_Code/Common/ViewPage.cs` 支持按缩略图预览 `Wtype=hwsim`。
 
 ### 问题修复

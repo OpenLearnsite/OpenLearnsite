@@ -2241,8 +2241,9 @@ namespace LearnSite.BLL
             DateTime Wdate = DateTime.Now;
 
             string MySavePath = LearnSite.Common.WorkUpload.GetWurl(Wyear, Wgrade, Wclass, Wcid, Wmid);
-            string RndTime = LearnSite.Common.Computer.Datagone(DateTime.Parse(Wtime), Wdate);
-            string OnlyFileName = Wnum + "_" + Wcid + "_" + Wmid + "_" + RndTime;
+            /* 硬件模拟每 60 秒自动保存一次，文件名固定为学生+学案，
+               下次保存直接覆盖，避免整节课累积几十份旧 .mxml / .png */
+            string OnlyFileName = Wnum + "_" + Wcid + "_" + Wmid;
             string NewFileName = OnlyFileName + ".mxml";
             string Wurl = MySavePath + "/" + NewFileName;
             string SaveFile = HttpContext.Current.Server.MapPath(Wurl);
