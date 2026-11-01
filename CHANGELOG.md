@@ -7,6 +7,8 @@
 - **标准画板与通用步骤画板**：`flowchart/index.html` 提供左侧常用图形/标签工具、运行面板（播放、单步、重来、速度、自动判断）与 Python 代码面板；`flowchart/cartoon.html`（通用步骤）提供自动对齐、一键排版、文字标签吸附合并、导入导出 XML，并可直接保存到平台。两个画板统一「开始/结束」圆角矩形（rx=12）、处理步骤直角矩形与直角折线。
 - **Pyodide 真实 Python 运行**：新增 `flowchart/pyodide-loader.js` 统一封装引擎加载（并发去重、失败可重试、`file://` 明确报错、stdout/stderr 流式 UTF-8 解码、`input()` 注入、预留 `loadPackages` 扩展库入口），`pyodide/` 内置 0.27 运行时，课堂可离线使用完整语法与标准库；代码面板新增示例下拉（教师工具，学生端隐藏）与「检查代码」入口（默认隐藏）。
 - **教师端入口与全局开关**：`teacher/helper.aspx` 静态链接新增「通用步骤」「新流程图」；`teacher/courseshow.aspx` 支持新建、查看、删除与编辑 Ltype=42 活动；`manager/setting.aspx` 新增「代码 ⇄ 流程图」全局开关（`website.xml` 的 `EnableFlowGen`，2 双向 / 1 只流程图→代码 / 0 都关闭）。
+- **硬件模拟课堂类型（Ltype=43）**：新增 `hwsim/` 静态工作台（Blockly 积木生成 MicroPython，支持虚拟仿真、舞台与 Chromium 浏览器 WebSerial 连真机上传）与 `hwsim/host-bridge.js` 平台宿主桥；学生端 `student/hwsim.aspx(.cs)` 以薄壳方式注入 `window.__HW_CFG`（工程、保存地址、返回地址、任务说明、自动保存间隔），每 60 秒自动保存，离开页面前用 `sendBeacon` 兜底。教师端新增 `teacher/newhwadd` / `newhwedit` / `newhwshow`，可按环节打开「允许学生互看作品」（`Mission.Mshare`）与「大屏展示」（`Mission.Mshow`）。
+- **硬件模拟互看与大屏**：新增学生端 `student/hwsimgallery.aspx(.cs)`（本班作品列表）与 `student/hwsimview.aspx(.cs)`（只读预览，积木不可编辑、不能保存、不能连真机），教师端 `teacher/hwsimwall.aspx(.cs)` 提供 15 秒自动刷新的大屏展示；作品保存时同时落盘 `.mxml` 工程、生成的 MicroPython 代码与积木工作区 PNG 缩略图，`App_Code/Common/ViewPage.cs` 支持按缩略图预览 `Wtype=hwsim`。
 
 ### 问题修复
 - **新流程图保存失败**：保存请求补齐 `exml` 字段，避免服务端 `@Wdict` 未传值导致 SQL 报错；`Works.SaveGraph` 支持 `thumb`（画板方言 XML）与 `png`（base64）两种缩略图来源，并对宽高与空值做容错，旧客户端行为不变。
@@ -16,6 +18,7 @@
 
 ### 升级增强
 - **数据库迁移 1.9.4.26 / 1.9.4.27**：`Mission` 增加 `Mcode`（代码实例）、`Mflowgen`（学案级代码⇄流程图开关）、`Mstyle`（画板样式：0 标准 / 1 通用步骤）；均为幂等加列，未执行迁移时相关下拉项自动隐藏，老库可正常使用。
+- **数据库迁移 1.9.4.28**：`Mission` 增加 `Mshare`（允许学生互看作品）与 `Mshow`（允许大屏展示），由 `App_Code/Common/HwTask.cs` 单列按需读写；迁移未执行时两个开关自动禁用并提示，硬件模拟活动本身仍可正常使用。
 - **静态资源 MIME**：`web.config` 与 `web.config.docker` 补充 `.wasm`（`application/wasm`）与 `.mjs`（`text/javascript`），保证 IIS / Mono 下 Pyodide 与 ES Module 正常加载。
 
 ### 涉及文件
@@ -24,6 +27,8 @@
 - 画板与引擎：`flowchart/index.html`、`flowchart/cartoon.html`、`flowchart/pyodide-loader.js`、`flowchart/python-examples.js`、`pyodide/`（新增本地运行时）
 - 公共类与配置：`App_Code/Common/FlowTask.cs`（新增）、`App_Code/Common/XmlHelp.cs`、`App_Code/Bll/{Courses,Works}.cs`、`App_Code/Utility/{UpdateGrade,DbMigration}.cs`、`web.config`、`web.config.docker`
 - 测试：`Tests/unit/{pyodide-loader,python-examples,flowchart-asset-paths}.test.js`（新增 35 个用例，单元测试共 139 个全部通过）
+- 硬件模拟：`hwsim/`（新增工作台与 `vendor/blockly/`）、`hwsim/host-bridge.js`、`hwsim/host-bridge.css`（新增）、`student/hwsim.aspx(.cs)`、`student/uploadhwsim.ashx`、`student/hwsimgallery.aspx(.cs)`、`student/hwsimview.aspx(.cs)`、`teacher/newhwadd.aspx(.cs)`、`teacher/newhwedit.aspx(.cs)`、`teacher/newhwshow.aspx(.cs)`、`teacher/hwsimwall.aspx(.cs)`（新增）、`teacher/courseshow.aspx(.cs)`、`teacher/helper.aspx`、`teacher/start.aspx.cs`、`student/program.aspx.cs`、`student/Scm.master.cs`、`student/mytotal.aspx.cs`、`App_Code/Common/HwTask.cs`（新增）、`App_Code/Common/ViewPage.cs`、`App_Code/Bll/{Courses,Works}.cs`、`App_Code/Utility/{UpdateGrade,DbMigration}.cs`
+- 测试：`Tests/unit/hwsim-asset-paths.test.js`（新增 10 个用例）
 
 ## 2026-10-30 (v2.0.0.8)
 

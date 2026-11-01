@@ -336,6 +336,10 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                             ma.ImageUrl = "~/images/mxgraph.png";
                             ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
                             break;
+                        case "43"://硬件模拟
+                            ma.ImageUrl = "~/images/program.png";
+                            ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
+                            break;
                         case "11"://像素画
                             ApplyCustomActivityVisual(ma, "11");
                             ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;

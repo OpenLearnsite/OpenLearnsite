@@ -171,6 +171,9 @@ public partial class Student_program : System.Web.UI.Page
             case "42":
                 url = "~/student/newflowchart.aspx?lid=" + Lid;
                 break;
+            case "43":
+                url = "~/student/hwsim.aspx?lid=" + Lid;
+                break;
             case "11":
                 url = LearnSite.Common.CustomActivityCatalog.GetStudentEntryUrlByLid(Ltype, Lid);
                 break;

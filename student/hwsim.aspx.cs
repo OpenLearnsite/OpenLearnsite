@@ -1,0 +1,175 @@
+using System;
+using System.Text;
+using System.Web;
+
+/// <summary>
+/// 学生端「硬件模拟」薄壳页：
+/// 把 /hwsim/index.html 原样输出，只在 &lt;!--HW-CFG--&gt; 处注入本课配置
+/// （保存地址、返回地址、学案说明、已有工程 xml、自动保存间隔等）。
+/// 页面不带母版，是纯 HTML，不会吃到主题样式。
+/// </summary>
+public partial class Student_hwsim : System.Web.UI.Page
+{
+    protected void Page_Load(object sender, EventArgs e)
+    {
+        if (!LearnSite.Common.CookieHelp.IsStudentLogin())
+        {
+            LearnSite.Common.CookieHelp.JudgeStudentCookies();
+            return;
+        }
+        if (Request.QueryString["lid"] == null)
+        {
+            Response.Write("<script>alert('缺少学案参数');history.back();</script>");
+            Response.End();
+            return;
+        }
+        LearnSite.Common.CookieHelp.KickStudent();
+
+        int lid;
+        if (!int.TryParse(Request.QueryString["lid"], out lid))
+        {
+            Response.Write("<script>alert('学案参数不对');history.back();</script>");
+            Response.End();
+            return;
+        }
+
+        Response.Clear();
+        Response.ContentType = "text/html";
+        Response.ContentEncoding = Encoding.UTF8;
+        Response.Charset = "utf-8";
+        Response.Cache.SetCacheability(HttpCacheability.NoCache);
+        Response.Cache.SetNoStore();
+
+        string tpl;
+        try
+        {
+            tpl = System.IO.File.ReadAllText(Server.MapPath("~/hwsim/index.html"), Encoding.UTF8);
+        }
+        catch
+        {
+            Response.Write("<div style='padding:40px;font:16px/1.8 sans-serif'>找不到页面文件 <code>hwsim/index.html</code>，请确认站点已部署该目录。</div>");
+            Response.End();
+            return;
+        }
+
+        tpl = tpl.Replace("<!--HW-CFG-->", BuildConfig(lid));
+        Response.Write(tpl);
+        Response.End();
+    }
+
+    /// <summary>拼出 &lt;base&gt; + window.__HW_CFG = {...}</summary>
+    private string BuildConfig(int lid)
+    {
+        string backUrl = ResolveUrl("~/student/program.aspx") + "?lid=" + lid;
+        string saveUrl = ResolveUrl("~/student/uploadhwsim.ashx");
+        string caseTitle = "";
+        string caseHtml = "";
+        string xml = "";
+        string id = "";
+        string galleryUrl = "";
+        bool isTeacherPreview = false;
+
+        try
+        {
+            LearnSite.Model.Cook cook0 = new LearnSite.Model.Cook();
+            isTeacherPreview = cook0.Sid < 0;
+        }
+        catch { }
+
+        try
+        {
+            LearnSite.Model.ListMenu lmodel = new LearnSite.BLL.ListMenu().GetModel(lid);
+            if (lmodel != null && lmodel.Lcid.HasValue && lmodel.Lxid.HasValue)
+            {
+                int cid = lmodel.Lcid.Value;
+                int mid = lmodel.Lxid.Value;
+                id = cid + "-" + mid + "-" + lid;
+
+                LearnSite.Model.Mission model = new LearnSite.BLL.Mission().GetModel(mid);
+                if (model != null)
+                {
+                    caseTitle = model.Mtitle;
+                    caseHtml = HttpUtility.HtmlDecode(model.Mcontent);
+                }
+
+                // 只有教师在本环节打开「允许学生互看作品」时，才给学生看同学作品的入口
+                if (LearnSite.Common.HwTask.GetShare(mid) == 1)
+                {
+                    galleryUrl = ResolveUrl("~/student/hwsimgallery.aspx") + "?lid=" + lid;
+                }
+
+                try
+                {
+                    LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+                    LearnSite.Model.Works wmodel = new LearnSite.BLL.Works().GetModelByStu(mid, cook.Snum);
+                    if (wmodel != null)
+                    {
+                        string dict = wmodel.Wdict;
+                        string code = wmodel.Wcode;
+                        if (LooksLikeXml(dict)) xml = dict;
+                        else if (LooksLikeXml(code)) xml = code;
+                    }
+                }
+                catch { }
+            }
+        }
+        catch { }
+
+        StringBuilder sb = new StringBuilder();
+        sb.Append("<base href=\"").Append(ResolveUrl("~/hwsim/")).Append("\">");
+        sb.Append("<script>window.__HW_CFG={");
+        sb.Append("mode:'student',");
+        sb.Append("title:").Append(JsonStr(caseTitle)).Append(",");
+        sb.Append("saveUrl:").Append(JsonStr(saveUrl + "?id=" + id)).Append(",");
+        sb.Append("backUrl:").Append(JsonStr(backUrl)).Append(",");
+        sb.Append("caseTitle:").Append(JsonStr(caseTitle)).Append(",");
+        sb.Append("caseHtml:").Append(JsonStr(caseHtml)).Append(",");
+        sb.Append("xml:").Append(JsonStr(xml)).Append(",");
+        sb.Append("galleryUrl:").Append(JsonStr(galleryUrl)).Append(",");
+        sb.Append("autosaveSeconds:60,");
+        sb.Append("allowDevice:true,");
+        sb.Append("allowAI:false,");
+        sb.Append("allowExamples:true,");
+        sb.Append("allowOpenFile:true,");
+        sb.Append("allowSaveFile:true,");
+        sb.Append("readonly:false,");
+        sb.Append("isTeacherPreview:").Append(isTeacherPreview ? "true" : "false");
+        sb.Append("};</script>");
+        return sb.ToString();
+    }
+
+    /// <summary>Wdict / Wcode 里是否是一份 Blockly 工程（而不是纯 Python 代码）</summary>
+    private bool LooksLikeXml(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return false;
+        s = s.TrimStart();
+        return s.StartsWith("<") || s.IndexOf("mPythonType") >= 0;
+    }
+
+    /// <summary>转成 JS 字符串字面量（顺带转义 &lt; &gt; &amp;，防止 &lt;/script&gt; 提前闭合）</summary>
+    private string JsonStr(string s)
+    {
+        if (s == null) s = "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.Length; i++)
+        {
+            char c = s[i];
+            switch (c)
+            {
+                case '"': sb.Append("\\\""); break;
+                case '\\': sb.Append("\\\\"); break;
+                case '\r': break;
+                case '\n': sb.Append("\\n"); break;
+                case '\t': sb.Append("\\t"); break;
+                case '<': sb.Append("\\u003c"); break;
+                case '>': sb.Append("\\u003e"); break;
+                case '&': sb.Append("\\u0026"); break;
+                default:
+                    if (c < 32) sb.Append(' ');
+                    else sb.Append(c);
+                    break;
+            }
+        }
+        return "\"" + sb.ToString() + "\"";
+    }
+}

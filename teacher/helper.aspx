@@ -83,6 +83,16 @@
                                 <span class="helper-tool-link__title">积木编程</span>
                             </div>
                         </a>
+                        <a href="../hwsim/index.html" target="_blank" class="helper-tool-link">
+                            <div class="helper-tool-link__content">
+                                <img src="../images/vote.png" alt="" class="helper-tool-link__icon" />
+                                <span class="helper-tool-link__title">硬件模拟</span>
+                            </div>
+                            <div class="helper-tool-link__guide">
+                                <span class="helper-tool-link__badge">掌控板</span>
+                                <span class="helper-tool-link__note">积木生成 MicroPython，可虚拟仿真或在 Chromium 浏览器中连接真机上传。</span>
+                            </div>
+                        </a>
                         <a href="../mxgraph/index.html" target="_blank" class="helper-tool-link helper-tool-link--guided">
                             <div class="helper-tool-link__content">
                                 <img src="../images/mxgraph.png" alt="" class="helper-tool-link__icon" />

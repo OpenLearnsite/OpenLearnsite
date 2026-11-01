@@ -184,7 +184,7 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 case "13": case "14": case "15": case "16": case "17": case "18": case "19":
                 case "20": case "21": case "22": case "23": case "24": case "25": case "26":
                 case "27": case "28": case "29": case "30": case "31": case "32": case "33":
-                case "34": case "35": case "36": case "37": case "38": case "39": case "42":
+                case "34": case "35": case "36": case "37": case "38": case "39": case "42": case "43":
                     new LearnSite.BLL.Mission().DeleteMission(lxid);
                     lbll.Delete(Lid);
                     new LearnSite.BLL.Works().DeleteByLid(Lid);
@@ -293,6 +293,11 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                     img.ImageUrl = "~/images/mxgraph.png";
                     lbl.Text = "新流程";
                     hl.NavigateUrl = "newgraphshow.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid + Cold;
+                    break;
+                case "43"://硬件模拟（积木生成 MicroPython）
+                    img.ImageUrl = "~/images/program.png";
+                    lbl.Text = "硬件";
+                    hl.NavigateUrl = "newhwshow.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid + Cold;
                     break;
                 case "11"://像素画  
                     ApplyCustomActivityVisual(img, lbl, "11");
@@ -594,6 +599,16 @@ public partial class Teacher_courseshow : System.Web.UI.Page
         }
 
     }
+    protected void LinkButtonHwsim_Click(object sender, EventArgs e)
+    {
+        if (Request.QueryString["cid"] != null)
+        {
+            string Vcid = Request.QueryString["cid"].ToString();
+            string url = "~/teacher/newhwadd.aspx?mcid=" + Vcid;
+            Response.Redirect(url, true);
+        }
+
+    }
     protected void LinkButtonPixel_Click(object sender, EventArgs e)
     {
         if (Request.QueryString["cid"] != null)
@@ -835,6 +850,9 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 break;
             case "42"://新流程图
                 url = "newgraphedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "43"://硬件模拟
+                url = "newhwedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
                 break;
             case "12"://网页
                 url = "htmledit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
