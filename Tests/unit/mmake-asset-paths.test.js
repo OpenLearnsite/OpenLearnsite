@@ -2,20 +2,20 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const INDEX = 'hwsim/index.html';
+const INDEX = 'mmake/index.html';
 const SHELL = 'student/hwsim.aspx.cs';
 const VIEW = 'student/hwsimview.aspx.cs';
-const BRIDGE = 'hwsim/host-bridge.js';
-const TEXTBOOK = 'hwsim/js/textbook-examples.js';
-const PY2BLOCKS = 'hwsim/js/py2blocks.js';
-const XFYUN_JS = 'hwsim/js/xfyun.js';
+const BRIDGE = 'mmake/host-bridge.js';
+const TEXTBOOK = 'mmake/js/textbook-examples.js';
+const PY2BLOCKS = 'mmake/js/py2blocks.js';
+const XFYUN_JS = 'mmake/js/xfyun.js';
 
 /**
- * 硬件模拟的学生页是一个「薄壳」：student/hwsim.aspx.cs 读出 hwsim/index.html
+ * 硬件模拟的学生页是一个「薄壳」：student/hwsim.aspx.cs 读出 mmake/index.html
  * 原文后注入 window.__HW_CFG，再由 host-bridge.js 接管保存 / 只读 / 入口隐藏。
  * 这里守住三条最容易回归的约定：
  *   1) index.html 必须保留占位注释，否则服务端注入会落空；
- *   2) 薄壳必须注入 <base href=".../hwsim/">，否则裸相对路径在 /student/ 下会 404；
+ *   2) 薄壳必须注入 <base href=".../mmake/">，否则裸相对路径在 /student/ 下会 404；
  *   3) host-bridge.js 仍然是「读 __HW_CFG + 定时保存 + 载入 mxml」的实现。
  */
 function assetsOf(html) {
@@ -28,11 +28,11 @@ function assetsOf(html) {
 
   return urls.map((url) => ({
     url,
-    path: new URL(url, 'http://localhost/hwsim/index.html').pathname,
+    path: new URL(url, 'http://localhost/mmake/index.html').pathname,
   }));
 }
 
-describe('硬件模拟静态资源：hwsim/ 目录', () => {
+describe('硬件模拟静态资源：mmake/ 目录', () => {
   const html = fs.readFileSync(INDEX, 'utf8');
 
   it('保留了服务端注入用的占位注释', () => {
@@ -45,25 +45,25 @@ describe('硬件模拟静态资源：hwsim/ 目录', () => {
     expect(urls.some((url) => url.startsWith('host-bridge.css'))).toBe(true);
   });
 
-  it('引用的本地资源在 hwsim/ 下真实存在', () => {
+  it('引用的本地资源在 mmake/ 下真实存在', () => {
     assetsOf(html).forEach((item) => {
-      const file = item.path.replace(/^\/hwsim\//, 'hwsim/');
+      const file = item.path.replace(/^\/mmake\//, 'mmake/');
       expect(fs.existsSync(file), item.url + ' 不存在').toBe(true);
     });
   });
 
-  it('资源路径全部相对 hwsim/ 根（配合薄壳注入的 <base>）', () => {
+  it('资源路径全部相对 mmake/ 根（配合薄壳注入的 <base>）', () => {
     assetsOf(html).forEach((item) => {
-      expect(item.path.startsWith('/hwsim/'), item.url + ' 不在 hwsim/ 下').toBe(true);
+      expect(item.path.startsWith('/mmake/'), item.url + ' 不在 mmake/ 下').toBe(true);
     });
   });
 });
 
 describe('学生端薄壳页：student/hwsim.aspx.cs 与 hwsimview.aspx.cs', () => {
-  it('薄壳注入 <base href> 指向 /hwsim/ 并替换占位注释', () => {
+  it('薄壳注入 <base href> 指向 /mmake/ 并替换占位注释', () => {
     const cs = fs.readFileSync(SHELL, 'utf8');
     expect(cs).toContain('<!--HW-CFG-->');
-    expect(cs).toContain('ResolveUrl("~/hwsim/")');
+    expect(cs).toContain('ResolveUrl("~/mmake/")');
     expect(cs).toContain('window.__HW_CFG');
     expect(cs).toContain('Response.Write(tpl)');
   });
@@ -91,7 +91,7 @@ describe('学生端薄壳页：student/hwsim.aspx.cs 与 hwsimview.aspx.cs', () 
 
   it('只读预览页复用同一份画板并强制只读', () => {
     const cs = fs.readFileSync(VIEW, 'utf8');
-    expect(cs).toContain('~/hwsim/index.html');
+    expect(cs).toContain('~/mmake/index.html');
     expect(cs).toContain('readonly:true');
     expect(cs).toContain('saveUrl:\'\'');
   });
@@ -133,7 +133,7 @@ describe('宿主桥 host-bridge.js', () => {
  * 关键约定是「每条示例都能被 Py2Blocks 反解成积木」——
  * 数据写错一个语法，学生在课堂上就只能看到一坨代码，所以这里真跑一遍反解。
  */
-describe('教材示例：hwsim/js/textbook-examples.js', () => {
+describe('教材示例：mmake/js/textbook-examples.js', () => {
   const ctx = vm.createContext({ });
   ctx.window = ctx;
   vm.runInContext(fs.readFileSync(TEXTBOOK, 'utf8'), ctx);

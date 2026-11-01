@@ -4,7 +4,7 @@ using System.Web;
 
 /// <summary>
 /// 学生「只读预览」薄壳页：把某件硬件模拟作品（另一名同学保存的）以只读方式打开。
-/// 复用 /hwsim/index.html，注入 readonly 配置，积木不可编辑、不能保存、不能连真机。
+/// 复用 /mmake/index.html，注入 readonly 配置，积木不可编辑、不能保存、不能连真机。
 /// 只给同班同学看，且要求本环节教师已打开「允许学生互看作品」。
 /// </summary>
 public partial class Student_hwsimview : System.Web.UI.Page
@@ -59,11 +59,11 @@ public partial class Student_hwsimview : System.Web.UI.Page
         string tpl;
         try
         {
-            tpl = System.IO.File.ReadAllText(Server.MapPath("~/hwsim/index.html"), Encoding.UTF8);
+            tpl = System.IO.File.ReadAllText(Server.MapPath("~/mmake/index.html"), Encoding.UTF8);
         }
         catch
         {
-            Response.Write("<div style='padding:40px;font:16px/1.8 sans-serif'>找不到页面文件 <code>hwsim/index.html</code>，请确认站点已部署该目录。</div>");
+            Response.Write("<div style='padding:40px;font:16px/1.8 sans-serif'>找不到页面文件 <code>mmake/index.html</code>，请确认站点已部署该目录。</div>");
             Response.End();
             return;
         }
@@ -82,7 +82,7 @@ public partial class Student_hwsimview : System.Web.UI.Page
             : ResolveUrl("~/student/myinfo.aspx");
 
         StringBuilder sb = new StringBuilder();
-        sb.Append("<base href=\"").Append(ResolveUrl("~/hwsim/")).Append("\">");
+        sb.Append("<base href=\"").Append(ResolveUrl("~/mmake/")).Append("\">");
         sb.Append("<script>window.__HW_CFG={");
         sb.Append("mode:'view',");
         sb.Append("title:").Append(JsonStr(title)).Append(",");

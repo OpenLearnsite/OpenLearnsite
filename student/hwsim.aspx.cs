@@ -4,7 +4,7 @@ using System.Web;
 
 /// <summary>
 /// 学生端「硬件模拟」薄壳页：
-/// 把 /hwsim/index.html 原样输出，只在 &lt;!--HW-CFG--&gt; 处注入本课配置
+/// 把 /mmake/index.html 原样输出，只在 &lt;!--HW-CFG--&gt; 处注入本课配置
 /// （保存地址、返回地址、学案说明、已有工程 xml、自动保存间隔等）。
 /// 页面不带母版，是纯 HTML，不会吃到主题样式。
 /// </summary>
@@ -43,11 +43,11 @@ public partial class Student_hwsim : System.Web.UI.Page
         string tpl;
         try
         {
-            tpl = System.IO.File.ReadAllText(Server.MapPath("~/hwsim/index.html"), Encoding.UTF8);
+            tpl = System.IO.File.ReadAllText(Server.MapPath("~/mmake/index.html"), Encoding.UTF8);
         }
         catch
         {
-            Response.Write("<div style='padding:40px;font:16px/1.8 sans-serif'>找不到页面文件 <code>hwsim/index.html</code>，请确认站点已部署该目录。</div>");
+            Response.Write("<div style='padding:40px;font:16px/1.8 sans-serif'>找不到页面文件 <code>mmake/index.html</code>，请确认站点已部署该目录。</div>");
             Response.End();
             return;
         }
@@ -143,7 +143,7 @@ public partial class Student_hwsim : System.Web.UI.Page
         catch { }
 
         StringBuilder sb = new StringBuilder();
-        sb.Append("<base href=\"").Append(ResolveUrl("~/hwsim/")).Append("\">");
+        sb.Append("<base href=\"").Append(ResolveUrl("~/mmake/")).Append("\">");
         sb.Append("<script>window.__HW_CFG={");
         sb.Append("mode:'student',");
         sb.Append("title:").Append(JsonStr(caseTitle)).Append(",");

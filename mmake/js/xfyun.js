@@ -53,7 +53,7 @@
    * 授课教师 Teacher.Txfyun 里存的凭据写成 window.__HW_CFG.xfyun
    *（字符串或对象）。服务端凭据优先于 localStorage：学生不填 Key，
    * 也不应该把老师的 Key 落到自己的浏览器存储里。
-   * 直接访问 /hwsim/index.html（帮助中心静态入口）时没有 __HW_CFG，
+   * 直接访问 /mmake/index.html（帮助中心静态入口）时没有 __HW_CFG，
    * 仍按原来的 localStorage / 内置默认值走。
    * ============================================================ */
   function hostCreds() {

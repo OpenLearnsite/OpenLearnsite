@@ -83,7 +83,7 @@
                                 <span class="helper-tool-link__title">积木编程</span>
                             </div>
                         </a>
-                        <a href="../hwsim/index.html" target="_blank" class="helper-tool-link">
+                        <a href="../mmake/index.html" target="_blank" class="helper-tool-link">
                             <div class="helper-tool-link__content">
                                 <img src="../images/vote.png" alt="" class="helper-tool-link__icon" />
                                 <span class="helper-tool-link__title">硬件模拟</span>
