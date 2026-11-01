@@ -7,7 +7,7 @@
  *      页面内资源通过 <base href="../mmake/"> 解析。
  *
  * 本桥只做「宿主相关」的事，不改动 Mmake 自身的积木、仿真与舞台逻辑：
- *   · 顶部「保存到平台 / 返回课程 / 任务说明」按钮
+ *   · 顶部「在线保存 / 返回学案 / 查看学案」按钮
  *   · 载入本课已有工程（mxml）与拓展设备
  *   · 每 N 秒自动保存（默认 60 秒）
  *   · 按配置隐藏「连接设备 / 上传到硬件 / AI 设置」等入口
@@ -91,7 +91,7 @@
     if (!group) return;
 
     if (cfg('saveUrl', '') && !cfg('readonly', false)) {
-      var btnSave = el('button', 'tb-btn primary', '💾 保存到平台');
+      var btnSave = el('button', 'tb-btn primary', '💾 在线保存');
       btnSave.id = 'mmake-save';
       btnSave.title = '把积木工程与工作区截图保存到本课作品库';
       btnSave.addEventListener('click', function () { save('manual'); });
@@ -99,7 +99,7 @@
     }
 
     if (cfg('caseHtml', '')) {
-      var btnCase = el('button', 'tb-btn', '📋 任务说明');
+      var btnCase = el('button', 'tb-btn', '📋 查看学案');
       btnCase.id = 'mmake-case';
       btnCase.addEventListener('click', showCase);
       group.appendChild(btnCase);
@@ -117,7 +117,7 @@
     }
 
     if (cfg('backUrl', '')) {
-      var btnBack = el('button', 'tb-btn', '← 返回课程');
+      var btnBack = el('button', 'tb-btn', '← 返回学案');
       btnBack.id = 'mmake-back';
       btnBack.addEventListener('click', function () {
         flush(true);
