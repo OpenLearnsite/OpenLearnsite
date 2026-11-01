@@ -16,6 +16,7 @@
 - **HW 前缀统一为 Mmake**：宿主配置占位改为 `<!--MMAKE-CFG-->`、注入对象改为 `window.__MMAKE_CFG`；`App_Code/Common/HwTask.cs` 更名为 `MmakeTask.cs`（类名同步）；`host-bridge.js` 对外接口 `HW` 改为 `Mmake`；宿主桥的 `hw-*` DOM id / CSS 类与 `wirelib.js` 的 `hwThumb` 一并改为 `mmake-*` / `mmakeThumb`。
 - **学生端入口精简**：`student/mmake.aspx` 隐藏「示例」「教材」与「同学作品」三个入口（`allowExamples:false`，`galleryUrl` 保持为空），教师示例也不再注入；`mmakegallery.aspx` 与 `mmakeview.aspx` 仍可按原链接直接访问。
 - **顶栏按钮文案**：`host-bridge.js` 的「任务说明」「返回课程」「保存到平台」分别改为「查看学案」「返回学案」「在线保存」。
+- **空白新工程引导**：学生首次进入且本课还没有作品时，画布保持空白，中央显示「从左侧拖入积木开始搭建」提示；放下第一块积木后提示自动消失，只读展示页不显示该提示。
 
 ### 问题修复
 - **新流程图保存失败**：保存请求补齐 `exml` 字段，避免服务端 `@Wdict` 未传值导致 SQL 报错；`Works.SaveGraph` 支持 `thumb`（画板方言 XML）与 `png`（base64）两种缩略图来源，并对宽高与空值做容错，旧客户端行为不变。

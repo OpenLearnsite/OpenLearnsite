@@ -297,6 +297,7 @@
     var xml = cfg('xml', '');
     if (!xml) {
       log('本课还没有保存过硬件模拟作品，开始一个新工程', 'log-info');
+      if (cfg('mode', '') === 'student' && !cfg('readonly', false)) showEmptyHint();
       return;
     }
     try {
@@ -314,6 +315,24 @@
     } catch (e) {
       log('载入作品失败：' + e.message, 'log-err');
     }
+  }
+
+  /* 空白新工程：在画布中央显示轻量引导，学生放下第一块积木后自动消失 */
+  function showEmptyHint() {
+    var pane = $('center-pane');
+    if (!pane || $('mmake-empty-hint')) return;
+    var hint = el('div', 'mmake-empty-hint');
+    hint.id = 'mmake-empty-hint';
+    hint.innerHTML = '<strong>从左侧拖入积木开始搭建</strong>' +
+      '<span>先点「查看学案」了解本课任务，完成后点「在线保存」</span>';
+    pane.appendChild(hint);
+
+    var off = ws.addChangeListener(function () {
+      if (ws.getTopBlocks(false).length > 0) {
+        if (hint.parentNode) hint.parentNode.removeChild(hint);
+        ws.removeChangeListener(off);
+      }
+    });
   }
 
   function connectDevices() {

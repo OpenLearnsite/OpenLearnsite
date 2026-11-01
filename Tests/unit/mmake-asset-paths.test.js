@@ -126,6 +126,13 @@ describe('宿主桥 host-bridge.js', () => {
     expect(js).toContain('TEXTBOOK_GROUPS');
     expect(js).toContain('tb-off');
   });
+
+  it('空白新工程显示画布引导，放下积木后移除', () => {
+    const css = fs.readFileSync('mmake/host-bridge.css', 'utf8');
+    expect(js).toContain('showEmptyHint');
+    expect(js).toContain('mmake-empty-hint');
+    expect(css).toContain('.mmake-empty-hint');
+  });
 });
 
 /**
