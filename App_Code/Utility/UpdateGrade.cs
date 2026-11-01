@@ -4537,5 +4537,26 @@ CREATE TABLE [dbo].[SigninScore](
                 DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Mission] ADD [Mshow] INT NULL");
             }
         }
+
+        /// <summary>
+        /// 1.9.4.29 —— Teacher.Txfyun：硬件模拟「讯飞 AI 技能」凭据（按教师账号存）
+        ///
+        /// 老师在一个地方填好自己的讯飞 APPID 与三套 APIKey/APISecret，
+        /// 学生进入该老师学案的硬件模拟时，由服务端把凭据注入页面，
+        /// 学生不用（也不该）自己填 Key。
+        ///
+        /// 存 JSON 文本：
+        ///   {"appId":"…","speech":{"apiKey":"…","apiSecret":"…"},
+        ///    "text":{…},"image":{…}}
+        /// 只加列，不登记进 Model/Dal；迁移未跑时 XfyunTask 安全降级。
+        /// </summary>
+        public static void UpdateTable19429()
+        {
+            if (!DbHelperSQL.TabExists("Teacher")) { return; }
+            if (!DbHelperSQL.ColumnExists("Teacher", "Txfyun"))
+            {
+                DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Teacher] ADD [Txfyun] NVARCHAR(MAX) NULL");
+            }
+        }
     }
 }

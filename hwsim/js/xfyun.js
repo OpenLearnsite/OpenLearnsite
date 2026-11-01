@@ -46,9 +46,51 @@
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
+  /* ============================================================
+   * 一之二、宿主注入的凭据（按教师账号存库）
+   *
+   * 学生在平台里打开硬件模拟时，student/hwsim.aspx.cs 会把
+   * 授课教师 Teacher.Txfyun 里存的凭据写成 window.__HW_CFG.xfyun
+   *（字符串或对象）。服务端凭据优先于 localStorage：学生不填 Key，
+   * 也不应该把老师的 Key 落到自己的浏览器存储里。
+   * 直接访问 /hwsim/index.html（帮助中心静态入口）时没有 __HW_CFG，
+   * 仍按原来的 localStorage / 内置默认值走。
+   * ============================================================ */
+  function hostCreds() {
+    try {
+      var cfg = global.__HW_CFG || {};
+      var inj = cfg.xfyun;
+      if (!inj) return null;
+      if (typeof inj === 'string') inj = JSON.parse(inj);
+      if (!inj || typeof inj !== 'object' || !inj.appId) return null;
+      return inj;
+    } catch (e) {
+      return null;
+    }
+  }
+
   /* 读用户自定义凭据，与默认值合并 */
   function creds() {
     var base = clone(DEFAULT_CREDS);
+
+    /* 1) 宿主注入的教师凭据：整份使用，不与学生本地存值混拼，
+          避免出现「老师 appId + 学生 apiKey」这种对不上的组合 */
+    var host = hostCreds();
+    if (host) {
+      base.appId = host.appId;
+      ['speech', 'text', 'image'].forEach(function (k) {
+        if (host[k] && host[k].apiKey) {
+          base[k].apiKey = host[k].apiKey;
+          base[k].apiSecret = host[k].apiSecret || '';
+        }
+      });
+      base.custom = true;
+      base.fromHost = true;
+      return base;
+    }
+
+    /* 2) 浏览器里自己填的凭据 */
+
     var saved = null;
     try { saved = ZKB.Store && ZKB.Store.getLocal(LS_KEY); }
     catch (e) { saved = null; }

@@ -193,6 +193,7 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.26", Description = "Mission 增加 Mcode（代码实例）/Mflowgen（学案级代码⇄流程图开关）", Apply = UpdateGrade.UpdateTable19426 },
             new MigrationEntry { Version = "1.9.4.27", Description = "Mission 增加 Mstyle（新流程图学案级画板样式：0 标准 / 1 卡通式）", Apply = UpdateGrade.UpdateTable19427 },
             new MigrationEntry { Version = "1.9.4.28", Description = "Mission 增加 Mshare/Mshow（硬件模拟学案：学生互看作品 / 大屏展示开关）", Apply = UpdateGrade.UpdateTable19428 },
+            new MigrationEntry { Version = "1.9.4.29", Description = "Teacher 增加 Txfyun（硬件模拟讯飞 AI 凭据，按教师账号）", Apply = UpdateGrade.UpdateTable19429 },
         };
 
         // ---------------------------------------------------------------

@@ -69,6 +69,7 @@ public partial class Student_hwsim : System.Web.UI.Page
         string exampleName = "";
         string id = "";
         string galleryUrl = "";
+        string xfyunJson = "";
         bool isTeacherPreview = false;
 
         try
@@ -105,6 +106,18 @@ public partial class Student_hwsim : System.Web.UI.Page
                         catch { }
                     }
                 }
+
+                // 讯飞 AI 凭据按「授课教师账号」取：课程 → Chid → Teacher.Txfyun
+                // 学生端不填 Key，服务端注入后前端直接使用（迁移未跑时为空，AI 退回模拟）
+                try
+                {
+                    LearnSite.Model.Courses cmodel = new LearnSite.BLL.Courses().GetModel(cid);
+                    if (cmodel != null && cmodel.Chid.HasValue && cmodel.Chid.Value > 0)
+                    {
+                        xfyunJson = LearnSite.Common.XfyunTask.Get(cmodel.Chid.Value);
+                    }
+                }
+                catch { }
 
                 // 只有教师在本环节打开「允许学生互看作品」时，才给学生看同学作品的入口
                 if (LearnSite.Common.HwTask.GetShare(mid) == 1)
@@ -143,8 +156,12 @@ public partial class Student_hwsim : System.Web.UI.Page
         sb.Append("exampleName:").Append(JsonStr(exampleName)).Append(",");
         sb.Append("galleryUrl:").Append(JsonStr(galleryUrl)).Append(",");
         sb.Append("autosaveSeconds:60,");
+        sb.Append("xfyun:").Append(JsonStr(xfyunJson)).Append(",");
         sb.Append("allowDevice:true,");
-        sb.Append("allowAI:false,");
+        // 能力总开关：有教师凭据时 AI 积木可直接调用真实接口；
+        // 学生不显示「⚙ AI 设置」（凭据由服务端注入，学生不该也不能改）
+        sb.Append("allowAI:true,");
+        sb.Append("allowAIConfig:false,");
         sb.Append("allowExamples:true,");
         sb.Append("allowOpenFile:true,");
         sb.Append("allowSaveFile:true,");

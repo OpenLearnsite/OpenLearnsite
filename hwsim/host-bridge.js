@@ -60,6 +60,7 @@
     applyTitle();
     buildHostBar();
     applyPermissions();
+    applyCapabilities();
     injectTeacherExample();
     bindDirty();
     bindAutosave();
@@ -147,7 +148,13 @@
       hide('btn-connect');
       hide('btn-upload');
     }
-    if (!cfg('allowAI', false)) {
+    /* allowAI      —— 能力总开关：关闭时 AI 积木退回模拟演示
+       allowAIConfig —— 是否显示「⚙ AI 设置」（默认跟随 allowAI）
+       学生端把凭据交给服务端注入，因此 allowAI:true + allowAIConfig:false：
+       AI 能用，但学生看不到、也改不了 Key。 */
+    var allowAI = cfg('allowAI', false);
+    var allowAIConfig = cfg('allowAIConfig', allowAI);
+    if (!allowAI || !allowAIConfig) {
       hide('btn-ai-cfg');
       hide('ai-cfg-mask');
     }
@@ -166,6 +173,24 @@
   function hide(id) {
     var n = $(id);
     if (n) n.style.display = 'none';
+  }
+
+  /* ---------------- 能力自检 ---------------- */
+  /* 教材示例：发布版数据文件是空的，有数据才把入口从 .tb-off 里放出来 */
+  function applyCapabilities() {
+    var tbBtn = $('btn-textbook');
+    var tbWrap = tbBtn ? tbBtn.parentNode : null;
+    if (tbWrap && tbWrap.classList) {
+      var groups = ZKB.TEXTBOOK_GROUPS;
+      if (groups && groups.length) tbWrap.classList.remove('tb-off');
+      else tbWrap.classList.add('tb-off');
+    }
+
+    /* WebSerial 只在安全上下文可用：https 或 localhost，且仅 Chromium 系浏览器 */
+    if (cfg('allowDevice', true) && !(navigator && navigator.serial)) {
+      log('当前浏览器不支持串口：请用 Chrome / Edge，并通过 https 或 localhost 访问，' +
+        '否则「连接设备 / 上传到硬件」不可用（虚拟仿真和舞台不受影响）', 'log-warn');
+    }
   }
 
   /* ---------------- 教师上传的示例工程 ---------------- */

@@ -9,6 +9,9 @@
 - **教师端入口与全局开关**：`teacher/helper.aspx` 静态链接新增「通用步骤」「新流程图」；`teacher/courseshow.aspx` 支持新建、查看、删除与编辑 Ltype=42 活动；`manager/setting.aspx` 新增「代码 ⇄ 流程图」全局开关（`website.xml` 的 `EnableFlowGen`，2 双向 / 1 只流程图→代码 / 0 都关闭）。
 - **硬件模拟课堂类型（Ltype=43）**：新增 `hwsim/` 静态工作台（Blockly 积木生成 MicroPython，支持虚拟仿真、舞台与 Chromium 浏览器 WebSerial 连真机上传）与 `hwsim/host-bridge.js` 平台宿主桥；学生端 `student/hwsim.aspx(.cs)` 以薄壳方式注入 `window.__HW_CFG`（工程、保存地址、返回地址、任务说明、自动保存间隔），每 60 秒自动保存，离开页面前用 `sendBeacon` 兜底。教师端新增 `teacher/newhwadd` / `newhwedit` / `newhwshow`，可按环节打开「允许学生互看作品」（`Mission.Mshare`）与「大屏展示」（`Mission.Mshow`）；教师上传的示例工程会出现在学生端「示例」菜单，自动保存按固定文件名覆盖，不随 60 秒保存累积旧文件。
 - **硬件模拟互看与大屏**：新增学生端 `student/hwsimgallery.aspx(.cs)`（本班作品列表）与 `student/hwsimview.aspx(.cs)`（只读预览，积木不可编辑、不能保存、不能连真机），教师端 `teacher/hwsimwall.aspx(.cs)` 提供 15 秒自动刷新的大屏展示；作品保存时同时落盘 `.mxml` 工程、生成的 MicroPython 代码与积木工作区 PNG 缩略图，`App_Code/Common/ViewPage.cs` 支持按缩略图预览 `Wtype=hwsim`。
+- **硬件模拟 v2：教材示例**：补齐 `hwsim/js/textbook-examples.js`，按湘科版六年级上册（认识掌控板、传感器探秘、智能控制）与下册（智能小车、创意作品、综合实践）编排 18 个活动，共 6 个单元；示例以 MicroPython 源码存储，载入时由 `ZKB.Py2Blocks.parse` 反解成积木，学生可直接修改、运行或上传真机。示例内容为项目组自建，教师可按教材逐条校对。有数据时顶部「教材 ▾」入口自动放出（`host-bridge.js` 的 `applyCapabilities`），数据为空时保持隐藏。
+- **硬件模拟 v2：讯飞 AI 按教师账号配置**：新增教师端 `teacher/xfyun.aspx(.cs)`「讯飞 AI 技能设置」，按教师账号保存 APPID 与语音/文字/图像三组 APIKey、APISecret；学生进入该教师的硬件模拟学案时，`student/hwsim.aspx.cs` 按「学案 → 课程 `Chid` → `Teacher.Txfyun`」取出凭据并以 `window.__HW_CFG.xfyun` 注入，`hwsim/js/xfyun.js` 优先使用宿主凭据（不落学生浏览器存储）；学生端 `allowAI:true` 可真实调用 AI 能力，同时 `allowAIConfig:false` 隐藏「⚙ AI 设置」入口，避免学生看到或改动教师的 Key。
+- **硬件模拟 v2：WebSerial 真机与 3D 视图**：`hwsim/js/serial-link.js`（连接、raw REPL、上传运行）与 `hwsim/js/board3d.js`（3D 掌控板 + 扩展板 + 拖拽连线）已随工作台提供；`host-bridge.js` 新增能力自检，在 `navigator.serial` 不可用时记录「请用 Chrome / Edge 且 https 或 localhost」提示，虚拟仿真与舞台不受影响。
 
 ### 问题修复
 - **新流程图保存失败**：保存请求补齐 `exml` 字段，避免服务端 `@Wdict` 未传值导致 SQL 报错；`Works.SaveGraph` 支持 `thumb`（画板方言 XML）与 `png`（base64）两种缩略图来源，并对宽高与空值做容错，旧客户端行为不变。
@@ -19,6 +22,7 @@
 ### 升级增强
 - **数据库迁移 1.9.4.26 / 1.9.4.27**：`Mission` 增加 `Mcode`（代码实例）、`Mflowgen`（学案级代码⇄流程图开关）、`Mstyle`（画板样式：0 标准 / 1 通用步骤）；均为幂等加列，未执行迁移时相关下拉项自动隐藏，老库可正常使用。
 - **数据库迁移 1.9.4.28**：`Mission` 增加 `Mshare`（允许学生互看作品）与 `Mshow`（允许大屏展示），由 `App_Code/Common/HwTask.cs` 单列按需读写；迁移未执行时两个开关自动禁用并提示，硬件模拟活动本身仍可正常使用。
+- **数据库迁移 1.9.4.29**：`Teacher` 增加 `Txfyun`（NVARCHAR(MAX)，按教师账号存讯飞 AI 凭据 JSON），由 `App_Code/Common/XfyunTask.cs` 单列按需读写；迁移未执行时教师端「讯飞 AI 设置」提示并禁用保存，学生端 AI 退回模拟演示，硬件模拟其余功能不受影响。
 - **静态资源 MIME**：`web.config` 与 `web.config.docker` 补充 `.wasm`（`application/wasm`）与 `.mjs`（`text/javascript`），保证 IIS / Mono 下 Pyodide 与 ES Module 正常加载。
 
 ### 涉及文件
@@ -28,7 +32,8 @@
 - 公共类与配置：`App_Code/Common/FlowTask.cs`（新增）、`App_Code/Common/XmlHelp.cs`、`App_Code/Bll/{Courses,Works}.cs`、`App_Code/Utility/{UpdateGrade,DbMigration}.cs`、`web.config`、`web.config.docker`
 - 测试：`Tests/unit/{pyodide-loader,python-examples,flowchart-asset-paths}.test.js`（新增 35 个用例，单元测试共 139 个全部通过）
 - 硬件模拟：`hwsim/`（新增工作台与 `vendor/blockly/`）、`hwsim/host-bridge.js`、`hwsim/host-bridge.css`（新增）、`student/hwsim.aspx(.cs)`、`student/uploadhwsim.ashx`、`student/hwsimgallery.aspx(.cs)`、`student/hwsimview.aspx(.cs)`、`teacher/newhwadd.aspx(.cs)`、`teacher/newhwedit.aspx(.cs)`、`teacher/newhwshow.aspx(.cs)`、`teacher/hwsimwall.aspx(.cs)`（新增）、`teacher/courseshow.aspx(.cs)`、`teacher/helper.aspx`、`teacher/start.aspx.cs`、`student/program.aspx.cs`、`student/Scm.master.cs`、`student/mytotal.aspx.cs`、`App_Code/Common/HwTask.cs`（新增）、`App_Code/Common/ViewPage.cs`、`App_Code/Bll/{Courses,Works}.cs`、`App_Code/Utility/{UpdateGrade,DbMigration}.cs`
-- 测试：`Tests/unit/hwsim-asset-paths.test.js`（新增 10 个用例）
+- 硬件模拟 v2：`hwsim/js/textbook-examples.js`（教材示例数据）、`hwsim/js/xfyun.js`（宿主凭据优先）、`hwsim/host-bridge.js`（`allowAIConfig` 与能力自检）、`hwsim/index.html`、`student/hwsim.aspx.cs`、`teacher/xfyun.aspx(.cs)`（新增）、`teacher/helper.aspx`、`App_Code/Common/XfyunTask.cs`（新增）、`App_Code/Utility/{UpdateGrade,DbMigration}.cs`
+- 测试：`Tests/unit/hwsim-asset-paths.test.js`（共 22 个用例，单元测试共 161 个全部通过）
 
 ## 2026-10-30 (v2.0.0.8)
 

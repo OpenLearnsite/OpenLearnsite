@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
+import vm from 'node:vm';
 
 const INDEX = 'hwsim/index.html';
 const SHELL = 'student/hwsim.aspx.cs';
 const VIEW = 'student/hwsimview.aspx.cs';
 const BRIDGE = 'hwsim/host-bridge.js';
+const TEXTBOOK = 'hwsim/js/textbook-examples.js';
+const PY2BLOCKS = 'hwsim/js/py2blocks.js';
+const XFYUN_JS = 'hwsim/js/xfyun.js';
 
 /**
  * 硬件模拟的学生页是一个「薄壳」：student/hwsim.aspx.cs 读出 hwsim/index.html
@@ -110,5 +114,115 @@ describe('宿主桥 host-bridge.js', () => {
   it('从工作区 SVG 生成缩略图', () => {
     expect(js).toContain('svgToPng');
     expect(js).toContain("toDataURL('image/png')");
+  });
+
+  it('AI 能力与 AI 设置入口分别受 allowAI / allowAIConfig 控制', () => {
+    expect(js).toContain('allowAIConfig');
+    expect(js).toContain('btn-ai-cfg');
+    expect(js).toContain('ai-cfg-mask');
+  });
+
+  it('教材入口只在有示例数据时放出（.tb-off）', () => {
+    expect(js).toContain('TEXTBOOK_GROUPS');
+    expect(js).toContain('tb-off');
+  });
+});
+
+/**
+ * 教材（湘科版六年级）示例：v2 由项目组自建数据。
+ * 关键约定是「每条示例都能被 Py2Blocks 反解成积木」——
+ * 数据写错一个语法，学生在课堂上就只能看到一坨代码，所以这里真跑一遍反解。
+ */
+describe('教材示例：hwsim/js/textbook-examples.js', () => {
+  const ctx = vm.createContext({ });
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(TEXTBOOK, 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(PY2BLOCKS, 'utf8'), ctx);
+  const ZKB = ctx.ZKB;
+
+  it('导出目录与源码读取接口', () => {
+    expect(Array.isArray(ZKB.TEXTBOOK_GROUPS)).toBe(true);
+    expect(ZKB.TEXTBOOK_GROUPS.length).toBeGreaterThan(0);
+    expect(typeof ZKB.TEXTBOOK_PY).toBe('function');
+  });
+
+  it('覆盖六年级上、下册并给出单元与活动', () => {
+    const books = ZKB.TEXTBOOK_GROUPS.map((g) => g.book);
+    expect(books).toContain('六年级上册');
+    expect(books).toContain('六年级下册');
+    ZKB.TEXTBOOK_GROUPS.forEach((g) => {
+      expect(g.unit).toBeTruthy();
+      expect(g.items.length).toBeGreaterThan(0);
+      g.items.forEach((it) => {
+        expect(it.act).toBeTruthy();
+        expect(it.file).toMatch(/\.py$/);
+      });
+    });
+  });
+
+  it('每个活动的源码都存在，且能反解成积木（不降级成整段代码）', () => {
+    ZKB.TEXTBOOK_GROUPS.forEach((g) => {
+      g.items.forEach((it) => {
+        const py = ZKB.TEXTBOOK_PY(it.file);
+        expect(py, it.file + ' 源码缺失').toBeTruthy();
+        const xml = ZKB.Py2Blocks._xmlOf(py);
+        expect(xml.startsWith('ERR'), it.file + ' 反解失败：' + xml).toBe(false);
+        expect(xml.length, it.file + ' 没有生成积木').toBeGreaterThan(0);
+      });
+    });
+  });
+});
+
+/**
+ * 讯飞 AI 凭据：按教师账号存库（Teacher.Txfyun），学生端由服务端注入。
+ */
+describe('讯飞 AI 凭据：按教师账号', () => {
+  const shell = fs.readFileSync(SHELL, 'utf8');
+  const view = fs.readFileSync(VIEW, 'utf8');
+
+  it('数据库迁移 1.9.4.29 给 Teacher 增加 Txfyun 列', () => {
+    const grade = fs.readFileSync('App_Code/Utility/UpdateGrade.cs', 'utf8');
+    expect(grade).toContain('UpdateTable19429');
+    expect(grade).toContain('ColumnExists("Teacher", "Txfyun")');
+    const migration = fs.readFileSync('App_Code/Utility/DbMigration.cs', 'utf8');
+    expect(migration).toContain('"1.9.4.29"');
+    expect(migration).toContain('UpdateTable19429');
+  });
+
+  it('XfyunTask 走单列按需读写，缺列时安全降级', () => {
+    const cs = fs.readFileSync('App_Code/Common/XfyunTask.cs', 'utf8');
+    expect(cs).toContain('public static bool Ready()');
+    expect(cs).toContain('public static string Get(int hid)');
+    expect(cs).toContain('public static bool Save(int hid');
+    expect(cs).toContain('public static bool Clear(int hid)');
+    expect(cs).toContain('select Txfyun from Teacher where Hid=@hid');
+  });
+
+  it('教师端有「讯飞 AI 设置」页面并可保存到本账号', () => {
+    const page = fs.readFileSync('teacher/xfyun.aspx', 'utf8');
+    const code = fs.readFileSync('teacher/xfyun.aspx.cs', 'utf8');
+    expect(page).toContain('TxtAppId');
+    expect(page).toContain('TxtSpeechKey');
+    expect(page).toContain('TxtTextKey');
+    expect(page).toContain('TxtImageKey');
+    expect(code).toContain('XfyunTask.Save');
+    expect(code).toContain('XfyunTask.Ready');
+  });
+
+  it('学生页按授课教师取凭据并注入，同时不显示 AI 设置入口', () => {
+    expect(shell).toContain('XfyunTask.Get');
+    expect(shell).toContain('Courses().GetModel(cid)');
+    expect(shell).toContain('xfyun:');
+    expect(shell).toContain('allowAI:true,');
+    expect(shell).toContain('allowAIConfig:false,');
+    /* 只读展示页仍然不给 AI 调用 */
+    expect(view).toContain('allowAI:false,');
+  });
+
+  it('前端优先使用宿主注入的教师凭据', () => {
+    const js = fs.readFileSync(XFYUN_JS, 'utf8');
+    expect(js).toContain('hostCreds');
+    expect(js).toContain('__HW_CFG');
+    expect(js).toContain('fromHost');
   });
 });
