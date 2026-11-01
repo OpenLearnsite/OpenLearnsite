@@ -69,11 +69,10 @@ describe('学生端薄壳页：student/mmake.aspx.cs 与 mmakeview.aspx.cs', () 
     expect(cs).toContain('Response.Write(tpl)');
   });
 
-  it('学生页按教师开关决定是否给「同学作品」入口', () => {
+  it('学生页暂不放出「同学作品」入口', () => {
     const cs = fs.readFileSync(SHELL, 'utf8');
-    expect(cs).toContain('MmakeTask.GetShare');
-    expect(cs).toContain('mmakegallery.aspx');
-    expect(cs).toContain('galleryUrl');
+    expect(cs).not.toContain('mmakegallery.aspx');
+    expect(cs).toContain('galleryUrl:');
   });
 
   it('把教师上传的示例工程透传给工作台「示例」菜单', () => {

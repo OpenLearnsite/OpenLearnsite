@@ -119,11 +119,7 @@ public partial class Student_mmake : System.Web.UI.Page
                 }
                 catch { }
 
-                // 只有教师在本环节打开「允许学生互看作品」时，才给学生看同学作品的入口
-                if (LearnSite.Common.MmakeTask.GetShare(mid) == 1)
-                {
-                    galleryUrl = ResolveUrl("~/student/mmakegallery.aspx") + "?lid=" + lid;
-                }
+                // 学生端暂不放出「同学作品」入口（galleryUrl 保持为空，host-bridge 不创建按钮）
 
                 try
                 {

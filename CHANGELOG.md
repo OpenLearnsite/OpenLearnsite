@@ -14,6 +14,7 @@
 - **硬件模拟 v2：WebSerial 真机与 3D 视图**：`mmake/js/serial-link.js`（连接、raw REPL、上传运行）与 `mmake/js/board3d.js`（3D 掌控板 + 扩展板 + 拖拽连线）已随工作台提供；`host-bridge.js` 新增能力自检，在 `navigator.serial` 不可用时记录「请用 Chrome / Edge 且 https 或 localhost」提示，虚拟仿真与舞台不受影响。
 - **工作台全量改名（hwsim → mmake）**：目录 `hwsim/` 改为 `mmake/`（与上游 Mmake 工程命名一致）；页面地址 `student/mmake.aspx`、`student/mmakegallery.aspx`、`student/mmakeview.aspx`、教师大屏 `teacher/mmakewall.aspx`、保存接口 `student/uploadmmake.ashx` 一并改名，类名、控件名与 `Works.SaveMmake` 同步；写入标识改为 `Wtype=mmake`、`Mfiletype=mmake`。按约定不迁移历史数据：旧记录的 `Wtype/Mfiletype` 仍为 `hwsim`，旧作品预览会回退为默认样式，外部保存的旧书签链接会 404。
 - **HW 前缀统一为 Mmake**：宿主配置占位改为 `<!--MMAKE-CFG-->`、注入对象改为 `window.__MMAKE_CFG`；`App_Code/Common/HwTask.cs` 更名为 `MmakeTask.cs`（类名同步）；`host-bridge.js` 对外接口 `HW` 改为 `Mmake`；宿主桥的 `hw-*` DOM id / CSS 类与 `wirelib.js` 的 `hwThumb` 一并改为 `mmake-*` / `mmakeThumb`。
+- **学生端入口精简**：`student/mmake.aspx` 隐藏「示例」「教材」与「同学作品」三个入口（`allowExamples:false`，`galleryUrl` 保持为空），教师示例也不再注入；`mmakegallery.aspx` 与 `mmakeview.aspx` 仍可按原链接直接访问。
 
 ### 问题修复
 - **新流程图保存失败**：保存请求补齐 `exml` 字段，避免服务端 `@Wdict` 未传值导致 SQL 报错；`Works.SaveGraph` 支持 `thumb`（画板方言 XML）与 `png`（base64）两种缩略图来源，并对宽高与空值做容错，旧客户端行为不变。
