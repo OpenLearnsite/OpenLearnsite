@@ -70,7 +70,7 @@ public partial class Teacher_newhwshow : System.Web.UI.Page
         int lid = FindLid(Int32.Parse(Mcid), mid);
         if (lid > 0)
         {
-            LinkPreview.NavigateUrl = "~/student/hwsim.aspx?lid=" + lid.ToString();
+            LinkPreview.NavigateUrl = "~/student/mmake.aspx?lid=" + lid.ToString();
             LinkPreview.Visible = true;
         }
         else
@@ -80,7 +80,7 @@ public partial class Teacher_newhwshow : System.Web.UI.Page
 
         if (CheckShow.Checked)
         {
-            LinkWall.NavigateUrl = "~/teacher/hwsimwall.aspx?mcid=" + Mcid + "&mid=" + Mid
+            LinkWall.NavigateUrl = "~/teacher/mmakewall.aspx?mcid=" + Mcid + "&mid=" + Mid
                 + (lid > 0 ? "&lid=" + lid.ToString() : "");
             LinkWall.Visible = true;
         }

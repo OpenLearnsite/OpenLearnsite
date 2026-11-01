@@ -2220,7 +2220,7 @@ namespace LearnSite.BLL
         /// 保存「硬件模拟」作品：积木工程存 .mxml，生成代码存 Wcode，工程正文存 Wdict，
         /// 工作区截图（PNG dataURL）存 Wthumbnail。重复保存更新同一条记录。
         /// </summary>
-        public void SaveHwsim(string id, string xml, string code, string pngData)
+        public void SaveMmake(string id, string xml, string code, string pngData)
         {
             string[] arrayid = id.Split('-');
             string Wcid = arrayid[0];
@@ -2304,7 +2304,7 @@ namespace LearnSite.BLL
                 wmodel.Wmid = Int32.Parse(Wmid);
                 wmodel.Wmsort = 10;
                 wmodel.Wfilename = NewFileName;
-                wmodel.Wtype = "hwsim";
+                wmodel.Wtype = "mmake";
                 wmodel.Wurl = Wurl;
                 wmodel.Wlength = flen;
                 wmodel.Wdate = Wdate;

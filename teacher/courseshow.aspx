@@ -177,7 +177,7 @@
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="4" rx="1"></rect><rect x="14" y="10" width="7" height="4" rx="1"></rect><rect x="3" y="16" width="7" height="4" rx="1"></rect><path d="M10 6h4"></path><path d="M17.5 10V8H6.5v8"></path><path d="M10 18h4"></path><path d="M18 8l1.5 2-1.5 2"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">新流程图</span><span class="course-show-tool-subtitle">代码 ⇄ 流程图</span></span>
                     </asp:LinkButton>
-                    <asp:LinkButton ID="LinkButtonHwsim" runat="server" OnClick="LinkButtonHwsim_Click" CssClass="course-show-tool course-show-tool-graph" title="硬件模拟（积木生成 MicroPython）">
+                    <asp:LinkButton ID="LinkButtonMmake" runat="server" OnClick="LinkButtonMmake_Click" CssClass="course-show-tool course-show-tool-graph" title="硬件模拟（积木生成 MicroPython）">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M7 20h10"></path><path d="M12 16v4"></path><rect x="7" y="7" width="5" height="4" rx="1"></rect><path d="M15 8h3"></path><path d="M15 11h3"></path><path d="M10 13v1"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">硬件模拟</span><span class="course-show-tool-subtitle">积木 / 仿真 / 真机</span></span>
                     </asp:LinkButton>

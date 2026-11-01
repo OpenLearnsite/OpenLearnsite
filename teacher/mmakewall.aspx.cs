@@ -8,7 +8,7 @@ using System.Web;
 /// 网格显示本班在这一环节保存的作品截图，默认 15 秒自动刷新。
 /// 班级默认取教师当前正在上课的班级，也可用 wgrade / wclass 指定。
 /// </summary>
-public partial class Teacher_hwsimwall : System.Web.UI.Page
+public partial class Teacher_mmakewall : System.Web.UI.Page
 {
     protected string BackUrl = "~/teacher/course.aspx";
 

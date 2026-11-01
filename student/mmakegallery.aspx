@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" CodeFile="hwsimgallery.aspx.cs" Inherits="Student_hwsimgallery" ResponseEncoding="utf-8" %>
+<%@ Page Language="C#" AutoEventWireup="true" CodeFile="mmakegallery.aspx.cs" Inherits="Student_mmakegallery" ResponseEncoding="utf-8" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head runat="server">

@@ -3,7 +3,7 @@
  *
  * 运行环境有两种：
  *   1) 直接访问 /mmake/index.html（帮助中心静态入口）—— 无 __HW_CFG，功能全开；
- *   2) 由 student/hwsim.aspx、teacher/newhwshow.aspx 等薄壳页注入 __HW_CFG，
+ *   2) 由 student/mmake.aspx、teacher/newhwshow.aspx 等薄壳页注入 __HW_CFG，
  *      页面内资源通过 <base href="../mmake/"> 解析。
  *
  * 本桥只做「宿主相关」的事，不改动 Mmake 自身的积木、仿真与舞台逻辑：

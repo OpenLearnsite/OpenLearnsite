@@ -1,17 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import path from 'node:path';
 
 const INDEX = 'mmake/index.html';
-const SHELL = 'student/hwsim.aspx.cs';
-const VIEW = 'student/hwsimview.aspx.cs';
+const SHELL = 'student/mmake.aspx.cs';
+const VIEW = 'student/mmakeview.aspx.cs';
 const BRIDGE = 'mmake/host-bridge.js';
 const TEXTBOOK = 'mmake/js/textbook-examples.js';
 const PY2BLOCKS = 'mmake/js/py2blocks.js';
 const XFYUN_JS = 'mmake/js/xfyun.js';
 
 /**
- * 硬件模拟的学生页是一个「薄壳」：student/hwsim.aspx.cs 读出 mmake/index.html
+ * 硬件模拟的学生页是一个「薄壳」：student/mmake.aspx.cs 读出 mmake/index.html
  * 原文后注入 window.__HW_CFG，再由 host-bridge.js 接管保存 / 只读 / 入口隐藏。
  * 这里守住三条最容易回归的约定：
  *   1) index.html 必须保留占位注释，否则服务端注入会落空；
@@ -59,7 +60,7 @@ describe('硬件模拟静态资源：mmake/ 目录', () => {
   });
 });
 
-describe('学生端薄壳页：student/hwsim.aspx.cs 与 hwsimview.aspx.cs', () => {
+describe('学生端薄壳页：student/mmake.aspx.cs 与 mmakeview.aspx.cs', () => {
   it('薄壳注入 <base href> 指向 /mmake/ 并替换占位注释', () => {
     const cs = fs.readFileSync(SHELL, 'utf8');
     expect(cs).toContain('<!--HW-CFG-->');
@@ -71,7 +72,7 @@ describe('学生端薄壳页：student/hwsim.aspx.cs 与 hwsimview.aspx.cs', () 
   it('学生页按教师开关决定是否给「同学作品」入口', () => {
     const cs = fs.readFileSync(SHELL, 'utf8');
     expect(cs).toContain('HwTask.GetShare');
-    expect(cs).toContain('hwsimgallery.aspx');
+    expect(cs).toContain('mmakegallery.aspx');
     expect(cs).toContain('galleryUrl');
   });
 
@@ -224,5 +225,29 @@ describe('讯飞 AI 凭据：按教师账号', () => {
     expect(js).toContain('hostCreds');
     expect(js).toContain('__HW_CFG');
     expect(js).toContain('fromHost');
+  });
+});
+
+/**
+ * 工作台与相关页面已经统一改用 Mmake 命名，代码里不允许再出现旧的 hwsim 标识
+ * （历史数据库里的 Wtype/Mfiletype 值按约定不做迁移，但代码本身不再写旧名）。
+ */
+describe('命名收口：代码中不再残留 hwsim', () => {
+  const ROOTS = ['student', 'teacher', 'App_Code', 'mmake'];
+  const EXTS = /\.(cs|aspx|ashx|js|css)$/i;
+
+  it('业务代码、页面与工作台脚本均无 hwsim 字样', () => {
+    const hits = [];
+    const walk = (dir) => {
+      for (const name of fs.readdirSync(dir)) {
+        if (name === 'vendor') { continue; }
+        const p = path.join(dir, name);
+        const st = fs.statSync(p);
+        if (st.isDirectory()) { walk(p); continue; }
+        if (EXTS.test(name) && /hwsim/i.test(fs.readFileSync(p, 'utf8'))) { hits.push(p); }
+      }
+    };
+    ROOTS.forEach(walk);
+    expect(hits, '仍残留 hwsim：' + hits.join('、')).toEqual([]);
   });
 });

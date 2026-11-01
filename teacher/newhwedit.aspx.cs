@@ -73,7 +73,7 @@ public partial class Teacher_newhwedit : System.Web.UI.Page
                 mission.Mcategory = 43;//硬件模拟页面
                 mission.Mpublish = CheckPublish.Checked;
                 mission.Mcontent = HttpUtility.HtmlEncode(fckstr);
-                mission.Mfiletype = "hwsim";
+                mission.Mfiletype = "mmake";
                 mission.Mdate = DateTime.Now;
                 mission.Mhit = 0;
                 mission.Mgroup = false;

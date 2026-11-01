@@ -3,7 +3,7 @@ using Newtonsoft.Json.Linq;
 
 /// <summary>
 /// 教师端「讯飞 AI 技能设置」：把 APPID 与三套 APIKey/APISecret 存到 Teacher.Txfyun。
-/// 学生进入该教师的硬件模拟学案时，由 student/hwsim.aspx.cs 读出并注入页面。
+/// 学生进入该教师的硬件模拟学案时，由 student/mmake.aspx.cs 读出并注入页面。
 /// </summary>
 public partial class Teacher_xfyun : System.Web.UI.Page
 {

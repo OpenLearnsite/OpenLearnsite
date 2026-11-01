@@ -8,7 +8,7 @@ using System.Web;
 /// （保存地址、返回地址、学案说明、已有工程 xml、自动保存间隔等）。
 /// 页面不带母版，是纯 HTML，不会吃到主题样式。
 /// </summary>
-public partial class Student_hwsim : System.Web.UI.Page
+public partial class Student_mmake : System.Web.UI.Page
 {
     protected void Page_Load(object sender, EventArgs e)
     {
@@ -61,7 +61,7 @@ public partial class Student_hwsim : System.Web.UI.Page
     private string BuildConfig(int lid)
     {
         string backUrl = ResolveUrl("~/student/program.aspx") + "?lid=" + lid;
-        string saveUrl = ResolveUrl("~/student/uploadhwsim.ashx");
+        string saveUrl = ResolveUrl("~/student/uploadmmake.ashx");
         string caseTitle = "";
         string caseHtml = "";
         string xml = "";
@@ -122,7 +122,7 @@ public partial class Student_hwsim : System.Web.UI.Page
                 // 只有教师在本环节打开「允许学生互看作品」时，才给学生看同学作品的入口
                 if (LearnSite.Common.HwTask.GetShare(mid) == 1)
                 {
-                    galleryUrl = ResolveUrl("~/student/hwsimgallery.aspx") + "?lid=" + lid;
+                    galleryUrl = ResolveUrl("~/student/mmakegallery.aspx") + "?lid=" + lid;
                 }
 
                 try

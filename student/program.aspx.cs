@@ -172,7 +172,7 @@ public partial class Student_program : System.Web.UI.Page
                 url = "~/student/newflowchart.aspx?lid=" + Lid;
                 break;
             case "43":
-                url = "~/student/hwsim.aspx?lid=" + Lid;
+                url = "~/student/mmake.aspx?lid=" + Lid;
                 break;
             case "11":
                 url = LearnSite.Common.CustomActivityCatalog.GetStudentEntryUrlByLid(Ltype, Lid);

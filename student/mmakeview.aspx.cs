@@ -7,7 +7,7 @@ using System.Web;
 /// 复用 /mmake/index.html，注入 readonly 配置，积木不可编辑、不能保存、不能连真机。
 /// 只给同班同学看，且要求本环节教师已打开「允许学生互看作品」。
 /// </summary>
-public partial class Student_hwsimview : System.Web.UI.Page
+public partial class Student_mmakeview : System.Web.UI.Page
 {
     protected void Page_Load(object sender, EventArgs e)
     {
@@ -45,7 +45,7 @@ public partial class Student_hwsimview : System.Web.UI.Page
         // 没开「学生互看」就退回列表页
         if (LearnSite.Common.HwTask.GetShare(wmodel.Wmid) != 1)
         {
-            Response.Redirect(ResolveUrl("~/student/hwsimgallery.aspx") + "?lid=" + lid, false);
+            Response.Redirect(ResolveUrl("~/student/mmakegallery.aspx") + "?lid=" + lid, false);
             return;
         }
 
@@ -78,7 +78,7 @@ public partial class Student_hwsimview : System.Web.UI.Page
         string title = (wmodel.Wname ?? "") + " 的硬件模拟作品";
         string xml = LooksLikeXml(wmodel.Wdict) ? wmodel.Wdict : (LooksLikeXml(wmodel.Wcode) ? wmodel.Wcode : "");
         string backUrl = lid > 0
-            ? ResolveUrl("~/student/hwsimgallery.aspx") + "?lid=" + lid
+            ? ResolveUrl("~/student/mmakegallery.aspx") + "?lid=" + lid
             : ResolveUrl("~/student/myinfo.aspx");
 
         StringBuilder sb = new StringBuilder();

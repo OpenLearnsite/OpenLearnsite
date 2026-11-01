@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" CodeFile="hwsimwall.aspx.cs" Inherits="Teacher_hwsimwall" ResponseEncoding="utf-8" %>
+<%@ Page Language="C#" AutoEventWireup="true" CodeFile="mmakewall.aspx.cs" Inherits="Teacher_mmakewall" ResponseEncoding="utf-8" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head runat="server">

@@ -1,4 +1,4 @@
-﻿<%@ WebHandler Language="C#" Class="uploadhwsim" %>
+﻿<%@ WebHandler Language="C#" Class="uploadmmake" %>
 
 using System;
 using System.IO;
@@ -11,7 +11,7 @@ using Newtonsoft.Json.Linq;
 /// 请求体：{ xml: mxml 文本, code: MicroPython 代码, png: 工作区截图 dataURL, auto: bool }
 /// 返回：成功 "OK"，失败 "FAIL"。
 /// </summary>
-public class uploadhwsim : IHttpHandler
+public class uploadmmake : IHttpHandler
 {
     public void ProcessRequest(HttpContext context)
     {
@@ -51,7 +51,7 @@ public class uploadhwsim : IHttpHandler
             string png = jo["png"] == null ? "" : jo["png"].ToString();
 
             LearnSite.BLL.Works bll = new LearnSite.BLL.Works();
-            bll.SaveHwsim(id, xml, code, png);
+            bll.SaveMmake(id, xml, code, png);
             context.Response.Write("OK");
         }
         catch

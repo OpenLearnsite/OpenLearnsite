@@ -8,7 +8,7 @@ using System.Web;
 /// 列表只取本班（当前登录学生的年级 + 班级）在这一环节保存的作品，
 /// 展示保存时生成的工作区截图，点击进入只读预览。
 /// </summary>
-public partial class Student_hwsimgallery : System.Web.UI.Page
+public partial class Student_mmakegallery : System.Web.UI.Page
 {
     /// <summary>返回硬件模拟页的地址</summary>
     protected string BackUrl = "~/student/myinfo.aspx";
@@ -32,7 +32,7 @@ public partial class Student_hwsimgallery : System.Web.UI.Page
             Response.Redirect("~/student/myinfo.aspx", false);
             return;
         }
-        BackUrl = ResolveUrl("~/student/hwsim.aspx") + "?lid=" + lid;
+        BackUrl = ResolveUrl("~/student/mmake.aspx") + "?lid=" + lid;
 
         LearnSite.Model.ListMenu lmodel = new LearnSite.BLL.ListMenu().GetModel(lid);
         if (lmodel == null || !lmodel.Lcid.HasValue || !lmodel.Lxid.HasValue)
@@ -80,7 +80,7 @@ public partial class Student_hwsimgallery : System.Web.UI.Page
                 }
                 catch { }
                 row["ThumbUrl"] = string.IsNullOrEmpty(thumb) ? placeholder : ResolveUrl(thumb);
-                row["ViewUrl"] = ResolveUrl("~/student/hwsimview.aspx") + "?wid=" + wid + "&lid=" + lid;
+                row["ViewUrl"] = ResolveUrl("~/student/mmakeview.aspx") + "?wid=" + wid + "&lid=" + lid;
             }
         }
 

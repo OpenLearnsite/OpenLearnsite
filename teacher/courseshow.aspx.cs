@@ -599,7 +599,7 @@ public partial class Teacher_courseshow : System.Web.UI.Page
         }
 
     }
-    protected void LinkButtonHwsim_Click(object sender, EventArgs e)
+    protected void LinkButtonMmake_Click(object sender, EventArgs e)
     {
         if (Request.QueryString["cid"] != null)
         {
