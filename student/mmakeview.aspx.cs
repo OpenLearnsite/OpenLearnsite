@@ -81,10 +81,19 @@ public partial class Student_mmakeview : System.Web.UI.Page
             ? ResolveUrl("~/student/mmakegallery.aspx") + "?lid=" + lid
             : ResolveUrl("~/student/myinfo.aspx");
 
+        string userKey = "";
+        try
+        {
+            LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+            userKey = "s" + cook.Snum + "-v" + wmodel.Wid;
+        }
+        catch { }
+
         StringBuilder sb = new StringBuilder();
         sb.Append("<base href=\"").Append(ResolveUrl("~/mmake/")).Append("\">");
         sb.Append("<script>window.__MMAKE_CFG={");
         sb.Append("mode:'view',");
+        sb.Append("userKey:").Append(JsonStr(userKey)).Append(",");
         sb.Append("title:").Append(JsonStr(title)).Append(",");
         sb.Append("saveUrl:'',");
         sb.Append("backUrl:").Append(JsonStr(backUrl)).Append(",");

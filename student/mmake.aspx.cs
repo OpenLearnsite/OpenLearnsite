@@ -70,12 +70,15 @@ public partial class Student_mmake : System.Web.UI.Page
         string id = "";
         string galleryUrl = "";
         string xfyunJson = "";
+        string userKey = "";
         bool isTeacherPreview = false;
 
         try
         {
             LearnSite.Model.Cook cook0 = new LearnSite.Model.Cook();
             isTeacherPreview = cook0.Sid < 0;
+            // 浏览器缓存按「身份 + 学案」隔离，换账号登录不再看到上一位同学的作品
+            userKey = (isTeacherPreview ? "t" : "s") + cook0.Snum + "-" + lid;
         }
         catch { }
 
@@ -151,6 +154,7 @@ public partial class Student_mmake : System.Web.UI.Page
         sb.Append("exampleXml:").Append(JsonStr(exampleXml)).Append(",");
         sb.Append("exampleName:").Append(JsonStr(exampleName)).Append(",");
         sb.Append("galleryUrl:").Append(JsonStr(galleryUrl)).Append(",");
+        sb.Append("userKey:").Append(JsonStr(userKey)).Append(",");
         sb.Append("autosaveSeconds:60,");
         sb.Append("xfyun:").Append(JsonStr(xfyunJson)).Append(",");
         sb.Append("allowDevice:true,");

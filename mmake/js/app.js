@@ -1566,6 +1566,9 @@
   }
 
   function bindAutosave() {
+    /* 只读预览页不读写任何本地缓存，避免把别人的工程带进当前账号 */
+    var ro = window.__MMAKE_CFG && window.__MMAKE_CFG.readonly;
+    if (ro) return;
     /* 积木变化 → 延迟保存 */
     ws.addChangeListener(function (e) {
       if (e.isUiEvent) return;

@@ -127,6 +127,18 @@ describe('宿主桥 host-bridge.js', () => {
     expect(js).toContain('tb-off');
   });
 
+  it('本地缓存按「身份 + 学案」隔离，只读页不读写缓存', () => {
+    const shellSrc = fs.readFileSync(SHELL, 'utf8');
+    const storeSrc = fs.readFileSync('mmake/js/store.js', 'utf8');
+    const appSrc = fs.readFileSync('mmake/js/app.js', 'utf8');
+    expect(shellSrc).toContain('userKey:');
+    expect(shellSrc).toContain('cook0.Snum');
+    expect(storeSrc).toContain('zkb_ns_');
+    expect(storeSrc).toContain('nkey(');
+    expect(storeSrc).toContain("zkb_store_' + NS");
+    expect(appSrc).toContain('__MMAKE_CFG.readonly');
+  });
+
   it('空白新工程显示画布引导，放下积木后移除', () => {
     const css = fs.readFileSync('mmake/host-bridge.css', 'utf8');
     expect(js).toContain('showEmptyHint');

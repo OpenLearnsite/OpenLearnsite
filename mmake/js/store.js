@@ -10,6 +10,17 @@
   'use strict';
   var ZKB = global.ZKB || (global.ZKB = {});
 
+  /* ---------------- 账号隔离命名空间 -----------------------------
+   * 平台页（学生/只读预览）通过 __MMAKE_CFG.userKey 注入「学生 + 学案」标识，
+   * 浏览器缓存按该标识分库分键，避免换账号后看到上一位同学的作品。
+   * 独立访问 /mmake/index.html（无 userKey）沿用原来的全局键，行为不变。 */
+  var NS = '';
+  try {
+    var hostCfg = global.__MMAKE_CFG;
+    if (hostCfg && hostCfg.userKey) NS = String(hostCfg.userKey).replace(/[^0-9A-Za-z_-]/g, '');
+  } catch (e) { }
+  function nkey(key) { return NS ? 'zkb_ns_' + NS + '_' + key : key; }
+
   /* ---------------- localStorage 封装 ---------------- */
   var mem = {};   // localStorage 不可用时的内存兜底（隐私模式）
   var lsOK = (function () {
@@ -22,6 +33,7 @@
   })();
 
   function setLocal(key, val) {
+    key = nkey(key);
     var s;
     try { s = JSON.stringify(val); } catch (e) { return false; }
     if (!lsOK) { mem[key] = s; return true; }
@@ -29,24 +41,28 @@
     catch (e) {
       /* 超出配额：清理旧的自动保存快照后重试一次 */
       try {
-        ['zkb_autosave_v1', 'zkb_autosave_prev_v1'].forEach(function (k) { localStorage.removeItem(k); });
+        ['zkb_autosave_v1', 'zkb_autosave_prev_v1'].forEach(function (k) {
+          localStorage.removeItem(nkey(k));
+        });
         localStorage.setItem(key, s);
         return true;
       } catch (e2) { mem[key] = s; return false; }
     }
   }
   function getLocal(key) {
+    key = nkey(key);
     var s = lsOK ? localStorage.getItem(key) : mem[key];
     if (s === null || s === undefined) return null;
     try { return JSON.parse(s); } catch (e) { return null; }
   }
   function delLocal(key) {
+    key = nkey(key);
     if (lsOK) { try { localStorage.removeItem(key); } catch (e) {} }
     delete mem[key];
   }
 
   /* ---------------- IndexedDB 封装 ---------------- */
-  var DB_NAME = 'zkb_store';
+  var DB_NAME = NS ? 'zkb_store_' + NS : 'zkb_store';
   var DB_VER = 1;
   var STORE_PROJ = 'projects';
   var STORE_IMG = 'images';
@@ -160,7 +176,7 @@
       [STORE_PROJ, STORE_IMG, STORE_KV].forEach(function (s) {
         tx(s, 'readwrite', function (os) { os.clear(); });
       });
-      ['zkb_autosave_v1', 'zkb_autosave_prev_v1', 'zkb_stage_scene_v1', 'zkb_prefs_v1', 'zkb_caps']
+      ['zkb_autosave_v1', 'zkb_autosave_prev_v1', 'zkb_stage_scene_v1', 'zkb_prefs_v1', 'zkb_caps', 'zkb_faces_v1']
         .forEach(delLocal);
     }
   };
