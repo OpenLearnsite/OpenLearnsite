@@ -106,6 +106,13 @@ describe('宿主桥 host-bridge.js', () => {
     expect(js).toContain('sendBeacon');
   });
 
+  it('嵌入平台页面时隐藏版权，独立工作台保留', () => {
+    const page = fs.readFileSync(INDEX, 'utf8');
+
+    expect(page).toContain('id="status-right"');
+    expect(js).toMatch(/function applyHostStatus\(\)[\s\S]*?!global\.__MMAKE_CFG[\s\S]*?status-right/);
+  });
+
   it('载入已有工程时先剥离 mxml 里的 meta 注释', () => {
     expect(js).toContain('ZKB.Project.parse');
     expect(js).toContain('Blockly.getMainWorkspace');

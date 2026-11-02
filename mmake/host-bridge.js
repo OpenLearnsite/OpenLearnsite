@@ -60,6 +60,7 @@
     applyTitle();
     buildHostBar();
     applyPermissions();
+    applyHostStatus();
     applyCapabilities();
     injectTeacherExample();
     bindDirty();
@@ -76,6 +77,13 @@
       }
     } catch (e) { }
     return null;
+  }
+
+  /* 嵌入平台页面（学生学案、预览）时隐藏右下角版权；独立工作台 /mmake/index.html 保留 */
+  function applyHostStatus() {
+    if (!global.__MMAKE_CFG) return;
+    var right = $('status-right');
+    if (right) right.style.display = 'none';
   }
 
   function applyTitle() {
