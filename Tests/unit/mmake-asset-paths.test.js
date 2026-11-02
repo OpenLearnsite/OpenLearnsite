@@ -139,6 +139,13 @@ describe('宿主桥 host-bridge.js', () => {
     expect(appSrc).toContain('__MMAKE_CFG.readonly');
   });
 
+  it('Web Serial 不可用时区分 file://、非安全上下文与浏览器不支持', () => {
+    const ser = fs.readFileSync('mmake/js/serial-link.js', 'utf8');
+    expect(ser).toContain('isSecureContext');
+    expect(ser).toContain("loc.protocol === 'file:'");
+    expect(js).toContain('unsupportedReason');
+  });
+
   it('空白新工程显示画布引导，放下积木后移除', () => {
     const css = fs.readFileSync('mmake/host-bridge.css', 'utf8');
     expect(js).toContain('showEmptyHint');

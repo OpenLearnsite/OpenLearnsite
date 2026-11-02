@@ -189,8 +189,10 @@
 
     /* WebSerial 只在安全上下文可用：https 或 localhost，且仅 Chromium 系浏览器 */
     if (cfg('allowDevice', true) && !(navigator && navigator.serial)) {
-      log('当前浏览器不支持串口：请用 Chrome / Edge，并通过 https 或 localhost 访问，' +
-        '否则「连接设备 / 上传到硬件」不可用（虚拟仿真和舞台不受影响）', 'log-warn');
+      var why = (ZKB.SerialLink && ZKB.SerialLink.unsupportedReason)
+        ? ZKB.SerialLink.unsupportedReason()
+        : '当前浏览器不支持串口，请用 Chrome / Edge，并通过 https 或 localhost 访问。';
+      log(why + '（虚拟仿真和舞台不受影响）', 'log-warn');
     }
   }
 

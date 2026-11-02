@@ -26,6 +26,20 @@
   function isSupported() { return !!navigator.serial; }
   function isConnected() { return !!port; }
 
+  /* 区分「浏览器不支持」「非安全上下文」「本地文件打开」三种情况，
+   * 避免学生看到笼统的「请用 Chrome/Edge」却不知道地址栏该用什么。 */
+  function unsupportedReason() {
+    var loc = global.location || {};
+    if (loc.protocol === 'file:') {
+      return '当前用本地文件（file://）打开，浏览器禁止 Web Serial；请从平台页面进入，或通过 http://localhost 打开。';
+    }
+    if (global.isSecureContext === false) {
+      return '当前地址 ' + loc.protocol + '//' + (loc.host || '') +
+        ' 不是安全上下文，Web Serial 仅支持 https 或 localhost；请改用 https 或 http://localhost 打开。';
+    }
+    return '当前浏览器未提供 Web Serial，请使用 Chrome / Edge（89 及以上），或先用「下载 .py」方式手动烧录。';
+  }
+
   /* ---------------- 接收泵 ---------------- */
   function startPump() {
     if (pumpActive || !port || !port.readable) return;
@@ -130,8 +144,8 @@
   /* ---------------- 连接 / 断开 ---------------- */
   async function connect() {
     if (!isSupported()) {
-      log('当前浏览器不支持 Web Serial，请使用 Chrome / Edge 浏览器，或先用「下载 .py」方式手动烧录。', 'log-err');
-      ZKB.toast && ZKB.toast('请使用 Chrome / Edge 浏览器连接硬件');
+      log(unsupportedReason(), 'log-err');
+      ZKB.toast && ZKB.toast('Web Serial 不可用，请用 Chrome / Edge 并通过 https 或 localhost 打开');
       return false;
     }
     try {
@@ -526,6 +540,7 @@
   }
 
   ZKB.SerialLink = {
+    unsupportedReason: unsupportedReason,
     isSupported: isSupported,
     isConnected: isConnected,
     connect: connect,

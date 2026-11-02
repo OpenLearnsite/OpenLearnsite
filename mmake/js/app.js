@@ -874,7 +874,7 @@
     ZKB.log('欢迎使用「掌控图形化编程」个人学习版', 'log-ok');
     ZKB.log('左侧拖入积木，右侧切换「舞台 / 虚拟仿真」，点击 ▶运行 查看效果', 'log-info');
     if (!ZKB.SerialLink.isSupported()) {
-      ZKB.log('当前浏览器不支持 WebSerial：真机上传请改用 Chrome / Edge；仍可下载 .py 手动烧录', 'log-info');
+      ZKB.log(ZKB.SerialLink.unsupportedReason(), 'log-info');
     }
   }
 
