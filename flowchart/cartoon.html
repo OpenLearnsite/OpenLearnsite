@@ -2439,6 +2439,13 @@
   }
 
   function clearAll() {
+    /* 本课有教师范例时，「清空」改为「恢复范例」 */
+    if (HOST && String(HOST.exampleXml || '').trim()) {
+      if (!confirm('确定要恢复成教师范例吗？当前画布会被替换。')) return;
+      if (restoreHostExample()) toast('已恢复为教师范例');
+      else toast('范例格式无法识别，画布未改动');
+      return;
+    }
     if (!nodes.length && !edges.length) return;
     if (!confirm('确定要清空整个画布吗？')) return;
     stopRun();
@@ -4218,9 +4225,8 @@
     return d;
   }
 
-  function loadHostModel() {
-    if (!HOST) return false;
-    var raw = String(HOST.xml || '').replace(/^\s+/, '');
+  function loadModelRaw(raw) {
+    raw = String(raw || '').replace(/^\s+/, '');
     if (!raw) return false;                       // 空 = 空白画布
     var d = null, first = raw.charAt(0);
     if (first === '{') {
@@ -4236,6 +4242,20 @@
     stopRun();
     render();
     fitToContent();
+    return true;
+  }
+
+  function loadHostModel() {
+    return HOST ? loadModelRaw(HOST.xml) : false;
+  }
+
+  /* 把教师范例重新载入画布，并清掉撤销记录，避免学生「撤销」又回到自己画的内容 */
+  function restoreHostExample() {
+    if (!loadModelRaw(HOST && HOST.exampleXml)) return false;
+    history = [];
+    histIdx = -1;
+    pushHistory();
+    updateHistoryButtons();
     return true;
   }
 
@@ -4633,6 +4653,12 @@
     } else {
       btnImport.style.display = 'inline-flex';
       btnXml.style.display = 'inline-flex';
+    }
+
+    if (HOST && String(HOST.exampleXml || '').trim()) {
+      btnClear.querySelector('.label').textContent = '恢复范例';
+      btnClear.querySelector('.ic').textContent = '🔄';
+      btnClear.title = '把画布恢复成教师范例';
     }
 
     // 有平台存档就还原，没有就从空白画布开始（不再自动载入示例）

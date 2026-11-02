@@ -2969,6 +2969,14 @@ $('btn-xml').onclick=function(){
 
 /* ---------- 清空 / 撤销 / 重做 ---------- */
 $('btn-clear').onclick=function(){
+  /* 本课有教师范例时，「清空」改为「恢复范例」 */
+  var ex=(HOST&&String(HOST.exampleXml||'').trim())||'';
+  if(ex){
+    if(!confirm('确定要恢复成教师范例吗？当前画布会被替换。'))return;
+    if(importMxGraph(ex)){ try{codeSetStatus('ok','✓ 已恢复教师范例');}catch(e){} }
+    else alert('范例无法载入，画布未改动');
+    return;
+  }
   if(!nodes.length)return;
   if(!confirm('确定要清空画布吗？'))return;
   nodes=[];edges=[];sel=null;
@@ -3635,6 +3643,12 @@ if(HOST){
   FCFG.showExport=false;
   document.getElementById('btn-import').style.display='none';
   document.getElementById('btn-xml').style.display='none';
+  if(String(HOST.exampleXml||'').trim()){
+    var bc=document.getElementById('btn-clear');
+    bc.querySelector('.label').textContent='恢复范例';
+    bc.querySelector('.ic').textContent='🔄';
+    bc.title='把画布恢复成教师范例';
+  }
   hostAddButtons();
   if(gm==='none'){
     if(HOST.code!=null){

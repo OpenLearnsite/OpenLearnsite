@@ -77,6 +77,7 @@ public partial class Student_newflowchart : System.Web.UI.Page
         string caseTitle = "";
         string caseHtml = "";
         string xml = "";
+        string exampleXml = "";
         string mcode = "";
         string id = "";
         int genMode = LearnSite.Common.XmlHelp.GetFlowGenMode();
@@ -106,7 +107,11 @@ public partial class Student_newflowchart : System.Web.UI.Page
                     caseHtml = HttpUtility.HtmlDecode(model.Mcontent);
                     if (!string.IsNullOrEmpty(model.Mexample))
                     {
-                        try { xml = LearnSite.Common.XmlHelp.xmlRead(model.Mexample); }
+                        try
+                        {
+                            exampleXml = LearnSite.Common.XmlHelp.xmlRead(model.Mexample);
+                            xml = exampleXml;   // 没有学生存档时先显示教师范例
+                        }
                         catch { }
                     }
                 }
@@ -152,6 +157,7 @@ public partial class Student_newflowchart : System.Web.UI.Page
         sb.Append("caseTitle:").Append(JsonStr(caseTitle)).Append(",");
         sb.Append("caseHtml:").Append(JsonStr(caseHtml)).Append(",");
         sb.Append("xml:").Append(JsonStr(xml)).Append(",");
+        sb.Append("exampleXml:").Append(JsonStr(exampleXml)).Append(",");
         sb.Append("code:").Append(JsonStr(mcode));
         sb.Append("};</script>");
         return sb.ToString();

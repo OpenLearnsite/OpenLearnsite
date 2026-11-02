@@ -89,6 +89,18 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(cartoon).toMatch(/btnRun\.addEventListener\('click', function \(\) \{\s*if[\s\S]*?else startRun\(false\);/);
   });
 
+  it('有教师范例时「清空」变为「恢复范例」', () => {
+    const cs = fs.readFileSync('student/newflowchart.aspx.cs', 'utf8');
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    expect(cs).toContain('exampleXml');
+    expect(standard).toContain('HOST.exampleXml');
+    expect(standard).toContain("textContent='恢复范例'");
+    expect(cartoon).toContain('restoreHostExample');
+    expect(cartoon).toContain("textContent = '恢复范例'");
+  });
+
   it('说明文字覆盖到图形后播放闪光特效', () => {
     const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
 
