@@ -3479,7 +3479,8 @@
     m = t.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*(\+=|-=|\*=|\/=|=(?!=))\s*(.+)$/);
     if (m) {
       var name = m[1], op = m[2], rhs = m[3].trim();
-      var val = evalExpr(rhs, vars);
+      /* age = int(input('提示语'))：运行时弹窗让学生输入，再按 int/float 转换 */
+      var val = /input\s*\(/.test(rhs) ? readInput(rhs) : evalExpr(rhs, vars);
       if (op === '=') { vars[name] = val; }
       else {
         if (!Object.prototype.hasOwnProperty.call(vars, name)) throw new Error('变量 ' + name + ' 还没有赋值，先写 ' + name + ' = 0');
@@ -3489,6 +3490,29 @@
       return { name: name, value: vars[name] };
     }
     return null;
+  }
+  /* 处理框里的 input(...)：运行到这里时弹窗让学生输入，支持 int()/float() 转换 */
+  function readInput(rhs) {
+    var cast = '';
+    if (/^int\s*\(/.test(rhs)) cast = 'int';
+    else if (/^float\s*\(/.test(rhs)) cast = 'float';
+    var pm = rhs.match(/input\s*\(\s*(?:'([^']*)'|"([^"]*)")\s*\)/);
+    var tip = pm ? (pm[1] != null ? pm[1] : pm[2]) : '请输入一个值：';
+    var raw = prompt(tip, '');
+    if (raw === null) throw new Error('已取消输入');
+    raw = String(raw).trim();
+    if (cast === 'int') {
+      var n = parseInt(raw, 10);
+      if (isNaN(n)) throw new Error('请输入整数');
+      return n;
+    }
+    if (cast === 'float') {
+      var f = parseFloat(raw);
+      if (isNaN(f)) throw new Error('请输入数字');
+      return f;
+    }
+    var num = Number(raw);
+    return (raw !== '' && !isNaN(num)) ? num : raw;
   }
   /* 清洗判断条件：去掉 "判断/如果/吗/？" 等修饰，并把口语化的比较词换成运算符 */
   function cleanCond(text) {
@@ -3502,6 +3526,7 @@
            .replace(/小于|低于/g, '<')
            .replace(/等于/g, '==');
     t = t.replace(/^(如果|若|当|判断|条件[:：]?)/, '');
+    t = t.replace(/^(if|elif|while)\b\s*/i, '');
     t = t.replace(/是否|是不是/g, '');
     var prev;
     do {

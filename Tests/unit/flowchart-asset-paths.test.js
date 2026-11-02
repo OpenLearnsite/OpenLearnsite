@@ -125,6 +125,14 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(cartoon).toMatch(/expectedBranch\(p\)[\s\S]*?请重新选择。[\s\S]*?return;/);
   });
 
+  it('运行处理框时支持 input(...) 让学生输入变量值', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    expect(cartoon).toContain('function readInput');
+    expect(cartoon).toMatch(/function readInput[\s\S]*?prompt\(tip, ''\)/);
+    expect(cartoon).toMatch(/\/input\\s\*\\\(\/\.test\(rhs\) \? readInput\(rhs\)/);
+  });
+
   it('判断条件支持中文比较词与全角符号', () => {
     const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
 
