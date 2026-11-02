@@ -3555,6 +3555,7 @@
     runState.playing = autoplay !== false;
     runState.awaitManual = autoplay === false;
     runState.manual = false;
+    runState.stepMode = false;
     runState.finished = false;
     runState.pending = null;
     runState.phase = 'node';
@@ -3694,6 +3695,7 @@
     if (runState.timer) { clearTimeout(runState.timer); runState.timer = null; }
     runState.playing = false;
     runState.awaitManual = false;
+    runState.stepMode = true;
     runState.manual = true;
     runNextStep();
   }
@@ -3738,7 +3740,8 @@
     var edgeId = choice ? p.yesEdgeId : p.noEdgeId;
     closeAsk();
     if (!runState.active || runState.finished) return;
-    runState.playing = true;
+    /* 单步模式下选完分支就停住，不能借这次选择把剩下的流程自动跑完 */
+    runState.playing = !runState.stepMode;
     if (!edgeId) { finishRun(); return; }
     moveAlong(findEdge(edgeId));
   }
@@ -3748,6 +3751,7 @@
     runState.playing = false;
     runState.awaitManual = false;
     runState.manual = false;
+    runState.stepMode = false;
     runState.finished = true;
     runState.pending = null;
     closeAsk();
@@ -3766,6 +3770,7 @@
     } else {
       runState.playing = true;
       runState.awaitManual = false;
+      runState.stepMode = false;
       updateRunPanel();
       scheduleNext(120);
     }
@@ -3776,6 +3781,7 @@
     runState.active = false;
     runState.playing = false;
     runState.manual = false;
+    runState.stepMode = false;
     runState.finished = false;
     runState.pending = null;
     runState.phase = 'node';

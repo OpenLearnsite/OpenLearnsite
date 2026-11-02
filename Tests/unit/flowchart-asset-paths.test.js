@@ -89,6 +89,13 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(cartoon).toMatch(/btnRun\.addEventListener\('click', function \(\) \{\s*if[\s\S]*?else startRun\(false\);/);
   });
 
+  it('单步模式选完判断分支后不会自动继续运行', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    expect(cartoon).toContain('runState.playing = !runState.stepMode;');
+    expect(cartoon).toMatch(/runState\.stepMode = true;[\s\S]*?runNextStep\(\);/);
+  });
+
   it('学生端壳页确实按 /student/ 路径输出画板 HTML（本约定的前提）', () => {
     const cs = fs.readFileSync('student/newflowchart.aspx.cs', 'utf8');
 
