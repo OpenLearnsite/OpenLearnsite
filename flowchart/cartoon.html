@@ -3807,14 +3807,32 @@
   function answerAsk(choice) {
     if (!runState.pending) return;
     var p = runState.pending;
-    runState.pending = null;
     var edgeId = choice ? p.yesEdgeId : p.noEdgeId;
+    /* 手动判断时先用自动判断算一遍；选错就提示并留在弹窗里重新选 */
+    var expected = expectedBranch(p);
+    if (expected && edgeId && edgeId !== expected) {
+      var node = findNode(p.nodeId);
+      alert('选择正确么？\n\n条件「' + cleanCond(node ? node.text : '') +
+        '」的判断结果和你选的不一样，请重新选择。');
+      return;
+    }
+    runState.pending = null;
     closeAsk();
     if (!runState.active || runState.finished) return;
     /* 单步模式下选完分支就停住，不能借这次选择把剩下的流程自动跑完 */
     runState.playing = !runState.stepMode;
     if (!edgeId) { finishRun(); return; }
     moveAlong(findEdge(edgeId));
+  }
+
+  /* 按当前变量算出条件实际成立与否，返回应走的分支；条件看不懂时返回 null（不校验） */
+  function expectedBranch(p) {
+    var node = findNode(p.nodeId);
+    if (!node) return null;
+    var v;
+    try { v = truthy(evalExpr(cleanCond(node.text || ''), runState.vars)); }
+    catch (e) { return null; }
+    return v ? p.yesEdgeId : p.noEdgeId;
   }
 
   function finishRun() {

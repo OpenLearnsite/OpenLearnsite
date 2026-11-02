@@ -117,6 +117,14 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(cartoon).toMatch(/var dt = dropTargetFor\(n\);[\s\S]*?absorbTargetId = dt \? dt\.id : null;/);
   });
 
+  it('手动判断选错时提示「选择正确么？」并留在弹窗', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    expect(cartoon).toContain('expectedBranch');
+    expect(cartoon).toContain('选择正确么？');
+    expect(cartoon).toMatch(/expectedBranch\(p\)[\s\S]*?请重新选择。[\s\S]*?return;/);
+  });
+
   it('单步模式选完判断分支后不会自动继续运行', () => {
     const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
 
