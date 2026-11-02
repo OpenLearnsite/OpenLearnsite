@@ -5,6 +5,7 @@
 ### 新功能
 - **学生端硬件模拟入口精简**：`student/mmake.aspx` 隐藏「示例」「教材」「同学作品」三个入口（`allowExamples:false`，`galleryUrl` 保持为空，教师示例不再注入）；`mmakegallery.aspx` 与 `mmakeview.aspx` 仍可按原链接直接访问。
 - **空白新工程引导**：学生首次进入且本课还没有保存作品时，画布保持空白，中央显示「从左侧拖入积木开始搭建」提示；放下第一块积木后提示自动消失，只读展示页不显示该提示。
+- **卡通画板改为手动播放**：`flowchart/cartoon.html` 顶部「运行流程图」只展开运行面板并显示「先不运行，等待手动操作。」，由学生点「播放 / 单步」控制节奏；运行结束按钮由「再放一次」改为「播放」。
 
 ### 问题修复
 - **浏览器缓存串账号**：学生页注入 `userKey`（学生号 + 学案号），`store.js` 的 localStorage 键与 IndexedDB 库按该标识分库；只读预览页 `readonly:true` 时不再读写本地缓存，换账号登录不再看到上一位同学的作品。
@@ -20,7 +21,8 @@
 - 学生端：`student/mmake.aspx(.cs)`、`student/mmakegallery.aspx(.cs)`、`student/mmakeview.aspx(.cs)`、`student/uploadmmake.ashx`
 - 教师端：`teacher/mmakewall.aspx(.cs)`、`teacher/newhwadd.aspx.cs`、`teacher/newhwedit.aspx.cs`、`teacher/newhwshow.aspx.cs`、`teacher/courseshow.aspx(.cs)`、`teacher/helper.aspx`、`teacher/xfyun.aspx.cs`
 - 公共类：`App_Code/Common/{MmakeTask,ViewPage}.cs`、`App_Code/Bll/Works.cs`
-- 测试：`Tests/unit/mmake-asset-paths.test.js`（25 个用例）
+- 流程图：`flowchart/cartoon.html`
+- 测试：`Tests/unit/mmake-asset-paths.test.js`、`Tests/unit/flowchart-asset-paths.test.js`
 
 ## 2026-11-01
 

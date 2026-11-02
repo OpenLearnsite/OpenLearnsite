@@ -3491,7 +3491,7 @@
 
     if (runState.finished) {
       runStepText.textContent = '✅ 运行完成！';
-      runPlay.textContent = '▶ 再放一次';
+      runPlay.textContent = '▶ 播放';
       runPlay.disabled = false;
     } else if (runState.pending) {
       runStepText.textContent = runState.pending.type === 'loop'
@@ -3509,6 +3509,10 @@
         runStepText.textContent = '▶ 沿箭头前进…';
       }
       runPlay.textContent = '⏸ 暂停';
+      runPlay.disabled = false;
+    } else if (runState.awaitManual) {
+      runStepText.textContent = '先不运行，等待手动操作。';
+      runPlay.textContent = '▶ 播放';
       runPlay.disabled = false;
     } else {
       runStepText.textContent = '已暂停（可点「单步」继续）';
@@ -3549,6 +3553,7 @@
     }
     runState.active = true;
     runState.playing = autoplay !== false;
+    runState.awaitManual = autoplay === false;
     runState.manual = false;
     runState.finished = false;
     runState.pending = null;
@@ -3688,6 +3693,7 @@
     }
     if (runState.timer) { clearTimeout(runState.timer); runState.timer = null; }
     runState.playing = false;
+    runState.awaitManual = false;
     runState.manual = true;
     runNextStep();
   }
@@ -3740,6 +3746,7 @@
   function finishRun() {
     if (runState.timer) { clearTimeout(runState.timer); runState.timer = null; }
     runState.playing = false;
+    runState.awaitManual = false;
     runState.manual = false;
     runState.finished = true;
     runState.pending = null;
@@ -3758,6 +3765,7 @@
       updateRunPanel();
     } else {
       runState.playing = true;
+      runState.awaitManual = false;
       updateRunPanel();
       scheduleNext(120);
     }
@@ -4502,7 +4510,7 @@
   btnImport.addEventListener('click', importXml);
   btnRun.addEventListener('click', function () {
     if (runState.active && !runState.finished) stopRun();
-    else startRun();
+    else startRun(false);
   });
   document.getElementById('evalClose').addEventListener('click', closeEvaluation);
   document.getElementById('evalOk').addEventListener('click', closeEvaluation);
