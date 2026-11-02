@@ -89,6 +89,14 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(cartoon).toMatch(/btnRun\.addEventListener\('click', function \(\) \{\s*if[\s\S]*?else startRun\(false\);/);
   });
 
+  it('说明文字覆盖到图形后播放闪光特效', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    expect(cartoon).toContain('flashAbsorbNode');
+    expect(cartoon).toContain('.absorb-flash');
+    expect(cartoon).toMatch(/absorbedId = absorbTextNode\(drag\.id\);[\s\S]*?flashAbsorbNode\(absorbedId\);/);
+  });
+
   it('单步模式选完判断分支后不会自动继续运行', () => {
     const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
 

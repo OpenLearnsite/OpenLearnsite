@@ -188,6 +188,19 @@
     50%{opacity:.5;}
   }
 
+  /* 说明文字覆盖到图形上时的闪光提示 */
+  .absorb-flash{
+    pointer-events:none;
+    transform-box:fill-box;
+    transform-origin:center;
+    animation:absorbFlash .52s ease-out forwards;
+  }
+  @keyframes absorbFlash{
+    0%{opacity:0;transform:scale(.88);}
+    35%{opacity:.85;}
+    100%{opacity:0;transform:scale(1.08);}
+  }
+
   /* 边标签（是/否） */
   .edge-label{cursor:move;user-select:none;}
   .edge-label:hover rect.label-bg{fill:#eff6ff;stroke:#3b82f6;}
@@ -2892,9 +2905,9 @@
   /* 文字标签拖到图形上：用标签里的文字替换图形上的文字，并把这个标签删掉 */
   function absorbTextNode(id) {
     var n = findNode(id);
-    if (!n || shapeOf(n) !== 'text') return false;
+    if (!n || shapeOf(n) !== 'text') return null;
     var txt = String(n.text || '').trim();
-    if (!txt) return false;
+    if (!txt) return null;
     var cx = n.x + n.w / 2, cy = n.y + n.h / 2;
     for (var i = 0; i < nodes.length; i++) {
       var t = nodes[i];
@@ -2906,10 +2919,32 @@
         if (selected && selected.type === 'node' && selected.id === id) {
           selected = { type: 'node', id: t.id };
         }
-        return true;
+        return t.id;
       }
     }
-    return false;
+    return null;
+  }
+
+  /* 覆盖成功后在目标图形上闪一下，让学生看到文字已经并进去了 */
+  function flashAbsorbNode(id) {
+    var n = findNode(id);
+    var g = svg.querySelector('.node[data-node="' + id + '"]');
+    if (!n || !g) return;
+    var rect = document.createElementNS(SVGNS, 'rect');
+    rect.setAttribute('x', n.x - 2);
+    rect.setAttribute('y', n.y - 2);
+    rect.setAttribute('width', n.w + 4);
+    rect.setAttribute('height', n.h + 4);
+    rect.setAttribute('rx', 12);
+    rect.setAttribute('fill', '#93c5fd');
+    rect.setAttribute('fill-opacity', '.55');
+    rect.setAttribute('stroke', '#2563eb');
+    rect.setAttribute('stroke-width', '3');
+    rect.setAttribute('class', 'absorb-flash');
+    g.appendChild(rect);
+    setTimeout(function () {
+      if (rect.parentNode) rect.parentNode.removeChild(rect);
+    }, 600);
   }
 
   svg.addEventListener('pointerup', function (e) {
@@ -2935,13 +2970,18 @@
       return;
     }
     if (drag) {
+      var absorbedId = null;
       if (drag.moved) {
-        absorbTextNode(drag.id);
+        absorbedId = absorbTextNode(drag.id);
         pushHistory();
       }
       drag = null;
       guides = [];
       render();
+      if (absorbedId) {
+        /* 等可能还在排队的那次重绘结束再挂特效，避免刚加上就被清掉 */
+        requestAnimationFrame(function () { flashAbsorbNode(absorbedId); });
+      }
     } else if (connect) {
       if (connect.rewire) {
         // 改接：把这一端挂到新的图形 / 圆点上
