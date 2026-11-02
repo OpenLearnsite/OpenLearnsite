@@ -143,6 +143,7 @@ describe('宿主桥 host-bridge.js', () => {
     const ser = fs.readFileSync('mmake/js/serial-link.js', 'utf8');
     expect(ser).toContain('isSecureContext');
     expect(ser).toContain("loc.protocol === 'file:'");
+    expect(ser).toContain('此网站非https无法连接设备。');
     expect(js).toContain('unsupportedReason');
   });
 

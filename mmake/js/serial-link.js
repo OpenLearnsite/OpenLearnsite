@@ -34,8 +34,7 @@
       return '当前用本地文件（file://）打开，浏览器禁止 Web Serial；请从平台页面进入，或通过 http://localhost 打开。';
     }
     if (global.isSecureContext === false) {
-      return '当前地址 ' + loc.protocol + '//' + (loc.host || '') +
-        ' 不是安全上下文，Web Serial 仅支持 https 或 localhost；请改用 https 或 http://localhost 打开。';
+      return '此网站非https无法连接设备。';
     }
     return '当前浏览器未提供 Web Serial，请使用 Chrome / Edge（89 及以上），或先用「下载 .py」方式手动烧录。';
   }
@@ -144,8 +143,9 @@
   /* ---------------- 连接 / 断开 ---------------- */
   async function connect() {
     if (!isSupported()) {
-      log(unsupportedReason(), 'log-err');
-      ZKB.toast && ZKB.toast('Web Serial 不可用，请用 Chrome / Edge 并通过 https 或 localhost 打开');
+      var why = unsupportedReason();
+      log(why, 'log-err');
+      ZKB.toast && ZKB.toast(why);
       return false;
     }
     try {

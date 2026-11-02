@@ -9,7 +9,7 @@
 ### 问题修复
 - **浏览器缓存串账号**：学生页注入 `userKey`（学生号 + 学案号），`store.js` 的 localStorage 键与 IndexedDB 库按该标识分库；只读预览页 `readonly:true` 时不再读写本地缓存，换账号登录不再看到上一位同学的作品。
 - **学生端顶栏文案统一**：「任务说明」「返回课程」「保存到平台」分别改为「查看学案」「返回学案」「在线保存」，与平台学案用语保持一致。
-- **连接设备提示区分原因**：Web Serial 不可用时，`serial-link.js` 会区分「file:// 本地文件打开」「非 https/localhost 地址」「浏览器未提供 Web Serial」三种情况给出具体处理建议，不再笼统提示「请用 Chrome/Edge」。
+- **连接设备提示区分原因**：Web Serial 不可用时，`serial-link.js` 会区分「file:// 本地文件打开」「非 https/localhost 地址」「浏览器未提供 Web Serial」三种情况给出具体处理建议；其中非 https 站点点击「连接设备」时明确提示「此网站非https无法连接设备。」。
 
 ### 升级增强
 - **工作台全量改名（hwsim → mmake）**：目录 `hwsim/` 改为 `mmake/`（与上游 Mmake 工程命名一致）；页面地址 `student/mmake.aspx`、`student/mmakegallery.aspx`、`student/mmakeview.aspx`、教师大屏 `teacher/mmakewall.aspx`、保存接口 `student/uploadmmake.ashx` 一并改名，类名、控件名与 `Works.SaveMmake` 同步；写入标识改为 `Wtype=mmake`、`Mfiletype=mmake`。按约定不迁移历史数据：旧记录的 `Wtype/Mfiletype` 仍为 `hwsim`，旧作品预览会回退为默认样式，外部保存的旧书签链接会 404。
