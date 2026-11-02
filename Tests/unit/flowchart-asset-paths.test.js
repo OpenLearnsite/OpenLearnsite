@@ -97,6 +97,14 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(cartoon).toMatch(/absorbedId = absorbTextNode\(drag\.id\);[\s\S]*?flashAbsorbNode\(absorbedId\);/);
   });
 
+  it('说明文字拖到图形上方、未松手时高亮目标图形', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    expect(cartoon).toContain('absorbTargetId');
+    expect(cartoon).toContain('.node.absorb-target .node-shape');
+    expect(cartoon).toMatch(/var dt = dropTargetFor\(n\);[\s\S]*?absorbTargetId = dt \? dt\.id : null;/);
+  });
+
   it('单步模式选完判断分支后不会自动继续运行', () => {
     const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
 

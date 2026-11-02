@@ -201,6 +201,17 @@
     100%{opacity:0;transform:scale(1.08);}
   }
 
+  /* 说明文字拖到图形上方、还没松手时的目标高亮 */
+  .node.absorb-target .node-shape{
+    stroke:#2563eb !important;
+    stroke-width:3 !important;
+    animation:absorbTarget 0.8s ease-in-out infinite;
+  }
+  @keyframes absorbTarget{
+    0%,100%{filter:drop-shadow(0 0 4px rgba(37,99,235,.45));}
+    50%{filter:drop-shadow(0 0 14px rgba(37,99,235,.95));}
+  }
+
   /* 边标签（是/否） */
   .edge-label{cursor:move;user-select:none;}
   .edge-label:hover rect.label-bg{fill:#eff6ff;stroke:#3b82f6;}
@@ -933,6 +944,7 @@
   var labelDrag = null;
   var bendDrag = null;
   var resize = null;
+  var absorbTargetId = null;   // 说明文字拖动中悬停的图形（松手即可覆盖）
   var activeEdit = null;
 
   var lastNodeClick = { time: 0, nodeId: null, x: 0, y: 0 };
@@ -1755,6 +1767,7 @@
     if (isSel) cls += ' selected';
     if (isSource) cls += ' connect-source';
     if (isTarget) cls += ' connect-target';
+    if (absorbTargetId === n.id) cls += ' absorb-target';
 
     if (runState.active || runState.finished) {
       var cur = runState.events[runState.eventIdx];
@@ -2634,6 +2647,7 @@
     selected = { type: 'node', id: id };
     var p = toCanvas(e);
     drag = { id: id, ox: p.x - n.x, oy: p.y - n.y, moved: false };
+    absorbTargetId = null;
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
     if (!wasSelected) render();
   }
@@ -2885,6 +2899,8 @@
         n.x = snap.x; n.y = snap.y; drag.moved = true;
       }
       setGuides(snap, n);
+      var dt = dropTargetFor(n);
+      absorbTargetId = dt ? dt.id : null;
       scheduleRender();
     } else if (connect) {
       var q = toCanvas(e);
@@ -2902,27 +2918,34 @@
     }
   });
 
+  /* 说明文字的落点图形：文字中心落在哪个非文字图形上 */
+  function dropTargetFor(n) {
+    if (!n || shapeOf(n) !== 'text') return null;
+    if (!String(n.text || '').trim()) return null;
+    var cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+    for (var i = 0; i < nodes.length; i++) {
+      var t = nodes[i];
+      if (t.id === n.id || shapeOf(t) === 'text') continue;
+      if (cx >= t.x && cx <= t.x + t.w && cy >= t.y && cy <= t.y + t.h) return t;
+    }
+    return null;
+  }
+
   /* 文字标签拖到图形上：用标签里的文字替换图形上的文字，并把这个标签删掉 */
   function absorbTextNode(id) {
     var n = findNode(id);
     if (!n || shapeOf(n) !== 'text') return null;
     var txt = String(n.text || '').trim();
     if (!txt) return null;
-    var cx = n.x + n.w / 2, cy = n.y + n.h / 2;
-    for (var i = 0; i < nodes.length; i++) {
-      var t = nodes[i];
-      if (t.id === id || shapeOf(t) === 'text') continue;
-      if (cx >= t.x && cx <= t.x + t.w && cy >= t.y && cy <= t.y + t.h) {
-        t.text = txt;
-        var li = nodes.indexOf(n);
-        if (li >= 0) nodes.splice(li, 1);
-        if (selected && selected.type === 'node' && selected.id === id) {
-          selected = { type: 'node', id: t.id };
-        }
-        return t.id;
-      }
+    var t = dropTargetFor(n);
+    if (!t) return null;
+    t.text = txt;
+    var li = nodes.indexOf(n);
+    if (li >= 0) nodes.splice(li, 1);
+    if (selected && selected.type === 'node' && selected.id === id) {
+      selected = { type: 'node', id: t.id };
     }
-    return null;
+    return t.id;
   }
 
   /* 覆盖成功后在目标图形上闪一下，让学生看到文字已经并进去了 */
@@ -2977,6 +3000,7 @@
       }
       drag = null;
       guides = [];
+      absorbTargetId = null;
       render();
       if (absorbedId) {
         /* 等可能还在排队的那次重绘结束再挂特效，避免刚加上就被清掉 */
