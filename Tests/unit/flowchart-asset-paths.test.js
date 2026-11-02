@@ -128,8 +128,8 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
   it('判断条件支持中文比较词与全角符号', () => {
     const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
 
-    expect(cartoon).toContain('大于等于|大于或等于|不小于');
-    expect(cartoon).toContain('不小于');
+    expect(cartoon).toContain('大于等于|大于或等于|不小于|不低于|不少于');
+    expect(cartoon).toContain('小于等于|小于或等于|不大于|不高于|不超过|不多于');
     expect(cartoon).toContain('是否|是不是');
   });
 
