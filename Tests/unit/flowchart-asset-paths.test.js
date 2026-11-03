@@ -123,6 +123,10 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(cartoon).toContain('expectedBranch');
     expect(cartoon).toContain('选择正确么？');
     expect(cartoon).toMatch(/expectedBranch\(p\)[\s\S]*?请重新选择。[\s\S]*?return;/);
+
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+    expect(standard).toContain('选择正确么？');
+    expect(standard).toMatch(/known&&\(\(lbl==='是'\)!==expected\)[\s\S]*?continue;/);
   });
 
   it('运行处理框时支持 input(...) 让学生输入变量值', () => {
@@ -135,7 +139,9 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
 
   it('判断条件支持中文比较词与全角符号', () => {
     const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
 
+    expect(standard).toContain('大于等于|大于或等于|不小于|不低于|不少于');
     expect(cartoon).toContain('大于等于|大于或等于|不小于|不低于|不少于');
     expect(cartoon).toContain('小于等于|小于或等于|不大于|不高于|不超过|不多于');
     expect(cartoon).toContain('是否|是不是');

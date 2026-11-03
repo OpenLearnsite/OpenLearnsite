@@ -527,9 +527,22 @@ function execStatement(text,vars){
 /* 清洗判断条件：去掉 "判断/如果/吗/？" 等中英文修饰，只留表达式 */
 function cleanCond(text){
   var t=String(text).trim();
+  /* 全角符号 / 口语化比较词 → 运算符，兼容「分数大于60」「不低于90」等写法 */
+  t=t.replace(/[≥≧]/g,'>=').replace(/[≤≦]/g,'<=').replace(/≠/g,'!=')
+     .replace(/＝/g,'==').replace(/＞/g,'>').replace(/＜/g,'<');
+  t=t.replace(/大于等于|大于或等于|不小于|不低于|不少于/g,'>=')
+     .replace(/小于等于|小于或等于|不大于|不高于|不超过|不多于/g,'<=')
+     .replace(/不等于/g,'!=').replace(/大于|高于|超过/g,'>')
+     .replace(/小于|低于/g,'<').replace(/等于/g,'==');
   t=t.replace(/^(如果|若|当|判断|条件[:：]?)/,'');
+  t=t.replace(/^(if|elif|while)\b\s*/i,'');
+  t=t.replace(/是否|是不是/g,'');
   var prev;
-  do{prev=t;t=t.replace(/(吗|呢|么)?\s*[?？。！!]+\s*$/,'');}while(t!==prev);
+  do{
+    prev=t;
+    t=t.replace(/[，,：:]/g,' ');
+    t=t.replace(/(吗|呢|么)?\s*[?？。！!]+\s*$/,'');
+  }while(t!==prev);
   return t.trim();
 }
 /* 识别输入/输出框 */
@@ -2605,13 +2618,22 @@ async function evalDecision(n){
   }else{
     logLine('l-decision','【判断】请你来判断：'+n.text.replace(/\n/g,' '));
   }
-  var lbl=await askChoice({
-    icon:'判断',title:'分支判断',
-    exprHTML:'条件：<span class="expr">'+escapeHtml(n.text.replace(/\n/g,' '))+'</span>',
-    desc:'条件成立选「是」，不成立选「否」',
-    options:[{t:'是',v:'是',cls:'yes'},{t:'否',v:'否',cls:'no'}]
-  });
-  return lbl==='是';
+  /* 手动判断时若条件算得出来，就核对学生的选择；选错留在弹窗里重选 */
+  var expected=null,known=false;
+  try{ expected=truthy(evalExpr(cond,run.vars)); known=true; }catch(e){}
+  while(true){
+    var lbl=await askChoice({
+      icon:'判断',title:'分支判断',
+      exprHTML:'条件：<span class="expr">'+escapeHtml(n.text.replace(/\n/g,' '))+'</span>',
+      desc:'条件成立选「是」，不成立选「否」',
+      options:[{t:'是',v:'是',cls:'yes'},{t:'否',v:'否',cls:'no'}]
+    });
+    if(known&&((lbl==='是')!==expected)){
+      alert('选择正确么？\n\n条件「'+n.text.replace(/\n/g,' ')+'」的判断结果和你选的不一样，请重新选择。');
+      continue;
+    }
+    return lbl==='是';
+  }
 }
 function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 async function doStep(){
