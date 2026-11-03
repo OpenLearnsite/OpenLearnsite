@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>流程图（学生） 使用帮助</title>
+<style>
+    :root { --ink:#0f172a; --sub:#64748b; --line:#e2e8f0; --blue:#2563eb; --blue-bg:#eff6ff; }
+    * { box-sizing: border-box; }
+    body { margin:0; padding:0 20px 60px; background:#f8fafc; color:var(--ink);
+           font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif;
+           font-size:15px; line-height:1.85; }
+    .wrap { max-width:900px; margin:0 auto; }
+    header { padding:34px 0 18px; border-bottom:1px solid var(--line); }
+    header h1 { margin:0 0 8px; font-size:26px; }
+    header p { margin:0; color:var(--sub); font-size:14px; }
+    nav { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 20px; margin:22px 0 26px; }
+    nav b { display:block; font-size:13px; color:var(--sub); margin-bottom:6px; font-weight:700; }
+    nav a { display:inline-block; margin:0 14px 6px 0; color:var(--blue); text-decoration:none; font-size:14px; }
+    nav a:hover { text-decoration:underline; }
+    section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px 24px; margin-bottom:18px; }
+    section h2 { margin:0 0 14px; font-size:19px; padding-bottom:10px; border-bottom:1px solid #f1f5f9; }
+    section h3 { margin:22px 0 8px; font-size:16px; }
+    section h3:first-of-type { margin-top:6px; }
+    p { margin:8px 0; }
+    ul, ol { margin:8px 0; padding-left:22px; }
+    li { margin:5px 0; }
+    code { background:#f1f5f9; border-radius:5px; padding:1px 6px; font-family:Consolas,"Courier New",monospace; font-size:13px; color:#0f172a; }
+    pre { background:#0f172a; color:#e2e8f0; border-radius:10px; padding:14px 16px; overflow-x:auto;
+          font-family:Consolas,"Courier New",monospace; font-size:13px; line-height:1.7; margin:10px 0; }
+    pre code { background:none; color:inherit; padding:0; }
+    table { width:100%; border-collapse:collapse; margin:10px 0; }
+    th, td { border:1px solid var(--line); padding:8px 12px; font-size:14px; text-align:left; vertical-align:top; }
+    th { background:#f8fafc; font-weight:700; color:#334155; white-space:nowrap; }
+    .tip { background:var(--blue-bg); border:1px solid #bfdbfe; color:#1d4ed8; border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; }
+    .warn { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; }
+    footer { text-align:center; color:#94a3b8; font-size:13px; margin-top:26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+    <h1>流程图（学生） 使用帮助</h1>
+    <p>适用页面：<code>student/newflowchart.aspx</code>（学生入口）、<code>flowchart/index.html</code>（标准画板）、<code>flowchart/cartoon.html</code>（卡通画板）</p>
+</header>
+
+<nav>
+    <b>目录</b>
+    <a href="#enter">1 进入与认识界面</a>
+    <a href="#draw">2 画流程图</a>
+    <a href="#run">3 运行与判断</a>
+    <a href="#example">4 教师范例、清空与恢复</a>
+    <a href="#save">5 保存、返回与查看作品</a>
+    <a href="#python">6 Python 代码联动</a>
+    <a href="#notes">7 注意事项</a>
+    <a href="#faq">8 常见问题</a>
+    <a href="#pages">9 本章页面</a>
+</nav>
+
+<section id="enter">
+    <h2>一、进入与认识界面</h2>
+    <p>从学案活动进入后，页面分三块：</p>
+    <ul>
+        <li><b>左侧图形库</b>：常用图形、标签工具、更多形状（网络拓扑等，可折叠）。</li>
+        <li><b>中间画布</b>：拖放图形、连线、修改文字的地方。</li>
+        <li><b>顶部按钮</b>：自动对齐、运行流程图、一键排版、撤销、重做、清空，以及平台按钮「查看学案」「返回学案」「保存流程图」。</li>
+    </ul>
+    <p>标准画板还会在右侧显示 <b>Python 代码</b> 面板，卡通画板没有代码面板，但运行面板里的控制项相同。</p>
+    <div class="tip">同一个活动有两种画板：<b>标准画板</b>（右侧带 Python 代码区）和 <b>卡通画板</b>（通用步骤、图形更活泼）。用哪一种由教师在学案里设置，学生打开时自动匹配，不需要自己选。</div>
+    <p><b>结果与验证</b>：能看到左侧图形库和空白画布；顶部出现「运行流程图」「保存流程图」，说明活动加载成功。</p>
+</section>
+
+<section id="draw">
+    <h2>二、画流程图</h2>
+    <ol>
+        <li><b>放图形</b>：从左侧把「开始 / 处理 / 判断 / 输入输出」等拖到画布上。</li>
+        <li><b>改文字</b>：双击图形上的文字，原地输入内容；按回车或点空白处完成。</li>
+        <li><b>连线</b>：把鼠标移到图形边缘，出现小圆点（端口）后按住拖到另一个图形上松手，即可连成流程线。
+            <ul>
+                <li>卡通画板把线拖到空白处松手，会自动新建一个「处理」框并连好，适合边想边画。</li>
+            </ul>
+        </li>
+        <li><b>标「是 / 否」</b>：点中流程线，在弹出的属性条里给它加标签「是」或「否」；判断框的两条出口必须标清楚，自动运行才能认路。</li>
+        <li><b>调整样式</b>：选中图形或连线，可在属性条里改字号、字体、字色、填充色、连线走法（折线 / 直线 / 曲线）、箭头、虚实线等。</li>
+        <li><b>对齐</b>：拖动时「自动对齐」会吸附其它图形的边和中线并显示参考线；画歪了点「一键排版」可整体排整齐。</li>
+        <li><b>改错了</b>：点「撤销」回退一步，点「重做」恢复；也可以直接拖动图形或改文字。</li>
+        <li><b>文字标签覆盖</b>：如果画布边上有教师准备的说明文字，把它拖到目标图形上——
+            <ul>
+                <li>拖动中，目标图形会亮起蓝色描边和光晕，提示「松手会合并到这里」；</li>
+                <li>松手后文字合并进图形，并有一次闪光提示；不想合并就拖回空白处松手。</li>
+            </ul>
+        </li>
+    </ol>
+    <p><b>结果与验证</b>：每个图形都能双击改字，流程线从一个图形连到另一个图形，判断框两条出口都有「是 / 否」标签。</p>
+</section>
+
+<section id="run">
+    <h2>三、运行与判断</h2>
+    <p>点顶部「运行流程图」，左下角弹出运行面板：</p>
+    <ul>
+        <li><b>▶ 播放</b>：从头连续运行。</li>
+        <li><b>⏭ 单步</b>：每点一次只前进一步；判断框选完分支后停住，不会自动往下跑。</li>
+        <li><b>↻ 重来</b>：清空运行状态，从头开始。</li>
+        <li><b>速度</b>：慢速 / 中速 / 快速 / 极快 / 极速（一下跑完）。</li>
+        <li><b>判断方式</b>：
+            <ul>
+                <li><b>🤖 自动判断条件</b>：由系统按变量计算条件，自动选「是 / 否」。</li>
+                <li><b>🙋 手动判断（学生来选）</b>：每到判断框弹出「分支判断」，由你选「是」或「否」。</li>
+            </ul>
+        </li>
+    </ul>
+    <div class="tip"><b>手动判断的核对</b>：如果条件能由当前变量算出来，而你选的方向和实际结果不一致，会弹出「选择正确么？」并停留在判断弹窗，等你重新选择后才继续。条件本身算不出来时（例如变量没有赋值、条件写成纯自然语言），系统不做核对，按你的选择继续。</div>
+    <p><b>运行中的输入</b>：处理框里写 <code>age = int(input('请输入年龄：'))</code> 这类语句时，运行到该框会弹出输入框，按提示输入数字后继续参与判断。</p>
+    <p><b>结果与验证</b>：运行的图形会高亮，运行面板显示当前步骤；标准画板右侧代码会跟着逐行出现（可在面板里关闭「逐行出现」）。</p>
+</section>
+
+<section id="example">
+    <h2>四、教师范例、清空与恢复</h2>
+    <ul>
+        <li>教师设置范例后，打开活动会先看到半成品流程图（没有你上次的存档时）。</li>
+        <li>顶部「清空」按钮会自动变成「恢复范例」：
+            <ul>
+                <li><b>有范例</b>：点「恢复范例」并确认，画布回到教师范例，撤销记录同时清空；</li>
+                <li><b>没有范例</b>：仍是「清空」，确认后得到空白画布。</li>
+            </ul>
+        </li>
+        <li>如果只是画错一两步，优先用「撤销」，不要直接清空。</li>
+    </ul>
+    <p><b>结果与验证</b>：恢复后画布内容与教师范例一致，不能再「撤销」回到自己之前画的内容。</p>
+</section>
+
+<section id="save">
+    <h2>五、保存、返回与查看作品</h2>
+    <ol>
+        <li>完成后点顶部「💾 保存流程图」，提示「保存成功！」即已存到平台。</li>
+        <li>点「↩ 返回学案」回到学案页；下次再进入活动会载入你上次保存的内容。</li>
+        <li>在学案页右侧点「<a href="../student/myevaluate.aspx">作品互评</a>」可查看同学作品（可见范围由课堂设置决定）。</li>
+        <li>教师批阅后，回到学案页可看到评分与反馈。</li>
+    </ol>
+    <p><b>结果与验证</b>：刷新或重新进入后流程图仍在；学案页能看到作品缩略图。</p>
+</section>
+
+<section id="python">
+    <h2>六、标准画板的 Python 代码联动</h2>
+    <p>仅标准画板提供，卡通画板没有这一块：</p>
+    <ul>
+        <li>画流程图时，右侧「Python 代码」会自动生成对应代码；</li>
+        <li>点「✏️ 编辑」可以直接改代码，中间流程图会跟着更新（教师开启双向转换时）；</li>
+        <li>「逐行出现」控制运行时代码是否跟着步骤逐行显示；</li>
+        <li>「⧉ 复制」复制全部代码；</li>
+        <li>「🐍 运行 Python」用浏览器内置 Pyodide 运行真实 Python。</li>
+    </ul>
+    <p>学生端不显示「导入 XML」「导出 XML」，这两个是教师工具。</p>
+</section>
+
+<section id="notes">
+    <h2>七、注意事项</h2>
+    <ul>
+        <li>判断条件尽量写成可计算的式子，如 <code>age &lt;= 0</code>、<code>分数 &gt;= 60</code>、<code>i &lt; 5</code>；<code>是否及格？</code> 这类纯文字无法自动核对。</li>
+        <li>自动运行要求处理框里写赋值（<code>i = 0</code>、<code>sum = sum + i</code>），判断框两条出口标「是 / 否」。</li>
+        <li>手动判断选错时会一直留在判断弹窗，直到选对或条件无法计算为止。</li>
+        <li>「恢复范例」会覆盖当前画布，操作前先确认；恢复后不能用撤销回到旧内容。</li>
+        <li>输入框点「取消」时该变量不会赋值，后续判断可能无法自动核对。</li>
+        <li>保存失败时先检查网络与课堂状态，内容仍在本页，不要急着关闭页面。</li>
+    </ul>
+</section>
+
+<section id="faq">
+    <h2>八、常见问题</h2>
+    <table>
+        <thead><tr><th>现象</th><th>可能原因</th><th>处理</th></tr></thead>
+        <tbody>
+            <tr><td>画布空白、没有教师范例</td><td>本课未设置范例，或你已有存档</td><td>属正常；有范例时按钮会显示「恢复范例」</td></tr>
+            <tr><td>运行提示「看不懂条件，请你来选」</td><td>条件不是可计算表达式</td><td>改成 <code>变量 比较符 数值</code> 的写法，或使用手动判断</td></tr>
+            <tr><td>手动选错却没有提示</td><td>条件里的变量没有赋值，系统算不出实际结果</td><td>在处理框里先给变量赋值，或改用可计算条件</td></tr>
+            <tr><td>清空后想回到教师范例</td><td>已确认清空</td><td>若本课有范例，点「恢复范例」</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section id="pages">
+    <h2>九、本章页面</h2>
+    <table>
+        <thead><tr><th>页面</th><th>作用</th></tr></thead>
+        <tbody>
+            <tr><td><a href="../student/newflowchart.aspx"><code>student/newflowchart.aspx</code></a></td><td>学生入口薄壳页，按学案样式加载对应画板并注入本课配置</td></tr>
+            <tr><td><a href="../flowchart/index.html"><code>flowchart/index.html</code></a></td><td>标准画板（含 Python 代码联动、运行与判断）</td></tr>
+            <tr><td><a href="../flowchart/cartoon.html"><code>flowchart/cartoon.html</code></a></td><td>卡通画板（通用步骤、说明文字覆盖、手动判断）</td></tr>
+            <tr><td><code>student/uploadgraph.ashx</code></td><td>保存流程图作品</td></tr>
+            <tr><td><a href="../student/program.aspx"><code>student/program.aspx</code></a></td><td>学案页：返回入口、作品缩略图与「作品互评」</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<footer>流程图（学生） 使用帮助 · 本页由 docs/help/student-newflowchart.md 导出</footer>
+
+</div>
+</body>
+</html>
