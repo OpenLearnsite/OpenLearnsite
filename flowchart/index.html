@@ -72,6 +72,19 @@ body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-se
 .edge-hit{cursor:pointer}
 .elabel{cursor:grab}
 .elabel.selected rect{stroke:#6366f1;stroke-width:2.5}
+/* 选中图形：右上角删除、右下角缩放 */
+.del-btn{cursor:pointer}
+.resize-handle{cursor:nwse-resize}
+/* 流程线分段拖动：水平段上下拖、垂直段左右拖 */
+.bend-handle{cursor:grab}
+.bend-handle[data-axis="y"]{cursor:ns-resize}
+.bend-handle[data-axis="x"]{cursor:ew-resize}
+.bend-handle:active{cursor:grabbing}
+/* 说明文字拖到图形上：悬停高亮 + 松手闪光 */
+.node.absorb-target .shape{stroke:#2563eb !important;stroke-width:3 !important;animation:absorbTarget .8s ease-in-out infinite}
+@keyframes absorbTarget{0%,100%{filter:drop-shadow(0 0 4px rgba(37,99,235,.45))}50%{filter:drop-shadow(0 0 14px rgba(37,99,235,.95))}}
+.absorb-flash{pointer-events:none;transform-box:fill-box;transform-origin:center;animation:absorbFlash .52s ease-out forwards}
+@keyframes absorbFlash{0%{opacity:0;transform:scale(.88)}35%{opacity:.85}100%{opacity:0;transform:scale(1.08)}}
 .fab{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:none;gap:6px;background:#fff;border:2px solid #e2e8f0;border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(15,23,42,.12);z-index:6}
 .fab.show{display:flex}
 .fab button{height:32px;padding:0 12px;border-radius:8px;border:none;background:#f1f5f9;font-size:12.5px;font-weight:700;color:#334155;cursor:pointer;font-family:inherit}
@@ -987,16 +1000,108 @@ function markerFor(color){
   }
   return id;
 }
-function edgeD(e){
+/* 线段偏移：水平段上下移动、垂直段左右移动；贴着端口的段用一小段短线接出，
+   端口两端位置保持不变 */
+function applySegOffsets(pts, segOff){
+  var base=[],i;
+  for(i=0;i<pts.length;i++){
+    var q=pts[i];
+    if(base.length){
+      var l=base[base.length-1];
+      if(Math.abs(l.x-q.x)<0.01&&Math.abs(l.y-q.y)<0.01)continue;
+    }
+    base.push({x:q.x,y:q.y});
+  }
+  var nSeg=base.length-1;
+  segOff=segOff||{};
+  /* 内部线段：直接整体平移 */
+  for(i=1;i<=nSeg-2;i++){
+    var io=+segOff[i]||0;
+    if(!io)continue;
+    var ia=base[i],ib=base[i+1];
+    if(Math.abs(ia.y-ib.y)<0.5){ia.y+=io;ib.y=ia.y;}
+    else if(Math.abs(ia.x-ib.x)<0.5){ia.x+=io;ib.x=ia.x;}
+  }
+  var out=base.map(function(p){return {x:p.x,y:p.y};});
+  var firstMove=null,lastMove=null;
+  /* 首段贴端口 */
+  var fo=+segOff[0]||0;
+  if(fo&&nSeg>=1){
+    var f0=out[0],f1=out[1];
+    if(nSeg===1){
+      if(Math.abs(f0.y-f1.y)<0.5){
+        out=[f0,{x:f0.x,y:f0.y+fo},{x:f1.x,y:f1.y+fo},f1];
+        firstMove={u:out[1],v:out[2],axis:'y',seg:0};
+      }else{
+        out=[f0,{x:f0.x+fo,y:f0.y},{x:f1.x+fo,y:f1.y},f1];
+        firstMove={u:out[1],v:out[2],axis:'x',seg:0};
+      }
+    }else if(Math.abs(f0.y-f1.y)<0.5){
+      f1.y+=fo;
+      out.splice(1,0,{x:f0.x,y:f0.y+fo});
+      firstMove={u:out[1],v:out[2],axis:'y',seg:0};
+    }else{
+      f1.x+=fo;
+      out.splice(1,0,{x:f0.x+fo,y:f0.y});
+      firstMove={u:out[1],v:out[2],axis:'x',seg:0};
+    }
+  }
+  /* 末段贴端口 */
+  var lastKey=nSeg-1,lo=+segOff[lastKey]||0;
+  if(lo&&nSeg>1){
+    var lp=out[out.length-2],ln=out[out.length-1];
+    if(Math.abs(lp.y-ln.y)<0.5){
+      lp.y+=lo;
+      out.splice(out.length-1,0,{x:ln.x,y:ln.y+lo});
+      lastMove={u:out[out.length-3],v:out[out.length-2],axis:'y',seg:lastKey};
+    }else{
+      lp.x+=lo;
+      out.splice(out.length-1,0,{x:ln.x+lo,y:ln.y});
+      lastMove={u:out[out.length-3],v:out[out.length-2],axis:'x',seg:lastKey};
+    }
+  }
+  /* 每条线段一个中点拖动柄 */
+  var shift=(firstMove&&nSeg>1)?1:0;
+  var handles=[];
+  for(i=0;i<nSeg;i++){
+    var hv=null;
+    if(firstMove&&i===0)hv=firstMove;
+    else if(lastMove&&i===lastKey)hv=lastMove;
+    else{
+      var u=out[i+shift],v=out[i+shift+1];
+      if(!u||!v)continue;
+      var ax=Math.abs(u.y-v.y)<0.5?'y':(Math.abs(u.x-v.x)<0.5?'x':null);
+      hv={u:u,v:v,axis:ax,seg:i};
+    }
+    if(!hv||!hv.axis)continue;
+    if(Math.abs(hv.u.x-hv.v.x)<0.5&&Math.abs(hv.u.y-hv.v.y)<0.5)continue;
+    handles.push({x:(hv.u.x+hv.v.x)/2,y:(hv.u.y+hv.v.y)/2,axis:hv.axis,seg:i});
+  }
+  return {pts:out,handles:handles};
+}
+function edgeRoute(e){
   var a=nodeById(e.from),b=nodeById(e.to);
-  if(!a||!b)return '';
+  if(!a||!b)return {d:'',handles:[]};
   var pa=portPos(a,e.fromPort),pb=portPos(b,e.toPort);
-  if(e.mode==='straight')return 'M '+pa.x+' '+pa.y+' L '+pb.x+' '+pb.y;
+  if(e.mode==='straight')return {d:'M '+pa.x+' '+pa.y+' L '+pb.x+' '+pb.y,handles:[]};
   if(e.mode==='curve'){
     var cx=(pa.x+pb.x)/2-(pb.y-pa.y)*0.3,cy=(pa.y+pb.y)/2+(pb.x-pa.x)*0.3;
-    return 'M '+pa.x+' '+pa.y+' Q '+cx+' '+cy+' '+pb.x+' '+pb.y;
+    return {d:'M '+pa.x+' '+pa.y+' Q '+cx+' '+cy+' '+pb.x+' '+pb.y,handles:[]};
   }
-  return routeEdgeD(a,e.fromPort,b,e.toPort);
+  var s=16;
+  var S={x:pa.x+PORT_OUT[e.fromPort][0]*s,y:pa.y+PORT_OUT[e.fromPort][1]*s};
+  var T={x:pb.x+PORT_OUT[e.toPort][0]*s,y:pb.y+PORT_OUT[e.toPort][1]*s};
+  var skip={};skip[a.id]=1;skip[b.id]=1;
+  var pts=null;
+  if(T.y<pa.y-8&&e.fromPort!=='top'&&e.toPort!=='top'){
+    pts=backRoute(pa,e.fromPort,pb,e.toPort,S,T,skip);
+  }
+  if(!pts)pts=[pa,S].concat(routeMids(S,e.fromPort,T,e.toPort,skip)).concat([T,pb]);
+  var r=applySegOffsets(pts,e.segOff||{});
+  return {d:roundedOrtho(r.pts,0),pts:r.pts,handles:r.handles};
+}
+function edgeD(e){
+  return edgeRoute(e).d;
 }
 function labelColor(txt){
   if(/^是/.test(txt))return {bg:'#dcfce7',bd:'#86efac',fg:'#15803d'};
@@ -1012,7 +1117,8 @@ function render(){
   var mk=document.querySelector('#arrow path');
   if(mk)mk.setAttribute('fill',th0.edge);
   edges.forEach(function(e){
-    var d=edgeD(e);
+    var rg=edgeRoute(e);
+    var d=rg.d;
     var g=el('g',{'data-edge':e.id});
     var hit=el('path',{d:d,fill:'none',stroke:'rgba(0,0,0,0)','stroke-width':16,'class':'edge-hit'});
     var mAttrs={d:d,fill:'none',stroke:e.color||th0.edge,'stroke-width':th0.ew};
@@ -1053,12 +1159,22 @@ function render(){
       }
       g.appendChild(lg);
     }
+    /* 选中的流程线：每一段中点显示拖动柄 */
+    if(sel&&sel.kind==='edge'&&sel.id===e.id&&rg.handles.length){
+      rg.handles.forEach(function(h){
+        var hg=el('g',{'class':'bend-handle','data-edge':e.id,'data-seg':h.seg,'data-axis':h.axis});
+        hg.appendChild(el('circle',{cx:h.x,cy:h.y,r:8,fill:'#ffffff',stroke:'#3b82f6','stroke-width':2.5}));
+        hg.appendChild(el('circle',{cx:h.x,cy:h.y,r:2.5,fill:'#3b82f6'}));
+        g.appendChild(hg);
+      });
+    }
     edgesLayer.appendChild(g);
     edgeEls[e.id]=g;
   });
   nodes.slice().sort(function(a,b){return (a.type==='text'?1:0)-(b.type==='text'?1:0);}).forEach(function(n){
     autoSizeText(n);
-    var g=el('g',{'class':'node','data-node':n.id,'data-type':n.type});
+    var cls='node'+(n.id===absorbHoverId?' absorb-target':'');
+    var g=el('g',{'class':cls,'data-node':n.id,'data-type':n.type});
     g.appendChild(shapeEl(n));
     g.appendChild(textEl(n));
     if(n.type!=='text'){
@@ -1074,6 +1190,19 @@ function render(){
         pc.appendChild(tip);
         g.appendChild(pc);
       });
+      /* 选中时右上角删除、右下角缩放 */
+      if(sel&&sel.kind==='node'&&sel.id===n.id){
+        var dcx=n.x+n.w+1,dcy=n.y+1;
+        var dg=el('g',{'class':'del-btn','data-node':n.id});
+        dg.appendChild(el('circle',{cx:dcx,cy:dcy,r:10,fill:'#ef4444',stroke:'#ffffff','stroke-width':2}));
+        dg.appendChild(el('path',{d:'M '+(dcx-3.2)+' '+(dcy-3.2)+' L '+(dcx+3.2)+' '+(dcy+3.2)+' M '+(dcx+3.2)+' '+(dcy-3.2)+' L '+(dcx-3.2)+' '+(dcy+3.2),stroke:'#ffffff','stroke-width':2.4,fill:'none','stroke-linecap':'round','pointer-events':'none'}));
+        g.appendChild(dg);
+        var rx=n.x+n.w-8,ry=n.y+n.h-8;
+        var rgz=el('g',{'class':'resize-handle','data-node':n.id});
+        rgz.appendChild(el('rect',{x:rx,y:ry,width:16,height:16,rx:4,fill:'#ffffff',stroke:'#6366f1','stroke-width':2}));
+        rgz.appendChild(el('path',{d:'M '+(rx+4)+' '+(ry+12)+' L '+(rx+12)+' '+(ry+4)+' M '+(rx+4)+' '+(ry+7)+' L '+(rx+4)+' '+(ry+12)+' L '+(rx+9)+' '+(ry+12),stroke:'#6366f1','stroke-width':2,fill:'none','stroke-linecap':'round'}));
+        g.appendChild(rgz);
+      }
     }
     nodesLayer.appendChild(g);
     nodeEls[n.id]=g;
@@ -1178,15 +1307,17 @@ function editNodeText(id){
   function commit(){
     if(!editing)return;
     editing=false;
+    editingCommit=null;
     var v=ta.value.trim();
     if(v)n.text=v;
     ta.remove();
     pushHistory();render();
   }
+  editingCommit=commit;
   ta.addEventListener('blur',commit);
   ta.addEventListener('keydown',function(ev){
     if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();ta.blur();}
-    if(ev.key==='Escape'){editing=false;ta.remove();}
+    if(ev.key==='Escape'){editing=false;editingCommit=null;ta.remove();}
     ev.stopPropagation();
   });
 }
@@ -1205,11 +1336,42 @@ function editEdgeLabel(id){
 
 /* ---------- 画布交互 ---------- */
 var drag=null; // 拖拽上下文
+var absorbHoverId=null;          // 说明文字正悬停在哪个图形上
+var editingCommit=null;          // 当前文字编辑的保存函数（点空白处时调用）
 var lastTap={id:null,time:0},lastTapLabel={id:null,time:0};
 function capturePointer(ev){try{svg.setPointerCapture(ev.pointerId);}catch(e){}}
 svg.addEventListener('pointerdown',function(ev){
   if(ev.button!==0)return;
   var t=ev.target;
+  /* 正在编辑文字时点到画布任意位置：先把文字保存下来 */
+  if(editing&&editingCommit)editingCommit();
+  var delG=t.closest&&t.closest('.del-btn');
+  if(delG){deleteSel();ev.preventDefault();return;}
+  var w0=screenToWorld(ev.clientX,ev.clientY);
+  var rsG=t.closest&&t.closest('.resize-handle');
+  if(rsG){
+    var rn=nodeById(rsG.getAttribute('data-node'));
+    if(rn){
+      drag={type:'resize',id:rn.id,sx:w0.x,sy:w0.y,sw:rn._bw||rn.w,sh:rn._bh||rn.h,moved:false};
+      sel={kind:'node',id:rn.id};applySel();positionFab();
+      capturePointer(ev);
+      ev.preventDefault();return;
+    }
+  }
+  var bendG=t.closest&&t.closest('.bend-handle');
+  if(bendG){
+    var beid=bendG.getAttribute('data-edge');
+    var be=edgeById(beid);
+    if(be){
+      if(!be.segOff)be.segOff={};
+      var bseg=parseInt(bendG.getAttribute('data-seg'),10);
+      drag={type:'seg',id:beid,seg:bseg,axis:bendG.getAttribute('data-axis'),
+            sx:w0.x,sy:w0.y,so:+be.segOff[bseg]||0,moved:false};
+      sel={kind:'edge',id:beid};applySel();positionFab();
+      capturePointer(ev);
+      ev.preventDefault();return;
+    }
+  }
   var portC=t.closest&&t.closest('.port');
   if(portC){
     var ng0=portC.closest('[data-node]');
@@ -1279,7 +1441,27 @@ svg.addEventListener('pointermove',function(ev){
     var sn=computeSnap(n,Math.round(w.x-drag.ox),Math.round(w.y-drag.oy));
     n.x=sn.x;n.y=sn.y;
     setGuides(sn.guides);
+    /* 说明文字拖到图形上：先把目标图形高亮起来 */
+    absorbHoverId=null;
+    if(n.type==='text'){
+      var acx=n.x+n.w/2,acy=n.y+n.h/2;
+      for(var ti=0;ti<nodes.length;ti++){
+        var tt=nodes[ti];
+        if(tt.id===n.id||tt.type==='text')continue;
+        if(acx>=tt.x&&acx<=tt.x+tt.w&&acy>=tt.y&&acy<=tt.y+tt.h){absorbHoverId=tt.id;break;}
+      }
+    }
     drag.moved=true;runStopQuiet();render();
+  }else if(drag.type==='seg'){
+    var se=edgeById(drag.id);if(!se)return;
+    if(!se.segOff)se.segOff={};
+    se.segOff[drag.seg]=drag.so+(drag.axis==='x'?(w.x-drag.sx):(w.y-drag.sy));
+    drag.moved=true;render();
+  }else if(drag.type==='resize'){
+    var rn0=nodeById(drag.id);if(!rn0)return;
+    rn0._bw=Math.max(60,Math.round(drag.sw+(w.x-drag.sx)));
+    rn0._bh=Math.max(36,Math.round(drag.sh+(w.y-drag.sy)));
+    drag.moved=true;render();
   }else if(drag.type==='label'){
     var e=edgeById(drag.id);if(!e)return;
     e.lx=w.x-drag.dx;e.ly=w.y-drag.dy;e.lxUser=true;
@@ -1326,9 +1508,9 @@ svg.addEventListener('pointermove',function(ev){
 /* 文字标签拖到图形上：用标签里的文字替换图形上的文字，并把这个标签删掉 */
 function absorbTextNode(id){
   var n=nodeById(id);
-  if(!n||n.type!=='text')return false;
+  if(!n||n.type!=='text')return null;
   var txt=String(n.text||'').trim();
-  if(!txt)return false;
+  if(!txt)return null;
   var cx=n.x+n.w/2,cy=n.y+n.h/2;
   for(var i=0;i<nodes.length;i++){
     var t=nodes[i];
@@ -1338,18 +1520,30 @@ function absorbTextNode(id){
       var li=nodes.indexOf(n);
       if(li>=0)nodes.splice(li,1);
       if(sel&&sel.kind==='node'&&sel.id===id)sel={kind:'node',id:t.id};
-      return true;
+      return t.id;
     }
   }
-  return false;
+  return null;
+}
+/* 覆盖成功后在目标图形上闪一下，让学生看到文字已经并进去了 */
+function flashAbsorbNode(id){
+  var n=nodeById(id);
+  var g=nodeEls[id];
+  if(!n||!g)return;
+  var rect=el('rect',{x:n.x-2,y:n.y-2,width:n.w+4,height:n.h+4,rx:12,fill:'#93c5fd','fill-opacity':'.55',stroke:'#2563eb','stroke-width':3,'class':'absorb-flash'});
+  g.appendChild(rect);
+  setTimeout(function(){if(rect.parentNode)rect.parentNode.removeChild(rect);},600);
 }
 svg.addEventListener('pointerup',function(ev){
   if(!drag)return;
+  var absorbedId=null;
   if(drag.type==='node'&&drag.moved){
-    absorbTextNode(drag.id);
+    absorbedId=absorbTextNode(drag.id);
     pushHistory();
   }
   if(drag.type==='label'&&drag.moved)pushHistory();
+  if(drag.type==='seg'&&drag.moved)pushHistory();
+  if(drag.type==='resize'&&drag.moved)pushHistory();
   if(drag.type==='port'){
     overlayLayer.innerHTML='';
     clearConnectTarget();
@@ -1386,7 +1580,12 @@ svg.addEventListener('pointerup',function(ev){
   if(ngc)ngc.classList.remove('connecting');
   svg.classList.remove('panning');
   setGuides([]);
+  absorbHoverId=null;
   drag=null;render();
+  if(absorbedId){
+    /* 等这次重绘结束再挂特效，避免刚加上就被清掉 */
+    requestAnimationFrame(function(){flashAbsorbNode(absorbedId);});
+  }
 });
 svg.addEventListener('dblclick',function(ev){
   var t=ev.target;
@@ -2971,6 +3170,13 @@ function buildMxGraphXML(){
     if(am==='none')st+='endArrow=none;startArrow=none;';
     else if(am==='both')st+='endArrow=block;startArrow=block;';
     if(e.autoPort)st+='fcAutoPort=1;';
+    /* 分段拖动后的偏移量随存档保存，下次打开还保持手调过的线形 */
+    var so=e.segOff||{},segsTxt=[];
+    Object.keys(so).forEach(function(k){
+      var v=Math.round((+so[k]||0)*100)/100;
+      if(v)segsTxt.push(k+':'+v);
+    });
+    if(segsTxt.length)st+='fcSegs='+segsTxt.join(',')+';';
     L.push('<mxCell id="e'+(idx+1)+'" value="'+xmlEsc(e.label||'')+'" style="'+st+'" edge="1" parent="1" source="'+cid[e.from]+'" target="'+cid[e.to]+'"><mxGeometry relative="1" as="geometry"/></mxCell>');
   });
   L.push('</root></mxGraphModel>');
@@ -3366,6 +3572,17 @@ function importMxGraph(txt){
     if(ea==='none')e.arrow='none';
     else if(sa&&sa!=='none')e.arrow='both';
     if(mxProp(st,'fcAutoPort'))e.autoPort=true;
+    var fs2=mxProp(st,'fcSegs');
+    if(fs2){
+      e.segOff={};
+      fs2.split(',').forEach(function(kv){
+        var p=kv.split(':');
+        if(p.length!==2)return;
+        var k2=parseInt(p[0],10),v2=parseFloat(p[1]);
+        if(isNaN(k2)||isNaN(v2))return;
+        if(v2)e.segOff[k2]=v2;
+      });
+    }
     E.push(e);
   }
   nodes=N;edges=E;idSeq=k+10;sel=null;

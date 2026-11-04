@@ -154,6 +154,74 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(cartoon).toMatch(/runState\.stepMode = true;[\s\S]*?runNextStep\(\);/);
   });
 
+  it('输入输出图形的上下端口垂直对齐', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // 卡通画板：平行四边形上下端口都取中轴线，左右端口取斜边中点
+    expect(cartoon).toMatch(/if \(shape === 'para'\) \{[\s\S]*?if \(p === 'top'\)\s*base = \{ x: cx, y: n\.y \};[\s\S]*?else if \(p === 'bottom'\) base = \{ x: cx, y: n\.y \+ n\.h \};/);
+    expect(cartoon).not.toContain('x: cx + k / 2, y: n.y');
+    expect(cartoon).not.toContain('x: cx - k / 2, y: n.y + n.h');
+
+    // 标准画板上下端口本来就同 x
+    expect(standard).toMatch(/if\(port==='top'\)return \{x:n\.x\+n\.w\/2,y:n\.y\};/);
+    expect(standard).toMatch(/if\(port==='bottom'\)return \{x:n\.x\+n\.w\/2,y:n\.y\+n\.h\};/);
+  });
+
+  it('卡通画板同一端口的多条流程线合并在一起（出发与汇入都合并）', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    expect(cartoon).toContain('function attachPoint(n, side)');
+    expect(cartoon).toContain('var p1 = attachPoint(a, s.fp);');
+    expect(cartoon).toContain('var p2 = attachPoint(b, s.tp);');
+    expect(cartoon).not.toContain('SPREAD_SHAPES');
+  });
+
+  it('卡通画板每一段都能沿主轴拖动（含贴端口的首尾段）', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    expect(cartoon).toContain('handles: handles');
+    expect(cartoon).toContain('水平段上下移动');
+    expect(cartoon).toContain('垂直段左右移动');
+    expect(cartoon).toContain('data-seg="');
+    expect(cartoon).toContain('data-axis="');
+    expect(cartoon).toMatch(/bendDrag\.startOff \+ delta/);
+    expect(cartoon).toContain('data-axis="y"');
+    expect(cartoon).toContain('parseSegOffText');
+    // 贴着端口的首尾段拖动时端口位置固定，用短板接出
+    expect(cartoon).toContain('首段贴着端口：端口固定');
+    expect(cartoon).toContain('末段贴着端口：端口固定');
+    expect(cartoon).toContain('整条线只有一段、两端都连着端口：两端都固定');
+  });
+
+  it('标准画板与卡通画板一致：删除 / 缩放标识、分段拖动、点空白保存、覆盖特效', () => {
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // 选中图形：右上角删除、右下角缩放
+    expect(standard).toContain('del-btn');
+    expect(standard).toContain('resize-handle');
+    expect(standard).toContain("drag={type:'resize'");
+
+    // 流程线每一段沿主轴拖动
+    expect(standard).toContain('function applySegOffsets');
+    expect(standard).toContain("'data-seg':h.seg");
+    expect(standard).toContain('data-axis');
+    expect(standard).toContain("drag={type:'seg'");
+
+    // 编辑文字后点画布空白处直接保存
+    expect(standard).toContain('editingCommit');
+    expect(standard).toMatch(/if\(editing&&editingCommit\)editingCommit\(\);/);
+
+    // 说明文字拖到图形上：悬停高亮 + 松手闪光
+    expect(standard).toContain('absorbHoverId');
+    expect(standard).toContain('flashAbsorbNode');
+    expect(standard).toContain('.absorb-flash');
+    expect(standard).toMatch(/absorbedId=absorbTextNode\(drag\.id\);[\s\S]*?flashAbsorbNode\(absorbedId\);/);
+
+    // 手调过的线形随 mxGraph 存档一起保存
+    expect(standard).toContain('fcSegs=');
+  });
+
   it('学生端壳页确实按 /student/ 路径输出画板 HTML（本约定的前提）', () => {
     const cs = fs.readFileSync('student/newflowchart.aspx.cs', 'utf8');
 
