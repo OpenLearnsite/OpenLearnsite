@@ -80,6 +80,11 @@ body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-se
 .bend-handle[data-axis="y"]{cursor:ns-resize}
 .bend-handle[data-axis="x"]{cursor:ew-resize}
 .bend-handle:active{cursor:grabbing}
+.edge-del{cursor:pointer}
+.end-handle{cursor:grab}
+.end-handle:active{cursor:grabbing}
+.end-handle rect{cursor:grab}
+.end-handle:hover rect{fill:#3b82f6}
 /* 说明文字拖到图形上：悬停高亮 + 松手闪光 */
 .node.absorb-target .shape{stroke:#2563eb !important;stroke-width:3 !important;animation:absorbTarget .8s ease-in-out infinite}
 @keyframes absorbTarget{0%,100%{filter:drop-shadow(0 0 4px rgba(37,99,235,.45))}50%{filter:drop-shadow(0 0 14px rgba(37,99,235,.95))}}
@@ -117,8 +122,8 @@ body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-se
 .run-row select{flex:1;height:30px;border:2px solid #e2e8f0;border-radius:9px;font-size:12px;font-weight:700;color:#334155;background:#fff;font-family:inherit;padding:0 6px}
 .sec-title{font-size:11.5px;font-weight:800;color:#94a3b8;letter-spacing:1px}
 .vars-table{width:100%;border-collapse:collapse;font-size:12.5px}
-.vars-table th{background:#f8fafc;color:#64748b;font-weight:700;padding:4px 8px;border:1px solid #e2e8f0}
-.vars-table td{padding:4px 8px;border:1px solid #e2e8f0;font-weight:700;color:#0f172a;font-family:Consolas,monospace}
+.vars-table th{background:#f8fafc;color:#64748b;font-weight:700;padding:4px 8px;border:1px solid #e2e8f0;text-align:center}
+.vars-table td{padding:4px 8px;border:1px solid #e2e8f0;font-weight:700;color:#0f172a;font-family:Consolas,monospace;text-align:center}
 .vars-table td.v{color:#16a34a}
 .vars-empty{font-size:12px;color:#94a3b8;background:#f8fafc;border:1px dashed #e2e8f0;border-radius:9px;padding:8px;text-align:center}
 .run-log{background:#0f172a;border-radius:10px;padding:8px 10px;max-height:180px;overflow-y:auto;font-family:Consolas,monospace;font-size:12px;line-height:1.8;color:#e2e8f0}
@@ -243,8 +248,8 @@ body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-se
 </style>
 <script src="../code/build/src/ace.js" type="text/javascript"></script>
 <script src="../code/build/src/ext-language_tools.js" type="text/javascript"></script>
-<script src="../flowchart/pyodide-loader.js" type="text/javascript"></script>
-<script src="../flowchart/python-examples.js" type="text/javascript"></script>
+<script src="../flowchart/pyodide-loader.js?v=20261106" type="text/javascript"></script>
+<script src="../flowchart/python-examples.js?v=20261106" type="text/javascript"></script>
 </head>
 <body>
 <div class="app">
@@ -436,20 +441,36 @@ function tokenize(src){
       toks.push({t:'id',v:word});continue;
     }
     var two=s.substr(i,2);
-    if(['<=','>=','==','!=','&&','||','//'].indexOf(two)>=0){toks.push({t:'op',v:two});i+=2;continue;}
-    if('+-*/%()<>!'.indexOf(c)>=0){toks.push({t:'op',v:c});i++;continue;}
+    if(['<=','>=','==','!=','&&','||','//','**'].indexOf(two)>=0){toks.push({t:'op',v:two});i+=2;continue;}
+    if('+-*/%()<>![],'.indexOf(c)>=0){toks.push({t:'op',v:c});i++;continue;}
     if(c==='=')throw new Error('判断相等要写 ==，不能只写一个 =');
     throw new Error('有不认识的符号 "'+c+'"');
   }
   return toks;
 }
-function truthy(v){return v!==0&&v!==''&&v!==false&&v!=null&&!(typeof v==='number'&&isNaN(v));}
+function truthy(v){
+  if(Array.isArray(v))return v.length>0;   /* Python：空列表是 False，非空是 True */
+  return v!==0&&v!==''&&v!==false&&v!=null&&!(typeof v==='number'&&isNaN(v));
+}
 function evalExpr(src,vars){
   var toks=tokenize(src),p=0;
   function peek(){return toks[p];}
   function isOp(v){return toks[p]&&toks[p].t==='op'&&toks[p].v===v;}
   function eat(v){if(!isOp(v))throw new Error('表达式不完整："'+src+'"');p++;}
-  function primary(){
+  function indexVal(v,idx){
+    var i=Math.trunc(Number(idx));
+    if(!isFinite(i))throw new Error('下标要是整数');
+    if(typeof v==='string'){
+      if(i<0)i+=v.length;
+      if(i<0||i>=v.length)throw new Error('下标超出范围了（这段文字只有 '+v.length+' 个字符）');
+      return v.charAt(i);
+    }
+    if(!Array.isArray(v))throw new Error('这个值不能用下标取元素');
+    if(i<0)i+=v.length;
+    if(i<0||i>=v.length)throw new Error('下标超出范围了（这个列表只有 '+v.length+' 个元素）');
+    return v[i];
+  }
+  function atom(){
     var t=toks[p];
     if(!t)throw new Error('表达式不完整："'+src+'"');
     if(t.t==='num'){p++;return t.v;}
@@ -459,11 +480,40 @@ function evalExpr(src,vars){
       return vars[t.v];
     }
     if(t.v==='('){p++;var v=orE();eat(')');return v;}
+    if(t.v==='['){
+      /* 列表字面量：w = [68.4, 67.7, ...]，元素可以是任意表达式，允许末尾多一个逗号 */
+      p++;
+      var arr=[];
+      if(isOp(']')){p++;return arr;}
+      while(true){
+        arr.push(orE());
+        if(isOp(',')){p++;if(isOp(']')){p++;break;}continue;}
+        eat(']');
+        break;
+      }
+      return arr;
+    }
     if(t.v==='-'){p++;return -unary();}
     if(t.v==='!'){p++;return !truthy(unary());}
     throw new Error('看不懂 "'+t.v+'"');
   }
-  function unary(){return primary();}
+  function primary(){
+    var v=atom();
+    /* 下标取值：w[i]、w[i+1]，也支持负数下标 w[-1] */
+    while(isOp('[')){p++;var idx=orE();eat(']');v=indexVal(v,idx);}
+    return v;
+  }
+  /* 幂运算 **：右结合（2**3**2 = 2**(3**2)），且 -2**2 按 Python 理解为 -(2**2) */
+  function power(){
+    var v=primary();
+    if(isOp('**')){p++;v=Math.pow(v,unary());}
+    return v;
+  }
+  function unary(){
+    if(isOp('-')){p++;return -unary();}
+    if(isOp('!')){p++;return !truthy(unary());}
+    return power();
+  }
   function mul(){
     var v=unary();
     while(toks[p]&&toks[p].t==='op'&&['*','/','%','//'].indexOf(toks[p].v)>=0){
@@ -481,14 +531,17 @@ function evalExpr(src,vars){
     }
     return v;
   }
+  /* 比较按 Python 的链式规则：26 <= w[i] <= 130 等价于 26 <= w[i] and w[i] <= 130。
+     不能像 JavaScript 那样先算出左边布尔值再拿去和右边比，否则第二个判断永远成立 */
   function cmp(){
-    var v=add();
+    var v=add(),seen=false,ok=true;
     while(toks[p]&&toks[p].t==='op'&&['<','<=','>','>=','==','!='].indexOf(toks[p].v)>=0){
-      var o=toks[p++].v,r=add();
-      if(o==='<')v=v<r;else if(o==='<=')v=v<=r;else if(o==='>')v=v>r;
-      else if(o==='>=')v=v>=r;else if(o==='==')v=v==r;else v=v!=r;
+      var o=toks[p++].v,r=add(),one;
+      if(o==='<')one=v<r;else if(o==='<=')one=v<=r;else if(o==='>')one=v>r;
+      else if(o==='>=')one=v>=r;else if(o==='==')one=v==r;else one=v!=r;
+      seen=true;ok=ok&&one;v=r;
     }
-    return v;
+    return seen?ok:v;
   }
   function andE(){
     var v=notE();
@@ -577,6 +630,7 @@ function parseIO(text){
   return {kind:'out',expr:t};
 }
 function fmtVal(v){
+  if(Array.isArray(v))return '['+v.map(fmtVal).join(', ')+']';
   if(typeof v==='number'){
     if(isNaN(v))return '不是数字';
     return String(Math.round(v*1e10)/1e10);
@@ -642,6 +696,17 @@ var EDGE_COLORS=[
 
 /* ---------- 直角（圆角）走线 ---------- */
 var PORT_OUT={top:[0,-1],right:[1,0],bottom:[0,1],left:[-1,0]};
+/* 进入目标前的端点：从上方接入（向下箭头）时拐点离目标再远一点，
+   让箭头上方保留一段完整的竖直流程线（空间够就固定 30px，稍紧按实际空间，最紧保底 16） */
+function inStub(p,tp,S){
+  if(tp==='top'){
+    var room=p.y-S.y;
+    var len=Math.min(30,Math.max(16,room-8));
+    return {x:p.x,y:p.y-len};
+  }
+  var s=16;
+  return {x:p.x+PORT_OUT[tp][0]*s,y:p.y+PORT_OUT[tp][1]*s};
+}
 /* 检查一条轴对齐线段是否穿过某些图形（用来选不穿图形的拐弯路线） */
 function segHitsNodes(x1,y1,x2,y2,skip){
   var pad=8;
@@ -689,8 +754,31 @@ function routeMids(S,f,T,t,skip){
   }
   return outsideMids(S,f,T,t,skip)||cands[0];
 }
+/* 图形被几层循环包住：用来给嵌套循环的分支线错开车道 */
+function nestDepth(node){
+  var d=0,i;
+  for(i=0;i<edges.length;i++){
+    if(edges[i].to===node.id)continue;
+    var u=nodeById(edges[i].from),v=nodeById(edges[i].to);
+    if(!u||!v||v.y>=u.y)continue;
+    if(v.y<=node.y&&u.y+u.h>=node.y+node.h&&u.y>node.y)d++;
+  }
+  return d;
+}
 /* 回边（往上绕回循环条件）：走循环体外侧的车道，不从中线穿过去 */
-function backRoute(p1,fp,p2,tp,S,T,skip){
+/* 嵌套循环的回边要分车道：被几条其它回边包住，就往外让出几个 26px */
+function backLaneDepth(p1,T,selfId){
+  var y0=Math.min(p1.y,T.y),y1=Math.max(p1.y,T.y),d=0,i;
+  for(i=0;i<edges.length;i++){
+    if(edges[i].id===selfId)continue;
+    var a=nodeById(edges[i].from),b=nodeById(edges[i].to);
+    if(!a||!b||b.y>=a.y)continue;
+    var s0=b.y,s1=a.y+a.h;
+    if(s0<=y0&&s1>=y1&&(s1-s0)>(y1-y0))d++;
+  }
+  return d;
+}
+function backRoute(p1,fp,p2,tp,S,T,skip,selfId){
   var minX=1e9,maxX=-1e9,i,n;
   for(i=0;i<nodes.length;i++){
     n=nodes[i];
@@ -698,7 +786,8 @@ function backRoute(p1,fp,p2,tp,S,T,skip){
     if(n.x+n.w>maxX)maxX=n.x+n.w;
   }
   var yOut=(fp==='bottom')?p1.y+26:(fp==='top'?p1.y-26:S.y);
-  var lanes=(tp==='right')?[maxX+40,minX-40]:[minX-40,maxX+40];
+  var off=40+26*backLaneDepth(p1,T,selfId);
+  var lanes=(tp==='right')?[maxX+off,minX-off]:[minX-off,maxX+off];
   for(i=0;i<lanes.length;i++){
     var lx=lanes[i];
     var pts=[p1,S,{x:S.x,y:yOut},{x:lx,y:yOut},{x:lx,y:T.y},T,p2];
@@ -708,13 +797,18 @@ function backRoute(p1,fp,p2,tp,S,T,skip){
 }
 function routeEdgeD(a,fp,b,tp){
   var p1=portPos(a,fp),p2=portPos(b,tp);
-  var s=16;
+  /* 判断框左右出线留 40px 水平段（加上嵌套层数的错车道），普通框保持 16px */
+  var s=16+((fp==='left'||fp==='right')?((a.type==='decision')?24:0)+26*nestDepth(a):0);
   var S={x:p1.x+PORT_OUT[fp][0]*s,y:p1.y+PORT_OUT[fp][1]*s};
-  var T={x:p2.x+PORT_OUT[tp][0]*s,y:p2.y+PORT_OUT[tp][1]*s};
+  var T=inStub(p2,tp,S);
+  /* 同侧上下连线：沿出发车道竖直走，再横进目标（与正式绘制一致） */
+  if(fp===tp&&(fp==='right'||fp==='left')&&p2.y>p1.y+8&&(fp==='right'?p2.x<S.x:p2.x>S.x)){
+    return roundedOrtho([p1,S,{x:S.x,y:p2.y},p2],0);
+  }
   var skip={};skip[a.id]=1;skip[b.id]=1;
   /* 目标是上面的图形 = 循环回边 → 绕外侧走 */
   if(T.y<p1.y-8&&fp!=='top'&&tp!=='top'){
-    var bk=backRoute(p1,fp,p2,tp,S,T,skip);
+    var bk=backRoute(p1,fp,p2,tp,S,T,skip,null);
     if(bk)return roundedOrtho(bk,0);
   }
   var mids=routeMids(S,fp,T,tp,skip);
@@ -795,10 +889,31 @@ function themeOf(type){
     return {fill:'#9DC3E6',stroke:'#1F4E79',sw:1.6,text:'#000000',edge:'#333333',ew:1.3,plainLabel:true};
   return {fill:SHAPE[type].fill,stroke:SHAPE[type].color,sw:2.5,text:'#0f172a',edge:'#475569',ew:2,plainLabel:false};
 }
+/* 嵌套（控制块内部）的图形用同色系相近底色区分层级：经典配色与彩色配色都生效。
+   第 1 层浅一档、第 2 层再深一档，更深的层循环使用，既分得清又不抢眼。 */
+var NEST_FILL={
+  classic:['#BBD7EE','#86B4DB'],
+  color:{
+    start:['#d1fae5','#a7f3d0'],end:['#d1fae5','#a7f3d0'],
+    process:['#dbeafe','#bfdbfe'],decision:['#fef3c7','#fde68a'],io:['#ede9fe','#ddd6fe']
+  }
+};
+function nestFillOf(n){
+  var d=Number(n&&n.nest)||0;
+  if(d<1)return null;
+  var idx=(d-1)%2;
+  if(THEME==='classic')return NEST_FILL.classic[idx];
+  var arr=NEST_FILL.color[(n&&n.type)||'process'];
+  return arr?arr[idx]:null;
+}
+function fillOf(n){
+  if(n.color)return n.color;   /* 学案里手动改过填充色的图形优先 */
+  var nf=nestFillOf(n);
+  return nf||themeOf(n.type).fill;
+}
 function shapeEl(n){
   var s=themeOf(n.type),w=n.w,h=n.h,x=n.x,y=n.y,e;
-  /* 学案里改过填充色的图形优先用自定义色 */
-  var fill=n.color?n.color:s.fill;
+  var fill=fillOf(n);
   if(n.type==='start'||n.type==='end'){
     e=el('rect',{x:x,y:y,width:w,height:h,rx:12,ry:12,fill:fill,stroke:s.stroke,'stroke-width':s.sw});
   }else if(n.type==='decision'){
@@ -1088,13 +1203,21 @@ function edgeRoute(e){
     var cx=(pa.x+pb.x)/2-(pb.y-pa.y)*0.3,cy=(pa.y+pb.y)/2+(pb.x-pa.x)*0.3;
     return {d:'M '+pa.x+' '+pa.y+' Q '+cx+' '+cy+' '+pb.x+' '+pb.y,handles:[]};
   }
-  var s=16;
+  /* 判断框左右出线留 40px 水平段（加上嵌套层数的错车道），普通框保持 16px */
+  var s=16+((e.fromPort==='left'||e.fromPort==='right')?((a.type==='decision')?24:0)+26*nestDepth(a):0);
   var S={x:pa.x+PORT_OUT[e.fromPort][0]*s,y:pa.y+PORT_OUT[e.fromPort][1]*s};
-  var T={x:pb.x+PORT_OUT[e.toPort][0]*s,y:pb.y+PORT_OUT[e.toPort][1]*s};
+  var T=inStub(pb,e.toPort,S);
+  /* 循环里「否」分支从判断框侧面下来、又从目标同侧进入：走原来的竖直车道再横进目标，
+     不要在目标上方中线跟回边挤在一起 */
+  if(e.fromPort===e.toPort&&(e.fromPort==='right'||e.fromPort==='left')&&pb.y>pa.y+8&&
+     (e.fromPort==='right'?pb.x<S.x:pb.x>S.x)){
+    var rp=applySegOffsets([pa,S,{x:S.x,y:pb.y},pb],e.segOff||{});
+    return {d:roundedOrtho(rp.pts,0),pts:rp.pts,handles:rp.handles};
+  }
   var skip={};skip[a.id]=1;skip[b.id]=1;
   var pts=null;
   if(T.y<pa.y-8&&e.fromPort!=='top'&&e.toPort!=='top'){
-    pts=backRoute(pa,e.fromPort,pb,e.toPort,S,T,skip);
+    pts=backRoute(pa,e.fromPort,pb,e.toPort,S,T,skip,e.id);
   }
   if(!pts)pts=[pa,S].concat(routeMids(S,e.fromPort,T,e.toPort,skip)).concat([T,pb]);
   var r=applySegOffsets(pts,e.segOff||{});
@@ -1119,9 +1242,10 @@ function render(){
   edges.forEach(function(e){
     var rg=edgeRoute(e);
     var d=rg.d;
+    var edgeSel=!!(sel&&sel.kind==='edge'&&sel.id===e.id);
     var g=el('g',{'data-edge':e.id});
     var hit=el('path',{d:d,fill:'none',stroke:'rgba(0,0,0,0)','stroke-width':16,'class':'edge-hit'});
-    var mAttrs={d:d,fill:'none',stroke:e.color||th0.edge,'stroke-width':th0.ew};
+    var mAttrs={d:d,fill:'none',stroke:edgeSel?'#3b82f6':(e.color||th0.edge),'stroke-width':edgeSel?th0.ew+1.5:th0.ew};
     if(e.dash)mAttrs['stroke-dasharray']='7 5';
     var arrowMode=e.arrow||'end';
     var mk2=markerFor(e.color);
@@ -1159,14 +1283,30 @@ function render(){
       }
       g.appendChild(lg);
     }
-    /* 选中的流程线：每一段中点显示拖动柄 */
-    if(sel&&sel.kind==='edge'&&sel.id===e.id&&rg.handles.length){
+    /* 选中的流程线：每段中点一个拖动柄，两端各一个改接方块，旁边一个删除按钮（与卡通画板一致） */
+    if(edgeSel){
       rg.handles.forEach(function(h){
         var hg=el('g',{'class':'bend-handle','data-edge':e.id,'data-seg':h.seg,'data-axis':h.axis});
         hg.appendChild(el('circle',{cx:h.x,cy:h.y,r:8,fill:'#ffffff',stroke:'#3b82f6','stroke-width':2.5}));
         hg.appendChild(el('circle',{cx:h.x,cy:h.y,r:2.5,fill:'#3b82f6'}));
         g.appendChild(hg);
       });
+      var na=nodeById(e.from),nb=nodeById(e.to);
+      if(na&&nb){
+        var fa=portPos(na,e.fromPort),fb=portPos(nb,e.toPort);
+        [['from',fa,e.fromPort],['to',fb,e.toPort]].forEach(function(td){
+          var dir=PORT_OUT[td[2]];
+          var hx=td[1].x+dir[0]*15,hy=td[1].y+dir[1]*15;
+          var eg=el('g',{'class':'end-handle','data-edge':e.id,'data-end':td[0]});
+          eg.appendChild(el('rect',{x:hx-6,y:hy-6,width:12,height:12,rx:3,fill:'#ffffff',stroke:'#3b82f6','stroke-width':2.5}));
+          g.appendChild(eg);
+        });
+        var mp=rg.handles.length?rg.handles[Math.floor(rg.handles.length/2)]:{x:(fa.x+fb.x)/2,y:(fa.y+fb.y)/2};
+        var dg=el('g',{'class':'edge-del','data-edge':e.id});
+        dg.appendChild(el('circle',{cx:mp.x+22,cy:mp.y-22,r:11,fill:'#ef4444',stroke:'#ffffff','stroke-width':2.5}));
+        dg.appendChild(el('path',{d:'M'+(mp.x+18)+','+(mp.y-26)+' L'+(mp.x+26)+','+(mp.y-18)+' M'+(mp.x+26)+','+(mp.y-26)+' L'+(mp.x+18)+','+(mp.y-18),stroke:'#ffffff','stroke-width':2.4,'stroke-linecap':'round'}));
+        g.appendChild(dg);
+      }
     }
     edgesLayer.appendChild(g);
     edgeEls[e.id]=g;
@@ -1347,7 +1487,16 @@ svg.addEventListener('pointerdown',function(ev){
   if(editing&&editingCommit)editingCommit();
   var delG=t.closest&&t.closest('.del-btn');
   if(delG){deleteSel();ev.preventDefault();return;}
+  var edelG=t.closest&&t.closest('.edge-del');
+  if(edelG){sel={kind:'edge',id:edelG.getAttribute('data-edge')};deleteSel();ev.preventDefault();return;}
   var w0=screenToWorld(ev.clientX,ev.clientY);
+  var endG=t.closest&&t.closest('.end-handle');
+  if(endG){
+    drag={type:'end',edgeId:endG.getAttribute('data-edge'),end:endG.getAttribute('data-end'),moved:false};
+    sel={kind:'edge',id:drag.edgeId};applySel();positionFab();
+    capturePointer(ev);
+    ev.preventDefault();return;
+  }
   var rsG=t.closest&&t.closest('.resize-handle');
   if(rsG){
     var rn=nodeById(rsG.getAttribute('data-node'));
@@ -1398,7 +1547,7 @@ svg.addEventListener('pointerdown',function(ev){
     lastTapLabel={id:eid,time:nowL};
     var w=screenToWorld(ev.clientX,ev.clientY);
     drag={type:'label',id:eid,dx:w.x-e.lx,dy:w.y-e.ly,moved:false};
-    sel={kind:'edge',id:eid};applySel();positionFab();
+    sel={kind:'edge',id:eid};applySel();positionFab();render();
     capturePointer(ev);
     ev.preventDefault();return;
   }
@@ -1406,6 +1555,7 @@ svg.addEventListener('pointerdown',function(ev){
   if(hitP){
     var eid2=hitP.parentNode.getAttribute('data-edge');
     sel={kind:'edge',id:eid2};applySel();positionFab();
+    render();   /* 选中后立刻画出分段拖动柄、两端改接方块和删除按钮 */
     return;
   }
   var ng2=t.closest&&t.closest('[data-node]');
@@ -1499,6 +1649,36 @@ svg.addEventListener('pointermove',function(ev){
     }
     overlayLayer.innerHTML='';
     overlayLayer.appendChild(el('path',{d:d,fill:'none',stroke:'#6366f1','stroke-width':2.5,'stroke-dasharray':'6 5'}));
+  }else if(drag.type==='end'){
+    /* 拖流程线两端的方块：换到别的图形/端口上改接 */
+    var ee0=edgeById(drag.edgeId);if(!ee0)return;
+    var otherId0=drag.end==='from'?ee0.to:ee0.from;
+    var ww=screenToWorld(ev.clientX,ev.clientY);
+    var under0=document.elementFromPoint(ev.clientX,ev.clientY);
+    var ngE=under0&&under0.closest?under0.closest('[data-node]'):null;
+    var hoverId=ngE?ngE.getAttribute('data-node'):null;
+    if(hoverId===otherId0)hoverId=null;
+    var ptE={x:ww.x,y:ww.y},snapPort=null;
+    if(hoverId){
+      if(drag.hoverId!==hoverId){clearConnectTarget();ngE.classList.add('connecting-target');drag.hoverId=hoverId;}
+      var hbE=nodeById(hoverId);
+      snapPort=nearestPort(hbE,ww,drag.end==='to'?entryExcl(hbE):null);
+      if(drag.end==='from'&&snapPort==='top'&&(hbE.type==='process'||hbE.type==='io')){
+        snapPort=nearestPort(hbE,ww,'top');
+      }
+      var spE=portPos(hbE,snapPort);ptE={x:spE.x,y:spE.y};
+    }else{
+      clearConnectTarget();drag.hoverId=null;drag.hoverPort=null;
+    }
+    drag.hoverPort=snapPort;
+    var fixedNode=nodeById(otherId0);
+    if(fixedNode){
+      var fixedPort=drag.end==='from'?ee0.toPort:ee0.fromPort;
+      var fpE=portPos(fixedNode,fixedPort);
+      overlayLayer.innerHTML='';
+      overlayLayer.appendChild(el('path',{d:'M '+fpE.x+' '+fpE.y+' L '+ptE.x+' '+ptE.y,fill:'none',stroke:'#6366f1','stroke-width':2.5,'stroke-dasharray':'6 5'}));
+    }
+    drag.moved=true;
   }else if(drag.type==='pan'){
     view.x=drag.ox+(ev.clientX-drag.sx);
     view.y=drag.oy+(ev.clientY-drag.sy);
@@ -1574,6 +1754,40 @@ svg.addEventListener('pointerup',function(ev){
       }
       edges.push({id:uid('e'),from:drag.from,fromPort:drag.port,to:to,toPort:toPort});
       pushHistory();
+    }
+  }else if(drag.type==='end'){
+    overlayLayer.innerHTML='';
+    clearConnectTarget();
+    var ee1=edgeById(drag.edgeId);
+    if(ee1){
+      var otherId1=drag.end==='from'?ee1.to:ee1.from;
+      var underE=document.elementFromPoint(ev.clientX,ev.clientY);
+      var portElE=underE&&underE.closest?underE.closest('.port'):null;
+      var ngE1=underE&&underE.closest?underE.closest('[data-node]'):null;
+      var toId=null,toPortE=null;
+      if(portElE&&portElE.closest('[data-node]')){
+        toId=portElE.closest('[data-node]').getAttribute('data-node');
+        toPortE=portElE.getAttribute('data-port');
+      }else if(ngE1){
+        toId=ngE1.getAttribute('data-node');
+      }
+      if(!toId&&drag.hoverId)toId=drag.hoverId;
+      if(toId&&toId!==otherId1){
+        var nb1=nodeById(toId);
+        var wpE=screenToWorld(ev.clientX,ev.clientY);
+        if(!toPortE)toPortE=drag.hoverPort||nearestPort(nb1,wpE,drag.end==='to'?entryExcl(nb1):null);
+        if(drag.end==='from'&&toPortE==='top'&&(nb1.type==='process'||nb1.type==='io')){
+          toPortE=nearestPort(nb1,wpE,'top');
+        }
+        if(drag.end==='to'&&toPortE==='bottom'&&(nb1.type==='process'||nb1.type==='io')){
+          toPortE=nearestPort(nb1,wpE,'bottom');
+        }
+        if(drag.end==='from'){ee1.from=toId;ee1.fromPort=toPortE;}
+        else{ee1.to=toId;ee1.toPort=toPortE;}
+        delete ee1.autoPort;
+        ee1.segOff={};
+        pushHistory();
+      }
     }
   }
   var ngc=document.querySelector('.node.connecting');
@@ -1786,7 +2000,7 @@ function askText(cfg){
 }
 
 /* ---------- Python 代码生成 + 同步显示 ---------- */
-var codeSyncOn=true,codeLinesEl=[],codeActiveEl=null,lastCodeLines=[],userCode=null;
+var codeSyncOn=true,codeLinesEl=[],codeActiveEl=null,lastCodeLines=[],userCode=null,chartCode=null;
 
 /* 收集流程图里所有被赋值过的变量名（用于区分 print(变量) 和 print('文字')） */
 function collectVarNames(){
@@ -2006,7 +2220,7 @@ function genPython(){
         var noCount=lines.length-beforeNo;
         if(yesCount){
           lines.splice(beforeYes,0,{text:'if '+cond+':',indent:indent,nodeId:n.id});
-          if(noCount)lines.splice(beforeYes+yesCount+1,0,{text:'else:',indent:indent,nodeId:n.id});
+          if(noCount)lines.splice(beforeYes+yesCount+1,0,{text:'else:',indent:indent,nodeId:n.id,isElse:true});
         }else if(noCount){
           lines.splice(beforeNo,0,{text:'if not ('+cond+'):',indent:indent,nodeId:n.id});
         }
@@ -2037,6 +2251,7 @@ function regenCode(){
   if(codeEditing)return;
   if(!FCFG.codeFromChart){renderUserCode();return;}
   userCode=null;
+  chartCode=null;
   var body=$('codeBody');
   if(!body)return;
   var lines=nodes.length?genPython():[];
@@ -2070,11 +2285,29 @@ function regenCode(){
       });
     }
     body.appendChild(d);
-    codeLinesEl.push({el:d,nodeId:l.nodeId});
+    codeLinesEl.push({el:d,nodeId:l.nodeId,isElse:!!l.isElse});
   });
   updateCnHint();
 }
-/* 用户代码（含流程图不支持的高级语法）直接原样展示，不映射流程图节点 */
+/* 代码行号 → 流程图节点：由代码生成流程图时每个节点记下了 srcLine，
+   这样「编辑代码」之后，代码面板依然能跟着流程图运行逐行高亮 */
+function srcLineMap(){
+  var map={};
+  (nodes||[]).forEach(function(n){
+    if(n.srcLine)map[n.srcLine]=n.id;
+    if(n.elsSrcLine)map[n.elsSrcLine]=n.id;
+  });
+  return map;
+}
+/* 哪些代码行是 else: 行（运行时只在走「否」分支才显示并高亮） */
+function elseSrcLineMap(){
+  var map={};
+  (nodes||[]).forEach(function(n){
+    if(n.elsSrcLine)map[n.elsSrcLine]=n.id;
+  });
+  return map;
+}
+/* 用户代码（含流程图不支持的高级语法）直接原样展示；能生成流程图时按行号对齐节点 */
 function renderUserCode(){
   var body=$('codeBody');
   if(!body)return;
@@ -2087,6 +2320,9 @@ function renderUserCode(){
     else{body.innerHTML='<div class="code-empty">本课不自动生成代码：点「✏️ 编辑」自己敲，写完可以点「✅ 检查代码」。</div>';}
     return;
   }
+  var aligned=(userCode===chartCode);
+  var map=aligned?srcLineMap():{};
+  var elseMap=aligned?elseSrcLineMap():{};
   var arr=String(userCode).replace(/\r\n?/g,'\n').split('\n');
   arr.forEach(function(t,i){
     var d=document.createElement('div');
@@ -2097,7 +2333,7 @@ function renderUserCode(){
     cd.innerHTML=hlPython(t)||'&nbsp;';
     d.appendChild(ln);d.appendChild(cd);
     body.appendChild(d);
-    codeLinesEl.push({el:d,nodeId:null});
+    codeLinesEl.push({el:d,nodeId:map[i+1]||null,isElse:!!elseMap[i+1]});
   });
 }
 function codeSetActive(el){
@@ -2117,17 +2353,29 @@ function codeSyncStart(){
   if(userCode!==null)renderUserCode();else regenCode();
   if(codeSyncOn)codeLinesEl.forEach(function(l){l.el.classList.remove('show');});
 }
-/* 某个节点执行：显示并高亮它对应的代码行 */
+/* 某个节点执行：显示并高亮它对应的代码行（else: 行留到走「否」分支时再出现） */
 function codeSyncStep(nodeId){
   if(!codeLinesEl.length)return;
   var first=null;
   codeLinesEl.forEach(function(l){
-    if(l.nodeId===nodeId){
+    if(l.nodeId===nodeId&&!l.isElse){
       l.el.classList.add('show');
       if(!first)first=l.el;
     }
   });
   if(first)codeSetActive(first);
+}
+/* 判断走「否」分支：显示并高亮这个判断框对应的 else: 行 */
+function codeSyncElse(nodeId){
+  if(!codeLinesEl.length)return;
+  var hit=null;
+  codeLinesEl.forEach(function(l){
+    if(l.nodeId===nodeId&&l.isElse){
+      l.el.classList.add('show');
+      if(!hit)hit=l.el;
+    }
+  });
+  if(hit)codeSetActive(hit);
 }
 function codeFullText(){
   if(userCode!==null)return userCode;
@@ -2263,15 +2511,17 @@ function applyCodeToChart(){
   if(!FCFG.canGen){
     codeSetStatus('warn','本课不开放「代码生成流程图」，请自己把流程图补完整');
     userCode=$('codeEdit').value||'';
+    chartCode=null;
     renderUserCode();
     return;
   }
   var src=$('codeEdit').value;
-  if(!src.trim()){userCode=null;codeSetStatus('','');return;}
+  if(!src.trim()){userCode=null;chartCode=null;codeSetStatus('','');return;}
   userCode=src;
   try{
     var items=parsePythonProgram(src);
     buildChartFromItems(items);
+    chartCode=src;      /* 这份流程图就是由这段代码生成的，代码面板可按行号对齐 */
     runStop(true);
     sel=null;
     pushHistory();render();
@@ -2281,6 +2531,7 @@ function applyCodeToChart(){
     clearTimeout(codeStatusTimer);
     codeStatusTimer=setTimeout(function(){codeSetStatus('','');},1800);
   }catch(e){
+    chartCode=null;
     if(e&&e.unsupported){
       codeSetStatus('warn','⚠ 第 '+(e.line||'?')+' 行：'+e.message+'。流程图保持不变，点「🐍 运行 Python」可完整执行');
     }else{
@@ -2322,10 +2573,12 @@ function parsePythonProgram(src){
     var thenItems=parseChild(L.indent);
     if(!thenItems.length)throw {message:'if 后面要有缩进的语句：把属于 if 的那一行整体往右移 4 个空格',line:L.no};
     var elseItems=[];
+    var elseNo=null;
     var N=peek();
     if(N&&N.indent===L.indent&&/^(else|elif)\b/.test(N.text)){
       if(/^else/.test(N.text)){
         if(!/^else\s*:\s*$/.test(N.text))throw {message:'else 后面直接加冒号就好：else:',line:N.no};
+        elseNo=N.no;                 /* 记住 else 那一行，代码面板运行时要能跟着高亮 */
         pos++;
         elseItems=parseChild(L.indent);
       }else{
@@ -2333,7 +2586,7 @@ function parsePythonProgram(src){
         elseItems=[parseIfHeader(N)];
       }
     }
-    return {kind:'if',cond:m[1].trim(),then:thenItems,els:elseItems,no:L.no};
+    return {kind:'if',cond:m[1].trim(),then:thenItems,els:elseItems,no:L.no,elsNo:elseNo};
   }
   function parseBlock(indent){
     var items=[];
@@ -2446,9 +2699,10 @@ function parseStmtLine(t,no){
 function buildChartFromItems(items){
   var N=[],E=[],seq=1;
   function nid(p){return p+(seq++);}
-  function nd(type,cx,y,text){
+  function nd(type,cx,y,text,nest){
     var s=SHAPE[type];
     var n={id:nid('c'),type:type,x:Math.round(cx-s.w/2),y:Math.round(y),w:s.w,h:s.h,text:text};
+    if(nest)n.nest=nest;   /* 处于第几层控制块内部：渲染时用相近底色区分嵌套 */
     fitNode(n);            /* 先按文字定尺寸，后面的竖排布局才是真实高度 */
     n.x=Math.round(cx-n.w/2);
     N.push(n);return n;
@@ -2465,51 +2719,56 @@ function buildChartFromItems(items){
     var c=String(cond).trim().replace(/[?？\s]+$/,'');
     return (c||'条件')+' ?';
   }
-  var GAP=42,BRANCH_GAP=54,COL=175;
-  function layoutItem(it,cx,y,exits){
+  var GAP=42,BRANCH_GAP=54,COL=175,LOOP_TAIL=40;   /* LOOP_TAIL：循环块底部多留空间，回边与「否」分支才不会挤在中线上 */
+  function layoutItem(it,cx,y,exits,nest){
     if(it.kind==='stmt'){
-      var n=nd(it.type,cx,y,it.text);
+      var n=nd(it.type,cx,y,it.text,nest);
+      if(it.no)n.srcLine=it.no;          /* 记住来自代码第几行，运行时可与代码面板逐行对齐 */
       if(it.outArgs)n.outArgs=it.outArgs;
       if(it.hint)n.inputHint=it.hint;    /* 记住学生写的提示语，转回代码时原样还原 */
       connectAll(exits,n);
       return {entry:n,exits:[{node:n,port:'bottom'}],bottom:y+n.h};
     }
     if(it.kind==='while'){
-      var D=nd('decision',cx,y,decText(it.cond));
+      var D=nd('decision',cx,y,decText(it.cond),nest);
+      if(it.no)D.srcLine=it.no;
       connectAll(exits,D);
       var bottom=y+D.h;
       if(it.body.length){
-        var b=layoutBlock(it.body,cx,y+D.h+BRANCH_GAP,[]);
+        var b=layoutBlock(it.body,cx,y+D.h+BRANCH_GAP,[],nest+1);
         ed(D,'bottom',b.entry,'top','是');
         b.exits.forEach(function(p){ed(p.node,p.port,D,'left',p.label);});
         bottom=Math.max(bottom,b.bottom);
       }else{
         ed(D,'bottom',D,'left','是');
       }
-      return {entry:D,exits:[{node:D,port:'right',label:'否'}],bottom:bottom+8};
+      return {entry:D,exits:[{node:D,port:'right',label:'否'}],bottom:bottom+LOOP_TAIL};
     }
     if(it.kind==='for'){
       var fTok='f'+(seq++);
-      var fn0=nd('process',cx,y,it.v+' = '+it.start);
+      var fn0=nd('process',cx,y,it.v+' = '+it.start,nest);
+      if(it.no)fn0.srcLine=it.no;
       connectAll(exits,fn0);
-      var fD=nd('decision',cx,y+fn0.h+GAP,it.v+' '+it.op+' '+it.stop+' ?');
+      var fD=nd('decision',cx,y+fn0.h+GAP,it.v+' '+it.op+' '+it.stop+' ?',nest);
       ed(fn0,'bottom',fD,'top');
-      var fb=layoutBlock(it.body,cx,fD.y+fD.h+BRANCH_GAP,[]);
-      var fIncr=nd('process',cx,fb.bottom+GAP,it.v+' += '+it.step);
+      var fb=layoutBlock(it.body,cx,fD.y+fD.h+BRANCH_GAP,[],nest+1);
+      var fIncr=nd('process',cx,fb.bottom+GAP,it.v+' += '+it.step,nest+1);
       ed(fD,'bottom',fb.entry,'top','是');
       fb.exits.forEach(function(p){ed(p.node,p.port,fIncr,'top',p.label);});
       ed(fIncr,'bottom',fD,'left');
       var finfo={v:it.v,start:it.start,stop:it.stop,step:it.step,op:it.op,tok:fTok};
       fn0.forInfo=finfo;fD.forInfo=finfo;fIncr.forInfo=finfo;
-      return {entry:fn0,exits:[{node:fD,port:'right',label:'否'}],bottom:fIncr.y+fIncr.h+8};
+      return {entry:fn0,exits:[{node:fD,port:'right',label:'否'}],bottom:fIncr.y+fIncr.h+LOOP_TAIL};
     }
     if(it.kind==='if'){
-      var D2=nd('decision',cx,y,decText(it.cond));
+      var D2=nd('decision',cx,y,decText(it.cond),nest);
+      if(it.no)D2.srcLine=it.no;
+      if(it.elsNo)D2.elsSrcLine=it.elsNo;   /* else: 那一行也对应这个判断框 */
       connectAll(exits,D2);
       var top2=y+D2.h+BRANCH_GAP;
       var col=Math.max(COL,Math.round(D2.w/2+80));   /* 菱形变宽时，两支也往外让开 */
-      var tb=layoutBlock(it.then,cx-col,top2,[]);
-      var eb=layoutBlock(it.els,cx+col,top2,[]);
+      var tb=layoutBlock(it.then,cx-col,top2,[],nest+1);
+      var eb=layoutBlock(it.els,cx+col,top2,[],nest+1);
       var exits2=[];
       if(tb.entry){ed(D2,'left',tb.entry,'top','是');exits2=exits2.concat(tb.exits);}
       else exits2.push({node:D2,port:'left',label:'是'});
@@ -2519,10 +2778,11 @@ function buildChartFromItems(items){
       return {entry:D2,exits:exits2,bottom:bottom2+8};
     }
   }
-  function layoutBlock(list,cx,y0,exits0){
+  function layoutBlock(list,cx,y0,exits0,nest){
+    nest=nest||0;
     var y=y0,exits=exits0||[],entry=null,bottom=y0;
     for(var i=0;i<list.length;i++){
-      var r=layoutItem(list[i],cx,y,exits);
+      var r=layoutItem(list[i],cx,y,exits,nest);
       if(i===0)entry=r.entry;
       exits=r.exits;
       bottom=r.bottom;
@@ -2534,6 +2794,7 @@ function buildChartFromItems(items){
   var res=layoutBlock(items,300,30+start.h+GAP,[{node:start,port:'bottom'}]);
   var endN=nd('end',300,res.bottom+56,'结束');
   connectAll(res.exits,endN);
+  fixLoopPorts(N,E);      /* 有循环回边时，避免「否」分支的线跟回边叠在同一条中线上 */
   nodes=N;edges=E;
 }
 $('codeEditBtn').onclick=function(){
@@ -2837,8 +3098,8 @@ async function evalDecision(n){
 function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 async function doStep(){
   if(!run.cur){finishRun('没有找到可以运行的图形');return false;}
-  if(run.steps>1000){
-    finishRun('已经走了 1000 多步还没结束，可能是死循环。检查一下判断条件会不会变成「否」～');
+  if(run.steps>10000){
+    finishRun('已经走了 10000 多步还没结束，可能是死循环。检查一下判断条件会不会变成「否」～');
     logLine('l-err','⚠️ 疑似死循环，已停止');
     return false;
   }
@@ -2866,6 +3127,7 @@ async function doStep(){
         return false;
       }
       logLine('','【处理】'+txt.replace(/\n/g,' ')+'  →  '+r.name+' = '+fmtVal(r.value));
+      updateVarsUI();
       next=firstOut(n.id);
     }else if(type==='io'){
       var io=parseIO(txt);
@@ -2914,6 +3176,7 @@ async function doStep(){
       next=firstOut(n.id);
     }else if(type==='decision'){
       var res=await evalDecision(n);
+      if(!res)codeSyncElse(n.id);   /* 走「否」分支时，代码面板的高亮移到 else: 行 */
       next=chooseEdge(n,res);
       if(!next){
         logLine('l-err','【判断】从「'+txt.replace(/\n/g,' ')+'」出来的流程线没有标「'+(res?'是':'否')+'」，先走第一条线');
@@ -2987,8 +3250,13 @@ function runStopQuiet(){/* 拖动/编辑图形时静默停止运行，避免运�
 }
 $('btn-run').onclick=function(){
   if(run.active){runStop(false);logLine('','—— 已手动停止 ——');return;}
+  /* 先只打开运行窗口并停在起点，由学生自己选择「播放」还是「单步」 */
   $('runPanel').classList.add('show');
-  startRun(true);
+  runStop(true);
+  run.vars={};run.steps=0;run.cur=null;
+  resetLog();outConsoleReset();updateVarsUI();
+  updateRunUI('已就绪：点「▶ 播放」或「⏭ 单步」开始');
+  logLine('','—— 点「▶ 播放」或「⏭ 单步」开始运行 ——');
 };
 $('runClose').onclick=function(){runStop(true);$('runPanel').classList.remove('show');};
 $('runPlay').onclick=function(){
@@ -3124,6 +3392,15 @@ function xmlEsc(s){
   return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 function two(n){return n<10?'0'+n:''+n;}
+/* URL 安全 base64（存档链路会被服务端 UrlDecode，不能含 % 与 +） */
+function b64enc(str){
+  var b=window.btoa(unescape(encodeURIComponent(str)));
+  return b.replace(/\+/g,'-').replace(/\//g,'_');
+}
+function b64dec(str){
+  var b=String(str).replace(/-/g,'+').replace(/_/g,'/');
+  return decodeURIComponent(escape(window.atob(b)));
+}
 /* 和 LearnSite 里那套 mxGraph 流程图同一套配色/形状 */
 function mxStyle(n){
   if(typeof n==='string')n={type:n};
@@ -3139,6 +3416,10 @@ function mxStyle(n){
   if(n.fontFamily)s+='fcFont='+n.fontFamily+';';
   var bold=(n.fontWeight===700),ital=(n.fontStyle==='italic');
   if(bold||ital)s+='fontStyle='+((bold?1:0)+(ital?2:0))+';';
+  /* print 的多个参数存进 style 时要过服务端两道 UrlDecode（uploadgraph 存文件、学案页读 Wcode），
+     所以不能出现 % 和 +（会被解码成别的字符），这里用 URL 安全 base64。 */
+  if(n.outArgs&&n.outArgs.length)s+='fcOutArgs='+b64enc(JSON.stringify(n.outArgs))+';';
+  if(n.nest)s+='fcNest='+n.nest+';';   /* 嵌套层数随存档保存，重新打开仍保留相近底色 */
   return s;
 }
 /* 端口 → mxGraph 的 exitX/exitY（0=左/上，0.5=中，1=右/下） */
@@ -3205,10 +3486,18 @@ $('btn-clear').onclick=function(){
     else alert('范例无法载入，画布未改动');
     return;
   }
-  if(!nodes.length)return;
+  var ta0=$('codeEdit');
+  var hasCode=(userCode!==null&&String(userCode).trim())||(aceEd&&String(aceEd.getValue()).trim())||(ta0&&String(ta0.value).trim());
+  if(!nodes.length&&!hasCode)return;
   if(!confirm('确定要清空画布吗？'))return;
   nodes=[];edges=[];sel=null;
   runStop(true);pushHistory();render();
+  /* 代码区一起清空：正在编辑的文本框 / Ace 编辑器都要清掉，退出编辑时不能再把旧代码画回来 */
+  userCode=null;chartCode=null;
+  if(ta0)ta0.value='';
+  if(aceEd)aceEd.setValue('',-1);
+  codeEditDirty=false;
+  if(!codeEditing)regenCode();
 };
 $('btn-undo').onclick=undo;
 $('btn-redo').onclick=redo;
@@ -3354,6 +3643,33 @@ function autoPorts(e){
     e.toPort=dx>=0?'left':'right';
   }
   e.autoPort=true;
+}
+/* 循环回边（从下往上绕回条件）的车道如果正好占了目标正上方的中线，
+   从判断框左右出口下来的分支线就改从同侧进目标，避免两条线叠在一起 */
+function fixLoopPorts(list,elist){
+  var ns=list||nodes, es=elist||edges;
+  function find(id){
+    for(var i=0;i<ns.length;i++)if(ns[i].id===id)return ns[i];
+    return null;
+  }
+  es.forEach(function(e){
+    if(e.toPort!=='top')return;
+    if(e.fromPort!=='left'&&e.fromPort!=='right')return;
+    if(e.segOff&&Object.keys(e.segOff).length)return;   /* 手动调过分段偏移的不动 */
+    var b=find(e.to);if(!b)return;
+    var bc=b.x+b.w/2;
+    var blocked=es.some(function(e2){
+      if(e2.id===e.id)return false;
+      var u=find(e2.from),v=find(e2.to);
+      if(!u||!v)return false;
+      if(v.y>=u.y)return false;                    /* 不是回边（回边从下往上） */
+      if(Math.abs((u.x+u.w/2)-bc)>8)return false;  /* 回边车道不在目标中线上 */
+      if(u.y+u.h+26<b.y-32)return false;           /* 回边拐弯处碰不到目标上方 */
+      if(u.y+u.h>b.y-8)return false;               /* 回边就从目标自身底部出发，不算占用上方 */
+      return true;
+    });
+    if(blocked)e.toPort=(e.fromPort==='right')?'right':'left';
+  });
 }
 function applyNodeStyle(patch){
   var n=getSelNode();if(!n)return;
@@ -3549,6 +3865,11 @@ function importMxGraph(txt){
       if(fv&1)n.fontWeight=700;
       if(fv&2)n.fontStyle='italic';
     }
+    var foa=mxProp(st0,'fcOutArgs');
+    if(foa){
+      try{var oa=JSON.parse(b64dec(foa));if(oa&&oa.length)n.outArgs=oa;}catch(eOA){}
+    }
+    var fne=mxProp(st0,'fcNest');if(fne)n.nest=parseInt(fne,10)||0;
     map[c.getAttribute('id')]=n;N.push(n);
   }
   if(!N.length)return false;
@@ -3585,7 +3906,7 @@ function importMxGraph(txt){
     }
     E.push(e);
   }
-  nodes=N;edges=E;idSeq=k+10;sel=null;
+  nodes=N;edges=E;fixLoopPorts(N,E);idSeq=k+10;sel=null;
   runStop(true);
   nodes.forEach(function(n){fitNode(n);});
   render();zoomFit();pushHistory();
@@ -3841,7 +4162,7 @@ function buildThumbXml(){
   nodes.slice().sort(function(a,b){return (a.type==='text'?1:0)-(b.type==='text'?1:0);}).forEach(function(n){
     var th=themeOf(n.type),nx=n.x-ox,ny=n.y-oy;
     if(n.type!=='text'){
-      L.push('<fillcolor color="'+thumbColor(n.color||th.fill)+'"/><strokecolor color="'+thumbColor(th.stroke)+'"/><strokewidth width="'+th.sw+'"/>');
+      L.push('<fillcolor color="'+thumbColor(fillOf(n))+'"/><strokecolor color="'+thumbColor(th.stroke)+'"/><strokewidth width="'+th.sw+'"/>');
       if(n.type==='decision'){
         L.push('<begin/><move x="'+Math.round(nx+n.w/2)+'" y="'+Math.round(ny)+'"/>'+
           '<line x="'+Math.round(nx+n.w)+'" y="'+Math.round(ny+n.h/2)+'"/>'+

@@ -154,7 +154,8 @@ describe('flowchart/index.html 与示例库保持一致', () => {
 
     // 用 ../flowchart/ 前缀：页面既可从 /flowchart/index.html 打开，
     // 也会被 student/newflowchart.aspx 以 /student/ 路径原样输出
-    expect(html).toContain('<script src="../flowchart/python-examples.js"');
+    // 允许带版本号查询串（用于避开学生机浏览器缓存的旧脚本）
+    expect(html).toMatch(/<script src="\.\.\/flowchart\/python-examples\.js(\?v=[^"]*)?"/);
     expect(html).toContain('FCPythonExamples.bindExampleSelect');
   });
 });
