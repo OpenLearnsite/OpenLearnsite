@@ -321,6 +321,14 @@
       if (ZKB.SimBoard && ZKB.SimBoard.setDevices) ZKB.SimBoard.setDevices(devices || []);
       connectDevices();
       if (ZKB.autoAddDevices) ZKB.autoAddDevices();
+      /* 第六十轮：还原平台存档里的舞台情景（背景 / 角色 / 画笔轨迹） */
+      if (parsed && parsed.extra && parsed.extra.stage && ZKB.Stage && ZKB.Stage.restore) {
+        try {
+          ZKB.Stage.restore(parsed.extra.stage);
+        } catch (eStage) {
+          log('舞台情景还原失败：' + eStage.message, 'log-err');
+        }
+      }
       log('已载入你上次保存的硬件模拟作品', 'log-ok');
     } catch (e) {
       log('载入作品失败：' + e.message, 'log-err');
@@ -356,7 +364,11 @@
     var code = '';
     var svg = '';
     try {
-      xml = ZKB.Project.toMxml(ws, ZKB.SimBoard.getDevices(), { mode: 'mpython' });
+      xml = ZKB.Project.toMxml(ws, ZKB.SimBoard.getDevices(), {
+        mode: 'mpython',
+        /* 第六十轮：舞台情景（角色 / 背景 / 画笔轨迹）随工程一起保存 */
+        stage: ZKB.Stage && ZKB.Stage.serialize ? ZKB.Stage.serialize() : null
+      });
     } catch (e) { }
     try {
       code = ZKB.genPython ? ZKB.genPython(ws) : '';

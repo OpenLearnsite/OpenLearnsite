@@ -163,6 +163,61 @@ describe('宿主桥 host-bridge.js', () => {
 });
 
 /**
+ * 第六十轮同步：画笔 / 蓝牙 / MQTT 与舞台存档，均落在同一份工作台，
+ * 学生学案、只读预览、帮助中心静态入口都会一起生效。
+ */
+describe('第六十轮：画笔 / 蓝牙 / MQTT 与舞台存档', () => {
+  const page = fs.readFileSync(INDEX, 'utf8');
+  const toolbox = fs.readFileSync('mmake/js/toolbox.js', 'utf8');
+  const defs = fs.readFileSync('mmake/js/blocks-defs.js', 'utf8');
+  const appSrc = fs.readFileSync('mmake/js/app.js', 'utf8');
+  const stageSrc = fs.readFileSync('mmake/js/stage.js', 'utf8');
+
+  it('工具箱注册了画笔、蓝牙、MQTT 三个拓展分类', () => {
+    expect(toolbox).toContain('pen: {');
+    expect(toolbox).toContain('ble: {');
+    expect(toolbox).toContain('mqtt: {');
+    expect(toolbox).toContain('zk_pen_down');
+    expect(toolbox).toContain('zk_ble_hid');
+    expect(toolbox).toContain('zk_siot_init');
+  });
+
+  it('对应积木定义与设备卡片存在', () => {
+    expect(defs).toContain("def('zk_pen_down'");
+    expect(defs).toContain("def('zk_ble_hid'");
+    expect(defs).toContain("def('zk_mqtt_pub'");
+    const devices = fs.readFileSync('mmake/js/devices.js', 'utf8');
+    expect(devices).toContain('pen:');
+    expect(devices).toContain('ble:');
+    expect(devices).toContain('mqtt:');
+  });
+
+  it('MQTT 虚拟消息总线随页面一起加载', () => {
+    expect(page).toContain('js/mqtt-bus.js');
+    expect(fs.existsSync('mmake/js/mqtt-bus.js')).toBe(true);
+    expect(fs.readFileSync('mmake/js/mqtt-bus.js', 'utf8')).toContain('ZKB.MqttBus');
+  });
+
+  it('舞台元素与画笔轨迹随工程保存 / 恢复', () => {
+    expect(stageSrc).toContain('function serialize()');
+    expect(stageSrc).toContain('function restore(data)');
+    expect(appSrc).toContain('ZKB.Stage.serialize');
+    expect(appSrc).toContain('ZKB.Stage.restore');
+  });
+
+  it('平台集成未被上游覆盖：宿主桥与只读保护仍在', () => {
+    expect(page).toContain('host-bridge.js');
+    expect(page).toContain('<!--MMAKE-CFG-->');
+    expect(appSrc).toContain('__MMAKE_CFG.readonly');
+    expect(appSrc).toContain('unsupportedReason');
+    const wire = fs.readFileSync('mmake/js/wirelib.js', 'utf8');
+    expect(wire).toContain('mmakeThumb');
+    expect(wire).toContain('mmake-fallback');
+    expect(wire).not.toContain('hwThumb');
+  });
+});
+
+/**
  * 教材（湘科版六年级）示例：v2 由项目组自建数据。
  * 关键约定是「每条示例都能被 Py2Blocks 反解成积木」——
  * 数据写错一个语法，学生在课堂上就只能看到一坨代码，所以这里真跑一遍反解。
