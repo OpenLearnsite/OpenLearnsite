@@ -209,6 +209,72 @@ describe('FCPythonLoader.createPythonRuntime', () => {
     expect(py.streams.stdin).toBeNull();
     expect(py.streams.stdout).not.toBeNull();
   });
+
+  it('站点把 .mjs 当非脚本返回时，改用 blob 引擎重试', async () => {
+    const loader = loadPyodideLoader();
+    const py = createFakePy();
+    const engine = function fakeCreatePyodideModule() {};
+    const log = vi.fn();
+    const loadPyodide = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        Promise.reject(
+          new Error(
+            'Failed to fetch dynamically imported module: http://10.139.232.201/pyodide/pyodide.asm.mjs'
+          )
+        )
+      )
+      .mockImplementationOnce(() => Promise.resolve(py));
+    const fetchText = vi.fn(() => Promise.resolve('export default function () {}'));
+    const dynamicImport = vi.fn(() => Promise.resolve({ default: engine }));
+    const createObjectUrl = vi.fn(() => 'blob:http://site/engine');
+    const revokeObjectUrl = vi.fn();
+
+    const env = loader.createPythonRuntime({
+      loadPyodide,
+      fetchText,
+      dynamicImport,
+      createObjectUrl,
+      revokeObjectUrl,
+      log,
+    });
+    await env.ensure();
+
+    expect(loadPyodide).toHaveBeenCalledTimes(2);
+    expect(loadPyodide.mock.calls[0][0]).toEqual({ indexURL: '../pyodide/' });
+    expect(loadPyodide.mock.calls[1][0]).toEqual({
+      indexURL: '../pyodide/',
+      createPyodideModule: engine,
+    });
+    expect(fetchText.mock.calls[0][0]).toBe('../pyodide/pyodide.asm.mjs');
+    expect(dynamicImport.mock.calls[0][0]).toBe('blob:http://site/engine');
+    expect(revokeObjectUrl).toHaveBeenCalledWith('blob:http://site/engine');
+    expect(env.runtime.loaded).toBe(py);
+    expect(log).toHaveBeenCalledWith('⏳ 站点未把 .mjs 当作脚本返回，正在改用兼容方式加载引擎…');
+  });
+
+  it('不是模块加载类的错误不重试，直接抛出', async () => {
+    const loader = loadPyodideLoader();
+    const loadPyodide = vi.fn(() => Promise.reject(new Error('引擎初始化失败')));
+    const fetchText = vi.fn(() => Promise.resolve(''));
+
+    const env = loader.createPythonRuntime({ loadPyodide, fetchText });
+    await expect(env.ensure()).rejects.toThrow('引擎初始化失败');
+    expect(loadPyodide).toHaveBeenCalledTimes(1);
+    expect(fetchText).not.toHaveBeenCalled();
+  });
+
+  it('兜底模块也取不到时给出可操作提示', async () => {
+    const loader = loadPyodideLoader();
+    const loadPyodide = vi.fn(() =>
+      Promise.reject(new Error('Importing a module script failed.'))
+    );
+    const fetchText = vi.fn(() => Promise.reject(new Error('HTTP 404')));
+
+    const env = loader.createPythonRuntime({ loadPyodide, fetchText });
+    await expect(env.ensure()).rejects.toThrow('Python 引擎加载失败：HTTP 404');
+    await expect(env.ensure()).rejects.toThrow('pyodide.asm.mjs 能正常访问');
+  });
 });
 
 describe('FCPythonLoader.pyRunnerSrc', () => {

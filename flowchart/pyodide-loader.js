@@ -29,6 +29,33 @@
     });
   }
 
+  /* 取回引擎模块源码。有的站点（IIS / XSP）不把 .mjs 当脚本类型返回，
+     浏览器会拒绝动态 import，这里先拿到文本，再由调用方包成 blob 模块。 */
+  function defaultFetchText(url) {
+    return Promise.resolve(global.fetch(url, { cache: 'force-cache' })).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    });
+  }
+
+  function defaultImportModule(url) {
+    return import(/* webpackIgnore: true */ url);
+  }
+
+  function defaultCreateObjectUrl(text) {
+    return global.URL.createObjectURL(new global.Blob([text], { type: 'text/javascript' }));
+  }
+
+  function defaultRevokeObjectUrl(url) {
+    try { global.URL.revokeObjectURL(url); } catch (e) { /* 忽略 */ }
+  }
+
+  /* 判断是不是「引擎模块没能按脚本加载」这一类错误（站点的 MIME 配置或缓存导致） */
+  function isModuleLoadError(e) {
+    var msg = String((e && e.message) || e || '');
+    return /dynamically imported module|Failed to fetch|error loading dynamically|Importing a module script failed|MIME type|not a valid JavaScript module/i.test(msg);
+  }
+
   /**
    * 创建一套 Python 运行时。
    * options:
@@ -46,12 +73,34 @@
     var onStderr = opts.onStderr || function () {};
     var stdinHandler = opts.stdin || null;
     var loadScript = opts.loadScript || defaultLoadScript;
+    var fetchText = opts.fetchText || defaultFetchText;
+    var importModule = opts.dynamicImport || defaultImportModule;
+    var createObjectUrl = opts.createObjectUrl || defaultCreateObjectUrl;
+    var revokeObjectUrl = opts.revokeObjectUrl || defaultRevokeObjectUrl;
     var base = withSlash(opts.base);
     var packages = (opts.packages || []).filter(Boolean).slice();
     var runtime = { loaded: null, promise: null, scriptPromise: null, busy: false, base: base, packages: packages };
 
     function getLoader() {
       return opts.loadPyodide || global.loadPyodide;
+    }
+
+    /* 兜底加载：把 pyodide.asm.mjs 的源码取回来，包成 blob 模块再 import。
+       这样即使站点把 .mjs 按 text/plain 返回，浏览器也能当脚本执行。
+       wasm 与其它数据文件仍由 pyodide 通过 indexURL + locateFile 定位，不受影响。 */
+    function makeBlobEngine() {
+      var url = base + 'pyodide.asm.mjs';
+      return Promise.resolve(fetchText(url)).then(function (text) {
+        if (!text || typeof text !== 'string') throw new Error('没有取到 ' + url);
+        var blobUrl = createObjectUrl(text);
+        return Promise.resolve(importModule(blobUrl)).then(function (mod) {
+          revokeObjectUrl(blobUrl);
+          return (mod && mod.default) || mod;
+        }, function (e) {
+          revokeObjectUrl(blobUrl);
+          throw e;
+        });
+      });
     }
 
     /* 只在第一次需要时把 pyodide.js 挂到页面上 */
@@ -95,7 +144,22 @@
         var loader = getLoader();
         if (!loader) throw new Error('Python 引擎没加载成功（找不到 ' + base + 'pyodide.js）');
         log('⏳ 正在初始化 CPython…');
-        var py = await loader({ indexURL: base });
+        var py;
+        try {
+          py = await loader({ indexURL: base });
+        } catch (e) {
+          if (!isModuleLoadError(e)) throw e;
+          // 站点没把 .mjs 当脚本返回时，浏览器会拒绝动态 import，这里换成 blob 模块重试
+          log('⏳ 站点未把 .mjs 当作脚本返回，正在改用兼容方式加载引擎…');
+          var engine;
+          try {
+            engine = await makeBlobEngine();
+          } catch (e2) {
+            throw new Error('Python 引擎加载失败：' + ((e2 && e2.message) || e2) +
+              '（请确认站点上有完整的 pyodide 文件夹，pyodide.asm.mjs 能正常访问）');
+          }
+          py = await loader({ indexURL: base, createPyodideModule: engine });
+        }
         runtime.loaded = py;
         installStreams(py);
         log('✓ Python ' + (py.version || '') + ' 就绪（完整语法 + 标准库）');
