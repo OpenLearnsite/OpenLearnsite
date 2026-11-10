@@ -136,22 +136,24 @@ body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-se
 /* Python 代码面板（与流程图运行同步） */
 .btn.on{border-color:#c7d2fe;background:#eef2ff;color:#4f46e5}
 .node.codehover .shape{filter:drop-shadow(0 0 8px rgba(56,189,248,.95))}
-.code-panel{width:555px;flex:none;background:#0f172a;border-left:2px solid #e2e8f0;display:flex;flex-direction:column;min-width:0}
+.code-panel{width:555px;flex:none;background:#0f172a;border-left:2px solid #e2e8f0;display:flex;flex-direction:column;min-width:0;--code-fs:13px}
 .code-panel.hidden{display:none}
+.code-panel.full{position:fixed;inset:0;width:auto;border-left:none;z-index:18;box-shadow:0 0 0 2px #1e293b}
 .code-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:#111a2e;border-bottom:2px solid #1e293b}
 .code-title{font-size:14px;font-weight:800;color:#e2e8f0;white-space:nowrap}
-.code-actions{display:flex;gap:6px}
+.code-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.code-actions button.code-mini{width:28px;padding:0}
 .code-actions button{height:28px;padding:0 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
 .code-actions button:hover{background:#334155}
 .code-actions button.on{border-color:#f97316;color:#fdba74;background:#3b2a17}
 .code-actions button.code-run{border-color:#16a34a;background:#14532d;color:#bbf7d0}
 .code-actions button.code-run:hover{background:#166534}
 .code-actions button.code-run.running{border-color:#ea580c;background:#7c2d12;color:#fed7aa}
-.code-body{position:relative;flex:1;overflow:auto;padding:10px 0 16px;font-family:Consolas,'Courier New',monospace;font-size:13px;line-height:1.75}
-.code-empty{color:#64748b;font-size:12.5px;padding:14px;line-height:2}
+.code-body{position:relative;flex:1;overflow:auto;padding:10px 0 16px;font-family:Consolas,'Courier New',monospace;font-size:var(--code-fs,13px);line-height:1.75}
+.code-empty{color:#64748b;font-size:calc(var(--code-fs,13px) - .5px);padding:14px;line-height:2}
 .code-foot{flex:none;padding:7px 12px;border-top:2px solid #1e293b;font-size:11.5px;color:#64748b;line-height:1.7}
 .cline{display:flex;align-items:baseline;padding-right:12px;opacity:1;transform:none;transition:opacity .3s ease,transform .3s ease,background .15s;box-shadow:inset 3px 0 0 transparent}
-.cline .ln{flex:none;width:36px;text-align:right;padding-right:10px;color:#475569;font-size:11px;user-select:none}
+.cline .ln{flex:none;width:36px;text-align:right;padding-right:10px;color:#475569;font-size:calc(var(--code-fs,13px) - 2px);user-select:none}
 .cline code{white-space:pre;color:#e2e8f0;font-family:inherit}
 .cline code .k{color:#c084fc;font-weight:700}
 .cline code .s{color:#4ade80}
@@ -175,7 +177,7 @@ body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-se
 .out-line.sys{color:#94a3b8}
 /* 代码编辑模式（改代码 → 流程图自动更新） */
 .code-body-wrap{position:relative;flex:1;min-height:0;display:flex}
-.code-edit{position:absolute;inset:0;width:100%;height:100%;background:#0f172a;color:#e2e8f0;border:none;outline:none;resize:none;padding:10px 12px;font-family:Consolas,'Courier New',monospace;font-size:13px;line-height:1.75;white-space:pre;overflow:auto;display:none;z-index:2;tab-size:4}
+.code-edit{position:absolute;inset:0;width:100%;height:100%;background:#0f172a;color:#e2e8f0;border:none;outline:none;resize:none;padding:10px 12px;font-family:Consolas,'Courier New',monospace;font-size:var(--code-fs,13px);line-height:1.75;white-space:pre;overflow:auto;display:none;z-index:2;tab-size:4}
 .code-edit.show{display:block}
 .code-status{position:absolute;left:10px;right:10px;bottom:10px;z-index:9;display:none;padding:8px 12px;font-size:12px;font-weight:700;line-height:1.6;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.45);pointer-events:none}
 .code-status.err{display:block;background:#3f1d1d;color:#fca5a5}
@@ -377,6 +379,10 @@ body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-se
           <button id="codeEditBtn" title="直接修改 Python 代码，中间的流程图会自动跟着更新">✏️ 编辑</button>
           <button id="codeSyncBtn" class="on" title="运行流程图时，代码跟着流程图步骤逐行出现；关掉后运行时直接显示全部代码">逐行出现</button>
           <button id="codeCopyBtn" title="复制全部代码">⧉ 复制</button>
+          <button id="codeFontMinus" class="code-mini" title="缩小代码字体">A−</button>
+          <button id="codeFontPlus" class="code-mini" title="放大代码字体">A+</button>
+          <button id="codeFullBtn" title="代码区全屏 / 退出全屏">⛶ 全屏</button>
+          <button id="codeHideBtn" title="隐藏代码区（顶部「Python 代码」按钮可再打开）">✕ 隐藏</button>
           <button id="btn-check" class="code-check" style="display:none" title="检查代码有没有语法错误，以及和流程图对不对得上">✅ 检查代码</button>
           <button id="btn-runpy" class="code-run" title="用 Pyodide 运行真实 Python（完整语法 + 标准库）"><span class="label">🐍 运行 Python</span></button>
         </div>
@@ -384,7 +390,7 @@ body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-se
       <div class="code-body-wrap">
         <div class="code-body" id="codeBody"></div>
         <div id="codeAce"></div>
-        <textarea class="code-edit" id="codeEdit" spellcheck="false" placeholder="在这里直接修改 Python 代码（支持：赋值、print(...)、while、if/else），流程图会自动更新"></textarea>
+        <textarea class="code-edit" id="codeEdit" spellcheck="false" placeholder="在这里直接修改 Python 代码（支持：赋值、print(...)、调用语句、import、while、for、if/else、def、break/continue），流程图会自动更新"></textarea>
         <div class="code-status" id="codeStatus"></div>
       </div>
       <div class="out-panel">
@@ -611,6 +617,11 @@ function cleanCond(text){
   }while(t!==prev);
   return t.trim();
 }
+/* 只去掉「整段就是一个字符串字面量」的引号；"a,b".split(",") 这类表达式要原样保留 */
+function unwrapStrLiteral(s){
+  var m=String(s).match(/^'([^']*)'$|^"([^"]*)"$/);
+  return m?(m[1]!=null?m[1]:m[2]):String(s);
+}
 /* 识别输入/输出框 */
 /* 变量名：英文 / 中文都认（Python 3 允许中文标识符，但会提醒学生尽量用英文） */
 var IDRE='[A-Za-z_\\u4e00-\\u9fa5][A-Za-z0-9_\\u4e00-\\u9fa5]*';
@@ -622,8 +633,8 @@ function parseIO(text){
   if(m)return {kind:'in',varName:m[2]||null};
   m=t.match(/^(输出|打印|显示|print)\s*([\s\S]*)$/i);
   if(m){
-    var expr=(m[2]||'').trim().replace(/^[「'"“”』]+|[」'"“”』]+$/g,'');
-    return {kind:'out',expr:expr};
+    var expr=(m[2]||'').trim();
+    return {kind:'out',expr:unwrapStrLiteral(expr)};
   }
   /* 没写「输出」前缀：整段文字就是要输出的内容（学生常直接写「请买票」）。
      以前这里返回 null，运行时只写个空行 ⇒ 看起来「没输出」。 */
@@ -806,12 +817,14 @@ function routeEdgeD(a,fp,b,tp){
     return roundedOrtho([p1,S,{x:S.x,y:p2.y},p2],0);
   }
   var skip={};skip[a.id]=1;skip[b.id]=1;
+  /* 预览与正式绘制一致：中段不能穿过出发图形（判断框左右端口向上连线时尤其明显） */
+  var skipMid={};skipMid[b.id]=1;
   /* 目标是上面的图形 = 循环回边 → 绕外侧走 */
   if(T.y<p1.y-8&&fp!=='top'&&tp!=='top'){
     var bk=backRoute(p1,fp,p2,tp,S,T,skip,null);
     if(bk)return roundedOrtho(bk,0);
   }
-  var mids=routeMids(S,fp,T,tp,skip);
+  var mids=routeMids(S,fp,T,tp,skipMid);
   var pts=[p1,S].concat(mids).concat([T,p2]);
   return roundedOrtho(pts,0);
 }
@@ -1197,7 +1210,24 @@ function applySegOffsets(pts, segOff){
 function edgeRoute(e){
   var a=nodeById(e.from),b=nodeById(e.to);
   if(!a||!b)return {d:'',handles:[]};
-  var pa=portPos(a,e.fromPort),pb=portPos(b,e.toPort);
+  var pa=portPos(a,e.fromPort);
+  /* 汇合到已有流程线的竖直段：只画到汇合点，箭头由主干线负责 */
+  if(e.mergeId){
+    var te=edgeById(e.mergeId);
+    if(te&&te.id!==e.id&&te.from!==e.from){
+      var mj=mergeJunction(te,e.mergeY,null);
+      if(mj){
+        var mpts=mergePts(a,e.fromPort,mj);
+        /* 和普通流程线一样：每段中点可拖动，末段始终留在汇合点上 */
+        var mr=applySegOffsets(mpts,e.segOff||{});
+        /* 末段（贴着汇合点的水平段）单独标记：拖动时直接改汇合高度 */
+        if(mr.handles.length)mr.handles[mr.handles.length-1].mergeLast=true;
+        return {d:roundedOrtho(mr.pts,0),pts:mr.pts,handles:mr.handles,merge:true};
+      }
+    }
+    /* 主干线被删 / 改接后找不到竖直段：退回普通连线 */
+  }
+  var pb=portPos(b,e.toPort);
   if(e.mode==='straight')return {d:'M '+pa.x+' '+pa.y+' L '+pb.x+' '+pb.y,handles:[]};
   if(e.mode==='curve'){
     var cx=(pa.x+pb.x)/2-(pb.y-pa.y)*0.3,cy=(pa.y+pb.y)/2+(pb.x-pa.x)*0.3;
@@ -1215,16 +1245,70 @@ function edgeRoute(e){
     return {d:roundedOrtho(rp.pts,0),pts:rp.pts,handles:rp.handles};
   }
   var skip={};skip[a.id]=1;skip[b.id]=1;
+  /* 中段候选不能穿过出发图形本体：判断框左 / 右端口往上连时，
+     旧的「先横到目标中线再向上」会从菱形中间折回去，看起来像线穿过了判断框 */
+  var skipMid={};skipMid[b.id]=1;
   var pts=null;
   if(T.y<pa.y-8&&e.fromPort!=='top'&&e.toPort!=='top'){
     pts=backRoute(pa,e.fromPort,pb,e.toPort,S,T,skip,e.id);
   }
-  if(!pts)pts=[pa,S].concat(routeMids(S,e.fromPort,T,e.toPort,skip)).concat([T,pb]);
+  if(!pts)pts=[pa,S].concat(routeMids(S,e.fromPort,T,e.toPort,skipMid)).concat([T,pb]);
   var r=applySegOffsets(pts,e.segOff||{});
   return {d:roundedOrtho(r.pts,0),pts:r.pts,handles:r.handles};
 }
 function edgeD(e){
   return edgeRoute(e).d;
+}
+/* ---------- 连到已有流程线的竖直段（T 型汇合） ---------- */
+var mergeGuard=0;
+function verticalSegs(pts){
+  var out=[],i,p,q,y0,y1;
+  for(i=0;i<pts.length-1;i++){
+    p=pts[i];q=pts[i+1];
+    if(Math.abs(p.x-q.x)>0.5)continue;
+    y0=Math.min(p.y,q.y);y1=Math.max(p.y,q.y);
+    if(y1-y0<14)continue;
+    out.push({x:p.x,y0:y0,y1:y1});
+  }
+  return out;
+}
+/* 在主干线的竖直段上找汇合点：拖放时按鼠标位置找最近的一段；
+   重绘已保存的汇合时只按高度找，线的位置变了也能继续贴住 */
+function mergeJunction(te,wy,wx){
+  if(!te||mergeGuard>6)return null;
+  mergeGuard++;
+  var pts=[];
+  try{pts=edgeRoute(te).pts||[];}catch(eM){pts=[];}
+  mergeGuard--;
+  var segs=verticalSegs(pts);
+  if(!segs.length)return null;
+  var best=null,bestD=1e9,i,s,dx,dy,d;
+  for(i=0;i<segs.length;i++){
+    s=segs[i];
+    dx=(wx==null)?0:Math.abs(wx-s.x);
+    if(wx!=null&&dx>16)continue;
+    dy=wy<s.y0?(s.y0-wy):(wy>s.y1?(wy-s.y1):0);
+    d=dy+(wx==null?0:dx*0.7);
+    if(d<bestD){bestD=d;best=s;}
+  }
+  if(!best)return null;
+  return {x:best.x,y:Math.min(best.y1-6,Math.max(best.y0+6,wy))};
+}
+/* 从出发点画到汇合点：先出线，再竖直走，最后水平接上主干线的竖直段 */
+function mergePts(a,fromPort,J){
+  var pa=portPos(a,fromPort);
+  var s=16+((fromPort==='left'||fromPort==='right')?((a.type==='decision')?24:0)+26*nestDepth(a):0);
+  var S={x:pa.x+PORT_OUT[fromPort][0]*s,y:pa.y+PORT_OUT[fromPort][1]*s};
+  var laneX=S.x;
+  if(Math.abs(laneX-J.x)<1)laneX=J.x+(S.x<=J.x?-40:40);
+  var pts=[pa,S,{x:laneX,y:S.y},{x:laneX,y:J.y},{x:J.x,y:J.y}];
+  var skip={};skip[a.id]=1;
+  if(pathHits(pts.slice(1),skip)){
+    var altX=J.x+(S.x<=J.x?-40:40);
+    var alt=[pa,S,{x:altX,y:S.y},{x:altX,y:J.y},{x:J.x,y:J.y}];
+    if(!pathHits(alt.slice(1),skip))pts=alt;
+  }
+  return pts;
 }
 function labelColor(txt){
   if(/^是/.test(txt))return {bg:'#dcfce7',bd:'#86efac',fg:'#15803d'};
@@ -1248,6 +1332,7 @@ function render(){
     var mAttrs={d:d,fill:'none',stroke:edgeSel?'#3b82f6':(e.color||th0.edge),'stroke-width':edgeSel?th0.ew+1.5:th0.ew};
     if(e.dash)mAttrs['stroke-dasharray']='7 5';
     var arrowMode=e.arrow||'end';
+    /* 汇合到已有流程线上的线也画箭头：箭头落在汇合点上，表示这条分支的走向 */
     var mk2=markerFor(e.color);
     if(arrowMode!=='none')mAttrs['marker-end']='url(#'+mk2+')';
     if(arrowMode==='both')mAttrs['marker-start']='url(#'+mk2+')';
@@ -1286,16 +1371,25 @@ function render(){
     /* 选中的流程线：每段中点一个拖动柄，两端各一个改接方块，旁边一个删除按钮（与卡通画板一致） */
     if(edgeSel){
       rg.handles.forEach(function(h){
-        var hg=el('g',{'class':'bend-handle','data-edge':e.id,'data-seg':h.seg,'data-axis':h.axis});
+        var ha={'class':'bend-handle','data-edge':e.id,'data-seg':h.seg,'data-axis':h.axis};
+        if(h.mergeLast)ha['data-merge-last']='1';
+        var hg=el('g',ha);
         hg.appendChild(el('circle',{cx:h.x,cy:h.y,r:8,fill:'#ffffff',stroke:'#3b82f6','stroke-width':2.5}));
         hg.appendChild(el('circle',{cx:h.x,cy:h.y,r:2.5,fill:'#3b82f6'}));
         g.appendChild(hg);
       });
       var na=nodeById(e.from),nb=nodeById(e.to);
       if(na&&nb){
-        var fa=portPos(na,e.fromPort),fb=portPos(nb,e.toPort);
-        [['from',fa,e.fromPort],['to',fb,e.toPort]].forEach(function(td){
-          var dir=PORT_OUT[td[2]];
+        var fa=portPos(na,e.fromPort);
+        var fb=(e.mergeId&&rg.pts&&rg.pts.length)?rg.pts[rg.pts.length-1]:portPos(nb,e.toPort);
+        var tdir=PORT_OUT[e.toPort];
+        if(e.mergeId&&rg.pts&&rg.pts.length>1){
+          var lp=rg.pts[rg.pts.length-1],lq=rg.pts[rg.pts.length-2];
+          var ldx=lp.x-lq.x,ldy=lp.y-lq.y,ll=Math.sqrt(ldx*ldx+ldy*ldy)||1;
+          tdir=[ldx/ll,ldy/ll];
+        }
+        [['from',fa,PORT_OUT[e.fromPort]],['to',fb,tdir]].forEach(function(td){
+          var dir=td[2];
           var hx=td[1].x+dir[0]*15,hy=td[1].y+dir[1]*15;
           var eg=el('g',{'class':'end-handle','data-edge':e.id,'data-end':td[0]});
           eg.appendChild(el('rect',{x:hx-6,y:hy-6,width:12,height:12,rx:3,fill:'#ffffff',stroke:'#3b82f6','stroke-width':2.5}));
@@ -1514,8 +1608,18 @@ svg.addEventListener('pointerdown',function(ev){
     if(be){
       if(!be.segOff)be.segOff={};
       var bseg=parseInt(bendG.getAttribute('data-seg'),10);
+      var bLast=bendG.getAttribute('data-merge-last')==='1';
+      var bsegY=0,bsegX0=0,bsegX1=0;
+      if(bLast&&be.mergeId){
+        var bp0=edgeRoute(be).pts||[];
+        if(bp0.length>=2){
+          var blp=bp0[bp0.length-2],bjp=bp0[bp0.length-1];
+          bsegY=bjp.y;bsegX0=Math.min(blp.x,bjp.x);bsegX1=Math.max(blp.x,bjp.x);
+        }
+      }
       drag={type:'seg',id:beid,seg:bseg,axis:bendG.getAttribute('data-axis'),
-            sx:w0.x,sy:w0.y,so:+be.segOff[bseg]||0,moved:false};
+            sx:w0.x,sy:w0.y,so:+be.segOff[bseg]||0,moved:false,
+            mergeLast:bLast,segY:bsegY,segX0:bsegX0,segX1:bsegX1};
       sel={kind:'edge',id:beid};applySel();positionFab();
       capturePointer(ev);
       ev.preventDefault();return;
@@ -1604,8 +1708,33 @@ svg.addEventListener('pointermove',function(ev){
     drag.moved=true;runStopQuiet();render();
   }else if(drag.type==='seg'){
     var se=edgeById(drag.id);if(!se)return;
+    var so=drag.so+(drag.axis==='x'?(w.x-drag.sx):(w.y-drag.sy));
+    /* 汇合线末段（贴着汇合点的水平段）上下拖：新高度正好落在某条流程线的
+       竖直段上时，直接把汇合点挪过去贴住，不再补一段竖线绕回旧位置 */
+    if(drag.mergeLast&&drag.axis==='y'&&se.mergeId){
+      var ny=drag.segY+(w.y-drag.sy);
+      var hitM=null,hitD=1e9;
+      edges.forEach(function(oe){
+        if(oe===se||oe.from===se.from||oe.to===se.from)return;
+        var ovs;
+        try{ovs=verticalSegs(edgeRoute(oe).pts||[]);}catch(eO){return;}
+        for(var oi=0;oi<ovs.length;oi++){
+          var ov=ovs[oi];
+          if(ov.x<drag.segX0-1||ov.x>drag.segX1+1)continue;
+          var cy=Math.max(ov.y0+6,Math.min(ov.y1-6,ny));
+          var cd=Math.abs(cy-ny);
+          if(cd<hitD){hitD=cd;hitM={e:oe,y:cy};}
+        }
+      });
+      if(hitM&&hitD<=8){
+        se.mergeId=hitM.e.id;se.mergeY=hitM.y;
+        se.to=hitM.e.to;se.toPort=hitM.e.toPort;
+        delete se.segOff[drag.seg];
+        drag.moved=true;render();return;
+      }
+    }
     if(!se.segOff)se.segOff={};
-    se.segOff[drag.seg]=drag.so+(drag.axis==='x'?(w.x-drag.sx):(w.y-drag.sy));
+    se.segOff[drag.seg]=so;
     drag.moved=true;render();
   }else if(drag.type==='resize'){
     var rn0=nodeById(drag.id);if(!rn0)return;
@@ -1638,12 +1767,30 @@ svg.addEventListener('pointermove',function(ev){
     }else{
       clearConnectTarget();
       drag.hoverId=null;drag.hoverPort=null;
+      /* 没落在图形上：如果贴着某条流程线的竖直段，吸附到汇合点 */
+      drag.hoverEdgeId=null;
+      var egH=under&&under.closest?under.closest('[data-edge]'):null;
+      if(egH){
+        var teH=edgeById(egH.getAttribute('data-edge'));
+        if(teH&&teH.id!==drag.edgeId&&teH.from!==drag.from){
+          var mjH=mergeJunction(teH,w.y,w.x);
+          if(mjH&&teH.to!==drag.from){
+            drag.hoverEdgeId=teH.id;
+            drag.hoverMergeY=mjH.y;
+            w={x:mjH.x,y:mjH.y};
+          }
+        }
+      }
     }
     drag.hoverPort=snapPort;
     var p1=portPos(a,drag.port);
     var d;
     if(snapPort){
       d=routeEdgeD(a,drag.port,hb,snapPort);
+    }else if(drag.hoverEdgeId){
+      var teD=edgeById(drag.hoverEdgeId);
+      var mjD=teD?mergeJunction(teD,drag.hoverMergeY,null):null;
+      d=mjD?roundedOrtho(mergePts(a,drag.port,mjD),0):('M '+p1.x+' '+p1.y+' L '+w.x+' '+w.y);
     }else{
       d='M '+p1.x+' '+p1.y+' L '+w.x+' '+w.y;
     }
@@ -1669,6 +1816,16 @@ svg.addEventListener('pointermove',function(ev){
       var spE=portPos(hbE,snapPort);ptE={x:spE.x,y:spE.y};
     }else{
       clearConnectTarget();drag.hoverId=null;drag.hoverPort=null;
+      /* 终点拖到某条流程线的竖直段上：吸附成汇合点 */
+      drag.hoverEdgeId=null;
+      if(drag.end==='to'){
+        var egE=under0&&under0.closest?under0.closest('[data-edge]'):null;
+        var teE=egE?edgeById(egE.getAttribute('data-edge')):null;
+        if(teE&&teE.id!==ee0.id&&teE.from!==ee0.from&&teE.to!==ee0.from){
+          var mjE=mergeJunction(teE,ww.y,ww.x);
+          if(mjE){drag.hoverEdgeId=teE.id;drag.hoverMergeY=mjE.y;ptE={x:mjE.x,y:mjE.y};}
+        }
+      }
     }
     drag.hoverPort=snapPort;
     var fixedNode=nodeById(otherId0);
@@ -1754,6 +1911,16 @@ svg.addEventListener('pointerup',function(ev){
       }
       edges.push({id:uid('e'),from:drag.from,fromPort:drag.port,to:to,toPort:toPort});
       pushHistory();
+    }else if(!to){
+      /* 没落在图形上：落在已有流程线的竖直段上，就汇合到那条线（T 型） */
+      var wm=screenToWorld(ev.clientX,ev.clientY);
+      var egM=under&&under.closest?under.closest('[data-edge]'):null;
+      var teM=egM?edgeById(egM.getAttribute('data-edge')):null;
+      var mjM=teM?mergeJunction(teM,wm.y,wm.x):null;
+      if(teM&&mjM&&teM.from!==drag.from&&teM.to!==drag.from){
+        edges.push({id:uid('e'),from:drag.from,fromPort:drag.port,to:teM.to,toPort:teM.toPort,mergeId:teM.id,mergeY:mjM.y});
+        pushHistory();
+      }
     }
   }else if(drag.type==='end'){
     overlayLayer.innerHTML='';
@@ -1783,10 +1950,27 @@ svg.addEventListener('pointerup',function(ev){
           toPortE=nearestPort(nb1,wpE,'bottom');
         }
         if(drag.end==='from'){ee1.from=toId;ee1.fromPort=toPortE;}
-        else{ee1.to=toId;ee1.toPort=toPortE;}
+        else{
+          ee1.to=toId;ee1.toPort=toPortE;
+          /* 重新连到图形端口上，就不再是汇合线 */
+          delete ee1.mergeId;delete ee1.mergeY;
+        }
         delete ee1.autoPort;
         ee1.segOff={};
         pushHistory();
+      }else if(!toId&&drag.end==='to'){
+        /* 终点拖到某条流程线的竖直段中段上：改接成汇合点 */
+        var wmE=screenToWorld(ev.clientX,ev.clientY);
+        var egE2=underE&&underE.closest?underE.closest('[data-edge]'):null;
+        var te2=egE2?edgeById(egE2.getAttribute('data-edge')):null;
+        var mj2=te2?mergeJunction(te2,wmE.y,wmE.x):null;
+        if(te2&&mj2&&te2.id!==ee1.id&&te2.from!==ee1.from&&te2.to!==ee1.from){
+          ee1.to=te2.to;ee1.toPort=te2.toPort;
+          ee1.mergeId=te2.id;ee1.mergeY=mj2.y;
+          delete ee1.autoPort;
+          ee1.segOff={};
+          pushHistory();
+        }
       }
     }
   }
@@ -2008,10 +2192,17 @@ function collectVarNames(){
   nodes.forEach(function(n){
     if(n.type==='process'){
       var m=String(n.text||'').replace(/^(令|设|使)/,'').trim().match(/^([A-Za-z_][A-Za-z0-9_]*)\s*(\+\+|--|\+=|-=|\*=|\/=|=(?!=))/);
+      if(!m){
+        /* 下标 / 属性赋值：取被改的容器名 */
+        m=String(n.text||'').replace(/^(令|设|使)/,'').trim().match(/^([A-Za-z_][A-Za-z0-9_]*)\s*[\[.]/);
+      }
       if(m)v[m[1]]=1;
     }else if(n.type==='io'){
       var io=parseIO(n.text);
       if(io.kind==='in'&&io.varName)v[io.varName]=1;
+    }else if(n.type==='decision'&&n.iterInfo){
+      /* 迭代 for 的循环变量（for n in names），输出框里才不会把 n 当成文字 */
+      for(var ti=0;ti<n.iterInfo.targets.length;ti++)v[n.iterInfo.targets[ti]]=1;
     }
   });
   return v;
@@ -2024,6 +2215,18 @@ function pyAssign(text){
   if(m)return m[1]+(m[2]==='++'?' += 1':' -= 1');
   m=t.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*(\+=|-=|\*=|\/=|=(?!=))\s*(.+)$/);
   if(m)return m[1]+' '+m[2]+' '+m[3].trim();
+  /* 多目标赋值 a, b = b, a */
+  m=t.match(/^([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*(?:\s*,\s*[A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*)+)\s*=\s*([\s\S]+)$/);
+  if(m)return m[1].split(',').map(function(s){return s.trim();}).join(', ')+' = '+m[2].trim();
+  /* 下标 / 属性赋值 lst[0] = 5、lst[i] += 1、d['k'] = v */
+  m=t.match(/^([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*(?:\s*(?:\[[\s\S]*\]|\.[A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*))+)\s*(\+=|-=|\*=|\/=|=(?!=))\s*([\s\S]+)$/);
+  if(m)return m[1].replace(/\s+/g,'')+' '+m[2]+' '+m[3].trim();
+  /* del 原样保留 */
+  if(/^del\s+[\s\S]+$/.test(t))return t;
+  /* 方法 / 函数调用语句（如 name_list.append(x)）原样保留，让 Python 直接执行 */
+  if(/^[A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*(?:\s*\.\s*[A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*)*\s*\([\s\S]*\)$/.test(t))return t;
+  /* 导入语句原样保留 */
+  if(/^(import|from)\s+[\s\S]+$/.test(t))return t;
   return null;
 }
 function pyCond(text){
@@ -2040,7 +2243,10 @@ function pyIOLines(n,varNames){
          优先用学生自己写的提示语（input('请输入年龄：')），没有才按变量名拼一个。 */
       var pl=n.inputHint?String(n.inputHint):(isCnName(nm)?('请输入'+nm+'：'):('请输入 '+nm+'：'));
       pl=pl.replace(/\\/g,'\\\\').replace(/'/g,"\\'");   /* 提示语里有引号/反斜杠也别炸 */
-      return [{text:nm+" = int(input('"+pl+"'))",nodeId:n.id,cn:isCnName(nm)}];
+      /* 按输入框记住的转换方式还原：int / float / input()（没写转换方式的老画法仍按整数） */
+      var cv=(n.conv==='str')?'':(n.conv==='float'?'float':'int');
+      var call="input('"+pl+"')";
+      return [{text:nm+(cv?(' = '+cv+'('+call+')'):(' = '+call)),nodeId:n.id,cn:isCnName(nm)}];
     }
     return [{text:'# '+String(n.text||'').split('\n').join(' '),nodeId:n.id}];
   }
@@ -2063,6 +2269,10 @@ function chineseIdents(){
     }else if(n.type==='process'){
       var t=String(n.text||'').split('\n').join(' ').replace(/^(令|设|使)/,'').trim();
       var m=t.match(new RegExp('^('+IDRE+')\\s*(\\+\\+|--|\\+=|-=|\\*=|/=|=(?!=))'));
+      if(!m){
+        var mb=t.match(new RegExp('^('+IDRE+')\\s*[\\[\\.]'));
+        if(mb&&/(?:=(?!=)|[+\-*\/%]=)/.test(t))m=mb;
+      }
       if(m)nm=m[1];
     }
     if(nm&&isCnName(nm)&&!seen[nm]){seen[nm]=1;out.push(nm);}
@@ -2163,6 +2373,17 @@ function genPython(){
       if(n.type==='start'){var os=outs(cur);cur=os.length?os[0].to:null;continue;}
       if(n.type==='end')return;
       if(n.type==='process'){
+        if(n.jumpKind){
+          /* break / continue：后面属于循环的连线在代码里不再生成 */
+          push(n.id,n.jumpKind==='break'?'break':'continue',indent);
+          return;
+        }
+        if(n.funcSrc){
+          /* 函数体原样输出：第一行对应这个「定义函数」框，运行时可逐行高亮 */
+          var fsrc=String(n.funcSrc).split('\n'),fq;
+          for(fq=0;fq<fsrc.length;fq++)push(fq===0?n.id:null,fsrc[fq],indent);
+          var ofc=outs(cur);cur=ofc.length?ofc[0].to:null;continue;
+        }
         var o1=outs(cur);
         var d1=o1.length?nodeById(o1[0].to):null;
         if(n.forInfo&&d1&&d1.type==='decision'&&d1.forInfo&&d1.forInfo.tok===n.forInfo.tok){
@@ -2191,6 +2412,19 @@ function genPython(){
         var oi=outs(cur);cur=oi.length?oi[0].to:null;continue;
       }
       if(n.type==='decision'){
+        if(n.iterInfo){
+          /* 迭代 for：判断框代表「还有元素?」，直接生成 for x in lst: */
+          var ii=n.iterInfo;
+          push(n.id,'for '+ii.targets.join(', ')+' in '+ii.src+':',indent);
+          var ipr=pickYesNo(n),iStop=addStop(n.id,stopIds);
+          if(ipr[0]&&ipr[0].to!==n.id){
+            var beforeI=lines.length;
+            walk(ipr[0].to,indent+1,iStop,skipIds);
+            if(lines.length===beforeI)push(n.id,'pass',indent+1);
+          }else push(n.id,'pass',indent+1);
+          if(ipr[1]&&ipr[1].to!==n.id){cur=ipr[1].to;continue;}
+          return;
+        }
         var pr=pickYesNo(n),yes=pr[0],no=pr[1];
         var cond=pyCond(n.text);
         var bodyEdge=null,exitEdge=null;
@@ -2406,11 +2640,47 @@ $('codeSyncBtn').onclick=function(){
   this.textContent='逐行出现';
   if(!codeSyncOn||!run.active)codeLinesEl.forEach(function(l){l.el.classList.add('show');});
 };
-$('btn-code').onclick=function(){
+/* ---------- 代码面板：字号缩放 / 全屏 / 隐藏 ---------- */
+var codeFontSize=13,CODE_FS_MIN=10,CODE_FS_MAX=24;
+function setCodeFontSize(px,quiet){
+  codeFontSize=Math.max(CODE_FS_MIN,Math.min(CODE_FS_MAX,Math.round(px)||13));
   var p=$('codePanel');
-  p.classList.toggle('hidden');
-  this.classList.toggle('on',!p.classList.contains('hidden'));
+  if(p)p.style.setProperty('--code-fs',codeFontSize+'px');
+  if(aceEd){try{aceEd.setFontSize(codeFontSize+'px');aceEd.resize();}catch(e){}}
+  if(!quiet){try{localStorage.setItem('fc-code-fs',String(codeFontSize));}catch(e){}}
+}
+function setCodeFull(on){
+  var p=$('codePanel');
+  if(!p)return;
+  p.classList.toggle('full',!!on);
+  var b=$('codeFullBtn');
+  if(b){b.classList.toggle('on',!!on);b.textContent=on?'⛶ 退出全屏':'⛶ 全屏';}
+  /* 面板尺寸变了，Ace 要重新测量；画布不受影响 */
+  if(aceEd)setTimeout(function(){try{aceEd.resize();}catch(e){}},60);
+}
+function hideCodePanel(){
+  setCodeFull(false);
+  $('codePanel').classList.add('hidden');
+  $('btn-code').classList.remove('on');
+}
+$('btn-code').onclick=function(){
+  if($('codePanel').classList.contains('hidden')){
+    $('codePanel').classList.remove('hidden');
+    this.classList.add('on');
+  }else{
+    hideCodePanel();
+  }
 };
+$('codeHideBtn').onclick=hideCodePanel;
+$('codeFontMinus').onclick=function(){setCodeFontSize(codeFontSize-1);};
+$('codeFontPlus').onclick=function(){setCodeFontSize(codeFontSize+1);};
+$('codeFullBtn').onclick=function(){setCodeFull(!$('codePanel').classList.contains('full'));};
+/* 记住上次用的代码字号 */
+(function(){
+  var fs=13;
+  try{var v=parseInt(localStorage.getItem('fc-code-fs'),10);if(v>=CODE_FS_MIN&&v<=CODE_FS_MAX)fs=v;}catch(e){}
+  setCodeFontSize(fs,true);
+})();
 
 /* ---------- 代码 → 流程图：编辑 Python 代码自动更新流程图 ---------- */
 var codeEditing=false,codeEditDirty=false,codeEditTimer=null,codeStatusTimer=null;
@@ -2433,7 +2703,7 @@ function ensureAce(){
     aceEd.setTheme('ace/theme/twilight');
     aceEd.session.setMode('ace/mode/python');
     aceEd.setOptions({
-      fontSize:'13.5px',showPrintMargin:false,wrap:false,
+      fontSize:codeFontSize+'px',showPrintMargin:false,wrap:false,
       useSoftTabs:true,tabSize:4,
       enableBasicAutocompletion:true,enableLiveAutocompletion:true,enableSnippets:false,
       showFoldWidgets:false,highlightActiveLine:true
@@ -2539,7 +2809,7 @@ function applyCodeToChart(){
     }
   }
 }
-/* 解析 Python 子集 → 语句块树（赋值 / print / 输入 / while / if-elif-else），失败抛 {message,line} */
+/* 解析 Python 子集 → 语句块树（赋值 / print / 输入 / 调用 / import / while / for / if-elif-else / def / break / continue），失败抛 {message,line} */
 function parsePythonProgram(src){
   var raw=String(src||'').replace(/\r\n?/g,'\n').split('\n');
   var lines=[],i;
@@ -2562,15 +2832,15 @@ function parsePythonProgram(src){
   }
   var pos=0;
   function peek(){return pos<lines.length?lines[pos]:null;}
-  function parseChild(headerIndent){
+  function parseChild(headerIndent,inLoop){
     var L=peek();
     if(!L||L.indent<=headerIndent)return [];
-    return parseBlock(L.indent);
+    return parseBlock(L.indent,inLoop);
   }
-  function parseIfHeader(L){
+  function parseIfHeader(L,inLoop){
     var m=L.text.match(/^(?:if|elif)\s+([\s\S]+):$/);
     if(!m)throw {message:'if / elif 这一行要以冒号结尾，如 if i < 5:',line:L.no};
-    var thenItems=parseChild(L.indent);
+    var thenItems=parseChild(L.indent,inLoop);
     if(!thenItems.length)throw {message:'if 后面要有缩进的语句：把属于 if 的那一行整体往右移 4 个空格',line:L.no};
     var elseItems=[];
     var elseNo=null;
@@ -2580,15 +2850,15 @@ function parsePythonProgram(src){
         if(!/^else\s*:\s*$/.test(N.text))throw {message:'else 后面直接加冒号就好：else:',line:N.no};
         elseNo=N.no;                 /* 记住 else 那一行，代码面板运行时要能跟着高亮 */
         pos++;
-        elseItems=parseChild(L.indent);
+        elseItems=parseChild(L.indent,inLoop);
       }else{
         pos++;
-        elseItems=[parseIfHeader(N)];
+        elseItems=[parseIfHeader(N,inLoop)];
       }
     }
     return {kind:'if',cond:m[1].trim(),then:thenItems,els:elseItems,no:L.no,elsNo:elseNo};
   }
-  function parseBlock(indent){
+  function parseBlock(indent,inLoop){
     var items=[];
     for(;;){
       var L=peek();
@@ -2599,18 +2869,32 @@ function parsePythonProgram(src){
       if(/^while\b/.test(t)){
         m=t.match(/^while\s+([\s\S]+):$/);
         if(!m)throw {message:'while 这一行要以冒号结尾，如 while i < 5:',line:L.no};
-        var body=parseChild(indent);
+        var body=parseChild(indent,true);
         if(!body.length)throw {message:'while 循环体不能为空，请在下面缩进写一行，或先写 pass',line:L.no};
         items.push({kind:'while',cond:m[1].trim(),body:body,no:L.no});
         continue;
       }
-      if(/^(if|elif)\b/.test(t)){items.push(parseIfHeader(L));continue;}
+      if(/^(if|elif)\b/.test(t)){items.push(parseIfHeader(L,inLoop));continue;}
       if(/^else\b/.test(t))throw {message:'这个 else 没有对应的 if（常见原因：上面 if 下面的语句忘了缩进）',line:L.no};
       if(/^for\b/.test(t)){
         var fm=t.match(/^for\s+([A-Za-z_]\w*)\s+in\s+range\s*\(([\s\S]*)\)\s*:$/);
         if(!fm){
-          var fm2=t.match(/^for\s+([A-Za-z_]\w*)\s+in\s+([\s\S]+):$/);
-          if(fm2)throw {unsupported:true,message:'流程图只能表示 for + range()，这里是 for '+fm2[1]+' in '+fm2[2].trim(),line:L.no};
+          /* 迭代 for：for x in lst: / for i, v in enumerate(lst): */
+          var fm2=t.match(/^for\s+([\s\S]+?)\s+in\s+([\s\S]+?)\s*:$/);
+          if(fm2){
+            var fsrc=fm2[2].trim();
+            var fparts=fm2[1].split(','),ftg=[],fok=fparts.length>0,fi2;
+            for(fi2=0;fi2<fparts.length;fi2++){
+              var one=fparts[fi2].trim();
+              if(!/^[A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*$/.test(one)){fok=false;break;}
+              ftg.push(one);
+            }
+            if(!fok)throw {unsupported:true,message:'for 左边只能写变量名，这里是 for '+fm2[1].trim()+' in '+fsrc,line:L.no};
+            var ifbody=parseChild(indent,true);
+            if(!ifbody.length)throw {message:'for 循环体不能为空，请在下面缩进写一行，或先写 pass',line:L.no};
+            items.push({kind:'iter',targets:ftg,src:fsrc,body:ifbody,no:L.no});
+            continue;
+          }
           throw {message:'for 这一行要以冒号结尾，如 for i in range(5):',line:L.no};
         }
         var rgs=fm[2].split(','),ra=[],ri;
@@ -2620,20 +2904,41 @@ function parsePythonProgram(src){
         var fStop=ra.length===1?ra[0]:ra[1];
         var fStep=ra.length===3?ra[2]:'1';
         var fOp=/^-\d/.test(fStep.replace(/\s/g,''))?'>':'<';
-        var fbody=parseChild(indent);
+        var fbody=parseChild(indent,true);
         if(!fbody.length)throw {message:'for 循环体不能为空，请在下面缩进写一行，或先写 pass',line:L.no};
         items.push({kind:'for',v:fm[1],start:fStart,stop:fStop,step:fStep,op:fOp,body:fbody,no:L.no});
         continue;
       }
-      if(/^(break|continue)\b/.test(t))throw {unsupported:true,message:'流程图不支持 '+t.match(/^([A-Za-z_]+)/)[1],line:L.no};
-      if(/^(def|class|import|from|try|except|finally|with|return|yield|global|nonlocal|assert|del|raise|async|await|lambda)\b/.test(t)||/^@/.test(t))
+      if(/^(break|continue)\b/.test(t)){
+        var kw=t.match(/^([A-Za-z_]+)/)[1];
+        if(t!==kw)throw {unsupported:true,message:'流程图只支持单独写 '+kw+'，不能写成 '+t,line:L.no};
+        if(!inLoop)throw {message:kw+' 只能写在 while / for 循环里面',line:L.no};
+        items.push({kind:'stmt',type:'process',text:kw,no:L.no,brk:kw==='break',cont:kw==='continue'});
+        continue;
+      }
+      /* def：函数体按原始代码整段交给 Python，流程图里只画一个「定义函数」框 */
+      if(/^def\b/.test(t)){
+        m=t.match(/^def\s+([A-Za-z_]\w*)\s*\(([\s\S]*)\)\s*:$/);
+        if(!m)throw {message:'def 这一行要以冒号结尾，如 def f(x):',line:L.no};
+        var defEnd=L.no;
+        while(pos<lines.length&&lines[pos].indent>indent){defEnd=lines[pos].no;pos++;}
+        if(defEnd===L.no)throw {message:'def 后面要有缩进的函数体',line:L.no};
+        var defSrc=raw.slice(L.no-1,defEnd).map(function(s){
+          var k=0;
+          while(k<indent&&s[k]===' ')k++;
+          return s.slice(k);
+        }).join('\n');
+        items.push({kind:'def',name:m[1],args:m[2].trim(),src:defSrc,no:L.no});
+        continue;
+      }
+      if(/^(class|try|except|finally|with|return|yield|global|nonlocal|assert|raise|async|await|lambda)\b/.test(t)||/^@/.test(t))
         throw {unsupported:true,message:'流程图不支持 '+t.match(/^([A-Za-z_@]+)/)[1],line:L.no};
       if(t==='pass')continue;
       items.push(parseStmtLine(t,L.no));
     }
     return items;
   }
-  return parseBlock(0);
+  return parseBlock(0,false);
 }
 /* 按顶层逗号拆分 print(...) 的参数（括号 / 引号里的逗号不算） */
 function splitArgs(src){
@@ -2667,10 +2972,10 @@ function inputHint(raw){
 function parseStmtLine(t,no){
   var m;
   /* 输入：x = int(input())、x = int(input('提示语'))、x = input()、x = input('提示语') 都算输入框 */
-  m=t.match(/^([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*)\s*=\s*(?:int|float)\s*\(\s*input\s*\(([\s\S]*)\)\s*\)\s*$/);
-  if(m)return {kind:'stmt',type:'io',text:'输入 '+m[1],no:no,hint:inputHint(m[2])};
+  m=t.match(/^([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*)\s*=\s*(int|float)\s*\(\s*input\s*\(([\s\S]*)\)\s*\)\s*$/);
+  if(m)return {kind:'stmt',type:'io',text:'输入 '+m[1],no:no,hint:inputHint(m[3]),conv:m[2]};
   m=t.match(/^([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*)\s*=\s*input\s*\(([\s\S]*)\)\s*$/);
-  if(m)return {kind:'stmt',type:'io',text:'输入 '+m[1],no:no,hint:inputHint(m[2])};
+  if(m)return {kind:'stmt',type:'io',text:'输入 '+m[1],no:no,hint:inputHint(m[2]),conv:'str'};
   m=t.match(/^print\s*\(([\s\S]*)\)\s*$/);
   if(m){
     var inner=m[1].trim();
@@ -2682,17 +2987,27 @@ function parseStmtLine(t,no){
       return {kind:'stmt',type:'io',text:'输出 '+disp,outArgs:args,no:no};
     }
     var q=inner.match(/^'([\s\S]*)'$|^"([\s\S]*)"$/);
-    if(q)inner=(q[1]!=null?q[1]:q[2]);
+    if(q)inner=unwrapStrLiteral(inner);
     return {kind:'stmt',type:'io',text:'输出'+(inner?' '+inner:''),no:no};
   }
   m=t.match(/^([A-Za-z_]\w*)\s*(\+\+|--)\s*$/);
   if(m)return {kind:'stmt',type:'process',text:m[1]+(m[2]==='++'?' += 1':' -= 1'),no:no};
   m=t.match(/^([A-Za-z_]\w*)\s*(\+=|-=|\*=|\/=|=(?!=))\s*([\s\S]+)$/);
   if(m)return {kind:'stmt',type:'process',text:m[1]+' '+m[2]+' '+m[3].trim(),no:no};
-  if(/^[A-Za-z_]\w*\s*\[/.test(t))throw {unsupported:true,message:'流程图不支持对列表 / 字典元素赋值',line:no};
-  if(/^[A-Za-z_]\w*\s*,/.test(t))throw {unsupported:true,message:'流程图不支持多变量同时赋值',line:no};
-  if(/^[A-Za-z_]\w*\.[A-Za-z_]\w*\s*=/.test(t))throw {unsupported:true,message:'流程图不支持对象属性赋值',line:no};
-  throw {message:'看不懂这一行（支持：赋值、print(...)、while、if/else）',line:no};
+  /* 多目标赋值：a, b = b, a / i, v = 0, 1 */
+  m=t.match(/^([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*(?:\s*,\s*[A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*)+)\s*=\s*([\s\S]+)$/);
+  if(m)return {kind:'stmt',type:'process',text:m[1].split(',').map(function(s){return s.trim();}).join(', ')+' = '+m[2].trim(),no:no};
+  /* 下标 / 属性赋值：lst[0] = 5、lst[i] += 1、d['k'] = v、obj.attr = v */
+  m=t.match(/^([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*(?:\s*(?:\[[\s\S]*\]|\.[A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*))+)\s*(\+=|-=|\*=|\/=|=(?!=))\s*([\s\S]+)$/);
+  if(m)return {kind:'stmt',type:'process',text:m[1].replace(/\s+/g,'')+' '+m[2]+' '+m[3].trim(),no:no};
+  /* del：删除元素 / 切片，交给 Python 执行 */
+  if(/^del\s+[\s\S]+$/.test(t))return {kind:'stmt',type:'process',text:t,no:no};
+  /* 方法 / 函数调用语句（如 name_list.append(x)）：交给 Python 执行，画成处理框 */
+  m=t.match(/^([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*(?:\s*\.\s*[A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*)*)\s*\([\s\S]*\)\s*$/);
+  if(m)return {kind:'stmt',type:'process',text:t,no:no};
+  /* 导入语句：画成处理框，运行时由 Python 执行（导入的模块后面就能调用） */
+  if(/^(import|from)\s+[\s\S]+$/.test(t))return {kind:'stmt',type:'process',text:t,no:no};
+  throw {message:'看不懂这一行（支持：赋值、print(...)、del、调用语句、import、while、for、if/else、def）',line:no};
 }
 /* 语句块树 → 流程图：竖排布局；while = 判断框+绕回线，if/else = 左右分支+汇合；
    自动包上「开始 / 结束」。每条分支出口带标签（是/否），汇合后继续往下。 */
@@ -2720,12 +3035,30 @@ function buildChartFromItems(items){
     return (c||'条件')+' ?';
   }
   var GAP=42,BRANCH_GAP=54,COL=175,LOOP_TAIL=40;   /* LOOP_TAIL：循环块底部多留空间，回边与「否」分支才不会挤在中线上 */
-  function layoutItem(it,cx,y,exits,nest){
+  function layoutItem(it,cx,y,exits,nest,loop){
+    if(it.kind==='stmt'&&(it.brk||it.cont)){
+      /* break / continue：单独画成处理框，运行时直接跳到所属循环的出口或条件 */
+      var jn=nd('process',cx,y,it.brk?'break':'continue',nest);
+      if(it.no)jn.srcLine=it.no;
+      jn.jumpKind=it.brk?'break':'continue';
+      if(loop)jn.jumpTok=loop.tok;
+      connectAll(exits,jn);
+      return {entry:jn,exits:[{node:jn,port:'bottom'}],bottom:y+jn.h};
+    }
+    if(it.kind==='def'){
+      /* 函数体整段原样交给 Python，流程图里只显示一个「定义函数」框 */
+      var dn=nd('process',cx,y,'定义函数 '+it.name+'('+it.args+')',nest);
+      if(it.no)dn.srcLine=it.no;
+      dn.funcSrc=it.src;
+      connectAll(exits,dn);
+      return {entry:dn,exits:[{node:dn,port:'bottom'}],bottom:y+dn.h};
+    }
     if(it.kind==='stmt'){
       var n=nd(it.type,cx,y,it.text,nest);
       if(it.no)n.srcLine=it.no;          /* 记住来自代码第几行，运行时可与代码面板逐行对齐 */
       if(it.outArgs)n.outArgs=it.outArgs;
       if(it.hint)n.inputHint=it.hint;    /* 记住学生写的提示语，转回代码时原样还原 */
+      if(it.conv)n.conv=it.conv;         /* int/float/str：运行时按 Python 规则转换输入 */
       connectAll(exits,n);
       return {entry:n,exits:[{node:n,port:'bottom'}],bottom:y+n.h};
     }
@@ -2734,8 +3067,10 @@ function buildChartFromItems(items){
       if(it.no)D.srcLine=it.no;
       connectAll(exits,D);
       var bottom=y+D.h;
+      var wctx={kind:'while',dec:D,incr:null,tok:'L'+(seq++)};
+      D.loopTok=wctx.tok;               /* 循环标记：break / continue 和存档都靠它找到所属循环 */
       if(it.body.length){
-        var b=layoutBlock(it.body,cx,y+D.h+BRANCH_GAP,[],nest+1);
+        var b=layoutBlock(it.body,cx,y+D.h+BRANCH_GAP,[],nest+1,wctx);
         ed(D,'bottom',b.entry,'top','是');
         b.exits.forEach(function(p){ed(p.node,p.port,D,'left',p.label);});
         bottom=Math.max(bottom,b.bottom);
@@ -2744,16 +3079,38 @@ function buildChartFromItems(items){
       }
       return {entry:D,exits:[{node:D,port:'right',label:'否'}],bottom:bottom+LOOP_TAIL};
     }
+    if(it.kind==='iter'){
+      /* 迭代 for：判断框「还有元素?」+ 循环体，回边绕回判断框，和 while 同形 */
+      var iD=nd('decision',cx,y,'还有元素（'+it.src+'）?',nest);
+      if(it.no)iD.srcLine=it.no;
+      iD.loopTok='L'+(seq++);
+      iD.iterInfo={targets:it.targets,src:it.src,tok:iD.loopTok};   /* 运行时用 tok 记住迭代器 */
+      connectAll(exits,iD);
+      var bottomI=y+iD.h;
+      if(it.body.length){
+        var ib=layoutBlock(it.body,cx,y+iD.h+BRANCH_GAP,[],nest+1,{kind:'iter',dec:iD,incr:null,tok:iD.loopTok});
+        ed(iD,'bottom',ib.entry,'top','是');
+        ib.exits.forEach(function(p){ed(p.node,p.port,iD,'left',p.label);});
+        bottomI=Math.max(bottomI,ib.bottom);
+      }else{
+        ed(iD,'bottom',iD,'left','是');
+      }
+      return {entry:iD,exits:[{node:iD,port:'right',label:'否'}],bottom:bottomI+LOOP_TAIL};
+    }
     if(it.kind==='for'){
       var fTok='f'+(seq++);
       var fn0=nd('process',cx,y,it.v+' = '+it.start,nest);
       if(it.no)fn0.srcLine=it.no;
       connectAll(exits,fn0);
       var fD=nd('decision',cx,y+fn0.h+GAP,it.v+' '+it.op+' '+it.stop+' ?',nest);
+      fD.loopTok='L'+(seq++);
       ed(fn0,'bottom',fD,'top');
-      var fb=layoutBlock(it.body,cx,fD.y+fD.h+BRANCH_GAP,[],nest+1);
-      var fIncr=nd('process',cx,fb.bottom+GAP,it.v+' += '+it.step,nest+1);
+      var fctx={kind:'for',dec:fD,incr:null,tok:fD.loopTok};
+      var fb=layoutBlock(it.body,cx,fD.y+fD.h+BRANCH_GAP,[],nest+1,fctx);
       ed(fD,'bottom',fb.entry,'top','是');
+      var fIncr=nd('process',cx,fb.bottom+GAP,it.v+' += '+it.step,nest+1);
+      fctx.incr=fIncr;
+      fIncr.loopTok=fctx.tok;fIncr.loopInc=true;   /* continue 跳到自增框 */
       fb.exits.forEach(function(p){ed(p.node,p.port,fIncr,'top',p.label);});
       ed(fIncr,'bottom',fD,'left');
       var finfo={v:it.v,start:it.start,stop:it.stop,step:it.step,op:it.op,tok:fTok};
@@ -2767,8 +3124,8 @@ function buildChartFromItems(items){
       connectAll(exits,D2);
       var top2=y+D2.h+BRANCH_GAP;
       var col=Math.max(COL,Math.round(D2.w/2+80));   /* 菱形变宽时，两支也往外让开 */
-      var tb=layoutBlock(it.then,cx-col,top2,[],nest+1);
-      var eb=layoutBlock(it.els,cx+col,top2,[],nest+1);
+      var tb=layoutBlock(it.then,cx-col,top2,[],nest+1,loop);
+      var eb=layoutBlock(it.els,cx+col,top2,[],nest+1,loop);
       var exits2=[];
       if(tb.entry){ed(D2,'left',tb.entry,'top','是');exits2=exits2.concat(tb.exits);}
       else exits2.push({node:D2,port:'left',label:'是'});
@@ -2778,11 +3135,11 @@ function buildChartFromItems(items){
       return {entry:D2,exits:exits2,bottom:bottom2+8};
     }
   }
-  function layoutBlock(list,cx,y0,exits0,nest){
+  function layoutBlock(list,cx,y0,exits0,nest,loop){
     nest=nest||0;
     var y=y0,exits=exits0||[],entry=null,bottom=y0;
     for(var i=0;i<list.length;i++){
-      var r=layoutItem(list[i],cx,y,exits,nest);
+      var r=layoutItem(list[i],cx,y,exits,nest,loop);
       if(i===0)entry=r.entry;
       exits=r.exits;
       bottom=r.bottom;
@@ -2794,6 +3151,7 @@ function buildChartFromItems(items){
   var res=layoutBlock(items,300,30+start.h+GAP,[{node:start,port:'bottom'}]);
   var endN=nd('end',300,res.bottom+56,'结束');
   connectAll(res.exits,endN);
+  resolveJumps(N,E);      /* 循环已经连好线，把 break / continue 的跳转目标定下来 */
   fixLoopPorts(N,E);      /* 有循环回边时，避免「否」分支的线跟回边叠在同一条中线上 */
   nodes=N;edges=E;
 }
@@ -2895,7 +3253,12 @@ var pyEnv=FCPythonLoader.createPythonRuntime({
   onStdout:function(text){outWriteRaw(text,'');},
   onStderr:function(text){outWriteRaw(text,'err');},
   stdin:function(){
-    var v=window.prompt('Python 需要输入（input）：');
+    /* Python 的 input('提示语') 会先把提示语写到 stdout（没有换行），再等输入。
+       这里把还没显示完的那一行当提示语，弹窗直接显示「请输入身高：」而不是统一的占位文案。 */
+    var tip=String(outPending||'').replace(/\s+$/,'');
+    var cut=tip.lastIndexOf('\n');
+    if(cut>=0)tip=tip.slice(cut+1);
+    var v=window.prompt(tip||'Python 需要输入（input）：');
     outConsoleFlushPending();
     if(v===null)return null;
     outConsoleLine('in','↳ '+v);
@@ -3002,8 +3365,216 @@ function runPythonNow(){
 }
 document.getElementById('btn-runpy').onclick=runPythonNow;
 
+/* ---------- 运行流程图的求值：交给 Pyodide（真实 CPython），加载失败回退旧 JS 引擎 ---------- */
+/* 这样「运行流程图」里的表达式、内置函数（len/abs/round/max/min/sum/str/sorted/math…）
+   以及字符串、列表方法与「运行 Python」完全一致；def 的函数体、import 也交给它执行，
+   break / continue 由流程图自己的跳转实现。 */
+var pyFlow={ready:false,off:false,promise:null,py:null,ns:null,fns:null};
+var pyFlowSrc=[
+  'import json, traceback',
+  'def __fc_run__(mode, code, ns):',
+  '    try:',
+  "        if mode == 'exec':",
+  '            exec(code, ns, ns)',
+  "            return json.dumps({'ok': True}, ensure_ascii=False)",
+  '        v = eval(code, ns, ns)',
+  "        if mode == 'bool':",
+  "            return json.dumps({'ok': True, 'val': bool(v)}, ensure_ascii=False)",
+  "        if mode == 'repr':",
+  "            return json.dumps({'ok': True, 'val': repr(v)}, ensure_ascii=False)",
+  "        return json.dumps({'ok': True, 'val': str(v)}, ensure_ascii=False)",
+  '    except Exception:',
+  "        return json.dumps({'ok': False, 'err': traceback.format_exc()}, ensure_ascii=False)",
+  'def __fc_input__(raw, conv, name, ns):',
+  '    try:',
+  "        if conv == 'int':",
+  '            v = int(raw)',
+  "        elif conv == 'float':",
+  '            v = float(raw)',
+  "        elif conv == 'str':",
+  '            v = raw',
+  '        else:',
+  '            try:',
+  '                v = int(raw)',
+  '            except Exception:',
+  '                try:',
+  '                    v = float(raw)',
+  '                except Exception:',
+  '                    v = raw',
+  '        ns[name] = v',
+  "        return json.dumps({'ok': True, 'val': str(v), 'rep': repr(v)}, ensure_ascii=False)",
+  '    except Exception:',
+  "        return json.dumps({'ok': False, 'err': traceback.format_exc()}, ensure_ascii=False)",
+  'def __fc_iter_next__(tok, src, names_json, ns):',
+  '    try:',
+  '        names = json.loads(names_json)',
+  "        key = '__fc_iter_' + str(tok)",
+  '        if key not in ns:',
+  '            ns[key] = iter(eval(src, ns, ns))',
+  '        try:',
+  '            val = next(ns[key])',
+  '        except StopIteration:',
+  "            return json.dumps({'ok': True, 'more': False}, ensure_ascii=False)",
+  '        if len(names) > 1:',
+  '            vals = list(val)',
+  '            for i, nm in enumerate(names):',
+  '                ns[nm] = vals[i]',
+  '        else:',
+  '            ns[names[0]] = val',
+  "        return json.dumps({'ok': True, 'more': True}, ensure_ascii=False)",
+  '    except Exception:',
+  "        return json.dumps({'ok': False, 'err': traceback.format_exc()}, ensure_ascii=False)",
+  'def __fc_vars__(ns):',
+  '    out = {}',
+  '    for k, v in list(ns.items()):',
+  "        if k.startswith('__'):",
+  '            continue',
+  "        if type(v).__name__ == 'module':",
+  '            continue',
+  '        if callable(v) or isinstance(v, type):',
+  '            continue',
+  '        try:',
+  '            out[k] = repr(v)',
+  '        except Exception:',
+  "            out[k] = '?'",
+  '    return json.dumps(out, ensure_ascii=False)'
+].join('\n');
+
+function pyFlowSetup(py){
+  if(pyFlow.fns)return;
+  py.runPython(pyFlowSrc);
+  pyFlow.fns={
+    run:py.globals.get('__fc_run__'),
+    input:py.globals.get('__fc_input__'),
+    iterNext:py.globals.get('__fc_iter_next__'),
+    vars:py.globals.get('__fc_vars__')
+  };
+}
+function pyFlowParse(res){
+  try{return JSON.parse(String(res));}catch(e){return {ok:false,err:'运行器返回的数据看不懂'};}
+}
+/* 引擎报错 → 学生看得懂的一句话（取清洗后的最后一行，去掉异常类名） */
+function pyFlowErrText(res){
+  var raw=String((res&&res.err)||'');
+  var msg=pyCleanTrace(pyPruneTrace(raw)).trim();
+  var lines=msg?msg.split('\n').map(function(s){return s.trim();}).filter(Boolean):[];
+  var last=lines.length?lines[lines.length-1]:'';
+  last=last.replace(/^[A-Za-z_][\w.]*(?:Error|Exception|Warning)\s*:\s*/,'');
+  return last||msg||'运行出错';
+}
+/* 每次开始运行都换一个干净的命名空间，变量不会带到上一次 */
+function pyFlowReset(){
+  if(pyFlow.ns){try{pyFlow.ns.destroy();}catch(e){}pyFlow.ns=null;}
+  run.vars={};
+}
+function pyFlowNs(){
+  if(!pyFlow.ns)pyFlow.ns=pyFlow.py.globals.get('dict')();
+  return pyFlow.ns;
+}
+/* 首次运行时才加载引擎；加载失败就退回旧 JS 引擎，并只提示一次 */
+async function pyFlowReady(){
+  if(pyFlow.off)return false;
+  if(pyFlow.fns&&pyFlow.py)return true;
+  if(pyFlow.promise)return pyFlow.promise;
+  if(!pyRT.loaded)logLine('','⏳ 首次运行需要加载 Python 引擎（几秒），请稍等…');
+  pyFlow.promise=(async function(){
+    var py=await pyEnsure();
+    pyFlowSetup(py);
+    pyFlow.py=py;
+    logLine('','✓ 已使用 Python 引擎：表达式、内置函数与「运行 Python」一致');
+    return true;
+  })().catch(function(e){
+    pyFlow.off=true;
+    logLine('l-err','⚠️ Python 引擎没能加载，改用简易运行器（只有基础运算，内置函数不支持）：'+String((e&&e.message)||e));
+    return false;
+  });
+  var ok=await pyFlow.promise;
+  pyFlow.promise=null;
+  return ok;
+}
+function pyFlowRun(mode,code){
+  if(!pyFlow.fns||!pyFlow.ns)return {ok:false,err:'Python 运行器还没有准备好'};
+  return pyFlowParse(pyFlow.fns.run(mode,String(code),pyFlow.ns));
+}
+function pyFlowInput(raw,conv,name){
+  if(!pyFlow.fns||!pyFlow.ns)return {ok:false,err:'Python 运行器还没有准备好'};
+  return pyFlowParse(pyFlow.fns.input(String(raw),conv||'',String(name),pyFlow.ns));
+}
+/* 迭代 for 的下一项：第一次按 src 建迭代器，之后逐个取值并赋给目标变量 */
+function pyFlowIterNext(info){
+  if(!pyFlow.fns||!pyFlow.ns)return {ok:false,err:'Python 运行器还没有准备好'};
+  var r=pyFlowParse(pyFlow.fns.iterNext(String(info.tok||''),String(info.src||''),JSON.stringify(info.targets||[]),pyFlow.ns));
+  return {ok:!!r.ok,more:!!r.more,err:r.err||''};
+}
+/* 把 Python 命名空间里的变量同步到变量表（存 repr，显示与 Python 一致） */
+function pyFlowSyncVars(){
+  if(!pyFlow.fns||!pyFlow.ns)return;
+  var obj=pyFlowParse(pyFlow.fns.vars(pyFlow.ns));
+  if(!obj||obj.ok===false)return;
+  var v={},k;
+  for(k in obj){if(Object.prototype.hasOwnProperty.call(obj,k))v[k]=obj[k];}
+  run.vars=v;
+}
+/* 画板里的处理框文字 → Python 语句：去掉「令/设/使」、结尾中文标点，支持 i++ / i-- */
+function pyFlowStmt(text){
+  var t=String(text).trim().replace(/^令|^设|^使|^置|^给/,'').trim().replace(/[；;。]\s*$/,'');
+  var ID='[A-Za-z_\\u4e00-\\u9fa5][\\w\\u4e00-\\u9fa5]*';
+  t=t.replace(new RegExp('^('+ID+')\\s*\\+\\+\\s*$'),'$1 += 1');
+  t=t.replace(new RegExp('^('+ID+')\\s*--\\s*$'),'$1 -= 1');
+  return t;
+}
+/* 处理框语句里被修改的变量名（数组）：赋值取左侧目标，下标 / 属性赋值取容器，
+   del 取被删对象，方法调用取调用对象；都不是返回空数组 */
+function pyFlowVarName(stmt){
+  var s=String(stmt);
+  var m=s.match(/^del\s+([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*)/);
+  if(m)return [m[1]];
+  /* 普通 / 多目标赋值：a = 1、a, b = 1, 2 */
+  m=s.match(/^([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*(?:\s*,\s*[A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*)*)\s*(?:=(?!=)|[+\-*\/%]=)/);
+  if(m)return m[1].split(',').map(function(x){return x.trim();});
+  /* 下标 / 属性赋值：lst[0] = 5、d['k'] += 1 → 变量表里展示被改的容器 */
+  m=s.match(/^([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*)\s*[\[.]/);
+  if(m&&/(?:=(?!=)|[+\-*\/%]=)/.test(s))return [m[1]];
+  /* 方法调用 name_list.append(x)：变量表里展示被修改的对象 */
+  var c=s.match(/^([A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*)\s*\.\s*[A-Za-z_\u4e00-\u9fa5][\w\u4e00-\u9fa5]*\s*\(/);
+  return c?[c[1]]:[];
+}
+/* 处理框求值：成功返回 {name,show}；语法不对返回 null（交给调用方给示例提示） */
+function execProcessPy(text){
+  var stmt=pyFlowStmt(text);
+  var res=pyFlowRun('exec',stmt);
+  if(!res.ok){
+    if(/SyntaxError|IndentationError/i.test(String(res.err||'')))return null;
+    throw new Error(pyFlowErrText(res));
+  }
+  var names=pyFlowVarName(stmt),show=[];
+  for(var vi=0;vi<names.length;vi++){
+    var rr=pyFlowRun('repr',names[vi]);
+    if(rr.ok)show.push(rr.val);
+  }
+  pyFlowSyncVars();
+  return {name:names.join(', '),show:show.join(', ')};
+}
+/* 输入框：按 int/float/str 转换（手画输入框没写转换时，数字自动转成数，保持课堂好用） */
+async function pyFlowAskInput(n,io){
+  var tip=n.inputHint?String(n.inputHint):('');
+  while(true){
+    var v=await askText({icon:'输入',title:'输入数据',exprHTML:tip?escapeHtml(tip):('请输入变量 <span class="expr">'+escapeHtml(io.varName)+'</span> 的值'),input:true,def:''});
+    if(v===null)return null;
+    var res=pyFlowInput(v,n.conv,io.varName);
+    if(!res.ok){
+      logLine('l-err','【输入】'+pyFlowErrText(res)+'，请重新输入');
+      continue;
+    }
+    pyFlowSyncVars();
+    logLine('l-io','【输入】'+io.varName+' = '+res.rep);
+    outConsoleLine('in',(tip||('请输入 '+io.varName))+'：'+res.val);
+    return res;
+  }
+}
+
 /* ---------- 运行引擎 ---------- */
-var run={active:false,playing:false,busy:false,cur:null,steps:0,vars:{},mode:'auto',speed:700};
+var run={active:false,playing:false,busy:false,cur:null,steps:0,vars:{},mode:'auto',speed:700,pyOn:false};
 var highlightId=null,flashIds=[];
 
 function logLine(cls,txt){
@@ -3067,20 +3638,24 @@ function cleanCondForEval(n){
 }
 async function evalDecision(n){
   var cond=cleanCondForEval(n);
+  var expected=null,known=false,failMsg='';
+  if(run.pyOn){
+    var r=pyFlowRun('bool',cond);
+    if(r.ok){expected=!!r.val;known=true;}
+    else failMsg=pyFlowErrText(r);
+  }else{
+    try{ expected=truthy(evalExpr(cond,run.vars)); known=true; }catch(e){ failMsg=String((e&&e.message)||e); }
+  }
   if(run.mode==='auto'){
-    try{
-      var v=truthy(evalExpr(cond,run.vars));
-      logLine('l-decision','【判断】'+n.text.replace(/\n/g,' ')+' → '+(v?'成立，走「是」':'不成立，走「否」'));
-      return v;
-    }catch(e){
-      logLine('l-err','【判断】看不懂「'+n.text.replace(/\n/g,' ')+'」（'+e.message+'），请你来选');
+    if(known){
+      logLine('l-decision','【判断】'+n.text.replace(/\n/g,' ')+' → '+(expected?'成立，走「是」':'不成立，走「否」'));
+      return expected;
     }
+    logLine('l-err','【判断】看不懂「'+n.text.replace(/\n/g,' ')+'」'+(failMsg?'（'+failMsg+'）':'')+'，请你来选');
   }else{
     logLine('l-decision','【判断】请你来判断：'+n.text.replace(/\n/g,' '));
   }
   /* 手动判断时若条件算得出来，就核对学生的选择；选错留在弹窗里重选 */
-  var expected=null,known=false;
-  try{ expected=truthy(evalExpr(cond,run.vars)); known=true; }catch(e){}
   while(true){
     var lbl=await askChoice({
       icon:'判断',title:'分支判断',
@@ -3108,6 +3683,13 @@ async function doStep(){
   setHighlight(n.id);
   codeSyncStep(n.id);
   updateRunUI();
+  /* 第一次运行时准备 Python 引擎；加载失败就整轮退回旧 JS 引擎 */
+  var pyok=false;
+  if(!pyFlow.off){
+    pyok=await pyFlowReady();
+    if(pyok)pyFlowNs();
+  }
+  run.pyOn=pyok;
   var next=null;
   var type=n.type;
   var txt=n.text||'';
@@ -3120,51 +3702,120 @@ async function doStep(){
       finishRun('🎉 运行完成！');
       return false;
     }else if(type==='process'){
-      var r=execStatement(txt,run.vars);
-      if(!r){
-        logLine('l-err','【处理】「'+txt.replace(/\n/g,' ')+'」不是一条赋值语句（示例：i = 0、sum = sum + i）');
-        finishRun('第 '+run.steps+' 步出错了，已停止');
-        return false;
+      if(n.jumpKind){
+        /* break / continue：不按普通连线走，直接跳到所属循环的出口或条件 */
+        var jt=n.jumpTarget?nodeById(n.jumpTarget):null;
+        if(!jt){
+          logLine('l-err','【'+(n.jumpKind==='break'?'跳出循环':'继续循环')+'】找不到所属的循环，请用代码重新生成一次流程图');
+          finishRun('第 '+run.steps+' 步出错了，已停止');
+          return false;
+        }
+        logLine('','【'+(n.jumpKind==='break'?'跳出循环':'继续下一次循环')+'】');
+        next={id:null,to:jt.id};
+      }else if(n.funcSrc){
+        if(!run.pyOn){
+          logLine('l-err','【定义函数】需要 Python 引擎才能执行，请检查站点的 pyodide 目录');
+          finishRun('第 '+run.steps+' 步出错了，已停止');
+          return false;
+        }
+        var rf=pyFlowRun('exec',n.funcSrc);
+        if(!rf.ok){
+          logLine('l-err','【定义函数】'+pyFlowErrText(rf));
+          finishRun('第 '+run.steps+' 步出错了，已停止');
+          return false;
+        }
+        logLine('','【定义函数】'+txt.replace(/\n/g,' '));
+        pyFlowSyncVars();
+        next=firstOut(n.id);
+      }else if(run.pyOn){
+        var rp=execProcessPy(txt);
+        if(!rp){
+          logLine('l-err','【处理】「'+txt.replace(/\n/g,' ')+'」不是一条赋值语句（示例：i = 0、sum = sum + i）');
+          finishRun('第 '+run.steps+' 步出错了，已停止');
+          return false;
+        }
+        logLine('','【处理】'+txt.replace(/\n/g,' ')+(rp.name?'  →  '+rp.name+' = '+rp.show:''));
+        updateVarsUI();
+        next=firstOut(n.id);
+      }else{
+        if(/^(import|from)\s/.test(txt)){
+          logLine('l-err','【处理】'+txt.replace(/\n/g,' ')+'（简易运行器不能导入模块，请确认 Python 引擎能正常加载）');
+          next=firstOut(n.id);
+        }else{
+          var r=execStatement(txt,run.vars);
+          if(!r){
+            logLine('l-err','【处理】「'+txt.replace(/\n/g,' ')+'」不是一条赋值语句（示例：i = 0、sum = sum + i）');
+            finishRun('第 '+run.steps+' 步出错了，已停止');
+            return false;
+          }
+          logLine('','【处理】'+txt.replace(/\n/g,' ')+'  →  '+r.name+' = '+fmtVal(r.value));
+          updateVarsUI();
+          next=firstOut(n.id);
+        }
       }
-      logLine('','【处理】'+txt.replace(/\n/g,' ')+'  →  '+r.name+' = '+fmtVal(r.value));
-      updateVarsUI();
-      next=firstOut(n.id);
     }else if(type==='io'){
       var io=parseIO(txt);
       if(io.kind==='in'){
         if(io.varName){
-          var v=await askText({icon:'输入',title:'输入数据',exprHTML:'请输入变量 <span class="expr">'+escapeHtml(io.varName)+'</span> 的值',input:true,def:''});
-          if(v===null){finishRun('已取消输入，运行停止');return false;}
-          run.vars[io.varName]=castVal(v);
-          logLine('l-io','【输入】'+io.varName+' = '+fmtVal(run.vars[io.varName]));
-          outConsoleLine('in','请输入 '+io.varName+'：'+fmtVal(run.vars[io.varName]));
-          updateVarsUI();
+          if(run.pyOn){
+            var ri=await pyFlowAskInput(n,io);
+            if(!ri){finishRun('已取消输入，运行停止');return false;}
+            updateVarsUI();
+          }else{
+            var v=await askText({icon:'输入',title:'输入数据',exprHTML:'请输入变量 <span class="expr">'+escapeHtml(io.varName)+'</span> 的值',input:true,def:''});
+            if(v===null){finishRun('已取消输入，运行停止');return false;}
+            run.vars[io.varName]=castVal(v);
+            logLine('l-io','【输入】'+io.varName+' = '+fmtVal(run.vars[io.varName]));
+            outConsoleLine('in','请输入 '+io.varName+'：'+fmtVal(run.vars[io.varName]));
+            updateVarsUI();
+          }
         }else{
           logLine('l-io','【输入】'+txt.replace(/\n/g,' '));
         }
       }else{
         var shown=txt.replace(/\n/g,' ');
         if(n.outArgs&&n.outArgs.length){
-          /* print(a, b)：字符串原样、表达式求值，按 Python 的规则用空格连起来 */
-          try{
-            var parts=n.outArgs.map(function(a){
-              var s=String(a).trim();
-              if(/^'[\s\S]*'$/.test(s)||/^"[\s\S]*"$/.test(s))return stripQuotes(s);
-              return pyFmt(evalExpr(s,run.vars));
-            });
-            var joined=parts.join(' ');
+          /* print(a, b)：每个参数按 Python 求值，再用空格连起来 */
+          var joined=null;
+          if(run.pyOn){
+            var parts=[],bad=false,ai;
+            for(ai=0;ai<n.outArgs.length&&!bad;ai++){
+              var sa=String(n.outArgs[ai]).trim();
+              if(!sa)continue;
+              var ra=pyFlowRun('str',sa);
+              if(ra.ok)parts.push(ra.val);else bad=true;
+            }
+            if(!bad)joined=parts.join(' ');
+          }else{
+            try{
+              joined=n.outArgs.map(function(a){
+                var s=String(a).trim();
+                if(/^'[\s\S]*'$/.test(s)||/^"[\s\S]*"$/.test(s))return stripQuotes(s);
+                return pyFmt(evalExpr(s,run.vars));
+              }).join(' ');
+            }catch(e3){joined=null;}
+          }
+          if(joined!=null){
             outConsoleLine('',joined);
             logLine('l-out','【输出】'+joined);
-          }catch(e3){
+          }else{
             outConsoleLine('',String(txt).replace(/^输出\s*/,''));
             logLine('l-out','【输出】'+shown);
           }
         }else if(io.expr){
-          try{
-            var ov=evalExpr(io.expr,run.vars);
-            shown=io.expr+' = '+fmtVal(ov);
-            outConsoleLine('',pyFmt(ov));
-          }catch(e2){/* 不是表达式（如纯文字「请买票」）→ 原样输出 */ outConsoleLine('',io.expr);}
+          var done=false;
+          if(run.pyOn){
+            var ro=pyFlowRun('str',io.expr);
+            if(ro.ok){shown=io.expr+' = '+ro.val;outConsoleLine('',ro.val);done=true;}
+          }else{
+            try{
+              var ov=evalExpr(io.expr,run.vars);
+              shown=io.expr+' = '+fmtVal(ov);
+              outConsoleLine('',pyFmt(ov));
+              done=true;
+            }catch(e2){/* 不是表达式（如纯文字「请买票」）→ 原样输出 */}
+          }
+          if(!done)outConsoleLine('',io.expr);
         }else{
           /* 兜底：把框里的字原样输出，别再给个空行让人以为「没输出」 */
           var rest=String(txt).replace(/^\s*(输出|打印|显示|print)\s*[:：]?\s*/i,'').trim();
@@ -3175,8 +3826,28 @@ async function doStep(){
       }
       next=firstOut(n.id);
     }else if(type==='decision'){
-      var res=await evalDecision(n);
-      if(!res)codeSyncElse(n.id);   /* 走「否」分支时，代码面板的高亮移到 else: 行 */
+      var res;
+      if(n.iterInfo){
+        /* 迭代 for：判断框不按文字求值，由 Python 迭代器给出「是否还有下一项」 */
+        if(!run.pyOn){
+          logLine('l-err','【迭代】for … in 列表需要 Python 引擎才能运行，请确认站点有 pyodide 目录');
+          finishRun('第 '+run.steps+' 步出错了，已停止');
+          return false;
+        }
+        var ir=pyFlowIterNext(n.iterInfo);
+        if(!ir.ok){
+          logLine('l-err','【迭代】'+pyFlowErrText(ir));
+          finishRun('第 '+run.steps+' 步出错了，已停止');
+          return false;
+        }
+        res=ir.more;
+        pyFlowSyncVars();
+        updateVarsUI();
+        logLine('l-decision','【迭代】'+n.iterInfo.targets.join(', ')+' ← '+n.iterInfo.src+'：'+(res?'取到下一项，走「是」':'没有更多了，走「否」'));
+      }else{
+        res=await evalDecision(n);
+        if(!res)codeSyncElse(n.id);   /* 走「否」分支时，代码面板的高亮移到 else: 行 */
+      }
       next=chooseEdge(n,res);
       if(!next){
         logLine('l-err','【判断】从「'+txt.replace(/\n/g,' ')+'」出来的流程线没有标「'+(res?'是':'否')+'」，先走第一条线');
@@ -3199,7 +3870,7 @@ async function doStep(){
     }
     return false;
   }
-  flashEdge(next.id);
+  if(next.id)flashEdge(next.id);   /* break / continue 是直接跳转，没有经过的连线就不闪 */
   run.cur=nodeById(next.to);
   updateRunUI();
   return true;
@@ -3218,7 +3889,7 @@ function startRun(autoplay){
   if(codeEditing)exitCodeEdit();
   runStop(true);
   run.active=true;run.playing=!!autoplay;
-  run.vars={};run.steps=0;run.cur=findStart();
+  pyFlowReset();run.vars={};run.steps=0;run.cur=findStart();
   run.mode=$('runMode').value;
   run.speed=(function(){var v=parseInt($('runSpeed').value,10);return isNaN(v)?700:v;})();
   resetLog();updateVarsUI();outConsoleReset();codeSyncStart();
@@ -3253,7 +3924,7 @@ $('btn-run').onclick=function(){
   /* 先只打开运行窗口并停在起点，由学生自己选择「播放」还是「单步」 */
   $('runPanel').classList.add('show');
   runStop(true);
-  run.vars={};run.steps=0;run.cur=null;
+  pyFlowReset();run.vars={};run.steps=0;run.cur=null;
   resetLog();outConsoleReset();updateVarsUI();
   updateRunUI('已就绪：点「▶ 播放」或「⏭ 单步」开始');
   logLine('','—— 点「▶ 播放」或「⏭ 单步」开始运行 ——');
@@ -3420,6 +4091,14 @@ function mxStyle(n){
      所以不能出现 % 和 +（会被解码成别的字符），这里用 URL 安全 base64。 */
   if(n.outArgs&&n.outArgs.length)s+='fcOutArgs='+b64enc(JSON.stringify(n.outArgs))+';';
   if(n.nest)s+='fcNest='+n.nest+';';   /* 嵌套层数随存档保存，重新打开仍保留相近底色 */
+  if(n.conv)s+='fcInConv='+n.conv+';'; /* 输入框的转换方式（int/float/str）随存档保存 */
+  /* 结构性语法：循环标记、break / continue、函数体源码随存档保存 */
+  if(n.loopTok)s+='fcLoop='+n.loopTok+';';
+  if(n.loopInc)s+='fcLoopInc=1;';
+  if(n.jumpKind)s+='fc'+(n.jumpKind==='break'?'Brk':'Cont')+'=1;';
+  if(n.jumpTok)s+='fcJump='+n.jumpTok+';';
+  if(n.funcSrc)s+='fcFuncSrc='+b64enc(n.funcSrc)+';';
+  if(n.iterInfo)s+='fcIter='+b64enc(JSON.stringify({t:n.iterInfo.targets,s:n.iterInfo.src}))+';';
   return s;
 }
 /* 端口 → mxGraph 的 exitX/exitY（0=左/上，0.5=中，1=右/下） */
@@ -3438,8 +4117,14 @@ function buildMxGraphXML(){
     L.push('<mxCell id="'+cid[n.id]+'" value="'+val+'" style="'+mxStyle(n)+'" vertex="1" parent="1">'+
       '<mxGeometry x="'+Math.round(n.x)+'" y="'+Math.round(n.y)+'" width="'+Math.round(n.w)+'" height="'+Math.round(n.h)+'" as="geometry"/></mxCell>');
   });
-  edges.forEach(function(e,idx){
+  /* 先给每条有效流程线分配导出 id，汇合线才能引用主干线 */
+  var eid={},ei=0;
+  edges.forEach(function(e){
     if(!cid[e.from]||!cid[e.to])return;
+    eid[e.id]='e'+(++ei);
+  });
+  edges.forEach(function(e){
+    if(!eid[e.id])return;
     var a=mxPort(e.fromPort),b=mxPort(e.toPort);
     var mode=e.mode||'orth';
     var st=(mode==='straight'?'edgeStyle=none;':'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;')+
@@ -3451,6 +4136,8 @@ function buildMxGraphXML(){
     if(am==='none')st+='endArrow=none;startArrow=none;';
     else if(am==='both')st+='endArrow=block;startArrow=block;';
     if(e.autoPort)st+='fcAutoPort=1;';
+    /* 汇合到另一条流程线的竖直段：记下主干线 id 与汇合高度 */
+    if(e.mergeId&&eid[e.mergeId])st+='fcMerge='+eid[e.mergeId]+';fcMergeY='+Math.round(+e.mergeY||0)+';';
     /* 分段拖动后的偏移量随存档保存，下次打开还保持手调过的线形 */
     var so=e.segOff||{},segsTxt=[];
     Object.keys(so).forEach(function(k){
@@ -3458,7 +4145,7 @@ function buildMxGraphXML(){
       if(v)segsTxt.push(k+':'+v);
     });
     if(segsTxt.length)st+='fcSegs='+segsTxt.join(',')+';';
-    L.push('<mxCell id="e'+(idx+1)+'" value="'+xmlEsc(e.label||'')+'" style="'+st+'" edge="1" parent="1" source="'+cid[e.from]+'" target="'+cid[e.to]+'"><mxGeometry relative="1" as="geometry"/></mxCell>');
+    L.push('<mxCell id="'+eid[e.id]+'" value="'+xmlEsc(e.label||'')+'" style="'+st+'" edge="1" parent="1" source="'+cid[e.from]+'" target="'+cid[e.to]+'"><mxGeometry relative="1" as="geometry"/></mxCell>');
   });
   L.push('</root></mxGraphModel>');
   return L.join('');
@@ -3643,6 +4330,30 @@ function autoPorts(e){
     e.toPort=dx>=0?'left':'right';
   }
   e.autoPort=true;
+}
+/* break / continue 的跳转目标：按循环标记找到所属循环，
+   break 跳到循环「否」出口，continue 跳到条件（for 跳到自增框）。
+   重新打开存档后节点 id 会变，所以这里每次都用图形重新解析，不依赖旧 id。 */
+function resolveJumps(list,elist){
+  var ns=list||nodes,es=elist||edges,decs={},incs={},i,n;
+  for(i=0;i<ns.length;i++){
+    n=ns[i];
+    if(!n.loopTok)continue;
+    if(n.loopInc)incs[n.loopTok]=n;
+    else if(n.type==='decision')decs[n.loopTok]=n;
+  }
+  for(i=0;i<ns.length;i++){
+    n=ns[i];
+    if(!n.jumpKind||!n.jumpTok)continue;
+    var d=decs[n.jumpTok];
+    if(!d){n.jumpTarget=null;continue;}
+    if(n.jumpKind==='continue'){n.jumpTarget=(incs[n.jumpTok]||d).id;continue;}
+    var hit=null;
+    for(var j=0;j<es.length;j++){
+      if(es[j].from===d.id&&es[j].fromPort==='right'){hit=es[j];break;}
+    }
+    n.jumpTarget=hit?hit.to:null;
+  }
 }
 /* 循环回边（从下往上绕回条件）的车道如果正好占了目标正上方的中线，
    从判断框左右出口下来的分支线就改从同侧进目标，避免两条线叠在一起 */
@@ -3870,6 +4581,22 @@ function importMxGraph(txt){
       try{var oa=JSON.parse(b64dec(foa));if(oa&&oa.length)n.outArgs=oa;}catch(eOA){}
     }
     var fne=mxProp(st0,'fcNest');if(fne)n.nest=parseInt(fne,10)||0;
+    var fic=mxProp(st0,'fcInConv');if(fic)n.conv=fic;
+    /* 结构性语法：恢复循环标记、break / continue、函数体源码 */
+    var flo=mxProp(st0,'fcLoop');if(flo)n.loopTok=flo;
+    if(mxProp(st0,'fcLoopInc'))n.loopInc=true;
+    if(mxProp(st0,'fcBrk'))n.jumpKind='break';
+    else if(mxProp(st0,'fcCont'))n.jumpKind='continue';
+    var fj=mxProp(st0,'fcJump');if(fj)n.jumpTok=fj;
+    var ffs=mxProp(st0,'fcFuncSrc');
+    if(ffs){try{n.funcSrc=b64dec(ffs);}catch(eFS){}}
+    var fit=mxProp(st0,'fcIter');
+    if(fit){
+      try{
+        var io2=JSON.parse(b64dec(fit));
+        if(io2&&io2.s)n.iterInfo={targets:io2.t||[],src:io2.s,tok:n.loopTok||''};
+      }catch(eFI){}
+    }
     map[c.getAttribute('id')]=n;N.push(n);
   }
   if(!N.length)return false;
@@ -3893,6 +4620,10 @@ function importMxGraph(txt){
     if(ea==='none')e.arrow='none';
     else if(sa&&sa!=='none')e.arrow='both';
     if(mxProp(st,'fcAutoPort'))e.autoPort=true;
+    /* 汇合关系先按导出 id 记下来，等所有边建好再映射回新 id */
+    var fmg=mxProp(st,'fcMerge');
+    if(fmg){e._mergeXid=fmg;e._mergeY=parseFloat(mxProp(st,'fcMergeY')||'0')||0;}
+    e._xid=c.getAttribute('id');
     var fs2=mxProp(st,'fcSegs');
     if(fs2){
       e.segOff={};
@@ -3906,7 +4637,17 @@ function importMxGraph(txt){
     }
     E.push(e);
   }
-  nodes=N;edges=E;fixLoopPorts(N,E);idSeq=k+10;sel=null;
+  /* 还原汇合关系：导出 id → 新边 id，主干线不存在就退回普通连线 */
+  var xmap={};
+  E.forEach(function(e){if(e._xid)xmap[e._xid]=e;});
+  E.forEach(function(e){
+    if(e._mergeXid){
+      var tm=xmap[e._mergeXid];
+      if(tm&&tm!==e&&tm.from!==e.from&&tm.to!==e.from){e.mergeId=tm.id;e.mergeY=e._mergeY||0;}
+    }
+    delete e._xid;delete e._mergeXid;delete e._mergeY;
+  });
+  nodes=N;edges=E;resolveJumps(N,E);fixLoopPorts(N,E);idSeq=k+10;sel=null;
   runStop(true);
   nodes.forEach(function(n){fitNode(n);});
   render();zoomFit();pushHistory();

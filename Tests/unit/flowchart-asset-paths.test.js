@@ -194,6 +194,92 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(cartoon).toContain('整条线只有一段、两端都连着端口：两端都固定');
   });
 
+  it('卡通画板流程线可以汇合到已有流程线的竖直段（T 型）', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    // 找主干线的竖直段与汇合点
+    expect(cartoon).toContain('function applySegOff');
+    expect(cartoon).toContain('function verticalSegsOf');
+    expect(cartoon).toContain('function mergeJunctionOn');
+    expect(cartoon).toContain('function mergePoints');
+    expect(cartoon).toContain('function findMergeTarget');
+    expect(cartoon).toContain('mergeJunctionOn(te, +ed.mergeY || p2.y)');
+    // 判断框左右端口先出线再竖直绕到汇合点，不经过目标图形端口
+    expect(cartoon).toContain('左右端口：先水平出线，再竖直转到汇合高度');
+    expect(cartoon).toContain('handles[mr.handles.length - 1].mergeLast = true;');
+
+    // 汇合线和标准画板一致：末端也画箭头，箭头落在汇合点上
+    expect(cartoon).not.toContain("(g.merge && ed.mergeId) ? 'none'");
+    expect(cartoon).toContain('var arrow = ed.arrow || \'end\';');
+    expect(cartoon).toContain("(arrow === 'none' ? '' : 'marker-end=\"url(#ar-' + key + ')\" ')");
+    expect(cartoon).not.toContain("(connect.mergeId ? '' : 'marker-end=\"url(#ar-3b82f6)\" ')");
+    expect(cartoon).toContain('data-merge-last');
+    expect(cartoon).toContain('bendDrag.mergeLast && bendDrag.axis');
+    expect(cartoon).toContain('ed0.mergeId = hitM.e.id;');
+
+    // 拖端口 / 拖终点都能建立汇合；改接回图形会清除汇合
+    expect(cartoon).toContain('med.mergeId = mte.id;');
+    expect(cartoon).toContain('red.mergeId = rme.id;');
+    expect(cartoon).toContain('delete red.mergeId;');
+
+    // 存档保持汇合关系
+    expect(cartoon).toMatch(/merge="' \+ thumbEsc\(ed\.mergeId \|\| ''\) \+ '"/);
+    expect(cartoon).toMatch(/mergeY="' \+ r2\(\+ed\.mergeY \|\| 0\) \+/);
+    expect(cartoon).toContain("b.getAttribute('merge') || null");
+  });
+
+  it('卡通画板判断框左右端口向上可连到竖直流程线（落点优先级与走线）', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    // 落点优先级与 flowchart/index.html 一致：
+    // 精确落在图形 / 圆点上 → 连图形；否则先判断汇合；再否则才用 90px 就近吸附
+    expect(cartoon).toContain('function nodeUnderPoint');
+    const pm = cartoon.indexOf('var over = nodeUnderPoint(q.x, q.y, connect.fromId);');
+    const mm = cartoon.indexOf('? findMergeTarget(q.x, q.y, connect.rewire', pm);
+    const nm = cartoon.indexOf('? nearNodeForConnect(q.x, q.y, connect.fromId)', pm);
+    expect(pm).toBeGreaterThan(-1);
+    expect(mm).toBeGreaterThan(pm);
+    expect(nm).toBeGreaterThan(mm);
+
+    // 判断框左右端口向上连线：先沿端口方向出线，绕到出发图形外侧再进目标，
+    // 中段不折回穿过判断框本体
+    expect(cartoon).toContain('目标落在端口后方（左右方向相反且间距不够）');
+    expect(cartoon).toContain('var byY = (p2.y < p1.y) ? srcNode.y - 26 : srcNode.y + srcNode.h + 26;');
+    expect(cartoon).toContain('orthRoute(p1, d1, p2, d2, ed.segOff || {}, a)');
+    expect(cartoon).toContain('orthRoute(p1, d1, portPos(target, tp), PORT_DIR[tp], 0, from)');
+  });
+
+  it('卡通画板流程线可以锁定，锁定后删除两端图形流程线仍保留', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    // 流程线设置里有锁定按钮，点击切换锁定状态
+    expect(cartoon).toContain('data-act="edge-lock"');
+    expect(cartoon).toContain("else if (act === 'edge-lock')");
+    expect(cartoon).toContain('ed.lock = !ed.lock;');
+    expect(cartoon).toContain("lockBtn.textContent = ed.lock ? '🔓 已锁定（点击解锁）' : '🔒 锁定';");
+
+    // 删除图形时先给锁定的线记录当前位置，再保留这条线
+    expect(cartoon).toContain('function freezeEdge');
+    expect(cartoon).toContain('edges.forEach(function (ed) {');
+    expect(cartoon).toContain('if ((ed.from === nid || ed.to === nid) && ed.lock) freezeEdge(ed);');
+    expect(cartoon).toContain('return !((ed.from === nid || ed.to === nid) && !ed.lock);');
+
+    // 两端图形不在了，用删除前的位置继续显示；仍可选中、可删除
+    expect(cartoon).toContain('function frozenGeometry');
+    expect(cartoon).toContain('function edgeRenderGeom');
+    expect(cartoon).toContain('return edgeGeometry(ed) || frozenGeometry(ed);');
+    expect(cartoon).toContain('var g = edgeRenderGeom(ed);');
+    expect(cartoon).toContain('if (!g.frozen) {');
+
+    // 锁定状态与固定折点随存档保存
+    expect(cartoon).toContain('function frozenText');
+    expect(cartoon).toContain('function parseFrozenText');
+    expect(cartoon).toContain("'\" lock=\"' + (ed.lock ? 1 : 0) +");
+    expect(cartoon).toContain("'\" frozen=\"' + thumbEsc(frozenText(ed.frozen)) + '\">' +");
+    expect(cartoon).toContain("lock: b.getAttribute('lock') === '1',");
+    expect(cartoon).toContain("frozen: parseFrozenText(b.getAttribute('frozen'),");
+  });
+
   it('标准画板与卡通画板一致：删除 / 缩放标识、分段拖动、点空白保存、覆盖特效', () => {
     const standard = fs.readFileSync('flowchart/index.html', 'utf8');
 
@@ -331,11 +417,11 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(standard).toContain('userCode=null;chartCode=null;');
   });
 
-  it('判断框左右出线统一 40px 水平段（绘制与拖动预览两处）', () => {
+  it('判断框左右出线统一 40px 水平段（绘制、拖动预览与汇合线三处）', () => {
     const standard = fs.readFileSync('flowchart/index.html', 'utf8');
 
     // 16 + 24 = 40，嵌套循环再按层数各加 26
-    expect((standard.match(/\?24:0/g) || []).length).toBe(2);
+    expect((standard.match(/\?24:0/g) || []).length).toBe(3);
     expect(standard).toContain("((a.type==='decision')?24:0)+26*nestDepth(a)");
   });
 
@@ -343,11 +429,11 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     const standard = fs.readFileSync('flowchart/index.html', 'utf8');
 
     // 生成时记录嵌套层数：循环体、if/else 分支内部逐层 +1
-    expect(standard).toContain('function layoutItem(it,cx,y,exits,nest)');
+    expect(standard).toContain('function layoutItem(it,cx,y,exits,nest,loop)');
     expect(standard).toContain('if(nest)n.nest=nest;');
-    expect(standard).toContain('layoutBlock(it.body,cx,y+D.h+BRANCH_GAP,[],nest+1)');
-    expect(standard).toContain('layoutBlock(it.then,cx-col,top2,[],nest+1)');
-    expect(standard).toContain('layoutBlock(it.els,cx+col,top2,[],nest+1)');
+    expect(standard).toContain('layoutBlock(it.body,cx,y+D.h+BRANCH_GAP,[],nest+1,wctx)');
+    expect(standard).toContain('layoutBlock(it.then,cx-col,top2,[],nest+1,loop)');
+    expect(standard).toContain('layoutBlock(it.els,cx+col,top2,[],nest+1,loop)');
 
     // 经典配色与彩色配色各有一套相近底色，按层数循环取色
     expect(standard).toContain('var NEST_FILL={');
@@ -365,5 +451,210 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     // 嵌套层数随 mxGraph 存档保存 / 还原，重新打开仍保留底色
     expect(standard).toContain("if(n.nest)s+='fcNest='+n.nest+';'");
     expect(standard).toContain("var fne=mxProp(st0,'fcNest')");
+  });
+
+  it('「运行流程图」的表达式与内置函数走 Pyodide，加载失败才退回简易引擎', () => {
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // 页面内置的 Python 助手：求值 / 转换输入 / 导出变量表
+    expect(standard).toContain('var pyFlow={ready:false,off:false,promise:null,py:null,ns:null,fns:null};');
+    expect(standard).toContain('def __fc_run__(mode, code, ns):');
+    expect(standard).toContain('def __fc_input__(raw, conv, name, ns):');
+    expect(standard).toContain('def __fc_vars__(ns):');
+    expect(standard).toContain('function pyFlowSetup(py)');
+    // 首次运行才加载引擎；加载失败整轮退回旧 JS 引擎
+    expect(standard).toContain('if(!pyRT.loaded)logLine');
+    expect(standard).toContain('if(pyFlow.off)return false;');
+    expect(standard).toContain('pyFlow.off=true');
+
+    // 三类图形都改用 Python 求值：处理框、输出、判断
+    expect(standard).toContain('function execProcessPy(text)');
+    expect(standard).toContain('var rp=execProcessPy(txt);');
+    expect(standard).toContain("pyFlowRun('str',sa)");
+    expect(standard).toContain("pyFlowRun('str',io.expr)");
+    expect(standard).toContain("pyFlowRun('bool',cond)");
+    // 每次开始运行换干净命名空间，变量不带到下一次
+    expect(standard).toContain('function pyFlowReset()');
+    expect(standard).toContain('pyFlowReset();run.vars={};run.steps=0;run.cur=findStart();');
+  });
+
+  it('输入框按 int/float/str 转换，并随存档保存', () => {
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // 代码生成：x = int(input()) / float(...) / input() 记住各自的转换方式
+    expect(standard).toContain('hint:inputHint(m[3]),conv:m[2]');
+    expect(standard).toContain("hint:inputHint(m[2]),conv:'str'");
+    expect(standard).toContain('if(it.conv)n.conv=it.conv;');
+    // 运行时按 Python 规则转换（手画输入框没写转换时自动识别数字）
+    expect(standard).toContain('function pyFlowAskInput(n,io)');
+    expect(standard).toContain('pyFlowInput(v,n.conv,io.varName)');
+    // 存档保存 / 还原
+    expect(standard).toContain("'fcInConv='+n.conv+';'");
+    expect(standard).toContain("mxProp(st0,'fcInConv')");
+  });
+
+  it('方法调用语句能画成处理框，输入转换方式能还原成 Python 代码', () => {
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // name_list.append(x) 这类语句：代码转流程图认它，生成代码也原样保留
+    expect(standard).toContain('/* 方法 / 函数调用语句（如 name_list.append(x)）：交给 Python 执行，画成处理框 */');
+    expect(standard).toContain('/* 方法 / 函数调用语句（如 name_list.append(x)）原样保留，让 Python 直接执行 */');
+    expect(standard).toContain('if(m)return {kind:\'stmt\',type:\'process\',text:t,no:no};');
+
+    // 生成的 Python 代码按输入框的 conv 还原：int / float / 纯 input()
+    expect(standard).toContain("var cv=(n.conv==='str')?'':(n.conv==='float'?'float':'int');");
+    expect(standard).toContain('var call="input(\'"+pl+"\')";');
+  });
+
+  it('结构性语法（def / import / break / continue）能画进流程图并运行', () => {
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // 解析：import 画成处理框；def 整段跳过并把原始源码存进节点；break/continue 只能在循环里
+    expect(standard).toContain('if(/^(import|from)\\s+[\\s\\S]+$/.test(t))return {kind:\'stmt\',type:\'process\',text:t,no:no};');
+    expect(standard).toContain('if(/^(import|from)\\s+[\\s\\S]+$/.test(t))return t;');
+    expect(standard).toContain('var defSrc=raw.slice(L.no-1,defEnd)');
+    expect(standard).toContain('只能写在 while / for 循环里面');
+    expect(standard).toContain("if(it.kind==='def')");
+    expect(standard).toContain('dn.funcSrc=it.src;');
+
+    // 布局：break / continue 记录所属循环；循环判断框和 for 自增框各带一个循环标记
+    expect(standard).toContain("jn.jumpKind=it.brk?'break':'continue';");
+    expect(standard).toContain('D.loopTok=wctx.tok;');
+    expect(standard).toContain('fIncr.loopTok=fctx.tok;fIncr.loopInc=true;');
+    expect(standard).toContain('function resolveJumps(list,elist)');
+    expect(standard).toContain('n.jumpTarget=(incs[n.jumpTok]||d).id;');
+    expect(standard).toContain('n.jumpTarget=hit?hit.to:null;');
+
+    // 生成代码：break / continue 原样输出，def 的函数体整段输出
+    expect(standard).toContain("push(n.id,n.jumpKind==='break'?'break':'continue',indent);");
+    expect(standard).toContain('var fsrc=String(n.funcSrc).split');
+
+    // 运行流程图：break / continue 直接跳转，def 交给 Python 执行
+    expect(standard).toContain('跳出循环');
+    expect(standard).toContain('next={id:null,to:jt.id};');
+    expect(standard).toContain("pyFlowRun('exec',n.funcSrc)");
+    // 直接跳转没有经过连线，不能去闪一条不存在的线
+    expect(standard).toContain('if(next.id)flashEdge(next.id);');
+
+    // 存档保存 / 还原：循环标记、跳转标记与函数体源码
+    expect(standard).toContain("'fcLoop='+n.loopTok+';'");
+    expect(standard).toContain("'fcJump='+n.jumpTok+';'");
+    expect(standard).toContain("'fcFuncSrc='+b64enc(n.funcSrc)+';'");
+    expect(standard).toContain("mxProp(st0,'fcLoop')");
+    expect(standard).toContain("mxProp(st0,'fcFuncSrc')");
+    expect(standard).toContain('nodes=N;edges=E;resolveJumps(N,E);fixLoopPorts(N,E);');
+  });
+
+  it('运行 Python 时输入框显示代码里 input 的提示语', () => {
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // input('请输入身高：') 的提示语先写到 stdout（没有换行），输入弹窗拿这段文字当提示
+    expect(standard).toContain("var tip=String(outPending||'').replace(/\\s+$/,'');");
+    expect(standard).toContain('if(cut>=0)tip=tip.slice(cut+1);');
+    expect(standard).toContain("var v=window.prompt(tip||'Python 需要输入（input）：');");
+  });
+
+  it('列表的下标赋值、del、解包与迭代 for 都能画成流程图', () => {
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // 下标 / 属性赋值：lst[0] = 5、d['k'] = v
+    expect(standard).toContain('m[1].replace(/\\s+/g,\'\')+\' \'+m[2]+\' \'+m[3].trim(),no:no};');
+    // 多目标赋值：a, b = b, a
+    expect(standard).toContain("m[1].split(',').map(function(s){return s.trim();}).join(', ')+' = '+m[2].trim()");
+    // del 不再被拒绝，画成处理框
+    expect(standard).toContain('if(/^del\\s+[\\s\\S]+$/.test(t))return {kind:\'stmt\',type:\'process\',text:t,no:no};');
+    expect(standard).not.toContain('|assert|del|');
+
+    // 生成 Python 时这些语句原样保留，不会变成注释
+    expect(standard).toContain('if(/^del\\s+[\\s\\S]+$/.test(t))return t;');
+
+    // 变量表能定位到被修改的容器 / 被删对象
+    expect(standard).toContain("var m=s.match(/^del\\s+([A-Za-z_\\u4e00-\\u9fa5][\\w\\u4e00-\\u9fa5]*)/);");
+
+    // 迭代 for：解析成 iter 项，画成「还有元素?」判断框
+    expect(standard).toContain("items.push({kind:'iter',targets:ftg,src:fsrc,body:ifbody,no:L.no});");
+    expect(standard).toContain('iD.iterInfo={targets:it.targets,src:it.src,tok:iD.loopTok};');
+    expect(standard).toContain("nd('decision',cx,y,'还有元素（'+it.src+'）?',nest)");
+
+    // 迭代型 for 生成 for x in ...: 而不是 while
+    expect(standard).toContain("push(n.id,'for '+ii.targets.join(', ')+' in '+ii.src+':',indent);");
+
+    // 运行时用 Python 迭代器逐项取值
+    expect(standard).toContain("'def __fc_iter_next__(tok, src, names_json, ns):'");
+    expect(standard).toContain("iterNext:py.globals.get('__fc_iter_next__'),");
+    expect(standard).toContain('function pyFlowIterNext(info)');
+    expect(standard).toContain('res=ir.more;');
+
+    // 循环变量要算进已知变量，输出框才不会把 n 当成文字
+    expect(standard).toContain('for(var ti=0;ti<n.iterInfo.targets.length;ti++)v[n.iterInfo.targets[ti]]=1;');
+
+    // 迭代信息随 mxGraph 存档保存与恢复
+    expect(standard).toContain("fcIter='+b64enc(JSON.stringify({t:n.iterInfo.targets,s:n.iterInfo.src}))");
+    expect(standard).toContain('n.iterInfo={targets:io2.t||[],src:io2.s,tok:n.loopTok||\'\'};');
+  });
+
+  it('代码面板支持字号放大缩小、全屏与隐藏', () => {
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // 字号统一走 CSS 变量：普通代码行、行号、编辑框一起缩放
+    expect(standard).toContain('--code-fs:13px');
+    expect(standard).toContain('font-size:var(--code-fs,13px)');
+    expect(standard).toContain('font-size:calc(var(--code-fs,13px) - 2px)');
+    expect(standard).toContain('<button id="codeFontMinus" class="code-mini"');
+    expect(standard).toContain('<button id="codeFontPlus" class="code-mini"');
+
+    // 字号变化同步到 Ace 编辑器，并记住上次的选择
+    expect(standard).toContain('function setCodeFontSize(px,quiet)');
+    expect(standard).toContain("aceEd.setFontSize(codeFontSize+'px')");
+    expect(standard).toContain("fontSize:codeFontSize+'px'");
+    expect(standard).toContain("localStorage.setItem('fc-code-fs'");
+
+    // 全屏：fixed 铺满，退出后恢复原来的右侧窄栏
+    expect(standard).toContain('.code-panel.full{position:fixed;inset:0;width:auto');
+    expect(standard).toContain('function setCodeFull(on)');
+    expect(standard).toContain("$('codeFullBtn').onclick=function(){setCodeFull(!$('codePanel').classList.contains('full'));};");
+
+    // 隐藏 / 显示：面板里的「隐藏」和顶部「Python 代码」按钮都能切换
+    expect(standard).toContain('function hideCodePanel()');
+    expect(standard).toContain("$('codeHideBtn').onclick=hideCodePanel;");
+    expect(standard).toContain("$('codePanel').classList.remove('hidden');");
+  });
+
+  it('判断框左右端口向上连线时不会折回穿过判断框', () => {
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // 中段候选把出发图形也纳入碰撞检测（目标仍跳过，末段要贴到端口）
+    expect(standard).toContain('var skipMid={};skipMid[b.id]=1;');
+    expect(standard).toContain('routeMids(S,e.fromPort,T,e.toPort,skipMid)');
+    expect(standard).toContain('var mids=routeMids(S,fp,T,tp,skipMid);');
+  });
+
+  it('流程线可以汇合到已有流程线的竖直段（T 型）', () => {
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // 找主干线的竖直段与汇合点
+    expect(standard).toContain('function verticalSegs(pts)');
+    expect(standard).toContain('function mergeJunction(te,wy,wx)');
+    expect(standard).toContain('function mergePts(a,fromPort,J)');
+
+    // 汇合边只画到汇合点，末端同样画箭头；主干线被删 / 改接时退回普通连线
+    expect(standard).toContain('if(e.mergeId){');
+    expect(standard).toContain('var mr=applySegOffsets(mpts,e.segOff||{});');
+    expect(standard).toContain('return {d:roundedOrtho(mr.pts,0),pts:mr.pts,handles:mr.handles,merge:true};');
+    expect(standard).toContain("if(h.mergeLast)ha['data-merge-last']='1';");
+    expect(standard).toContain("drag.mergeLast&&drag.axis==='y'&&se.mergeId");
+    expect(standard).toContain('se.mergeId=hitM.e.id;se.mergeY=hitM.y;');
+    expect(standard).not.toContain("if(e.mergeId&&rg.merge)arrowMode='none';");
+    expect(standard).toContain("if(arrowMode!=='none')mAttrs['marker-end']='url(#'+mk2+')';");
+
+    // 拖端口 / 拖端点松手时都能建立汇合关系
+    expect(standard).toContain('mergeId:teM.id,mergeY:mjM.y');
+    expect(standard).toContain('ee1.mergeId=te2.id;ee1.mergeY=mj2.y;');
+    expect(standard).toContain('delete ee1.mergeId;delete ee1.mergeY;');
+
+    // 存档导出 / 导入保持汇合关系
+    expect(standard).toContain("st+='fcMerge='");
+    expect(standard).toContain("var fmg=mxProp(st,'fcMerge');");
+    expect(standard).toContain('e.mergeId=tm.id;e.mergeY=e._mergeY||0;');
   });
 });

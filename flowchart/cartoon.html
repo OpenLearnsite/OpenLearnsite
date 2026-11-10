@@ -1204,29 +1204,53 @@
 
   /* 折线路由：返回折线点，并为每条内部线段生成一个可拖动的中点
      segOff 按「线段序号」记录偏移：水平段上下移动，垂直段左右移动 */
-  function orthRoute(p1, d1, p2, d2, segOff) {
+  function orthRoute(p1, d1, p2, d2, segOff, srcNode) {
     var lead = 30;
     var startH = (d1.x !== 0), endH = (d2.x !== 0);
     var pts = [{ x: p1.x, y: p1.y }];
 
     if (startH && endH) {
-      var midX;
-      if (d1.x === d2.x) midX = d1.x > 0 ? Math.max(p1.x, p2.x) + lead : Math.min(p1.x, p2.x) - lead;
-      else midX = (p1.x + p2.x) / 2;
-      if (d1.x > 0) midX = Math.max(midX, p1.x + lead);
-      if (d1.x < 0) midX = Math.min(midX, p1.x - lead);
-      if (d2.x > 0) midX = Math.max(midX, p2.x + lead);
-      if (d2.x < 0) midX = Math.min(midX, p2.x - lead);
-      pts.push({ x: midX, y: p1.y }, { x: midX, y: p2.y });
+      /* 目标落在端口后方（左右方向相反且间距不够）：中段无法直接折过去，
+         改为「先沿端口方向出线 → 绕到出发图形外侧 → 从目标端口进入」，
+         避免横段折回穿过出发图形（如判断框左右端口向上连线） */
+      var backH = (d1.x > 0 && d2.x < 0 && p2.x < p1.x + lead * 2) ||
+                  (d1.x < 0 && d2.x > 0 && p2.x > p1.x - lead * 2);
+      if (backH && srcNode) {
+        var outX = p1.x + d1.x * lead;
+        var inX = p2.x + d2.x * 16;
+        var byY = (p2.y < p1.y) ? srcNode.y - 26 : srcNode.y + srcNode.h + 26;
+        pts.push({ x: outX, y: p1.y }, { x: outX, y: byY },
+                 { x: inX, y: byY }, { x: inX, y: p2.y });
+      } else {
+        var midX;
+        if (d1.x === d2.x) midX = d1.x > 0 ? Math.max(p1.x, p2.x) + lead : Math.min(p1.x, p2.x) - lead;
+        else midX = (p1.x + p2.x) / 2;
+        if (d1.x > 0) midX = Math.max(midX, p1.x + lead);
+        if (d1.x < 0) midX = Math.min(midX, p1.x - lead);
+        if (d2.x > 0) midX = Math.max(midX, p2.x + lead);
+        if (d2.x < 0) midX = Math.min(midX, p2.x - lead);
+        pts.push({ x: midX, y: p1.y }, { x: midX, y: p2.y });
+      }
     } else if (!startH && !endH) {
-      var midY;
-      if (d1.y === d2.y) midY = d1.y > 0 ? Math.max(p1.y, p2.y) + lead : Math.min(p1.y, p2.y) - lead;
-      else midY = (p1.y + p2.y) / 2;
-      if (d1.y > 0) midY = Math.max(midY, p1.y + lead);
-      if (d1.y < 0) midY = Math.min(midY, p1.y - lead);
-      if (d2.y > 0) midY = Math.max(midY, p2.y + lead);
-      if (d2.y < 0) midY = Math.min(midY, p2.y - lead);
-      pts.push({ x: p1.x, y: midY }, { x: p2.x, y: midY });
+      /* 上下方向相反且间距不够：同样绕到出发图形外侧，不折回穿过图形 */
+      var backV = (d1.y > 0 && d2.y < 0 && p2.y < p1.y + lead * 2) ||
+                  (d1.y < 0 && d2.y > 0 && p2.y > p1.y - lead * 2);
+      if (backV && srcNode) {
+        var outY = p1.y + d1.y * lead;
+        var inY = p2.y + d2.y * 16;
+        var byX = (p2.x < p1.x) ? srcNode.x - 26 : srcNode.x + srcNode.w + 26;
+        pts.push({ x: p1.x, y: outY }, { x: byX, y: outY },
+                 { x: byX, y: inY }, { x: p2.x, y: inY });
+      } else {
+        var midY;
+        if (d1.y === d2.y) midY = d1.y > 0 ? Math.max(p1.y, p2.y) + lead : Math.min(p1.y, p2.y) - lead;
+        else midY = (p1.y + p2.y) / 2;
+        if (d1.y > 0) midY = Math.max(midY, p1.y + lead);
+        if (d1.y < 0) midY = Math.min(midY, p1.y - lead);
+        if (d2.y > 0) midY = Math.max(midY, p2.y + lead);
+        if (d2.y < 0) midY = Math.min(midY, p2.y - lead);
+        pts.push({ x: p1.x, y: midY }, { x: p2.x, y: midY });
+      }
     } else if (startH && !endH) {
       var mx = p2.x;
       var need = (d1.x > 0 && mx < p1.x + lead) || (d1.x < 0 && mx > p1.x - lead);
@@ -1253,7 +1277,11 @@
       }
     }
     pts.push({ x: p2.x, y: p2.y });
+    return applySegOff(pts, segOff);
+  }
 
+  /* 把 segOff 应用到一条正交折线上（首尾点保持不动） */
+  function applySegOff(pts, segOff) {
     /* 偏移按线段序号记录；水平段上下移动，垂直段左右移动。
        贴着端口的首尾段：端口位置保持不动，用一小段横 / 竖线把移动后的线段接出来 */
     segOff = segOff || {};
@@ -1338,6 +1366,94 @@
     return { pts: cleanPoints(out), handles: handles };
   }
 
+  /* =======================================================
+   *  流程线汇合（T 型）：把线接到另一条流程线的竖直段中段
+   * ======================================================= */
+  var mergeGuard = 0;
+
+  /* 取折线里所有竖直段 */
+  function verticalSegsOf(pts) {
+    var out = [];
+    if (!pts) return out;
+    for (var i = 0; i < pts.length - 1; i++) {
+      var a = pts[i], b = pts[i + 1];
+      if (Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) > 1) {
+        out.push({ x: a.x, y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y) });
+      }
+    }
+    return out;
+  }
+
+  /* 在主干线上按高度找最近的竖直段，返回汇合点 */
+  function mergeJunctionOn(te, wy) {
+    if (!te || mergeGuard > 6) return null;
+    mergeGuard++;
+    var g = null;
+    try { g = edgeGeometry(te); } catch (err) { g = null; }
+    mergeGuard--;
+    if (!g || !g.pts) return null;
+    var segs = verticalSegsOf(g.pts);
+    var best = null, bestD = 1e9;
+    for (var i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      var cy = (s.y1 - s.y0 > 12) ? clamp(wy, s.y0 + 6, s.y1 - 6) : (s.y0 + s.y1) / 2;
+      var dd = Math.abs(cy - wy);
+      if (dd < bestD) { bestD = dd; best = { x: s.x, y: cy }; }
+    }
+    return best;
+  }
+
+  /* 从起点端口绕到汇合点的折线：不经过目标图形的端口 */
+  function mergePoints(a, fp, mj) {
+    var p1 = attachPoint(a, fp);
+    var d = PORT_DIR[fp];
+    var lead = 30;
+    var pts;
+    if (d.x !== 0) {
+      /* 左右端口：先水平出线，再竖直转到汇合高度，最后水平接到汇合点 */
+      var ox = p1.x + d.x * lead;
+      pts = [p1, { x: ox, y: p1.y }, { x: ox, y: mj.y }, { x: mj.x, y: mj.y }];
+    } else {
+      var oy = p1.y + d.y * lead;
+      var sameSide = (d.y > 0) ? (mj.y >= oy - 2) : (mj.y <= oy + 2);
+      if (sameSide) {
+        pts = [p1, { x: p1.x, y: mj.y }, { x: mj.x, y: mj.y }];
+      } else {
+        pts = [p1, { x: p1.x, y: oy }, { x: mj.x, y: oy }, { x: mj.x, y: mj.y }];
+      }
+    }
+    return cleanPoints(pts);
+  }
+
+  /* 指针落在哪条流程线的竖直段上（用于建立汇合） */
+  function findMergeTarget(x, y, skipEdgeId, excludeNodeId) {
+    var best = null, bestD = 1e9;
+    for (var i = 0; i < edges.length; i++) {
+      var te = edges[i];
+      if (te.id === skipEdgeId) continue;
+      if (te.from === excludeNodeId || te.to === excludeNodeId) continue;
+      var g = null;
+      try { g = edgeGeometry(te); } catch (err) { g = null; }
+      if (!g || !g.pts) continue;
+      var segs = verticalSegsOf(g.pts);
+      for (var j = 0; j < segs.length; j++) {
+        var s = segs[j];
+        if (x < s.x - 14 || x > s.x + 14) continue;
+        if (y < s.y0 || y > s.y1) continue;
+        var dd = Math.abs(x - s.x);
+        if (dd < bestD) {
+          bestD = dd;
+          best = {
+            edge: te,
+            x: s.x,
+            y: (s.y1 - s.y0 > 12) ? clamp(y, s.y0 + 6, s.y1 - 6) : (s.y0 + s.y1) / 2
+          };
+        }
+      }
+    }
+    return bestD <= 14 ? best : null;
+  }
+
   function curveRoute(p1, d1, p2, d2) {
     var dist = Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2));
     var L = Math.min(clamp(dist * 0.45, 24, 150), Math.max(dist * 0.6, 10));
@@ -1417,22 +1533,71 @@
     var p2 = attachPoint(b, s.tp);
     var d1 = PORT_DIR[s.fp], d2 = PORT_DIR[s.tp];
     var mode = ed.mode || 'orth';
-    var d, pts, mid, handles = [];
+    var d, pts, mid, handles = [], merge = false;
 
-    if (mode === 'straight') {
-      pts = [p1, p2];
-      d = 'M' + r2(p1.x) + ',' + r2(p1.y) + ' L' + r2(p2.x) + ',' + r2(p2.y);
-      mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
-    } else if (mode === 'curve') {
-      var cr = curveRoute(p1, d1, p2, d2);
-      d = cr.d; mid = cr.mid; pts = [p1, mid, p2];
-    } else {
-      var or = orthRoute(p1, d1, p2, d2, ed.segOff || {});
-      pts = or.pts; handles = or.handles;
-      d = roundedPath(pts, 0);
-      mid = polylineMid(pts);
+    /* 汇合线：终点落在另一条流程线的竖直段中段，不经过目标图形端口 */
+    if (ed.mergeId) {
+      var te = findEdge(ed.mergeId);
+      if (te && te.id !== ed.id && te.from !== ed.from) {
+        var mj = mergeJunctionOn(te, +ed.mergeY || p2.y);
+        if (mj) {
+          var mr = applySegOff(mergePoints(a, s.fp, mj), ed.segOff || {});
+          /* 末段（贴着汇合点的水平段）单独标记：拖动时直接改汇合高度 */
+          if (mr.handles.length) mr.handles[mr.handles.length - 1].mergeLast = true;
+          pts = mr.pts; handles = mr.handles;
+          d = roundedPath(pts, 0);
+          mid = polylineMid(pts);
+          p2 = mj;
+          merge = true;
+        }
+      }
+      /* 主干线被删 / 改接：找不到竖直段就退回普通连线 */
     }
-    return { a: a, b: b, fp: s.fp, tp: s.tp, p1: p1, p2: p2, d: d, pts: pts, mid: mid, handles: handles, mode: mode };
+
+    if (!merge) {
+      if (mode === 'straight') {
+        pts = [p1, p2];
+        d = 'M' + r2(p1.x) + ',' + r2(p1.y) + ' L' + r2(p2.x) + ',' + r2(p2.y);
+        mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+      } else if (mode === 'curve') {
+        var cr = curveRoute(p1, d1, p2, d2);
+        d = cr.d; mid = cr.mid; pts = [p1, mid, p2];
+      } else {
+        var or = orthRoute(p1, d1, p2, d2, ed.segOff || {}, a);
+        pts = or.pts; handles = or.handles;
+        d = roundedPath(pts, 0);
+        mid = polylineMid(pts);
+      }
+    }
+    return { a: a, b: b, fp: s.fp, tp: s.tp, p1: p1, p2: p2, d: d, pts: pts, mid: mid, handles: handles, mode: mode, merge: merge };
+  }
+
+  /* 锁定的流程线在两端图形被删掉后，用删除前的位置继续显示 */
+  function frozenGeometry(ed) {
+    var f = ed && ed.frozen;
+    if (!f || !f.pts || f.pts.length < 2) return null;
+    return {
+      a: null, b: null,
+      fp: f.fp || ed.fromPort || 'bottom',
+      tp: f.tp || ed.toPort || 'top',
+      p1: f.pts[0], p2: f.pts[f.pts.length - 1],
+      d: roundedPath(f.pts, 0),
+      pts: f.pts, mid: polylineMid(f.pts),
+      handles: [], mode: ed.mode || 'orth', merge: false, frozen: true
+    };
+  }
+  function edgeRenderGeom(ed) {
+    return edgeGeometry(ed) || frozenGeometry(ed);
+  }
+  /* 记下这条线当前的位置（图形被删掉后仍按这个位置显示） */
+  function freezeEdge(ed) {
+    if (!ed || ed.frozen) return;
+    var g = edgeGeometry(ed);
+    if (!g) return;
+    ed.frozen = {
+      fp: g.fp, tp: g.tp,
+      pts: g.pts.map(function (p) { return { x: p.x, y: p.y }; })
+    };
   }
 
   /* =======================================================
@@ -1475,6 +1640,24 @@
     }
     return best;
   }
+  /* 指针是否真的落在图形本体（或圆点）上：只有落在图形上才连图形，
+     否则优先判断是否落在已有流程线的竖直段上（建立汇合），
+     和 flowchart/index.html 的落点判定保持一致 */
+  function nodeUnderPoint(x, y, excludeId) {
+    for (var i = nodes.length - 1; i >= 0; i--) {
+      var n = nodes[i];
+      if (n.id === excludeId) continue;
+      if (n.type === 'text') continue;
+      var hitPort = findPortAt(x, y, n);
+      if (hitPort) return { node: n, port: hitPort };
+      var pad = 4;
+      if (x >= n.x - pad && x <= n.x + n.w + pad &&
+          y >= n.y - pad && y <= n.y + n.h + pad) {
+        return { node: n, port: null };
+      }
+    }
+    return null;
+  }
   function findPortAt(x, y, n) {
     // 命中半径随缩放换算，缩小后依然好点中圆点
     var hit = PORT_HIT / Math.max(view.scale, 0.35);
@@ -1498,7 +1681,7 @@
   function nearEdgeAt(x, y, maxDist) {
     var best = null, bestDist = maxDist || 90;
     for (var i = 0; i < edges.length; i++) {
-      var g = edgeGeometry(edges[i]);
+      var g = edgeRenderGeom(edges[i]);
       if (!g) continue;
       for (var j = 0; j < g.pts.length - 1; j++) {
         var seg = sampleSegment(g.pts[j], g.pts[j+1], x, y);
@@ -1850,13 +2033,14 @@
   }
 
   function edgeSVG(ed) {
-    var g = edgeGeometry(ed);
+    var g = edgeRenderGeom(ed);
     if (!g) return '';
 
     var isSel = selected && selected.type === 'edge' && selected.id === ed.id;
     var color = ed.color || '#94a3b8';
     var w = isSel ? 3.2 : 2.6;
     var key = colorKey(isSel ? '#3b82f6' : color);
+    /* 汇合到已有流程线上的线也画箭头：箭头落在汇合点上，表示这条分支的走向 */
     var arrow = ed.arrow || 'end';
 
     var cls = 'edge';
@@ -1894,16 +2078,30 @@
       if (g.handles && g.handles.length) {
         g.handles.forEach(function (h) {
           s += '<g class="bend-handle" data-edge="' + ed.id + '" data-seg="' + h.seg +
-               '" data-axis="' + h.axis + '" title="拖动可移动这一段">' +
+               '" data-axis="' + h.axis + '"' +
+               (h.mergeLast ? ' data-merge-last="1"' : '') +
+               ' title="拖动可移动这一段">' +
                '<circle class="h" cx="' + r2(h.x) + '" cy="' + r2(h.y) + '" r="8" ' +
                'fill="#ffffff" stroke="#3b82f6" stroke-width="2.5"/>' +
                '<circle cx="' + r2(h.x) + '" cy="' + r2(h.y) + '" r="2.5" fill="#3b82f6"/></g>';
         });
       }
-      // 两端小方块：拖到别的圆点即可改接
-      var dv1 = PORT_DIR[g.fp], dv2 = PORT_DIR[g.tp];
-      s += endHandleSVG(ed.id, 'from', g.p1.x + dv1.x * 15, g.p1.y + dv1.y * 15);
-      s += endHandleSVG(ed.id, 'to', g.p2.x + dv2.x * 15, g.p2.y + dv2.y * 15);
+      // 两端小方块：拖到别的圆点即可改接（两端图形已删掉的锁定线不再提供）
+      if (!g.frozen) {
+        var dv1 = PORT_DIR[g.fp];
+        var tx = g.p2.x + PORT_DIR[g.tp].x * 15;
+        var ty = g.p2.y + PORT_DIR[g.tp].y * 15;
+        if (g.merge && g.pts && g.pts.length >= 2) {
+          /* 汇合线没有目标端口：终点方块沿最后一段方向摆到主干线外侧 */
+          var lp2 = g.pts[g.pts.length - 2], ln2 = g.pts[g.pts.length - 1];
+          var vx = ln2.x - lp2.x, vy = ln2.y - lp2.y;
+          var vl = Math.sqrt(vx * vx + vy * vy) || 1;
+          tx = g.p2.x + vx / vl * 15;
+          ty = g.p2.y + vy / vl * 15;
+        }
+        s += endHandleSVG(ed.id, 'from', g.p1.x + dv1.x * 15, g.p1.y + dv1.y * 15);
+        s += endHandleSVG(ed.id, 'to', tx, ty);
+      }
     }
     return s;
   }
@@ -1928,10 +2126,17 @@
       if (target) {
         // 起点用你拉出的那个圆点；终点：指到哪个圆点就用哪个，否则自动挑一个
         var tp = connect.targetPort || autoPorts(from, target)[1];
-        var or = orthRoute(p1, d1, portPos(target, tp), PORT_DIR[tp], 0);
+        var or = orthRoute(p1, d1, portPos(target, tp), PORT_DIR[tp], 0, from);
         d = roundedPath(or.pts, 0);
         targetHit = true;
       }
+    }
+
+    if (!targetHit && connect.mergeId && connect.mergeX != null) {
+      /* 预览：直接连到已有流程线的竖直段中段 */
+      var mp = mergePoints(from, connect.fromPort, { x: connect.mergeX, y: connect.mergeY });
+      d = roundedPath(mp, 0);
+      targetHit = true;
     }
 
     if (!targetHit) {
@@ -1959,7 +2164,8 @@
 
     return '<path d="' + d + '" fill="none" stroke="#3b82f6" stroke-width="2.6" ' +
            'stroke-dasharray="8 6" stroke-linecap="round" stroke-linejoin="round" ' +
-           'marker-end="url(#ar-3b82f6)" style="pointer-events:none"/>' +
+           'marker-end="url(#ar-3b82f6)" ' +
+           'style="pointer-events:none"/>' +
            '<circle cx="' + r2(connect.x) + '" cy="' + r2(connect.y) + '" r="4" ' +
            'fill="#3b82f6" opacity="0.7" style="pointer-events:none"/>';
   }
@@ -2009,7 +2215,7 @@
     for (var e = 0; e < edges.length; e++) {
       var ed = edges[e];
       if (!ed.label) continue;
-      var g = edgeGeometry(ed);
+      var g = edgeRenderGeom(ed);
       if (!g) continue;
       var lx = g.mid.x + (ed.labelDX || 0);
       var ly = g.mid.y + (ed.labelDY || 0);
@@ -2101,6 +2307,9 @@
     html += colorRow('edge', '颜色', EDGE_COLORS);
 
     html += '<div class="fmt-sep"></div>';
+    html += '<div class="fmt-row">' +
+            '<button class="fmt-btn wide" type="button" data-act="edge-lock" title="锁定后删除两端的图形，这条流程线仍会保留">🔒 锁定</button>' +
+            '</div>';
     html += '<div class="fmt-row">' +
             '<button class="fmt-btn wide" type="button" data-act="edge-flip" title="把这条线的起点和终点对调">⇄ 反转方向</button>' +
             '</div>';
@@ -2226,7 +2435,7 @@
     if (act === 'font-color' || act === 'node-color' || act === 'edge-color') closeColorPops();
 
     if (n && act !== 'edge-mode' && act !== 'edge-arrow' && act !== 'edge-dash' &&
-        act !== 'edge-color' && act !== 'edge-port') {
+        act !== 'edge-color' && act !== 'edge-port' && act !== 'edge-lock') {
       var patch = {};
       if (act === 'font-size') patch.fontSize = parseInt(val, 10);
       else if (act === 'font-family') patch.fontFamily = val;
@@ -2247,6 +2456,12 @@
         if (!!ed.dash !== dv) { ed.dash = dv; changed = true; }
       }
       else if (act === 'edge-color' && (ed.color || '#94a3b8') !== val) { ed.color = val; changed = true; }
+      else if (act === 'edge-lock') {
+        /* 锁定后删除两端的图形时，这条流程线保留在原地 */
+        ed.lock = !ed.lock;
+        if (!ed.lock) delete ed.frozen;
+        changed = true;
+      }
       else if (act === 'edge-port') {
         // 自动（跟着图形走）↔ 固定（钉在当前这个口）
         var nowAuto = (ed.fromMode !== 'fixed' && ed.toMode !== 'fixed');
@@ -2345,6 +2560,14 @@
         var autoNow = (ed.fromMode !== 'fixed' && ed.toMode !== 'fixed');
         portBtn.classList.toggle('active', autoNow);
         portBtn.textContent = autoNow ? '自动口' : '固定口';
+      }
+      var lockBtn = formatBar.querySelector('[data-act="edge-lock"]');
+      if (lockBtn) {
+        lockBtn.classList.toggle('active', !!ed.lock);
+        lockBtn.textContent = ed.lock ? '🔓 已锁定（点击解锁）' : '🔒 锁定';
+        lockBtn.setAttribute('title', ed.lock
+          ? '点击解锁（解锁后再删除两端的图形，流程线会一起删掉）'
+          : '锁定后删除两端的图形，这条流程线仍会保留');
       }
       var ecBtns = formatBar.querySelectorAll('[data-act="edge-color"]');
       var ecur = ed.color || '#94a3b8';
@@ -2489,8 +2712,14 @@
     if (!selected) return;
     if (selected.type === 'node') {
       var nid = selected.id;
+      /* 锁定的流程线先记下当前位置，图形删掉后仍原样保留 */
+      edges.forEach(function (ed) {
+        if ((ed.from === nid || ed.to === nid) && ed.lock) freezeEdge(ed);
+      });
       nodes = nodes.filter(function (n) { return n.id !== nid; });
-      edges = edges.filter(function (ed) { return ed.from !== nid && ed.to !== nid; });
+      edges = edges.filter(function (ed) {
+        return !((ed.from === nid || ed.to === nid) && !ed.lock);
+      });
     } else {
       var eid = selected.id;
       edges = edges.filter(function (ed) { return ed.id !== eid; });
@@ -2728,7 +2957,8 @@
     connect = {
       fromId: nodeId, fromPort: port,
       sx: p.x, sy: p.y, x: p.x, y: p.y,
-      targetNodeId: null, targetPort: null
+      targetNodeId: null, targetPort: null,
+      mergeId: null, mergeY: null, mergeX: null
     };
     selected = { type: 'node', id: nodeId };
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2753,10 +2983,14 @@
     e.stopPropagation();
   }
 
-  function startBendDrag(e, edgeId, seg, axis) {
+  function startBendDrag(e, edgeId, seg, axis, mergeLast) {
     var ed = findEdge(edgeId);
     if (!ed) return;
     if (!ed.segOff) ed.segOff = {};
+    var g = edgeGeometry(ed);
+    var bpts = (g && g.pts) || [];
+    var ln = bpts.length ? bpts[bpts.length - 1] : { x: 0, y: 0 };
+    var lp = bpts.length > 1 ? bpts[bpts.length - 2] : ln;
     var p = toCanvas(e);
     bendDrag = {
       edgeId: edgeId,
@@ -2764,6 +2998,10 @@
       axis: axis === 'x' ? 'x' : 'y',
       startX: p.x, startY: p.y,
       startOff: +ed.segOff[seg] || 0,
+      mergeLast: !!mergeLast,
+      segY: ln.y,
+      segX0: Math.min(lp.x, ln.x),
+      segX1: Math.max(lp.x, ln.x),
       moved: false
     };
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2790,6 +3028,7 @@
       fromId: fromId, fromPort: fromPort,
       sx: p.x, sy: p.y, x: p.x, y: p.y,
       targetNodeId: null, targetPort: null,
+      mergeId: null, mergeY: null, mergeX: null,
       rewire: { edgeId: edgeId, end: end }
     };
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2847,7 +3086,8 @@
     if (bendEl) {
       startBendDrag(e, bendEl.getAttribute('data-edge'),
                     parseInt(bendEl.getAttribute('data-seg'), 10),
-                    bendEl.getAttribute('data-axis'));
+                    bendEl.getAttribute('data-axis'),
+                    bendEl.getAttribute('data-merge-last') === '1');
       return;
     }
 
@@ -2947,6 +3187,36 @@
         var delta = bendDrag.axis === 'x'
           ? (q0.x - bendDrag.startX)
           : (q0.y - bendDrag.startY);
+        /* 汇合线末段上下拖：直接贴到别的流程线竖直段，不再补延长线 */
+        if (bendDrag.mergeLast && bendDrag.axis === 'y' && ed0.mergeId) {
+          var ny = bendDrag.segY + (q0.y - bendDrag.startY);
+          var hitM = null, hitD = 1e9;
+          for (var oi = 0; oi < edges.length; oi++) {
+            var oe = edges[oi];
+            if (oe === ed0 || oe.from === ed0.from || oe.to === ed0.from) continue;
+            var og = null;
+            try { og = edgeGeometry(oe); } catch (eO) { og = null; }
+            if (!og || !og.pts) continue;
+            var ovs = verticalSegsOf(og.pts);
+            for (var vi = 0; vi < ovs.length; vi++) {
+              var ov = ovs[vi];
+              if (ov.x < bendDrag.segX0 - 1 || ov.x > bendDrag.segX1 + 1) continue;
+              var cy = (ov.y1 - ov.y0 > 12) ? clamp(ny, ov.y0 + 6, ov.y1 - 6) : (ov.y0 + ov.y1) / 2;
+              var cd = Math.abs(cy - ny);
+              if (cd < hitD) { hitD = cd; hitM = { e: oe, y: cy }; }
+            }
+          }
+          if (hitM && hitD <= 8) {
+            ed0.mergeId = hitM.e.id;
+            ed0.mergeY = hitM.y;
+            ed0.to = hitM.e.to;
+            ed0.toPort = hitM.e.toPort;
+            delete ed0.segOff[bendDrag.seg];
+            bendDrag.moved = true;
+            scheduleRender();
+            return;
+          }
+        }
         ed0.segOff[bendDrag.seg] = bendDrag.startOff + delta;
         bendDrag.moved = true;
         scheduleRender();
@@ -2979,13 +3249,36 @@
       var q = toCanvas(e);
       connect.x = q.x;
       connect.y = q.y;
-      var target = nearNodeForConnect(q.x, q.y, connect.fromId);
-      if (target) {
+      /* 落点优先级（与 flowchart/index.html 一致）：
+         1) 精确落在图形本体 / 圆点上 → 连图形；
+         2) 落在已有流程线的竖直段上 → 建立汇合；
+         3) 靠近图形（90px 内）→ 吸附连图形；
+         4) 空白 → 新建下一步 */
+      var over = nodeUnderPoint(q.x, q.y, connect.fromId);
+      /* 改接「起点」时不能汇合：只有终点可以落到别的流程线上 */
+      var canMerge = !connect.rewire || connect.rewire.end === 'to';
+      var mhit = (!over && canMerge)
+        ? findMergeTarget(q.x, q.y, connect.rewire ? connect.rewire.edgeId : null, connect.fromId)
+        : null;
+      var target = (!over && !mhit) ? nearNodeForConnect(q.x, q.y, connect.fromId) : null;
+      if (over) {
+        connect.targetNodeId = over.node.id;
+        connect.targetPort = over.port;
+        connect.mergeId = null; connect.mergeY = null; connect.mergeX = null;
+      } else if (mhit) {
+        connect.targetNodeId = null;
+        connect.targetPort = null;
+        connect.mergeId = mhit.edge.id;
+        connect.mergeY = mhit.y;
+        connect.mergeX = mhit.x;
+      } else if (target) {
         connect.targetNodeId = target.id;
         connect.targetPort = findPortAt(q.x, q.y, target);
+        connect.mergeId = null; connect.mergeY = null; connect.mergeX = null;
       } else {
         connect.targetNodeId = null;
         connect.targetPort = null;
+        connect.mergeId = null; connect.mergeY = null; connect.mergeX = null;
       }
       scheduleRender();
     }
@@ -3081,7 +3374,7 @@
       }
     } else if (connect) {
       if (connect.rewire) {
-        // 改接：把这一端挂到新的图形 / 圆点上
+        // 改接：把这一端挂到新的图形 / 圆点上；也可以改接到别的流程线的竖直段
         var rw = connect.rewire;
         var red = findEdge(rw.edgeId);
         var tgt = connect.targetNodeId ? findNode(connect.targetNodeId) : null;
@@ -3096,9 +3389,24 @@
             if (!dup) {
               if (rw.end === 'to') { red.to = tgt.id; red.toPort = tp2; red.toMode = connect.targetPort ? 'fixed' : 'auto'; }
               else { red.from = tgt.id; red.fromPort = tp2; red.fromMode = connect.targetPort ? 'fixed' : 'auto'; }
+              // 改接回图形后不再走汇合
+              delete red.mergeId;
+              delete red.mergeY;
               red.segOff = {};
               pushHistory();
             }
+          }
+        } else if (red && src && !tgt && connect.mergeId && rw.end === 'to') {
+          // 终点改接到另一条流程线的竖直段中段
+          var rme = findEdge(connect.mergeId);
+          if (rme && rme.id !== red.id && rme.from !== red.from && rme.to !== red.from) {
+            red.to = rme.to;
+            red.toPort = rme.toPort;
+            red.toMode = 'fixed';
+            red.mergeId = rme.id;
+            red.mergeY = connect.mergeY;
+            red.segOff = {};
+            pushHistory();
           }
         }
       } else if (connect.targetNodeId) {
@@ -3111,6 +3419,22 @@
           if (ed) {
             ed.fromMode = 'fixed';
             ed.toMode = connect.targetPort ? 'fixed' : 'auto';
+            pushHistory();
+          }
+        }
+      } else if (connect.mergeId) {
+        // 拖到已有流程线的竖直段上 → 建立汇合线（不经过目标图形端口）
+        var mte = findEdge(connect.mergeId);
+        var mFrom = findNode(connect.fromId);
+        if (mte && mFrom && mte.to !== mFrom.id) {
+          var med = addEdge(connect.fromId, connect.fromPort, mte.to, mte.toPort);
+          if (med) {
+            med.fromMode = 'fixed';
+            med.toMode = 'fixed';
+            med.mode = 'orth';
+            med.mergeId = mte.id;
+            med.mergeY = connect.mergeY;
+            med.segOff = {};
             pushHistory();
           }
         }
@@ -4301,8 +4625,11 @@
              ' mode="' + thumbEsc(ed.mode || 'orth') + '" arrow="' + thumbEsc(ed.arrow || 'end') + '"' +
              ' dash="' + (ed.dash ? 1 : 0) + '" color="' + thumbEsc(ed.color || '#94a3b8') + '"' +
              ' bend="' + ((ed.segOff && ed.segOff[1]) || 0) + '" segs="' + thumbEsc(segs) +
+             '" merge="' + thumbEsc(ed.mergeId || '') + '" mergeY="' + r2(+ed.mergeY || 0) +
              '" fromMode="' + thumbEsc(ed.fromMode || 'auto') +
-             '" toMode="' + thumbEsc(ed.toMode || 'auto') + '">' +
+             '" toMode="' + thumbEsc(ed.toMode || 'auto') +
+             '" lock="' + (ed.lock ? 1 : 0) +
+             '" frozen="' + thumbEsc(frozenText(ed.frozen)) + '">' +
              '<label>' + thumbEsc(ed.label || '') + '</label></edge>');
     });
     L.push('</fcModel>');
@@ -4327,6 +4654,21 @@
       if (k >= 1 && isFinite(v) && v) out[k] = v;
     });
     return out;
+  }
+  /* 锁定线的固定折点 <-> 存档文本，例如 "632,562 662,562 662,228 560,228" */
+  function frozenText(f) {
+    if (!f || !f.pts || f.pts.length < 2) return '';
+    return f.pts.map(function (p) { return r2(p.x) + ',' + r2(p.y); }).join(' ');
+  }
+  function parseFrozenText(s, fp, tp) {
+    if (!s) return null;
+    var pts = [];
+    s.trim().split(/\s+/).forEach(function (pair) {
+      var a = pair.split(',');
+      var x = parseFloat(a[0]), y = parseFloat(a[1]);
+      if (isFinite(x) && isFinite(y)) pts.push({ x: x, y: y });
+    });
+    return pts.length >= 2 ? { fp: fp, tp: tp, pts: pts } : null;
   }
   function parseFcXml(raw) {
     var doc;
@@ -4369,7 +4711,12 @@
         mode: b.getAttribute('mode') || 'orth', arrow: b.getAttribute('arrow') || 'end',
         dash: fcNum(b.getAttribute('dash')) !== 0, color: b.getAttribute('color') || '#94a3b8',
         segOff: segOff,
-        fromMode: b.getAttribute('fromMode') || 'auto', toMode: b.getAttribute('toMode') || 'auto'
+        mergeId: b.getAttribute('merge') || null,
+        mergeY: fcNum(b.getAttribute('mergeY')),
+        fromMode: b.getAttribute('fromMode') || 'auto', toMode: b.getAttribute('toMode') || 'auto',
+        lock: b.getAttribute('lock') === '1',
+        frozen: parseFrozenText(b.getAttribute('frozen'),
+          b.getAttribute('fromPort') || 'bottom', b.getAttribute('toPort') || 'top')
       });
     }
     return d;
