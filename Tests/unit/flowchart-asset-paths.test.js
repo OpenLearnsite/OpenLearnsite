@@ -242,9 +242,10 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(nm).toBeGreaterThan(mm);
 
     // 判断框左右端口向上连线：先沿端口方向出线，绕到出发图形外侧再进目标，
-    // 中段不折回穿过判断框本体
-    expect(cartoon).toContain('目标落在端口后方（左右方向相反且间距不够）');
+    // 中段不折回穿过判断框本体；约束不冲突（上下相邻）时仍走直线
+    expect(cartoon).toContain('两端约束冲突，中段落回出发端口后方');
     expect(cartoon).toContain('var byY = (p2.y < p1.y) ? srcNode.y - 26 : srcNode.y + srcNode.h + 26;');
+    expect(cartoon).toContain('var backV = (d1.y > 0 && midY < p1.y) || (d1.y < 0 && midY > p1.y);');
     expect(cartoon).toContain('orthRoute(p1, d1, p2, d2, ed.segOff || {}, a)');
     expect(cartoon).toContain('orthRoute(p1, d1, portPos(target, tp), PORT_DIR[tp], 0, from)');
   });
@@ -635,7 +636,7 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     // 找主干线的竖直段与汇合点
     expect(standard).toContain('function verticalSegs(pts)');
     expect(standard).toContain('function mergeJunction(te,wy,wx)');
-    expect(standard).toContain('function mergePts(a,fromPort,J)');
+    expect(standard).toContain('function mergePts(a,fromPort,J,depth)');
 
     // 汇合边只画到汇合点，末端同样画箭头；主干线被删 / 改接时退回普通连线
     expect(standard).toContain('if(e.mergeId){');
@@ -656,5 +657,62 @@ describe('流程图画板的脚本路径：/flowchart/ 与 /student/ 两种打�
     expect(standard).toContain("st+='fcMerge='");
     expect(standard).toContain("var fmg=mxProp(st,'fcMerge');");
     expect(standard).toContain('e.mergeId=tm.id;e.mergeY=e._mergeY||0;');
+  });
+
+  it('循环回边汇合到判断框上方的流程线，不直接戳判断框端点', () => {
+    const standard = fs.readFileSync('flowchart/index.html', 'utf8');
+
+    // 回边走 T 型汇合：mergeId 指向「进入判断框」的那条线，落点在主干线竖直段的中点
+    expect(standard).toContain('function edBack(a,fp,dec,trunk,label){');
+    expect(standard).toContain('be.mergeId=trunk.id;be.mergeY=trunkMidY(trunk,dec);');
+    expect(standard).toContain('return Math.round((N[i].y+N[i].h+dec.y)/2);');
+    expect(standard).toContain("return exits.map(function(p){return ed(p.node,p.port,node,'top',p.label);});");
+
+    // while / for-in / for-range 三种循环都用汇合回边
+    expect(standard).toContain('var ins=connectAll(exits,D);');
+    expect(standard).toContain('b.exits.forEach(function(p){edBack(p.node,p.port,D,trunk,p.label);});');
+    expect(standard).toContain('ib.exits.forEach(function(p){edBack(p.node,p.port,iD,iTrunk,p.label);});');
+    expect(standard).toContain("edBack(fIncr,'bottom',fD,fTrunk);");
+
+    // 回边车道放在所有图形外侧，和图形保持 30px；嵌套循环各走各的车道
+    expect(standard).toContain('var MERGE_CLEAR=30;');
+    expect(standard).toContain('function laneBounds(y0,y1)');
+    expect(standard).toContain('var off=MERGE_CLEAR+26*(maxLoopNest()-(depth||0));');
+    expect(standard).toContain('var lanes=(S.x<=J.x)?[b.minX-off,b.maxX+off]:[b.maxX+off,b.minX-off];');
+    expect(standard).toContain('mergePts(a,e.fromPort,mj,(dn&&dn.nest)||0)');
+    // 主干线被端点短段切开的几截接成一整条，汇合点才落在中间
+    expect(standard).toContain('out.splice(j,1);changed=true;break;');
+    // 循环判断框前多留 20px，汇合点到上下图形都有 30px
+    expect(standard).toContain('LOOP_TAIL=40,LOOP_DROP=20;');
+    expect(standard).toContain('y+=LOOP_DROP;');
+    expect(standard).toContain('y+fn0.h+GAP+LOOP_DROP');
+  });
+
+  it('卡通画板顶部「自动对齐」右侧有示例下拉，可载入顺序 / 分支 / 循环三个示例', () => {
+    const cartoon = fs.readFileSync('flowchart/cartoon.html', 'utf8');
+
+    // 位置：紧挨在「自动对齐」右侧
+    expect(cartoon.indexOf('id="btn-snap"')).toBeLessThan(cartoon.indexOf('id="exampleSelect"'));
+    expect(cartoon.indexOf('id="exampleSelect"')).toBeLessThan(cartoon.indexOf('id="btn-run"'));
+    expect(cartoon).toContain('<select class="example-select" id="exampleSelect"');
+    expect(cartoon).toContain('<option value="sequence">顺序结构</option>');
+    expect(cartoon).toContain('<option value="branch">分支结构</option>');
+    expect(cartoon).toContain('<option value="loop">循环结构</option>');
+
+    // 三个示例的图形与连线与 fix/liu.html 一致
+    expect(cartoon).toContain('var EXAMPLES = {');
+    expect(cartoon).toContain('function buildExample(key)');
+    expect(cartoon).toContain('function loadExample(key)');
+    expect(cartoon).toContain("var s2 = N('process', CX, 160, '起床');");
+    expect(cartoon).toContain("E(b3, 'left', b4, 'top', '是', 30, -18);");
+    expect(cartoon).toContain("E(b3, 'right', b5, 'top', '否', -30, -18);");
+    expect(cartoon).toContain("E(l3, 'left', l2, 'left', '否', -42, 0);");
+    // 循环结构的「否」汇合到「开始 → 做一道题」竖线高处，从上方落进上方图形
+    expect(cartoon).toContain('if (back && trunk) { back.mergeId = trunk.id; back.mergeY = l2.y - 26; }');
+
+    // 载入示例前会确认替换画布，载入后重置历史并居中
+    expect(cartoon).toContain("!confirm('载入「' + ex.name + '」示例会替换当前画布，继续吗？')");
+    expect(cartoon).toContain('centerContent();');
+    expect(cartoon).toContain("exampleSelect.addEventListener('change'");
   });
 });

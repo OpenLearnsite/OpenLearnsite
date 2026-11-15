@@ -1217,7 +1217,8 @@ function edgeRoute(e){
     if(te&&te.id!==e.id&&te.from!==e.from){
       var mj=mergeJunction(te,e.mergeY,null);
       if(mj){
-        var mpts=mergePts(a,e.fromPort,mj);
+        var dn=nodeById(e.to);
+        var mpts=mergePts(a,e.fromPort,mj,(dn&&dn.nest)||0);
         /* 和普通流程线一样：每段中点可拖动，末段始终留在汇合点上 */
         var mr=applySegOffsets(mpts,e.segOff||{});
         /* 末段（贴着汇合点的水平段）单独标记：拖动时直接改汇合高度 */
@@ -1262,13 +1263,29 @@ function edgeD(e){
 /* ---------- 连到已有流程线的竖直段（T 型汇合） ---------- */
 var mergeGuard=0;
 function verticalSegs(pts){
-  var out=[],i,p,q,y0,y1;
+  var out=[],i,p,q,y0,y1,j,o,s;
   for(i=0;i<pts.length-1;i++){
     p=pts[i];q=pts[i+1];
     if(Math.abs(p.x-q.x)>0.5)continue;
     y0=Math.min(p.y,q.y);y1=Math.max(p.y,q.y);
     if(y1-y0<14)continue;
     out.push({x:p.x,y0:y0,y1:y1});
+  }
+  /* 同一条竖直线上被端点短段切开的几截接起来，算作一整条：
+     汇合点才能落在整条主干线的中间，而不是被挤到判断框上沿附近 */
+  var changed=true;
+  while(changed){
+    changed=false;
+    for(i=0;i<out.length&&!changed;i++){
+      for(j=i+1;j<out.length;j++){
+        o=out[i];s=out[j];
+        if(Math.abs(o.x-s.x)>0.5)continue;
+        if(s.y0<=o.y1+0.6&&s.y1>=o.y0-0.6){
+          o.y0=Math.min(o.y0,s.y0);o.y1=Math.max(o.y1,s.y1);
+          out.splice(j,1);changed=true;break;
+        }
+      }
+    }
   }
   return out;
 }
@@ -1292,23 +1309,57 @@ function mergeJunction(te,wy,wx){
     if(d<bestD){bestD=d;best=s;}
   }
   if(!best)return null;
-  return {x:best.x,y:Math.min(best.y1-6,Math.max(best.y0+6,wy))};
+  /* 目标高度落在竖直段两端太近时，改取这一段的中点：
+     主干线拐弯的场合也能汇合到「中间位置」，不会贴着拐角 */
+  var ly=wy;
+  if(wy<best.y0+8||wy>best.y1-8)ly=(wx==null)?((best.y0+best.y1)/2):wy;
+  return {x:best.x,y:Math.min(best.y1-6,Math.max(best.y0+6,ly))};
 }
-/* 从出发点画到汇合点：先出线，再竖直走，最后水平接上主干线的竖直段 */
-function mergePts(a,fromPort,J){
+/* 汇合线（回边）的车道：放在所有图形外侧，和图形至少隔 30px；
+   嵌套循环按层数错开车道：内层贴近图形，外层逐层外扩，内外一眼能分清 */
+var MERGE_CLEAR=30;
+function nodesBounds(){
+  var minX=1e9,maxX=-1e9,i,n;
+  for(i=0;i<nodes.length;i++){n=nodes[i];if(n.x<minX)minX=n.x;if(n.x+n.w>maxX)maxX=n.x+n.w;}
+  return {minX:minX,maxX:maxX};
+}
+/* 流程图里循环判断框处在的最深嵌套层：用来决定外层回边还要再往外让几条车道 */
+function maxLoopNest(){
+  var d=0,i,n;
+  for(i=0;i<nodes.length;i++){n=nodes[i];if(n.type==='decision'&&n.loopTok&&n.nest>d)d=n.nest;}
+  return d;
+}
+/* 回边竖直车道只经过 [y0,y1] 这段高度：取这段高度附近图形的外边界，
+   没必要为更上 / 更下的图形把车道拉得很远 */
+function laneBounds(y0,y1){
+  var minX=1e9,maxX=-1e9,i,n;
+  for(i=0;i<nodes.length;i++){
+    n=nodes[i];
+    if(n.y+n.h<y0-MERGE_CLEAR||n.y>y1+MERGE_CLEAR)continue;
+    if(n.x<minX)minX=n.x;
+    if(n.x+n.w>maxX)maxX=n.x+n.w;
+  }
+  if(minX>maxX)return nodesBounds();
+  return {minX:minX,maxX:maxX};
+}
+/* 从出发点画到汇合点：先出线，再从所有图形外侧的竖直车道走上去，
+   最后水平接上主干线的竖直段；不穿过任何图形 */
+function mergePts(a,fromPort,J,depth){
   var pa=portPos(a,fromPort);
   var s=16+((fromPort==='left'||fromPort==='right')?((a.type==='decision')?24:0)+26*nestDepth(a):0);
   var S={x:pa.x+PORT_OUT[fromPort][0]*s,y:pa.y+PORT_OUT[fromPort][1]*s};
-  var laneX=S.x;
-  if(Math.abs(laneX-J.x)<1)laneX=J.x+(S.x<=J.x?-40:40);
-  var pts=[pa,S,{x:laneX,y:S.y},{x:laneX,y:J.y},{x:J.x,y:J.y}];
+  var b=laneBounds(Math.min(S.y,J.y),Math.max(S.y,J.y));
+  /* 越深的循环回边越贴近图形，外层回边再往外让，避免内外两条车道叠在一起 */
+  var off=MERGE_CLEAR+26*(maxLoopNest()-(depth||0));
+  var lanes=(S.x<=J.x)?[b.minX-off,b.maxX+off]:[b.maxX+off,b.minX-off];
   var skip={};skip[a.id]=1;
-  if(pathHits(pts.slice(1),skip)){
-    var altX=J.x+(S.x<=J.x?-40:40);
-    var alt=[pa,S,{x:altX,y:S.y},{x:altX,y:J.y},{x:J.x,y:J.y}];
-    if(!pathHits(alt.slice(1),skip))pts=alt;
+  var fallback=null,pts,i;
+  for(i=0;i<lanes.length;i++){
+    pts=[pa,S,{x:lanes[i],y:S.y},{x:lanes[i],y:J.y},{x:J.x,y:J.y}];
+    if(!fallback)fallback=pts;
+    if(!pathHits(pts.slice(1),skip))return pts;
   }
-  return pts;
+  return fallback;
 }
 function labelColor(txt){
   if(/^是/.test(txt))return {bg:'#dcfce7',bd:'#86efac',fg:'#15803d'};
@@ -1790,7 +1841,8 @@ svg.addEventListener('pointermove',function(ev){
     }else if(drag.hoverEdgeId){
       var teD=edgeById(drag.hoverEdgeId);
       var mjD=teD?mergeJunction(teD,drag.hoverMergeY,null):null;
-      d=mjD?roundedOrtho(mergePts(a,drag.port,mjD),0):('M '+p1.x+' '+p1.y+' L '+w.x+' '+w.y);
+      var tnD=teD?nodeById(teD.to):null;
+      d=mjD?roundedOrtho(mergePts(a,drag.port,mjD,(tnD&&tnD.nest)||0),0):('M '+p1.x+' '+p1.y+' L '+w.x+' '+w.y);
     }else{
       d='M '+p1.x+' '+p1.y+' L '+w.x+' '+w.y;
     }
@@ -3026,15 +3078,32 @@ function buildChartFromItems(items){
     var e={id:nid('ce'),from:a.id,fromPort:fp,to:b.id,toPort:tp};
     if(label)e.label=label;
     E.push(e);
+    return e;
   }
   function connectAll(exits,node){
-    exits.forEach(function(p){ed(p.node,p.port,node,'top',p.label);});
+    return exits.map(function(p){return ed(p.node,p.port,node,'top',p.label);});
+  }
+  /* 循环回边：不直接戳到判断框端点，而是汇合到判断框上方那条流程线的竖直段，
+     再由主干线从上方落进判断框（和手动画线时的 T 型汇合一致） */
+  function edBack(a,fp,dec,trunk,label){
+    var be=ed(a,fp,dec,'top',label);
+    if(be&&trunk){be.mergeId=trunk.id;be.mergeY=trunkMidY(trunk,dec);}
+    return be;
+  }
+  /* 汇合点取主干线竖直段的中点（从上方图形底部到判断框上沿的中间），
+     而不是紧贴判断框上沿 */
+  function trunkMidY(trunk,dec){
+    var i;
+    for(i=0;i<N.length;i++){
+      if(N[i].id===trunk.from)return Math.round((N[i].y+N[i].h+dec.y)/2);
+    }
+    return dec.y-20;
   }
   function decText(cond){
     var c=String(cond).trim().replace(/[?？\s]+$/,'');
     return (c||'条件')+' ?';
   }
-  var GAP=42,BRANCH_GAP=54,COL=175,LOOP_TAIL=40;   /* LOOP_TAIL：循环块底部多留空间，回边与「否」分支才不会挤在中线上 */
+  var GAP=42,BRANCH_GAP=54,COL=175,LOOP_TAIL=40,LOOP_DROP=20;   /* LOOP_TAIL：循环块底部多留空间，回边与「否」分支才不会挤在中线上；LOOP_DROP：判断框前多留 20px，回边汇合到主干线中间时离上下图形都有 30px */
   function layoutItem(it,cx,y,exits,nest,loop){
     if(it.kind==='stmt'&&(it.brk||it.cont)){
       /* break / continue：单独画成处理框，运行时直接跳到所属循环的出口或条件 */
@@ -3063,16 +3132,18 @@ function buildChartFromItems(items){
       return {entry:n,exits:[{node:n,port:'bottom'}],bottom:y+n.h};
     }
     if(it.kind==='while'){
+      y+=LOOP_DROP;   /* 判断框前多留一点：回边汇合到主干线中间时，离上下图形都能保持 30px */
       var D=nd('decision',cx,y,decText(it.cond),nest);
       if(it.no)D.srcLine=it.no;
-      connectAll(exits,D);
+      var ins=connectAll(exits,D);
+      var trunk=ins.length?ins[ins.length-1]:null;
       var bottom=y+D.h;
       var wctx={kind:'while',dec:D,incr:null,tok:'L'+(seq++)};
       D.loopTok=wctx.tok;               /* 循环标记：break / continue 和存档都靠它找到所属循环 */
       if(it.body.length){
         var b=layoutBlock(it.body,cx,y+D.h+BRANCH_GAP,[],nest+1,wctx);
         ed(D,'bottom',b.entry,'top','是');
-        b.exits.forEach(function(p){ed(p.node,p.port,D,'left',p.label);});
+        b.exits.forEach(function(p){edBack(p.node,p.port,D,trunk,p.label);});
         bottom=Math.max(bottom,b.bottom);
       }else{
         ed(D,'bottom',D,'left','是');
@@ -3081,16 +3152,18 @@ function buildChartFromItems(items){
     }
     if(it.kind==='iter'){
       /* 迭代 for：判断框「还有元素?」+ 循环体，回边绕回判断框，和 while 同形 */
+      y+=LOOP_DROP;
       var iD=nd('decision',cx,y,'还有元素（'+it.src+'）?',nest);
       if(it.no)iD.srcLine=it.no;
       iD.loopTok='L'+(seq++);
       iD.iterInfo={targets:it.targets,src:it.src,tok:iD.loopTok};   /* 运行时用 tok 记住迭代器 */
-      connectAll(exits,iD);
+      var iIns=connectAll(exits,iD);
+      var iTrunk=iIns.length?iIns[iIns.length-1]:null;
       var bottomI=y+iD.h;
       if(it.body.length){
         var ib=layoutBlock(it.body,cx,y+iD.h+BRANCH_GAP,[],nest+1,{kind:'iter',dec:iD,incr:null,tok:iD.loopTok});
         ed(iD,'bottom',ib.entry,'top','是');
-        ib.exits.forEach(function(p){ed(p.node,p.port,iD,'left',p.label);});
+        ib.exits.forEach(function(p){edBack(p.node,p.port,iD,iTrunk,p.label);});
         bottomI=Math.max(bottomI,ib.bottom);
       }else{
         ed(iD,'bottom',iD,'left','是');
@@ -3102,9 +3175,9 @@ function buildChartFromItems(items){
       var fn0=nd('process',cx,y,it.v+' = '+it.start,nest);
       if(it.no)fn0.srcLine=it.no;
       connectAll(exits,fn0);
-      var fD=nd('decision',cx,y+fn0.h+GAP,it.v+' '+it.op+' '+it.stop+' ?',nest);
+      var fD=nd('decision',cx,y+fn0.h+GAP+LOOP_DROP,it.v+' '+it.op+' '+it.stop+' ?',nest);
       fD.loopTok='L'+(seq++);
-      ed(fn0,'bottom',fD,'top');
+      var fTrunk=ed(fn0,'bottom',fD,'top');
       var fctx={kind:'for',dec:fD,incr:null,tok:fD.loopTok};
       var fb=layoutBlock(it.body,cx,fD.y+fD.h+BRANCH_GAP,[],nest+1,fctx);
       ed(fD,'bottom',fb.entry,'top','是');
@@ -3112,7 +3185,7 @@ function buildChartFromItems(items){
       fctx.incr=fIncr;
       fIncr.loopTok=fctx.tok;fIncr.loopInc=true;   /* continue 跳到自增框 */
       fb.exits.forEach(function(p){ed(p.node,p.port,fIncr,'top',p.label);});
-      ed(fIncr,'bottom',fD,'left');
+      edBack(fIncr,'bottom',fD,fTrunk);
       var finfo={v:it.v,start:it.start,stop:it.stop,step:it.step,op:it.op,tok:fTok};
       fn0.forInfo=finfo;fD.forInfo=finfo;fIncr.forInfo=finfo;
       return {entry:fn0,exits:[{node:fD,port:'right',label:'否'}],bottom:fIncr.y+fIncr.h+LOOP_TAIL};

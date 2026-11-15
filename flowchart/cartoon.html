@@ -21,7 +21,7 @@
     padding:0 16px;background:#fff;border-bottom:2px solid #e2e8f0;
     box-shadow:0 1px 3px rgba(15,23,42,.05);z-index:5;
   }
-  .brand{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:800;letter-spacing:.5px;}
+  .brand{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:800;letter-spacing:.5px;flex:none;white-space:nowrap;}
   .brand .logo{font-size:21px;}
   .brand .sub{font-size:12px;font-weight:600;color:#94a3b8;margin-left:4px;}
   .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;row-gap:6px;}
@@ -41,6 +41,13 @@
     border-color:#38bdf8;color:#0369a1;
   }
   .btn.on:hover:not(:disabled){border-color:#0284c7;background:linear-gradient(135deg,#bae6fd,#7dd3fc);}
+  .example-select{
+    height:36px;padding:0 8px;border-radius:10px;border:2px solid #e2e8f0;
+    background:#fff;font-size:13.5px;font-weight:700;color:#334155;
+    cursor:pointer;font-family:inherit;max-width:126px;transition:all .15s ease;
+  }
+  .example-select:hover{border-color:#94a3b8;background:#f8fafc;}
+  .example-select:focus{outline:none;border-color:#6366f1;}
   .btn.run{
     background:linear-gradient(135deg,#22c55e,#16a34a);
     border-color:#16a34a;color:#fff;
@@ -664,6 +671,12 @@
     </div>
     <div class="actions">
       <button class="btn on" id="btn-snap" title="拖动图形时自动吸附对齐"><span class="ic">🧲</span><span class="label">自动对齐</span></button>
+      <select class="example-select" id="exampleSelect" title="快速载入一个经典示例">
+        <option value="">📚 示例</option>
+        <option value="sequence">顺序结构</option>
+        <option value="branch">分支结构</option>
+        <option value="loop">循环结构</option>
+      </select>
       <button class="btn run" id="btn-run"><span class="ic">▶</span><span class="label">运行流程图</span></button>
       <button class="btn" id="btn-tidy" title="一键把画布上的图形排整齐（学生手画歪了也能救）"><span class="ic">🧹</span><span class="label">一键排版</span></button>
       <button class="btn" id="btn-undo" disabled><span class="ic">↶</span><span class="label">撤销</span></button>
@@ -1003,6 +1016,7 @@
   var btnImport = document.getElementById('btn-import');
   var runTitle = document.getElementById('runTitle');
   var btnClear = document.getElementById('btn-clear');
+  var exampleSelect = document.getElementById('exampleSelect');
 
   /* =======================================================
    *  工具函数
@@ -1210,11 +1224,17 @@
     var pts = [{ x: p1.x, y: p1.y }];
 
     if (startH && endH) {
-      /* 目标落在端口后方（左右方向相反且间距不够）：中段无法直接折过去，
-         改为「先沿端口方向出线 → 绕到出发图形外侧 → 从目标端口进入」，
-         避免横段折回穿过出发图形（如判断框左右端口向上连线） */
-      var backH = (d1.x > 0 && d2.x < 0 && p2.x < p1.x + lead * 2) ||
-                  (d1.x < 0 && d2.x > 0 && p2.x > p1.x - lead * 2);
+      var midX;
+      if (d1.x === d2.x) midX = d1.x > 0 ? Math.max(p1.x, p2.x) + lead : Math.min(p1.x, p2.x) - lead;
+      else midX = (p1.x + p2.x) / 2;
+      if (d1.x > 0) midX = Math.max(midX, p1.x + lead);
+      if (d1.x < 0) midX = Math.min(midX, p1.x - lead);
+      if (d2.x > 0) midX = Math.max(midX, p2.x + lead);
+      if (d2.x < 0) midX = Math.min(midX, p2.x - lead);
+      /* 两端约束冲突，中段落回出发端口后方：改为「先沿端口方向出线 →
+         绕到出发图形外侧 → 从目标端口进入」，避免横段折回穿过出发图形
+         （如判断框左右端口向上连线）；约束不冲突时保持普通折线 */
+      var backH = (d1.x > 0 && midX < p1.x) || (d1.x < 0 && midX > p1.x);
       if (backH && srcNode) {
         var outX = p1.x + d1.x * lead;
         var inX = p2.x + d2.x * 16;
@@ -1222,19 +1242,19 @@
         pts.push({ x: outX, y: p1.y }, { x: outX, y: byY },
                  { x: inX, y: byY }, { x: inX, y: p2.y });
       } else {
-        var midX;
-        if (d1.x === d2.x) midX = d1.x > 0 ? Math.max(p1.x, p2.x) + lead : Math.min(p1.x, p2.x) - lead;
-        else midX = (p1.x + p2.x) / 2;
-        if (d1.x > 0) midX = Math.max(midX, p1.x + lead);
-        if (d1.x < 0) midX = Math.min(midX, p1.x - lead);
-        if (d2.x > 0) midX = Math.max(midX, p2.x + lead);
-        if (d2.x < 0) midX = Math.min(midX, p2.x - lead);
         pts.push({ x: midX, y: p1.y }, { x: midX, y: p2.y });
       }
     } else if (!startH && !endH) {
-      /* 上下方向相反且间距不够：同样绕到出发图形外侧，不折回穿过图形 */
-      var backV = (d1.y > 0 && d2.y < 0 && p2.y < p1.y + lead * 2) ||
-                  (d1.y < 0 && d2.y > 0 && p2.y > p1.y - lead * 2);
+      var midY;
+      if (d1.y === d2.y) midY = d1.y > 0 ? Math.max(p1.y, p2.y) + lead : Math.min(p1.y, p2.y) - lead;
+      else midY = (p1.y + p2.y) / 2;
+      if (d1.y > 0) midY = Math.max(midY, p1.y + lead);
+      if (d1.y < 0) midY = Math.min(midY, p1.y - lead);
+      if (d2.y > 0) midY = Math.max(midY, p2.y + lead);
+      if (d2.y < 0) midY = Math.min(midY, p2.y - lead);
+      /* 同理：约束冲突时才绕行；上下相邻的两个图形直接走直线，
+         不再因为间距小而被误判成「目标在端口后方」 */
+      var backV = (d1.y > 0 && midY < p1.y) || (d1.y < 0 && midY > p1.y);
       if (backV && srcNode) {
         var outY = p1.y + d1.y * lead;
         var inY = p2.y + d2.y * 16;
@@ -1242,13 +1262,6 @@
         pts.push({ x: p1.x, y: outY }, { x: byX, y: outY },
                  { x: byX, y: inY }, { x: p2.x, y: inY });
       } else {
-        var midY;
-        if (d1.y === d2.y) midY = d1.y > 0 ? Math.max(p1.y, p2.y) + lead : Math.min(p1.y, p2.y) - lead;
-        else midY = (p1.y + p2.y) / 2;
-        if (d1.y > 0) midY = Math.max(midY, p1.y + lead);
-        if (d1.y < 0) midY = Math.min(midY, p1.y - lead);
-        if (d2.y > 0) midY = Math.max(midY, p2.y + lead);
-        if (d2.y < 0) midY = Math.min(midY, p2.y - lead);
         pts.push({ x: p1.x, y: midY }, { x: p2.x, y: midY });
       }
     } else if (startH && !endH) {
@@ -2749,6 +2762,108 @@
     pushHistory();
     render();
     toast('画布已经清空啦～');
+  }
+
+  /* =======================================================
+   *  示例案例（顺序 / 分支 / 循环，来自 fix/liu.html）
+   * ======================================================= */
+  var EXAMPLES = {
+    sequence: { name: '顺序结构' },
+    branch:   { name: '分支结构' },
+    loop:     { name: '循环结构' }
+  };
+
+  function buildExample(key) {
+    nodes = [];
+    edges = [];
+    idCounter = 1;
+
+    function N(type, cx, cy, text) {
+      var def = NODE_DEFS[type];
+      var node = {
+        id: uid('n'),
+        type: type,
+        x: cx - def.w / 2,
+        y: cy - def.h / 2,
+        w: def.w,
+        h: def.h,
+        text: text,
+        fontSize: DEFAULT_FONT_SIZE,
+        fontWeight: 700,
+        fontStyle: 'normal',
+        fontColor: (def.shape === 'text') ? '#334155' : '#ffffff'
+      };
+      nodes.push(node);
+      return node;
+    }
+    /* 示例用固定端口，保持经典画法 */
+    function E(from, fp, to, tp, label, dx, dy) {
+      var ed = addEdge(from.id, fp, to.id, tp, label, dx, dy);
+      if (ed) { ed.fromPort = fp; ed.toPort = tp; ed.fromMode = 'fixed'; ed.toMode = 'fixed'; }
+      return ed;
+    }
+
+    var CX = 360;
+
+    if (key === 'sequence') {
+      var s1 = N('start', CX, 60, '开始');
+      var s2 = N('process', CX, 160, '起床');
+      var s3 = N('process', CX, 265, '洗脸刷牙');
+      var s4 = N('process', CX, 370, '吃早餐');
+      var s5 = N('process', CX, 475, '背书包');
+      var s6 = N('start', CX, 580, '去上学');
+      E(s1, 'bottom', s2, 'top');
+      E(s2, 'bottom', s3, 'top');
+      E(s3, 'bottom', s4, 'top');
+      E(s4, 'bottom', s5, 'top');
+      E(s5, 'bottom', s6, 'top');
+    }
+    else if (key === 'branch') {
+      var b1 = N('start', CX, 55, '开始');
+      var b2 = N('process', CX, 150, '看窗外天气');
+      var b3 = N('decision', CX, 275, '下雨了吗？');
+      var b4 = N('process', CX - 175, 435, '带雨伞');
+      var b5 = N('process', CX + 175, 435, '不带雨伞');
+      var b6 = N('process', CX, 555, '去上学');
+      var b7 = N('start', CX, 655, '结束');
+      E(b1, 'bottom', b2, 'top');
+      E(b2, 'bottom', b3, 'top');
+      E(b3, 'left', b4, 'top', '是', 30, -18);
+      E(b3, 'right', b5, 'top', '否', -30, -18);
+      E(b4, 'bottom', b6, 'left');
+      E(b5, 'bottom', b6, 'right');
+      E(b6, 'bottom', b7, 'top');
+    }
+    else if (key === 'loop') {
+      var l1 = N('start', CX, 60, '开始');
+      var l2 = N('process', CX, 175, '做一道题');
+      var l3 = N('decision', CX, 320, '做完了吗？');
+      var l4 = N('start', CX, 470, '结束');
+      var trunk = E(l1, 'bottom', l2, 'top');
+      E(l2, 'bottom', l3, 'top');
+      E(l3, 'bottom', l4, 'top', '是', 36, 0);
+      /* 「否」回到上方图形：汇合到「开始 → 做一道题」这条竖线的高处，
+         再从上方落进「做一道题」，不贴到图形左边 */
+      var back = E(l3, 'left', l2, 'left', '否', -42, 0);
+      if (back && trunk) { back.mergeId = trunk.id; back.mergeY = l2.y - 26; }
+    }
+  }
+
+  function loadExample(key) {
+    var ex = EXAMPLES[key];
+    if (!ex) return;
+    if ((nodes.length || edges.length) &&
+        !confirm('载入「' + ex.name + '」示例会替换当前画布，继续吗？')) return;
+    stopRun();
+    selected = null;
+    buildExample(key);
+    centerContent();
+    history = [];
+    histIdx = -1;
+    pushHistory();
+    render();
+    updateHistoryButtons();
+    toast('已载入「' + ex.name + '」示例');
   }
 
   /* =======================================================
@@ -5101,6 +5216,11 @@
   btnRedo.addEventListener('click', redo);
   btnClear.addEventListener('click', clearAll);
   btnTidy.addEventListener('click', doTidy);
+  exampleSelect.addEventListener('change', function () {
+    var key = this.value;
+    this.value = '';
+    if (key) loadExample(key);
+  });
   btnXml.addEventListener('click', exportXml);
   btnImport.addEventListener('click', importXml);
   btnRun.addEventListener('click', function () {
