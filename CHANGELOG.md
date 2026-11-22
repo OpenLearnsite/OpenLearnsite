@@ -1,5 +1,29 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-11-22
+
+### 新功能
+- **打字活动（Ltype=99）**：教师端课程内容新增「打字活动」卡片，题型可选英文单词 / 英文短文 / 中文词语 / 中文短文，内容来自题库或本课自拟；学生端按范文逐条练习，点完成后由服务端重算完成率、正确率、速度与学分（0~10）并写入作品，可选同步平台原有打字排行榜，教师批阅后成绩锁定。活动配置存 `Mission.Mcase`，复用 Works / MenuWorks 与现有成绩单、总分统计，不新增业务表。
+- **座位管理与机房布置联动**：教师管理首页新增「座位管理」入口，支持从签到记录导入固定座位、按学号批量分配、单人指定数字座位号、临时换机（本节课有效）与解除绑定；每行新增「改机位名」弹窗直达 `studentseatedit.aspx`。上课页机房视图在 HouseMode 下按后台机房布置（House + Ip）落位，座位表与上课页共用同一套数据。
+
+### 问题修复
+- **课堂表现不再继承上一次课的分数**：学习汇总的「课堂表现」改为按学案编号取本节课签到记录，查不到时按学案标题 + 该班最近上课日期兜底，仍查不到返回空表；缺勤学生不再带出上次课遗留分数，查询同步改为参数化。
+- **疑似换位置判据改为「签到机位 vs 固定座位」**：原判据「机位尾数 == 学号末两位」只在按学号排座的学校成立，按身高 / 视力排座会全班误报；现在按每生实际座位（有效期内的临时座位优先，其次固定座位）比对，只提示不改数据，全班无座位数据时整块隐藏。
+- **数据收集表草稿在不同学生之间串用**：学生打开收集表时，本机 localStorage / sessionStorage 键自动加「收集表 + 学生」前缀，同一浏览器换学生登录不再读到上一位学生的草稿，本人刷新仍保留草稿；教师预览保持全屏蔽。
+- **座位表底部行被裁切**：座位表按最低电脑底边动态撑高容器，恢复布置坐标后底部一两行不再被 `overflow:hidden` 裁掉。
+- **讯飞 AI 设置页无法编译**：修正 Panel 误用 `Text` 属性与 JSON 空条件索引写法，页面可正常编译加载。
+- **硬件模拟作品只读预览页编译失败**：作品关联的 Mission 编号为空时按「未开放互看」处理，消除可空类型传给整型参数的编译错误。
+
+### 升级增强
+- 打字活动复用既有 Mission / Works 表，座位相关 `TempSeat` 表为上游已有，本次**不需要执行数据库迁移**。
+
+### 涉及文件
+- 打字活动：`App_Code/Bll/TypingActivity.cs`、`App_Code/Common/TypingActivityConfig.cs`、`App_Code/Common/TypingActivityContent.cs`、`App_Code/Common/TypingBankHelper.cs`、`teacher/typingadd.aspx(.cs)`、`teacher/typingedit.aspx(.cs)`、`teacher/typingshow.aspx(.cs)`、`student/typing.aspx(.cs)`、`student/typingSave.ashx`、`js/typing*.js`、`teacher/courseshow.aspx(.cs)`、`student/program.aspx.cs`、`student/Scm.master.cs`、`App_Code/Dal/Mission.cs`、`App_Code/Bll/Courses.cs`
+- 座位管理：`teacher/seatmanage.aspx(.cs)`、`teacher/teachermanage.aspx`、`teacher/start.aspx(.cs)`、`Seat/seatshow.aspx`、`App_Code/Dal/Students.cs`、`App_Code/Bll/Students.cs`、`App_Code/Bll/Computers.cs`、`App_Code/Bll/Signin.cs`
+- 学习汇总：`App_Code/Dal/Signin.cs`
+- 数据收集表：`student/qf.aspx.cs`
+- 编译修复：`teacher/xfyun.aspx.cs`、`student/mmakeview.aspx.cs`
+
 ## 2026-11-15
 
 ### 问题修复
