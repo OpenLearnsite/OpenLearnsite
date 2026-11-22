@@ -1333,20 +1333,75 @@ namespace LearnSite.DAL
             return newTable;
         }
         /// <summary>
-        /// 获得该本班本课的课堂表现
+        /// 获得该本班本课的课堂表现（Qattitude 累计分）
+        ///
+        /// ⚠️ 历史坑（2026-11-05 修）：原实现忽略 Qcid，用 `MAX(Qid)` 取每个学生**历史上
+        ///    最后一条**签到记录的 Qattitude，等于把"上一次课的表现分"当成本课的分。
+        ///    缺勤学生今天没有新行 ⇒ 取到旧行 ⇒ 汇总里凭空多出上一次课的分数
+        ///    （4 年 5 班宋梓辰/张梓熙/周天哲 三人各 1 分即此因，来自 10/22《身份证号码有规律》）。
+        ///
+        /// 现在的口径：只看**本节课**的记录，查不到就返回空表（汇总页不显示该列），
+        /// 绝不回落到"历史最后一次"。两级匹配：
+        ///   ① Signin.Qcid = 学案Id（签到当时由 Room.Rcid 带入，即"本次课学案Id"）——最准；
+        ///   ② 老师上课时没在 start 页选中本学案（Qcid 为 0 或仍是上一节）时，
+        ///      退化为「学案标题 = Courses.Ctitle」+ 该班最近一次上这节的日期。
+        ///      刻意不再放开 Qcid=0 的行：那会把"没关联学案的老课"重新拉进来。
         /// </summary>
-        /// <param name="Sgrade"></param>
-        /// <param name="Sclass"></param>
-        /// <param name="Qcid"></param>
-        /// <returns></returns>
+        /// <param name="Sgrade">年级</param>
+        /// <param name="Sclass">班级</param>
+        /// <param name="Qcid">学案（课程）编号</param>
+        /// <returns>列 Snum/Score，仅含本节课有签到记录的学生</returns>
         public DataTable GetClassListQattitude(int Sgrade, int Sclass, int Qcid)
         {
-            StringBuilder strSql = new StringBuilder();
-            strSql.Append("select s.Qnum as Snum,s.Qattitude as Score from Signin s inner join (");
-            strSql.Append("select Qnum,MAX(Qid) as MaxQid from Signin ");
-            strSql.Append("where Qgrade=" + Sgrade + " and Qclass=" + Sclass);
-            strSql.Append(" group by Qnum) t on s.Qid=t.MaxQid order by s.Qnum");
-            return DbHelperSQL.Query(strSql.ToString()).Tables[0];
+            // ① 按学案编号
+            if (Qcid > 0)
+            {
+                StringBuilder strSql = new StringBuilder();
+                strSql.Append("select s.Qnum as Snum,s.Qattitude as Score from Signin s inner join (");
+                strSql.Append("select Qnum,MAX(Qid) as MaxQid from Signin ");
+                strSql.Append("where Qgrade=@Sgrade and Qclass=@Sclass and Qcid=@Qcid");
+                strSql.Append(" group by Qnum) t on s.Qid=t.MaxQid order by s.Qnum");
+
+                SqlParameter[] parameters = {
+                    new SqlParameter("@Sgrade", SqlDbType.Int,4),
+                    new SqlParameter("@Sclass", SqlDbType.Int,4),
+                    new SqlParameter("@Qcid", SqlDbType.Int,4)};
+                parameters[0].Value = Sgrade;
+                parameters[1].Value = Sclass;
+                parameters[2].Value = Qcid;
+
+                DataTable dt = DbHelperSQL.Query(strSql.ToString(), parameters).Tables[0];
+                if (dt.Rows.Count > 0)
+                {
+                    return dt;
+                }
+                dt.Dispose();
+            }
+
+            // ② 兜底：按学案标题 + 该班最近一次上这节课的日期
+            //    注意必须用 SET 赋值：`select @t=...` 会多返回一个结果集，
+            //    调用方取 Tables[0] 就拿到那个空结果集而不是数据。
+            StringBuilder strSql2 = new StringBuilder();
+            strSql2.Append("declare @d datetime,@t nvarchar(200); ");
+            strSql2.Append("set @t=(select Ctitle from Courses where Cid=@Qcid); ");
+            strSql2.Append("set @d=(select MAX(Qdate) from Signin where @t is not null ");
+            strSql2.Append("and Qgrade=@Sgrade and Qclass=@Sclass and Qtitle=@t); ");
+            strSql2.Append("select s.Qnum as Snum,s.Qattitude as Score from Signin s inner join (");
+            strSql2.Append("select Qnum,MAX(Qid) as MaxQid from Signin ");
+            strSql2.Append("where Qgrade=@Sgrade and Qclass=@Sclass and @d is not null ");
+            strSql2.Append("and CONVERT(date,Qdate)=CONVERT(date,@d) ");
+            strSql2.Append("and Qtitle=@t ");
+            strSql2.Append("group by Qnum) t on s.Qid=t.MaxQid order by s.Qnum");
+
+            SqlParameter[] parameters2 = {
+                new SqlParameter("@Sgrade", SqlDbType.Int,4),
+                new SqlParameter("@Sclass", SqlDbType.Int,4),
+                new SqlParameter("@Qcid", SqlDbType.Int,4)};
+            parameters2[0].Value = Sgrade;
+            parameters2[1].Value = Sclass;
+            parameters2[2].Value = Qcid;
+
+            return DbHelperSQL.Query(strSql2.ToString(), parameters2).Tables[0];
         }
         /// <summary>
         /// 获取组长的小组表现分
