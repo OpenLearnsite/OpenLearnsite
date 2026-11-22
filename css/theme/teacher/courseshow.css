@@ -900,6 +900,11 @@
     color: #3730a3;
 }
 
+.course-show-tool-typing .course-show-tool-icon {
+    background: #ccfbf1;
+    color: #0f766e;
+}
+
 .course-show-tool-copy {
     display: flex;
     flex-direction: column;

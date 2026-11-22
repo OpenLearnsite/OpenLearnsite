@@ -30,6 +30,7 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 LinkBtnAdd.Enabled = false;
                 LinkBtnAddTopic.Enabled = false;
                 LinkBtnAddTxtForm.Enabled = false;
+                LinkBtnTyping.Enabled = false;
                 HeroEditLink.Attributes["aria-disabled"] = "true";
                 HeroEditLink.Attributes["class"] += " is-disabled";
                 HeroEditLink.Attributes.Remove("href");
@@ -185,6 +186,7 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 case "20": case "21": case "22": case "23": case "24": case "25": case "26":
                 case "27": case "28": case "29": case "30": case "31": case "32": case "33":
                 case "34": case "35": case "36": case "37": case "38": case "39": case "42": case "43":
+                case "99"://打字活动
                     new LearnSite.BLL.Mission().DeleteMission(lxid);
                     lbll.Delete(Lid);
                     new LearnSite.BLL.Works().DeleteByLid(Lid);
@@ -431,6 +433,11 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                     img.ImageUrl = "~/images/gaugeon.png";
                     lbl.Text = "评价";
                     hl.NavigateUrl = "gaugewhole.aspx?cid=" + Cid + "&lid=" + lid + Cold;
+                    break;
+                case "99"://打字活动
+                    img.ImageUrl = "~/images/typing.png";
+                    lbl.Text = "打字";
+                    hl.NavigateUrl = "typingshow.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid + Cold;
                     break;
             }
 
@@ -716,6 +723,15 @@ public partial class Teacher_courseshow : System.Web.UI.Page
             return 0;
         }
     }
+    protected void LinkBtnTyping_Click(object sender, EventArgs e)
+    {
+        if (Request.QueryString["cid"] != null)
+        {
+            string Vcid = Request.QueryString["cid"].ToString();
+            string url = "~/teacher/typingadd.aspx?mcid=" + Vcid;
+            Response.Redirect(url, true);
+        }
+    }
     protected void LinkBtnAddExam_Click(object sender, EventArgs e)
     {
         if (Request.QueryString["cid"] != null)
@@ -874,6 +890,9 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 break;
             case "41"://整课评价
                 url = "gaugewhole.aspx?cid=" + Cid + "&lid=" + lid;
+                break;
+            case "99"://打字活动
+                url = "typingedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
                 break;
             default://其余在线画布/自定义活动类型统一进入像素活动编辑器
                 url = "pixeledit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;

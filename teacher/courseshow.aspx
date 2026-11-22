@@ -205,6 +205,10 @@
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 3v3"></path><path d="M16 3v3"></path><path d="M8 11l2.2 2.2L16 8"></path><path d="M8 17h8"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">整课评价</span><span class="course-show-tool-subtitle">本课一次 · 自评+组评</span></span>
                     </asp:LinkButton>
+                    <asp:LinkButton ID="LinkBtnTyping" runat="server" OnClick="LinkBtnTyping_Click" CssClass="course-show-tool course-show-tool-typing" title="打字活动">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"></rect><path d="M6.5 10.5h.01"></path><path d="M10 10.5h.01"></path><path d="M13.5 10.5h.01"></path><path d="M17 10.5h.01"></path><path d="M6.5 13.5h.01"></path><path d="M10 13.5h.01"></path><path d="M13.5 13.5h.01"></path><path d="M17 13.5h.01"></path><path d="M8 15.8h8"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">打字活动</span><span class="course-show-tool-subtitle">英文 / 中文打字</span></span>
+                    </asp:LinkButton>
                 </div>
             </section>
 

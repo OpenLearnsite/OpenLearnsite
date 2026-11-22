@@ -699,6 +699,7 @@ namespace LearnSite.BLL
                             case "36"://素材库
                             case "37"://网站设计
                             case "38"://网页课件
+                            case "99"://打字活动（成绩存于 Works.Wscore）
                                 DataTable dtms = wbll.getScoreList(Lxid, Sgrade, Sclass);
                                 if (dtms.Rows.Count > 0)
                                 {
@@ -968,6 +969,7 @@ namespace LearnSite.BLL
                             case "36":
                             case "37":
                             case "38":
+                            case "99"://打字活动（成绩存于 Works.Wscore）
                                 DataTable dtms = wbll.getScoreList(Lxid, Sgrade, Sclass);
                                 totalScore += GetStudentScoreFromTable(dtms, Snum);
                                 dtms.Dispose();

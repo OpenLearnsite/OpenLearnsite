@@ -78,16 +78,36 @@ public partial class Student_program : System.Web.UI.Page
         }
     }
 
+    /// <summary>
+    /// 开始按钮的文案随活动类型变化。
+    /// 打字活动（Ltype=99）复用了像素创作的入口页，默认的“创作”说法不贴切，单独区分。
+    /// </summary>
+    private string StartButtonText(string scene)
+    {
+        bool isTyping = LabelLtype.Text == "99";
+        switch (scene)
+        {
+            case "continue":
+                return isTyping ? "继续打字" : "继续创作";
+            case "view":
+                return isTyping ? "查看成绩" : "查看作品";
+            default:
+                return isTyping ? "开始打字" : "开始创作";
+        }
+    }
+
     private void ShowIpWorkDone()
     {
         string Sname = cook.Sname;
         string Snum = cook.Snum;
         VoteLink.NavigateUrl = "~/student/myevaluate.aspx?mid=" + LabelMid.Text + "&cid=" + LabelMcid.Text;
 
+        bool isTyping = LabelLtype.Text == "99";//打字活动（继承自像素创作卡片，文案需区分）
+
         LearnSite.BLL.Works bll = new LearnSite.BLL.Works();
         LearnSite.Model.Works work = new LearnSite.Model.Works();
         work = bll.GetModelByStu(Int32.Parse(LabelMid.Text), Snum);
-        BtnScratch.Text = "开始创作";
+        BtnScratch.Text = StartButtonText("start");
         Thumbnail.ImageUrl = "~/images/thumbnail.png";//finished.png
         if (work != null)
         {
@@ -105,14 +125,16 @@ public partial class Student_program : System.Web.UI.Page
             bool IsCheck = work.Wcheck;
             if (IsCheck)
             {
-                Labelmsg.Text = "你的作品已评分！";
-                BtnScratch.Text = "查看作品";
+                Labelmsg.Text = isTyping ? "你的成绩已批阅！" : "你的作品已评分！";
+                BtnScratch.Text = StartButtonText("view");
                 //BtnScratch.Visible = false;
             }
             else
             {
-                Labelmsg.Text = "您的作品还未评分!<br/>可以继续修改提交！";
-                BtnScratch.Text = "继续创作";
+                Labelmsg.Text = isTyping
+                    ? "本次成绩还未批阅！<br/>可以再练一次并重新提交！"
+                    : "您的作品还未评分!<br/>可以继续修改提交！";
+                BtnScratch.Text = StartButtonText("continue");
             }
             if (work.Wpass)
             {
@@ -208,6 +230,9 @@ public partial class Student_program : System.Web.UI.Page
             case "36":
             case "37":
                 url = LearnSite.Common.CustomActivityCatalog.GetStudentEntryUrlByLid(Ltype, Lid);
+                break;
+            case "99"://打字活动
+                url = "~/student/typing.aspx?lid=" + Lid;
                 break;
             default:
                 url = "#";

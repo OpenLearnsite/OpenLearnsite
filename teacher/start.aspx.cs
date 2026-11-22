@@ -2009,6 +2009,9 @@ public partial class Teacher_start : System.Web.UI.Page
                         case "11"://像素画
                             imgurl = "~/images/pixel.png";
                             break;
+                        case "99"://打字活动
+                            imgurl = "~/images/typing.png";
+                            break;
                         case "12"://单网页
                             imgurl = "~/images/html.png";
                             break;
