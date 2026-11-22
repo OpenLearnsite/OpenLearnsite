@@ -446,7 +446,7 @@
         </div>
         <asp:Label ID="Labelfresh" runat="server" Font-Names="Arial"></asp:Label> 
         <br />
-        <asp:DropDownList ID="DDLhouse" runat="server" Width="100px" 
+        <asp:DropDownList ID="DDLhouse" runat="server" style="min-width:150px; width:auto;"
             AutoPostBack="True" onselectedindexchanged="DDLhouse_SelectedIndexChanged">
         </asp:DropDownList>
         <asp:HyperLink ID="HyperLinkSeat" runat="server" Target="_blank" >座位表</asp:HyperLink>

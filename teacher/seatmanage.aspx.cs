@@ -147,6 +147,9 @@ public partial class Teacher_seatmanage : System.Web.UI.Page
         DDLhouse.DataTextField = "Hname";
         DDLhouse.DataValueField = "Hid";
         DDLhouse.DataBind();
+
+        // House 表没有数据时给出配置指引（避免被当成下拉加载失败）
+        divHouseTip.Visible = (DDLhouse.Items.Count == 0);
     }
 
     protected void DDLgrade_SelectedIndexChanged(object sender, EventArgs e)
@@ -285,6 +288,10 @@ public partial class Teacher_seatmanage : System.Web.UI.Page
             int assignedCount = sbll.AssignSeatsBySnum(Sgrade, Sclass, HouseId);
 
             lblBatchMsg.Text = string.Format("成功为 {0} 位学生分配了座位！", assignedCount);
+            if (assignedCount == 0)
+            {
+                lblBatchMsg.Text = "未能分配：请先选择机房，并确认机房布置里已配置机位↔IP（且 IP 已在电脑室清单登记主机名）。";
+            }
             lblSingleMsg.Text = "";
 
             ShowStudents();
@@ -362,7 +369,7 @@ public partial class Teacher_seatmanage : System.Web.UI.Page
         }
         else
         {
-            lblSingleMsg.Text = "分配失败：该机房中没有该座位号！";
+            lblSingleMsg.Text = "分配失败：该机房没有这个座位号，或该机位的 IP 未在电脑室清单中登记主机名！";
         }
     }
 
@@ -388,6 +395,14 @@ public partial class Teacher_seatmanage : System.Web.UI.Page
     {
         // 返回教师管理首页
         Response.Redirect("~/teacher/teachermanage.aspx", false);
+    }
+
+    /// <summary>
+    /// 机位名编辑弹窗（studentseatedit.aspx）关闭后回发刷新学生列表，保持当前年级/班级选择。
+    /// </summary>
+    protected void BtnRefreshGrid_Click(object sender, EventArgs e)
+    {
+        ShowStudents();
     }
 
     protected void BtnTempAssignSeat_Click(object sender, EventArgs e)

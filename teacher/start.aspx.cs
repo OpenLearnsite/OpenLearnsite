@@ -766,7 +766,19 @@ public partial class Teacher_start : System.Web.UI.Page
             //机房视图
             else if (SignSort.Equals("3"))
             {
-                LearnSite.Model.SeatCollect sctm = sg.StartSignTable(Rgrade, Rclass, Qyear, Qmonth, Qday, pcroom);
+                LearnSite.Model.SeatCollect sctm;
+                if (LearnSite.Common.XmlHelp.GetHouseMode())
+                {
+                    //HouseMode：下拉值是 House.Hid，走机房布置（House+Ip）体系，
+                    //后台机房怎么布置，这里就怎么排；pcroom 不再当电脑室名称用
+                    int houseHid;
+                    int.TryParse(pcroom, out houseHid);
+                    sctm = sg.StartSignTableHouse(Rgrade, Rclass, Qyear, Qmonth, Qday, houseHid);
+                }
+                else
+                {
+                    sctm = sg.StartSignTable(Rgrade, Rclass, Qyear, Qmonth, Qday, pcroom);
+                }
                 dtSign = sctm.Dt;
                 DLonline.RepeatColumns = sctm.Column;   // 列数由服务端给，绝不写死
             }
@@ -814,7 +826,8 @@ public partial class Teacher_start : System.Web.UI.Page
             BuildColPick((SignSort.Equals("3") && hasCards) ? DLonline.RepeatColumns : 0);
 
             // v62 / T11：必须在 DataBind 之前算出「疑似换位置」，ItemDataBound 才有得高亮
-            BuildSeatWarn(dtSign);
+            // 2026-11-05：判据改为「签到机位 vs 固定座位」，需要班级号才能取座位表
+            BuildSeatWarn(dtSign, Rgrade, Rclass);
 
             DLonline.DataSource = dtSign;
             DLonline.DataBind();
@@ -3194,31 +3207,27 @@ public partial class Teacher_start : System.Web.UI.Page
     }
 
     // ════════════════════════════════════════════════════════════════
-    //  v62 / T11：疑似换位置（判据：座位号数字 != 学号末两位；只提示不改数据）
+    //  2026-11-05：疑似换位置
+    //  判据改为「今天签到机位 ≠ 该生的实际座位」——实际座位 = 有效期内的临时座位
+    //  优先，否则固定座位 Students.Sseat（语义与 Bll.GetActualSeat 一致）。
+    //  ⚠ 旧判据「机位尾数 == 学号末两位」只在「座位按学号顺序编排」的学校成立；
+    //    在按身高/视力排座的学校会把全班判成换位置（实测 49/49 全报）。
+    //  仍然只提示、不改数据。
     // ════════════════════════════════════════════════════════════════
 
-    private int SeatTail(DataRow r, out string seat, out string expect)
+    /// <summary>取名字尾部数字（wj040→40、纯数字 40→40）；取不到返回 -1（跳过，不猜）</summary>
+    private static int SeatTailNo(string name)
     {
-        seat = "";
-        expect = "";
-        string nm = r["Qname"].ToString();
-        string sn = r["Qnum"].ToString();
-        seat = r["QmachineShort"].ToString();
-        if (nm == "" || seat == "" || sn.Length < 2) { return -1; }
-        Match m = Regex.Match(seat, @"[0-9]+\s*\z");
-        if (!m.Success) { return -1; }
-        int seatNo;
-        int tailNo;
-        if (!int.TryParse(m.Value, out seatNo)) { return -1; }
-        if (!int.TryParse(sn.Substring(sn.Length - 2), out tailNo)) { return -1; }
-        expect = seat.Substring(0, m.Index) + sn.Substring(sn.Length - 2);
-        return seatNo == tailNo ? 0 : 1;
+        if (string.IsNullOrEmpty(name)) { return -1; }
+        Match m = Regex.Match(name.Trim(), @"([0-9]+)\s*\z");
+        int n;
+        return (m.Success && int.TryParse(m.Groups[1].Value, out n)) ? n : -1;
     }
 
     /// <summary>
     /// 必须在 DataBind 之前调用：① 填 _warnQnums 供 ItemDataBound 高亮；② 渲染下方警示区。
     /// </summary>
-    private void BuildSeatWarn(DataTable dt)
+    private void BuildSeatWarn(DataTable dt, int Sgrade, int Sclass)
     {
         _warnQnums = new System.Collections.Generic.HashSet<string>();
         PanelSeatWarn.CssClass = "scc-warn";
@@ -3228,60 +3237,97 @@ public partial class Teacher_start : System.Web.UI.Page
             return;
         }
 
-        // v64：座位号末两位(int) → 此刻**坐**在该座的学生姓名（用来看「该座现在是谁」）
-        //  ⚠️ v62/v63 这里按「学号末两位」建键，查到的永远是该生本人
-        //     ⇒ 比较必然相等，一律落到「该座的学生今天未签到」（实测 4 个换位学生全报错）。
+        // ① 本班实际座位表：学号 → 座位名（有效期内的临时座位优先，其次固定座位）
+        System.Collections.Generic.Dictionary<string, string> seatMap =
+            new System.Collections.Generic.Dictionary<string, string>();
+        try
+        {
+            DataTable dtSeat = new LearnSite.BLL.Students().GetSeatMap(Sgrade, Sclass);
+            if (dtSeat != null)
+            {
+                foreach (DataRow sr in dtSeat.Rows)
+                {
+                    string sn0 = sr["Snum"].ToString();
+                    string temp = sr["TempSeat"].ToString();
+                    string st = temp != "" ? temp : sr["Sseat"].ToString();
+                    if (sn0 != "" && st != "") { seatMap[sn0] = st; }
+                }
+            }
+        }
+        catch
+        {
+            // 取座位表失败（如旧库缺 TempSeat 表）→ 当作没数据，整块隐藏，绝不误报
+            seatMap.Clear();
+        }
+
+        // ② 全班都没有座位数据（固定与临时均为空）→ 整块隐藏，未启用该功能的学校零打扰
+        if (seatMap.Count == 0)
+        {
+            PanelSeatWarn.Visible = false;
+            return;
+        }
+
+        // ③ 此刻坐在某座位上的学生姓名（用于显示「该座现在是 谁」）
         System.Collections.Generic.Dictionary<int, string> seated =
             new System.Collections.Generic.Dictionary<int, string>();
         foreach (DataRow r in dt.Rows)
         {
-            string nm = r["Qname"].ToString();
-            if (nm == "") { continue; }
-            Match sm = Regex.Match(r["QmachineShort"].ToString(), @"[0-9]+\s*\z");
-            if (!sm.Success) { continue; }
-            int seatNo;
-            if (int.TryParse(sm.Value, out seatNo)) { seated[seatNo] = nm; }
+            string nm0 = r["Qname"].ToString();
+            if (nm0 == "") { continue; }
+            int seatNo0 = SeatTailNo(r["QmachineShort"].ToString());
+            if (seatNo0 >= 0) { seated[seatNo0] = nm0; }
         }
 
         StringBuilder sb = new StringBuilder();
-        int n = 0;
+        int n = 0;      // 疑似换位置人数
+        int m = 0;      // 参与比对人数
         foreach (DataRow r in dt.Rows)
         {
-            string seat;
-            string expect;
-            int flag = SeatTail(r, out seat, out expect);
-            if (flag != 1) { continue; }
             string nm = r["Qname"].ToString();
             string sn = r["Qnum"].ToString();
+            if (nm == "") { continue; }
 
-            // 「应坐」那个座位上现在实际是谁（常常正是另一个换位的学生，也可能空着）
+            string fixedSeat;
+            if (!seatMap.TryGetValue(sn, out fixedSeat)) { continue; }   // 该生没设座位 → 跳过
+
+            string seat = r["QmachineShort"].ToString();
+            int seatNo = SeatTailNo(seat);
+            int fixedNo = SeatTailNo(fixedSeat);
+            if (seatNo < 0 || fixedNo < 0) { continue; }                 // 任一侧无数字 → 跳过
+            m++;
+            if (seatNo == fixedNo) { continue; }                         // 坐在自己的座位上
+
+            // 该生应坐的那个座位，今天实际是谁（常常正是另一个换位的学生，也可能空着）
             string ownerTxt = "（该座今天空着）";
-            Match em = Regex.Match(expect, @"[0-9]+\s*\z");
-            if (em.Success)
+            if (seated.ContainsKey(fixedNo) && seated[fixedNo] != nm)
             {
-                int expectNo;
-                if (int.TryParse(em.Value, out expectNo) && seated.ContainsKey(expectNo) && seated[expectNo] != nm)
-                {
-                    ownerTxt = "（该座现在是 " + seated[expectNo] + "）";
-                }
+                ownerTxt = "（该座现在是 " + seated[fixedNo] + "）";
             }
             _warnQnums.Add(nm);
             n++;
             sb.Append("<span class=\"w-row\">" + nm + " · " + sn + " · 现坐 " + seat
-                + " → <span class=\"w-to\">应坐 " + expect + "</span> <span class=\"w-owner\">"
+                + " → <span class=\"w-to\">固定座位 " + fixedSeat + "</span> <span class=\"w-owner\">"
                 + ownerTxt + "</span></span>");
+        }
+
+        // ④ 没有任何可比对的学生 → 不显示（避免出现「已比对 0 人」的无意义提示）
+        if (m == 0)
+        {
+            PanelSeatWarn.Visible = false;
+            return;
         }
 
         PanelSeatWarn.Visible = true;
         if (n == 0)
         {
             PanelSeatWarn.CssClass = "scc-warn scc-warn-ok";
-            LabelwarnTitle.Text = "座位与学号一致，无换位置";
+            LabelwarnTitle.Text = "座位与固定座位一致，无换位置（已比对 " + m.ToString() + " 人）";
             Litwarn.Text = "";
         }
         else
         {
-            LabelwarnTitle.Text = "⚠ 疑似换位置 " + n.ToString() + " 人 · 判据：学号末两位 ≠ 座位号 · 只提示不改数据";
+            LabelwarnTitle.Text = "⚠ 疑似换位置 " + n.ToString() + " 人 · 判据：签到机位 ≠ 固定座位（已比对 "
+                + m.ToString() + " 人）· 只提示不改数据";
             Litwarn.Text = sb.ToString();
         }
     }

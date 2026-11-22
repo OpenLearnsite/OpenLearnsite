@@ -209,7 +209,11 @@ namespace LearnSite.BLL
 		}
 
 		/// <summary>
-		/// 按学号顺序分配班级学生的固定IP和座位（基于机房IP表）
+		/// 按学号顺序分配班级学生的固定座位（基于机房布置 Ip 表）。
+		/// 2026-11-11 实现（上游为空壳）：学号序 ↔ 座位号序 一一对位，
+		/// 座位号 → Ip.Iip → Computers.Pmachine（机位名）→ 写 Students.Sseat。
+		/// Computers 查不到主机名的座位跳过（禁止把数字座位号写进 Sseat，否则 IsSameIp 登录校验失效）。
+		/// 学生数多于可用座位时，多出的学生不分配。
 		/// </summary>
 		/// <param name="Sgrade">年级</param>
 		/// <param name="Sclass">班级</param>
@@ -217,7 +221,44 @@ namespace LearnSite.BLL
 		/// <returns>分配成功的学生数量</returns>
 		public int AssignSeatsBySnum(int Sgrade, int Sclass, int HouseId)
 		{
-			return dal.AssignSeatsBySnum(Sgrade, Sclass, HouseId);
+			List<string> seatNames = GetHouseSeatNames(HouseId);
+			if (seatNames.Count == 0) return 0;
+
+			DataSet ds = GetListStudents(Sgrade, Sclass, "Snum");
+			DataTable stu = ds.Tables[0];
+			int n = Math.Min(stu.Rows.Count, seatNames.Count);
+			int count = 0;
+			for (int i = 0; i < n; i++)
+			{
+				string snum = stu.Rows[i]["Snum"].ToString();
+				if (!string.IsNullOrEmpty(snum) && dal.UpdateFixedSeat(snum, seatNames[i]))
+				{
+					count++;
+				}
+			}
+			return count;
+		}
+
+		/// <summary>
+		/// 取机房全部机位的机位名（按座位号升序）。座位号 → Ip.Iip → Computers.Pmachine；
+		/// Computers 没有该 IP 记录的座位跳过，避免把数字座位号写进 Sseat。
+		/// </summary>
+		private List<string> GetHouseSeatNames(int HouseId)
+		{
+			List<string> names = new List<string>();
+			DataTable ipdt = new Ip().GetHouseIp(HouseId);
+			if (ipdt == null || ipdt.Rows.Count == 0) return names;
+			Computers cbll = new Computers();
+			foreach (DataRow r in ipdt.Rows)
+			{
+				if (r["Inum"] == DBNull.Value) continue;
+				string iip = r["Iip"].ToString();
+				if (string.IsNullOrEmpty(iip)) continue;
+				LearnSite.Model.Computers cm = cbll.GetModelByIp(iip);
+				if (cm == null || string.IsNullOrEmpty(cm.Pmachine)) continue;
+				names.Add(cm.Pmachine);
+			}
+			return names;
 		}
 
 		/// <summary>
@@ -230,7 +271,9 @@ namespace LearnSite.BLL
 		}
 
 		/// <summary>
-		/// 为指定学生分配指定座位
+		/// 为指定学生分配指定数字座位号的固定座位。
+		/// 2026-11-11 实现（上游为空壳）：座位号 → Ip(Ihid,Inum)→Iip → Computers.Pmachine → 写 Sseat。
+		/// 机房没配该座位号、或该 IP 未在 Computers 登记主机名时返回 false。
 		/// </summary>
 		/// <param name="Snum">学号</param>
 		/// <param name="HouseId">机房ID</param>
@@ -238,7 +281,19 @@ namespace LearnSite.BLL
 		/// <returns>是否成功</returns>
 		public bool AssignSeatToStudent(string Snum, int HouseId, int SeatNum)
 		{
-			return dal.AssignSeatToStudent(Snum, HouseId, SeatNum);
+			DataTable ipdt = new Ip().GetHouseIp(HouseId);
+			if (ipdt == null || ipdt.Rows.Count == 0) return false;
+			foreach (DataRow r in ipdt.Rows)
+			{
+				if (r["Inum"] == DBNull.Value) continue;
+				if (Convert.ToInt32(r["Inum"]) != SeatNum) continue;
+				string iip = r["Iip"].ToString();
+				if (string.IsNullOrEmpty(iip)) return false;
+				LearnSite.Model.Computers cm = new Computers().GetModelByIp(iip);
+				if (cm == null || string.IsNullOrEmpty(cm.Pmachine)) return false;
+				return dal.UpdateFixedSeat(Snum, cm.Pmachine);
+			}
+			return false;
 		}
 
 		/// <summary>
@@ -414,6 +469,15 @@ namespace LearnSite.BLL
 			}
 
 			return "";
+		}
+
+		/// <summary>
+		/// 2026-11-05：本班座位表（Snum / Sseat / 有效期内的 TempSeat），一次查询取全，
+		/// 供「疑似换位置」判据使用（避免逐个学生查库）。只读。
+		/// </summary>
+		public DataTable GetSeatMap(int Sgrade, int Sclass)
+		{
+			return dal.GetSeatMap(Sgrade, Sclass);
 		}
 
 		/// <summary>
