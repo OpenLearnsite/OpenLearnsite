@@ -21,6 +21,31 @@ public partial class Student_qf : System.Web.UI.Page
         + "clear:function(){},key:function(){return null;},length:0};"
         + "Object.defineProperty(window,'localStorage',{value:f,writable:true,configurable:true});}catch(e){}})();";
 
+    /// <summary>
+    /// 学生端本机存储隔离：收集页模板通常把表单草稿存在 localStorage/sessionStorage 里，
+    /// 键名由模板固定、不区分学生，同一浏览器换一个学生登录就会读到上一个学生的草稿。
+    /// 这里把读写键自动加上「qf{收集表id}_{学生id}:」前缀，各学生草稿互不可见，
+    /// 同时保留本学生刷新页面后的草稿能力（教师预览仍用 PreviewStorageShim 全屏蔽）。
+    /// 与 PreviewStorageShim 一样在注入块最前面执行，早于模板自己的脚本。
+    /// </summary>
+    private static string BuildStudentStorageShim(int qid, int sid)
+    {
+        const string shim =
+            "(function(){try{var p='QF_PREFIX';"
+            + "function wrap(s){if(!s){return s;}if(s.__qfRaw){s=s.__qfRaw;}"
+            + "function keys(){var a=[];for(var i=0;i<s.length;i++){var k=s.key(i);if(k&&k.indexOf(p)===0){a.push(k);}}return a;}"
+            + "return{getItem:function(k){return s.getItem(p+k);},"
+            + "setItem:function(k,v){s.setItem(p+k,v);},"
+            + "removeItem:function(k){s.removeItem(p+k);},"
+            + "clear:function(){var a=keys();for(var i=0;i<a.length;i++){s.removeItem(a[i]);}},"
+            + "key:function(i){var a=keys();return i>=0&&i<a.length?a[i].substring(p.length):null;},"
+            + "get length(){return keys().length;},__qfRaw:s};}"
+            + "Object.defineProperty(window,'localStorage',{value:wrap(window.localStorage),writable:true,configurable:true});"
+            + "Object.defineProperty(window,'sessionStorage',{value:wrap(window.sessionStorage),writable:true,configurable:true});"
+            + "}catch(e){}})();";
+        return shim.Replace("QF_PREFIX", "qf" + qid + "_" + sid + ":");
+    }
+
     /// <summary>已被老师批阅（打过数据分）时收集页上的提示文案</summary>
     private const string GradedMessage = "此文件已被老师批阅，无法重新提交。";
 
@@ -101,11 +126,13 @@ public partial class Student_qf : System.Web.UI.Page
         string api = ResolveUrl("~/student/qfc.ashx");
         string me = "null";
         int previewSid = 0;
+        int studentSid = 0;
         bool graded = false;
 
         if (isStudent)
         {
             LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+            studentSid = cook.Sid;
             me = JsonConvert.SerializeObject(new
             {
                 sid = cook.Sid,
@@ -152,6 +179,10 @@ public partial class Student_qf : System.Web.UI.Page
         // 教师批阅预览时屏蔽本机存储，必须早于模板自己的脚本执行
         if (previewSid > 0)
             sb.Append(PreviewStorageShim);
+        // 学生本人打开时给本机存储加「收集表+学生」前缀：同浏览器换学生登录后，
+        // 模板固定键名的草稿互不可见，避免回填合并进上一个学生留下的内容
+        else if (studentSid > 0)
+            sb.Append(BuildStudentStorageShim(qid, studentSid));
         sb.Append("window.QF_ID=");
         sb.Append(qid);
         sb.Append(";window.QF_API=");
