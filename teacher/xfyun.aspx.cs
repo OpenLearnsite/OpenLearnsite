@@ -17,8 +17,8 @@ public partial class Teacher_xfyun : System.Web.UI.Page
             if (!LearnSite.Common.XfyunTask.Ready())
             {
                 PanelWarn.Visible = true;
-                PanelWarn.Text = "提示：数据库还没执行迁移 1.9.4.29（Teacher 缺 Txfyun 列），"
-                    + "现在保存不了。请先在「系统升级」里完成数据库迁移，再回来填写。";
+                PanelWarn.Controls.Add(new System.Web.UI.LiteralControl("提示：数据库还没执行迁移 1.9.4.29（Teacher 缺 Txfyun 列），"
+                    + "现在保存不了。请先在「系统升级」里完成数据库迁移，再回来填写。"));
                 BtnSave.Enabled = false;
                 BtnClear.Enabled = false;
             }
@@ -46,12 +46,12 @@ public partial class Teacher_xfyun : System.Web.UI.Page
         {
             JObject o = JObject.Parse(json);
             TxtAppId.Text = (string)o["appId"] ?? "";
-            TxtSpeechKey.Text = (string)o["speech"]?["apiKey"] ?? "";
-            TxtSpeechSecret.Text = (string)o["speech"]?["apiSecret"] ?? "";
-            TxtTextKey.Text = (string)o["text"]?["apiKey"] ?? "";
-            TxtTextSecret.Text = (string)o["text"]?["apiSecret"] ?? "";
-            TxtImageKey.Text = (string)o["image"]?["apiKey"] ?? "";
-            TxtImageSecret.Text = (string)o["image"]?["apiSecret"] ?? "";
+            TxtSpeechKey.Text = (string)o.SelectToken("speech.apiKey") ?? "";
+            TxtSpeechSecret.Text = (string)o.SelectToken("speech.apiSecret") ?? "";
+            TxtTextKey.Text = (string)o.SelectToken("text.apiKey") ?? "";
+            TxtTextSecret.Text = (string)o.SelectToken("text.apiSecret") ?? "";
+            TxtImageKey.Text = (string)o.SelectToken("image.apiKey") ?? "";
+            TxtImageSecret.Text = (string)o.SelectToken("image.apiSecret") ?? "";
         }
         catch
         {

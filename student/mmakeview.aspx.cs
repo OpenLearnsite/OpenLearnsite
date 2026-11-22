@@ -43,7 +43,7 @@ public partial class Student_mmakeview : System.Web.UI.Page
         }
 
         // 没开「学生互看」就退回列表页
-        if (LearnSite.Common.MmakeTask.GetShare(wmodel.Wmid) != 1)
+        if (LearnSite.Common.MmakeTask.GetShare(wmodel.Wmid ?? 0) != 1)
         {
             Response.Redirect(ResolveUrl("~/student/mmakegallery.aspx") + "?lid=" + lid, false);
             return;
