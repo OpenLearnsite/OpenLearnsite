@@ -1,9 +1,42 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-11-23
+
+### 新功能
+- **学生顶栏新增「游戏中心」「我的积分」并按班级控制**：桌面顶栏与移动菜单新增两个入口，积分胶囊显示余额；教师端「开始上课」页新增两个开关，写入 `Room.Rpointgame` / `Room.Rpointmine`，切换班级即加载本班设置，同班老师共享、不同班级互不影响。
+- **英文打字界面与拼音模块统一**：`student/myfinger.aspx` 改为与 `mychinese.aspx` 一致的统计卡片、练习卡片与键盘区，右侧导航补齐「入门 / 英文 / 拼音 / 中文」；默认手势键盘、可切经典键盘，手势键盘支持点击演示；单词按「未打淡灰 / 当前黄底黑字 / 打对绿色 / 打错红字粉底」四态着色，当前字母在词中与键盘上同步高亮，输入框直接显示输入内容。
+- **积分商店补齐默认商品**：写入 7 件可兑换商品（游戏时长券、免作业卡、换座位卡、优先选课卡、荣誉徽章、个性头像框、精美文具礼包），按商品名判重，老师可在积分后台改价或下架。
+- **资料修改权限新增「密码」**：`Room.Rpwdedit` 控制本班学生能否自行改密码，教师端「资料修改权限」新增复选框；个人密码模式且本班允许时才可修改，班级密码模式仍统一禁用。
+
+### 问题修复
+- **积分商店显示「该分类下暂时没有商品」**：页面代码与参考包一致，空白原因是 `PointShopItem` 无数据；随升级写入默认商品后恢复展示。
+- **游戏中心打开后没有游戏 / 打字游戏入口编译失败**：补齐 `CookieHelp.HasGameTicket` 重载，游戏库与免积分模式按配置展示；水果忍者接入免积分游戏列表。
+- **英文打字看不到输入内容**：输入框文字颜色恢复为深色，单词区四态着色独立呈现，不再互相遮挡。
+- **收集表新建失败提示不明确**：`teacher/qfmanage.aspx` 新建失败时改为提示「要在学案编辑中添加收集表」。
+
+### 升级增强
+- 新增迁移 1.9.4.35–1.9.4.37，可在 `upgrade.aspx` 一键执行：
+  - `06-points-shop-items.sql`：写入 7 件默认商品，按名称判重。
+  - `07-room-point-switches.sql`：`Room` 增加 `Rpointgame`、`Rpointmine`，默认 1。
+  - `08-room-pwdedit.sql`：`Room` 增加 `Rpwdedit`，默认 1（保持原有可改密码行为）。
+- 学生端读取本班 `Room` 设置；无班级记录时回落到 `website.xml` 的 `EnablePointGame` / `EnablePointMine`，老库升级后行为不变。
+
+### 涉及文件
+- 学生端入口：`student/Stud.master(.cs)`、`teacher/start.aspx(.cs)`、`App_Code/Model/Room.cs`、`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Common/XmlHelp.cs`
+- 英文打字：`student/myfinger.aspx`、`student/mychinese.aspx`、`student/mytype.aspx`、`student/typeraloud/vendor/vkeyboardhand/keyboard.svg`、`student/typeraloud/vendor/vkeyboardhand/hand.svg`、`student/typeraloud/app.js`
+- 密码权限：`teacher/teachermanage.aspx(.cs)`、`profile/mypwd.aspx.cs`
+- 游戏与商店：`App_Code/Common/CookieHelp.cs`、`ztype/play.ashx`、`fruitninja/`
+- 升级脚本：`sql/upgrade/06-points-shop-items.sql`、`sql/upgrade/07-room-point-switches.sql`、`sql/upgrade/08-room-pwdedit.sql`、`App_Code/Utility/DbMigration.cs`
+- 其他：`teacher/qfmanage.aspx.cs`
+
 ## 2026-11-22
 
 ### 新功能
+- **课前检查闭环**：学生课前按节次提交 8 项机房检查，正常记录也入库并防止本节重复提交；学生页与学案页在开关启用后先进入检查，提交后安全返回原页。组长可用本人账号完成本组课后检查，下一节课自动比对双方记录；教师端新增独立逐项审核与设备台账页，保留原检查记录的筛选、编辑、导出和批量删除功能，学生端与上课页补充组长检查、审核入口。
+- **打字题库改为「级别 / 册」模型**：新增 `TypeTyperLevel`、`TypeChineseLevel`、`TypeGradeLevel` 等级别表，`Typer` / `Chinese` 补充 `Tlevel`、`Nlevel`、`Tlesson`、`Nlesson`、`Tstatus`、`Nstatus`、`Tcustom`、`Ncustom` 等字段。教师端 `typer.aspx`、`typechinese.aspx` 从逐篇列表改为「级别页签 + 课程卡片」，支持新增课、新增级别、就地编辑正文与勾选启用；`typerset.aspx` 改为按年级开放册次，点击即保存，并支持恢复默认与全部开放。学生端 `mychinese.aspx`、`mytype.aspx` 按级别拉取课文与进度，保留虚拟键盘、随机一篇与进度页签，并恢复「拼音打字 / 中文文章」两模块英雄榜，支持班级 / 年级 / 校级与指标切换；入门盲打榜依赖尚未合入的 TypeAloud，暂不提供。7-9 年级默认映射到六年级上册、六年级下册与经典短文，解决初中班级无对应册次的问题。
+- **积分系统**：新增积分账户、流水、参数、商品、兑换与游戏券六张表，配套 `PointEngine` 统一入账。签到、课堂扣分、作品批改与撤销、收集表提交、课件有效学习、学案环节完成均接入积分钩子；课堂扣分按 1:1 扣积分，撤销或删除扣分明细时自动退回。学生端新增「我的积分」与游戏中心，教师端新增积分配置、商品管理、兑换审核与游戏券补发，并在教师管理首页增加入口。课件学习要求停留时长与鼠标/键盘操作次数同时达标，服务端还会校验会话真实经过时间，防止前端伪造。
 - **打字活动（Ltype=99）**：教师端课程内容新增「打字活动」卡片，题型可选英文单词 / 英文短文 / 中文词语 / 中文短文，内容来自题库或本课自拟；学生端按范文逐条练习，点完成后由服务端重算完成率、正确率、速度与学分（0~10）并写入作品，可选同步平台原有打字排行榜，教师批阅后成绩锁定。活动配置存 `Mission.Mcase`，复用 Works / MenuWorks 与现有成绩单、总分统计，不新增业务表。
+- **打字宝典新增「入门」**：顶部「打字宝典」统一进入 `student/typeraloud.aspx`，右侧入口保留「入门 / 英文 / 拼音 / 中文」四个模块；入门模块提供 240 课分级盲打、断点续学、我的进度与盲打榜，进度与练习流水写入 `TypeAloudProgress` / `TypeAloudSession`，原有的英文 `myfinger.aspx`、拼音 `mychinese.aspx`、中文 `mytype.aspx` 均保留。
 - **座位管理与机房布置联动**：教师管理首页新增「座位管理」入口，支持从签到记录导入固定座位、按学号批量分配、单人指定数字座位号、临时换机（本节课有效）与解除绑定；每行新增「改机位名」弹窗直达 `studentseatedit.aspx`。上课页机房视图在 HouseMode 下按后台机房布置（House + Ip）落位，座位表与上课页共用同一套数据。
 
 ### 问题修复
@@ -13,16 +46,25 @@
 - **座位表底部行被裁切**：座位表按最低电脑底边动态撑高容器，恢复布置坐标后底部一两行不再被 `overflow:hidden` 裁掉。
 - **讯飞 AI 设置页无法编译**：修正 Panel 误用 `Text` 属性与 JSON 空条件索引写法，页面可正常编译加载。
 - **硬件模拟作品只读预览页编译失败**：作品关联的 Mission 编号为空时按「未开放互看」处理，消除可空类型传给整型参数的编译错误。
+- **积分参数保存会把未配置项写成 0**：积分后台「保存参数」原先会把页面上兜底显示的 0 全部落库，导致课堂表现、作品档位、环节分等未手动填写的项目一并被清零。现在未配置过的数值项在提交 0 时跳过写入，开关按真实默认值展示并只在被改动时保存，首次保存不会再改变默认行为。
 
 ### 升级增强
-- 打字活动复用既有 Mission / Works 表，座位相关 `TempSeat` 表为上游已有，本次**不需要执行数据库迁移**。
+- 打字活动复用既有 Mission / Works 表，座位相关 `TempSeat` 表为上游已有，这两部分**不需要执行数据库迁移**。
+- 以上数据库更新已纳入 `upgrade.aspx` 一键升级，不再需要手动逐条执行 SQL：升级脚本外置在 `sql/upgrade/`，由新增的 `SqlScriptRunner` 读取并按批次执行，迁移版本 1.9.4.30–1.9.4.33 依次覆盖打字级别结构、课前检查结构、积分结构与打字字库数据。执行前仍建议先备份数据库；脚本均为幂等判断，可重复执行。
+- 打字入门结构由迁移 1.9.4.34 执行 `05-typealoud-structure.sql`：补齐 `TypeAloudSession`、`TypeAloudKeyStat`、`TypeAloudDayStat`、`TypeAloudLevel` 及唯一索引，同样可在 `upgrade.aspx` 一键执行。
+- 四个脚本分别对应：`01-typing-structure.sql`（新建 7 张级别 / 进度表并补充字段）、`02-precheck-structure.sql`（补齐 `CheckRecords` 并新建 `ComputerLedger`、`ComputerPhoto`）、`03-points-structure.sql`（新建 `PointAccount`、`PointLedger`、`PointConfig`、`PointShopItem`、`PointExchange`、`PointGameTicket` 六张表）、`04-typing-content.sql`（写入 312 篇打字课文与 141 条拼音词语，按「级别 + 课号」判断，已存在则跳过）。
 
 ### 涉及文件
+- 课前检查：`App_Code/Model/CheckRecord.cs`、`App_Code/Common/CheckGate.cs`、`App_Code/Common/CheckSession.cs`、`App_Code/Dal/Check.cs`、`App_Code/Bll/Check.cs`、`sub.aspx(.cs)`、`student/leadercheck.aspx(.cs)`、`student/checkphoto.ashx`、`teacher/checkaudit.aspx(.cs)`、`student/Stud.master(.cs)`、`student/Scm.master.cs`、`teacher/start.aspx`、`teacher/check.aspx`
+- 打字级别：`App_Code/Common/TypeLevels.cs`、`App_Code/Bll/TypeGradeLevel.cs`、`App_Code/Dal/TypeGradeLevel.cs`、`App_Code/Bll/Typer.cs`、`App_Code/Dal/Typer.cs`、`App_Code/Bll/Chinese.cs`、`App_Code/Dal/Chinese.cs`、`teacher/typer.aspx(.cs)`、`teacher/typechinese.aspx(.cs)`、`teacher/typerset.aspx(.cs)`、`teacher/typercourse.ashx`、`teacher/typechineseapi.ashx`、`teacher/typersetapi.ashx`、`student/mychinese.aspx(.cs)`、`student/mytype.aspx(.cs)`、`student/typecourse.ashx`、`student/typeboard.ashx`、`js/typeboard.js`、`js/typecourse.js`、`js/vkreal.js`、`js/Chinese.js`、`css/theme/teacher/typing-course.css`
+- 积分系统：`App_Code/Model/PointModels.cs`、`App_Code/Common/PointEngine.cs`、`App_Code/Common/PointConfig.cs`、`App_Code/Bll/Point.cs`、`App_Code/Dal/Point.cs`、`student/point.aspx(.cs)`、`student/pointgame.aspx(.cs)`、`teacher/pointadmin.aspx(.cs)`、`student/qfc.ashx`、`student/uploadexam.ashx`、`student/learnstatus.ashx`、`student/ware.aspx(.cs)`、`App_Code/Bll/Signin.cs`、`App_Code/Bll/Works.cs`、`teacher/teachermanage.aspx`
 - 打字活动：`App_Code/Bll/TypingActivity.cs`、`App_Code/Common/TypingActivityConfig.cs`、`App_Code/Common/TypingActivityContent.cs`、`App_Code/Common/TypingBankHelper.cs`、`teacher/typingadd.aspx(.cs)`、`teacher/typingedit.aspx(.cs)`、`teacher/typingshow.aspx(.cs)`、`student/typing.aspx(.cs)`、`student/typingSave.ashx`、`js/typing*.js`、`teacher/courseshow.aspx(.cs)`、`student/program.aspx.cs`、`student/Scm.master.cs`、`App_Code/Dal/Mission.cs`、`App_Code/Bll/Courses.cs`
 - 座位管理：`teacher/seatmanage.aspx(.cs)`、`teacher/teachermanage.aspx`、`teacher/start.aspx(.cs)`、`Seat/seatshow.aspx`、`App_Code/Dal/Students.cs`、`App_Code/Bll/Students.cs`、`App_Code/Bll/Computers.cs`、`App_Code/Bll/Signin.cs`
 - 学习汇总：`App_Code/Dal/Signin.cs`
 - 数据收集表：`student/qf.aspx.cs`
 - 编译修复：`teacher/xfyun.aspx.cs`、`student/mmakeview.aspx.cs`
+- 打字入门：`student/typeraloud.aspx(.cs)`、`student/typeraloud.ashx`、`student/typeraloud/`（index.html、app.js、curriculum-data.js、keyboard.js、style.css、wordbank.js、vendor）、`App_Code/Bll/TypeAloud.cs`、`App_Code/Dal/TypeAloud.cs`、`App_Code/Model/TypeAloudProgress.cs`、`App_Code/Model/TypeAloudSession.cs`、`student/Stud.master`
+- 升级脚本：`sql/upgrade/01-typing-structure.sql`、`02-precheck-structure.sql`、`03-points-structure.sql`、`04-typing-content.sql`、`05-typealoud-structure.sql`、`App_Code/Utility/SqlScriptRunner.cs`、`App_Code/Utility/DbMigration.cs`
 
 ## 2026-11-15
 
