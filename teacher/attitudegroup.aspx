@@ -7,7 +7,7 @@
     <style type="text/css">
         * { margin:0; padding:0; box-sizing:border-box; }
         body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:#f8fafc; }
-        .att-page { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+        .att-page { display:flex; flex-direction:column; min-height:100vh; }
         .att-hero {
             padding:16px 20px;
             background:linear-gradient(135deg,#0f766e 0%,#0f9b8e 55%,#22c55e 100%);
@@ -17,7 +17,7 @@
         .att-hero-title { font-size:18px; font-weight:800; margin:2px 0; }
         .att-hero-sub { font-size:13px; opacity:.88; }
         .att-hero-sub strong { font-weight:700; }
-        .att-content { flex:1; padding:14px 18px; display:flex; flex-direction:column; gap:12px; overflow:hidden; }
+        .att-content { flex:1; padding:14px 18px; display:flex; flex-direction:column; gap:12px; overflow:visible; }
         .att-row { display:flex; align-items:center; gap:10px; }
         .att-lbl { font-size:12px; font-weight:700; color:#475569; min-width:56px; flex-shrink:0; }
         .att-select {

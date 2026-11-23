@@ -411,6 +411,10 @@
                                 <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v3a5 5 0 0 1-10 0V4z"></path><path d="M17 5h3a2 2 0 0 1-2 2"></path><path d="M7 5H4a2 2 0 0 0 2 2"></path></svg></span>
                                 <span class="manage-link__text"><span class="manage-link__title">荣誉榜设置</span><span class="manage-link__desc">配置荣誉榜展示与荣誉规则</span></span>
                             </asp:HyperLink>
+                            <asp:HyperLink ID="HLseatmanage" runat="server" NavigateUrl="~/teacher/seatmanage.aspx" CssClass="manage-link">
+                                <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="8" rx="1"></rect><path d="M5 11v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path><path d="M8 16v5"></path><path d="M16 16v5"></path><path d="M8 21h8"></path></svg></span>
+                                <span class="manage-link__text"><span class="manage-link__title">座位管理</span><span class="manage-link__desc">从签到记录导入固定座位、临时换机与解绑</span></span>
+                            </asp:HyperLink>
                         </div>
                     </div>
                 </section>

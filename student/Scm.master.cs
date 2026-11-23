@@ -332,6 +332,14 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                             ma.ImageUrl = "~/images/mxgraph.png";
                             ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
                             break;
+                        case "42"://新流程图
+                            ma.ImageUrl = "~/images/mxgraph.png";
+                            ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
+                            break;
+                        case "43"://硬件模拟
+                            ma.ImageUrl = "~/images/program.png";
+                            ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
+                            break;
                         case "11"://像素画
                             ApplyCustomActivityVisual(ma, "11");
                             ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
@@ -455,6 +463,10 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                         case "41"://整课评价：学生自评 + 组内互评同屏（一条独立栏目，绑整课 Lid）
                             ma.ImageUrl = "~/images/gaugeon.png";
                             ma.NavigateUrl = "~/student/gauge.aspx?lid=" + Lid;
+                            break;
+                        case "99"://打字活动
+                            ma.ImageUrl = "~/images/typing.png";
+                            ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
                             break;
                     }
                     if (ispass)

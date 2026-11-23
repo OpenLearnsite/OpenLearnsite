@@ -1,4 +1,221 @@
-# 更新日志 (CHANGELOG)
+﻿# 更新日志 (CHANGELOG)
+
+## 2026-11-22
+
+### 新功能
+- **打字活动（Ltype=99）**：教师端课程内容新增「打字活动」卡片，题型可选英文单词 / 英文短文 / 中文词语 / 中文短文，内容来自题库或本课自拟；学生端按范文逐条练习，点完成后由服务端重算完成率、正确率、速度与学分（0~10）并写入作品，可选同步平台原有打字排行榜，教师批阅后成绩锁定。活动配置存 `Mission.Mcase`，复用 Works / MenuWorks 与现有成绩单、总分统计，不新增业务表。
+- **座位管理与机房布置联动**：教师管理首页新增「座位管理」入口，支持从签到记录导入固定座位、按学号批量分配、单人指定数字座位号、临时换机（本节课有效）与解除绑定；每行新增「改机位名」弹窗直达 `studentseatedit.aspx`。上课页机房视图在 HouseMode 下按后台机房布置（House + Ip）落位，座位表与上课页共用同一套数据。
+
+### 问题修复
+- **课堂表现不再继承上一次课的分数**：学习汇总的「课堂表现」改为按学案编号取本节课签到记录，查不到时按学案标题 + 该班最近上课日期兜底，仍查不到返回空表；缺勤学生不再带出上次课遗留分数，查询同步改为参数化。
+- **疑似换位置判据改为「签到机位 vs 固定座位」**：原判据「机位尾数 == 学号末两位」只在按学号排座的学校成立，按身高 / 视力排座会全班误报；现在按每生实际座位（有效期内的临时座位优先，其次固定座位）比对，只提示不改数据，全班无座位数据时整块隐藏。
+- **数据收集表草稿在不同学生之间串用**：学生打开收集表时，本机 localStorage / sessionStorage 键自动加「收集表 + 学生」前缀，同一浏览器换学生登录不再读到上一位学生的草稿，本人刷新仍保留草稿；教师预览保持全屏蔽。
+- **座位表底部行被裁切**：座位表按最低电脑底边动态撑高容器，恢复布置坐标后底部一两行不再被 `overflow:hidden` 裁掉。
+- **讯飞 AI 设置页无法编译**：修正 Panel 误用 `Text` 属性与 JSON 空条件索引写法，页面可正常编译加载。
+- **硬件模拟作品只读预览页编译失败**：作品关联的 Mission 编号为空时按「未开放互看」处理，消除可空类型传给整型参数的编译错误。
+
+### 升级增强
+- 打字活动复用既有 Mission / Works 表，座位相关 `TempSeat` 表为上游已有，本次**不需要执行数据库迁移**。
+
+### 涉及文件
+- 打字活动：`App_Code/Bll/TypingActivity.cs`、`App_Code/Common/TypingActivityConfig.cs`、`App_Code/Common/TypingActivityContent.cs`、`App_Code/Common/TypingBankHelper.cs`、`teacher/typingadd.aspx(.cs)`、`teacher/typingedit.aspx(.cs)`、`teacher/typingshow.aspx(.cs)`、`student/typing.aspx(.cs)`、`student/typingSave.ashx`、`js/typing*.js`、`teacher/courseshow.aspx(.cs)`、`student/program.aspx.cs`、`student/Scm.master.cs`、`App_Code/Dal/Mission.cs`、`App_Code/Bll/Courses.cs`
+- 座位管理：`teacher/seatmanage.aspx(.cs)`、`teacher/teachermanage.aspx`、`teacher/start.aspx(.cs)`、`Seat/seatshow.aspx`、`App_Code/Dal/Students.cs`、`App_Code/Bll/Students.cs`、`App_Code/Bll/Computers.cs`、`App_Code/Bll/Signin.cs`
+- 学习汇总：`App_Code/Dal/Signin.cs`
+- 数据收集表：`student/qf.aspx.cs`
+- 编译修复：`teacher/xfyun.aspx.cs`、`student/mmakeview.aspx.cs`
+
+## 2026-11-15
+
+### 问题修复
+- **小组评价弹窗内容被裁切**：在「开始上课」页点学生姓名旁的小组图标时，小组评价弹窗只显示顶部一小截，评分下拉和「确定」按钮看不到。原因是该页把容器写成 `height:100vh; overflow:hidden`，而弹窗用 iframe 打开，iframe 里的 `100vh` 恒等于当前 iframe 高度，弹窗按内容高度自适应的测量结果永远是初始的 180px。现改为 `min-height:100vh` 并让内容区 `overflow:visible`，与个人评价弹窗保持一致，弹窗可按实际内容撑开，评语和按钮完整可见。
+
+### 涉及文件
+- 教师端评价弹窗：`teacher/attitudegroup.aspx`
+
+## 2026-11-10
+
+### 新功能
+- **卡通画板顶部新增「示例」下拉，一键载入顺序 / 分支 / 循环三个示例**：「自动对齐」右侧紧挨着新增「📚 示例」下拉，可选择「顺序结构」（开始 → 起床 → 洗脸刷牙 → 吃早餐 → 背书包 → 去上学）、「分支结构」（下雨判断分出带雨伞 / 不带雨伞再汇合）、「循环结构」（做一道题直到做完，其中「否」分支从判断框左侧上升，汇合到「开始 → 做一道题」这条竖线的高处，再从上方落进「做一道题」），图形、连线端口与「是 / 否」标签位置沿用 `fix/liu.html` 里的三个示例。载入前若画布已有内容会先确认是否替换，载入后自动居中并重置撤销历史；选完自动回到「示例」占位，可重复载入同一示例。
+- **流程线可以直接汇合到已有流程线的竖直段（T 型汇合）**：从图形端口拖出流程线，或拖动已有流程线的终点，直接放到任意一条已有流程线的竖直段中段上松手，这条线就汇合到那条线上（不经过目标图形的端口），汇合线的末端同样画箭头，箭头落在汇合点上表示分支走向，主干线的箭头保持不变。汇合关系随 mxGraph 存档保存（`fcMerge` / `fcMergeY`），导出再导入或重新打开作品后仍然保持；主干线被删除或改接后，汇合线自动退回普通连线，不会报错。汇合线选中后和普通流程线一样，每条水平 / 竖直线段的中点都有拖动点，可单独推动某一段（末段始终留在汇合点上），分段偏移随存档保存；上下拖动末段时，如果新高度正好落在某条流程线的竖直段上，汇合点会直接移到那里贴住，不再多出一段竖直延长线绕回旧位置。生成 Python 代码和「运行流程图」按主干线的去向解释这条汇合分支，和直接把线连到主干线目标图形的效果一致。卡通画板（`flowchart/cartoon.html`）同步支持这套汇合交互：判断框左右端口向上绕到竖直流程线，汇合线分段拖动、末段直接贴住，汇合关系保存在自有 XML 的 `merge` / `mergeY` 属性里。
+- **卡通画板流程线可以锁定**：点击流程线，在「流程线设置」里新增「🔒 锁定」按钮，锁定后显示「🔓 已锁定（点击解锁）」。锁定状态下删除这条线两端的图形，流程线不会一起消失，而是按删除前的位置留在画布上（仍然可以点选、加标签、改颜色或在解锁后删除）；锁定状态和固定折点随自有 XML 存档（`lock` / `frozen`）保存，导出再导入或重新打开后仍保留。解锁后再删除图形，流程线会照常随图形一起删掉。
+- **代码转流程图支持列表下标赋值、`del` 与多目标解包**：`w[0] = 90`、`w[i] += 1`、`d['k'] = v`、`del w[1]`、`a, b = b, a` 现在都能画成处理框，生成 Python 时原样保留，运行流程图时交给 CPython 执行，变量表显示被修改的容器（如 `w = [90, 67, 48]`、`w = [90, 48]`）。以前这些写法会提示「流程图不支持对列表 / 字典元素赋值」「流程图不支持多变量同时赋值」。输出框里用到的解包变量也能正确识别成变量而不是文字。
+- **代码转流程图支持迭代 `for`**：`for n in names:`、`for i, v in enumerate(w):`、`for k in d:` 等不再提示「流程图只能表示 for + range()」。生成流程图时画成「还有元素（names）?」判断框加循环体，回边绕回判断框；运行流程图时按 Python 迭代器逐项取值，日志会逐步显示「取到下一项 / 没有更多了」，与「运行 Python」结果一致；循环里的 `break` / `continue`、嵌套循环与出口判断照常工作。
+- **迭代 `for` 随存档保存**：判断框上的迭代来源与循环变量存为 `fcIter`，导出 XML、重新打开、导入后都能还原图形并重新生成同样的 `for x in ...:` 代码。
+
+### 问题修复
+- **循环回边汇合到主干线中间，并与图形保持 30px**：`while` / `for` 回边原先固定汇合在判断框上沿 20px 处，且上升车道只离中线 40px，会从判断框菱形内部穿过去。现在回边走所有图形的外侧车道（与图形保持 30px），汇合点取「进入判断框那条主干线」竖直段的中点；循环判断框前额外留 20px，汇合点到上下两个图形都有 30px。嵌套循环按层数错开车道——内层贴近图形、外层逐层外扩（双层为 x=190 / 164，三层再各差 26px），内外两条回边一眼能分清；主干线被端点短段切开时先接成一整条再选汇合高度，拐弯的主干线则汇合到该竖直段的中点，不贴着拐角。
+- **上下相邻图形的流程线被误判成绕行大圈**：两个图形间距小于 60px 时（如三个示例里间距 38px 的相邻步骤），`orthRoute` 会把「目标落在端口后方」的绕行条件误触发，本该一条直线的连线先向右折出约 100px 再折回，看起来不是直线。现在绕行只在两端约束真正冲突（算出的中段落回出发端口后方）时才启用，上下对齐的图形恢复为一条直线；判断框左右端口向上绕行的行为保持不变。
+- **判断框左右端口向上连线会折回穿过图形**：判断框的左右端口连到上方图形时，旧走线会先横到目标中线、再从菱形内部折回去向上，看起来像线穿过了判断框本体。现在中段路由把出发图形也纳入碰撞检测，改为「先水平出线 → 沿图形外侧竖直向上 → 从目标上方进入」；若目标顶部本来就有进线，侧端口这条线会在竖直流程线上汇合（T 型），不再单独绕一圈。
+- **卡通画板判断框侧端口向上连不到竖直流程线**：此前卡通画板在拖线时优先吸附 90px 内的图形，两条流程线竖直间距较小时整条主干线都落在吸附范围内，判断框左右端口向上永远只能连到图形、无法汇合到竖直段上。现在落点判定和标准画板一致：指针真正落在图形或圆点上才连图形，落在已有流程线的竖直段上优先建立 T 型汇合，靠近图形才用原来的就近吸附；判断框侧端口向上连到上方图形时也改为「先水平出线 → 沿图形外侧竖直向上 → 进入目标」，不再折回穿过菱形。
+
+### 界面优化
+- **卡通画板汇合线也显示箭头**：汇合到已有流程线竖直段上的线，末端现在和标准画板一样画箭头，箭头落在汇合点上表示这条分支的走向；拖动过程中的蓝色虚线预览也带箭头。
+- **右侧 Python 代码区支持字号缩放、全屏与隐藏**：代码面板头部新增「A− / A+」调节字号（10–24px，普通代码、行号、编辑框与 Ace 编辑器同步缩放，并记住上次字号）、「⛶ 全屏」把代码区铺满整个窗口（再点「⛶ 退出全屏」复原）、「✕ 隐藏」收起代码区，顶部「🐍 Python 代码」按钮可随时重新打开；隐藏时自动退出全屏。
+
+### 涉及文件
+- `flowchart/index.html`（解析器、布局、代码生成、运行器、mxGraph 存档、代码面板工具栏）
+- `flowchart/cartoon.html`（卡通画板的 T 型汇合、汇合线箭头、分段拖动、末段直接连住、自有 XML 存档、连接落点优先级、判断框侧端口向上走线、短间距直线走线、流程线锁定、顶部示例下拉）
+- `fix/newliu/`（独立静态版本地副本，未纳入版本库）
+- `fix/liu.html`（卡通画板三个内置示例的参考来源，未纳入版本库）
+- `Tests/unit/flowchart-asset-paths.test.js`（新增列表赋值与迭代 for、代码面板字号 / 全屏 / 隐藏、判断框侧端口向上走线、流程线 T 型汇合、流程线锁定、顶部示例下拉的静态断言）
+
+## 2026-11-09
+
+### 新功能
+- **「运行流程图」改用真实 CPython 逐格求值，内置函数与「运行 Python」一致**：此前页面自带的 JS 表达式引擎只支持四则、比较、链式比较与列表下标，`len / abs / round / max / min / sum / str / sorted / math` 等内置函数以及字符串、列表方法都不可用。现在点「运行流程图」会按需加载页面已有的 Pyodide 引擎（与「运行 Python」共用同一套运行时，不额外下载），处理框、输出框和判断条件都交给 CPython 求值：`len(w)`、`max(w)`、`round(sum(w)/4,1)`、`sorted([3,1,2])`、`"a,b".split(",")` 等结果与「运行 Python」完全一致，变量表也按 Python 的 repr 显示（如 `[68.4, 67.7]`、`'hi'`、`203.0`）。首次运行会提示「正在加载 Python 引擎」；引擎加载失败（如站点缺少 `pyodide/` 或直接用 `file://` 打开）时自动退回原简易运行器，并在运行记录里提示「内置函数不支持」，不影响基本赋值、循环与输出。代码转流程图还支持 `import`、`def`、`break` / `continue` 这些结构性语法（见下一条）。
+- **结构性语法也能画进流程图（`def` / `import` / `break` / `continue`）**：此前这些语句转流程图会提示「不支持」。现在 `import math`、`from math import pi` 画成处理框，运行时交给 Python 执行，导入的模块后面可以直接调用；`def` 把整段函数体按原样存进「定义函数 f(...)」框，运行时定义函数，后面 `f(x)` 调用照常执行（函数体里的缩进、注释都保留）；`break` / `continue` 画成独立处理框，运行时直接跳出所属循环或进入下一次循环（`for` 的 `continue` 会先跳到 `i += 1` 再判断），嵌套循环按最近一层归属。生成的 Python 代码会原样输出这些关键字和函数体；循环标记、跳转标记与函数体源码随 mxGraph 存档保存（`fcLoop` / `fcBrk` / `fcCont` / `fcJump` / `fcFuncSrc`），重新打开或导出再导入后，跳转与函数定义仍然有效。`class`、`try/except`、函数体外的 `return` 等仍未支持。
+- **输入框按 Python 的 int / float / str 规则转换**：`x = int(input())`、`float(input())`、`input()` 生成输入框时会记住各自的转换方式（随 mxGraph 存档保存为 `fcInConv`）。运行时 `int` 输入非整数会按 Python 的报错文案提示并让学生重新输入，`input()` 保留字符串（`'hi' * 2` 这类表达式与 Python 一致）；手画的输入框没写转换方式时仍自动把数字识别为数值，保持课堂好用。
+- **支持方法 / 函数调用语句（如 `name_list.append(x)`）**：此前代码转流程图只认赋值和 `print`，`列表.append(...)` 这类调用会报「看不懂这一行」，流程图生成不出来。现在这类调用画成处理框，运行流程图时交给 CPython 执行（变量表会显示被修改的列表内容），生成 Python 代码时原样保留，不再被当成注释丢掉；`name_list = []` → 循环里 `append` → `print(name_list)` 这类代码在两个运行器中都能完整跑通。
+
+### 问题修复
+- **循环语句生成的流程图回边直接戳到判断框端点**：`while` / `for` 循环体最后一步往上的回边以前直接连到判断框的左侧端点，箭头挤在菱形边上，看不出「回到条件再判断一次」的走向。现在回边改为 T 型汇合到判断框上方那条流程线的竖直段（`mergeY = 判断框上沿 - 20`），再由主干线从上方落进判断框；`while`、`for … in …`、`for i in range(...)` 以及嵌套循环都按这个走法，手动画线时的汇合逻辑不变。
+- **「运行 Python」的输入弹窗不显示 `input('提示语')`**：以前不管代码里写的是 `input('请输入身高：')` 还是别的提示语，弹窗一律显示「Python 需要输入（input）：」，学生看不到题目要求。现在把 `input('…')` 括号里的提示语显示在弹窗上（`h = float(input('请输入身高：'))` 会弹出「请输入身高：」）；没写提示语时才用原来的通用文案，控制台里的输入记录保持不变。
+- **`print("a,b".split(","))` 输出被截断成文字**：把代码转成流程图时，单个参数的 `print` 会先按整段是字符串字面量去掉首尾引号，贪婪匹配把 `"a,b".split(",")` 误当成一个字符串，输出框只剩 `a,b".split(","`，运行时就当普通文字原样打印。现在只有「整段确实是一个字符串字面量」时才去掉引号，表达式原样保留，方法调用能正常求值；`输出` 框的表达式识别也做同样处理。
+- **`x = input()` 生成代码时被强行改成 `int(input())`**：流程图里输入框的转换方式虽然记住了，但生成 Python 代码时仍一律写成 `int(input(...))`，所以 `x = input("请输入姓名")` 这类代码转成流程图后再点「运行 Python」，输入「张三」会报「不是整数」。现在按输入框记住的 `int / float / str` 还原：`input()` 保持字符串，`int()` / `float()` 才做数字转换。
+
+### 涉及文件
+- `flowchart/index.html`（运行器、输入转换、存档字段、字符串字面量识别、循环回边 T 型汇合）
+- `fix/newliu/`（独立静态版本地副本，未纳入版本库）
+- `Tests/unit/flowchart-asset-paths.test.js`（新增 Pyodide 运行器与输入转换、循环回边 T 型汇合、卡通画板示例下拉的静态断言）
+
+## 2026-11-07
+
+### 新功能
+- **独立静态版流程图（本地副本 `fix/newliu/`）**：把 `flowchart/index.html` 连同它依赖的 Ace 编辑器（`ace.js`、`ext-language_tools.js`、`mode-python.js`、`theme-twilight.js`、`snippets/python.js`）、`pyodide-loader.js`、`python-examples.js` 与 Pyodide 运行时复制一份到 `fix/newliu/`，脚本路径改成同目录相对路径，可脱离 ASP.NET 站点单独部署或放到任意静态目录使用。双击（`file://`）打开可直接画流程图、导入导出 XML；浏览器不允许 `file://` 加载本地 Python 引擎，「运行 Python」需通过 http 地址（如本地静态服务器）访问，页面会给出对应提示。该副本含 Pyodide 运行时（约 20MB），仅保存在本地工作区用于单独分发，不纳入版本库；仓库内仍以 `flowchart/` 为唯一源码。
+
+### 问题修复
+- **「清空」只清画布、不清 Python 代码**：点顶部「清空」后流程图消失，但右侧「Python 代码」区还留着原代码；如果正处于「✏️ 编辑」状态，点「✓ 完成」还会拿旧代码把流程图重新画回来。现在「清空」会同时清掉代码区（文本框与 Ace 编辑器都清），并复位「代码有改动」标记，退出编辑不再重建流程图；画布已空但代码区有内容时也允许清空。
+- **嵌套循环的流程线共用一条车道**：双层 / 三层 `while` 生成流程图后，内外循环的回边都走左侧同一条车道（`x=180`），从判断框右侧下来的「否」分支也都走 `x=396`，两两重叠。现在按嵌套层数错开车道：回边每被包住一层就往外让 26px（双层：`154 / 180`，三层：`128 / 154 / 180`）；判断框被循环包住时，横向出线也按层数加长（双层：`422 / 396`，三层：`448 / 422 / 396`）。实测双层、三层嵌套流程图的连线不再有重叠线段。
+- **循环流程图的分支线与回边叠在一起**：`x = 1 / s = 0 / while x<10: … print(s)` 这类带 `while` 的代码生成流程图后，回边（从循环体底部绕回判断框）在循环体中线 `x=300`、`y≈638` 拐弯，「否」分支又从判断框右边下来、经同一中线进入 `print` 框顶部（拐点 `y=632`），两条线重叠约 6px。现在循环块（`while` / `for`）底部额外预留 `LOOP_TAIL=40` 的竖向空间，「否」分支进目标顶部时先横移到中线、再保留 30px 竖段向下进入目标，拐点落在回边拐弯下方（实测 `y=664` vs `638`），两条线不再重叠；旧存档里的紧凑布局在导入时仍走「同侧横向进入」的兜底路径。
+- **变量表不刷新**：运行窗口右侧的变量表原来只在点开窗口、执行输入框时更新，普通赋值（`x = 1`、`s = s+x`、`i = i+1`）不会刷新，所以 `x = 1 / s = 0 / while x<10 … print(s)` 这类例子单步观察时变量表一直是空的。现在每执行一个处理框都会同步刷新，单步能看到 `x=1 → s=0 → s=1 → x=2 …` 逐步变化，播放结束停在 `x = 10, s = 45`，输出 `45`，与 Python 一致。
+
+### 界面优化
+- **变量表列内容居中**：变量表表头与「变量 / 值」两列内容改为居中显示，和右侧其他信息块的排版保持一致。
+- **判断框左右出线统一留 40px 水平段**：代码自动生成流程图时，判断框右侧「否」分支原来只横出 16px 就折向下，而左侧回边进入判断框前横移 40px，两侧不对称。现在判断框左右出线的基础水平段都是 40px（嵌套循环再按层数各加 26px），实测 `while` 例子的「否」分支为 `→40 ↓304 ←120 ↓30`、回边末段为 `→24 →16`（合计 40），`if/else` 两条分支同样各 40px。
+- **嵌套图形用相近底色区分层级**：代码自动生成流程图时，`while` / `for` / `if` 内部（含多层嵌套）的图形（不只是判断框）改用同色系、深浅不同的底色，经典配色与彩色配色都生效。经典配色外层为 `#9DC3E6`，第 1 层 `#BBD7EE`、第 2 层 `#86B4DB`；彩色配色按图形类型各有一套（处理 `#dbeafe` / `#bfdbfe`、判断 `#fef3c7` / `#fde68a`、输入输出 `#ede9fe` / `#ddd6fe`、开始结束 `#d1fae5` / `#a7f3d0`），更深的层循环取色。手动改过填充色的图形仍以手动颜色为准；嵌套层数随 mxGraph 存档保存，重新打开保持配色。
+
+### 涉及文件
+- 流程图：`flowchart/index.html`
+- 独立静态版：`fix/newliu/`（本地副本，未纳入版本库）
+- 测试：`Tests/unit/flowchart-asset-paths.test.js`、`Tests/unit/python-examples.test.js`
+
+## 2026-11-06
+
+### 问题修复
+- **Python 引擎在部分站点加载失败**：标准画板运行 Python 时提示 `Failed to fetch dynamically imported module: …/pyodide/pyodide.asm.mjs`。原因是有些站点（IIS / Mono XSP4 / 本地静态服务器）不把 `.mjs` 当脚本类型返回，浏览器会拒绝动态加载引擎模块。现在首次加载失败时会自动取回模块源码、包成 blob 模块重试，`.wasm` 与标准库仍按原路径加载，课堂运行不受影响；兜底也失败时给出「站点要有 pyodide 文件夹、`pyodide.asm.mjs` 能正常访问」的明确提示。
+- **「运行流程图」认识列表和下标**：处理框里可以写列表赋值 `w = [68.4, 67.7, …]`，表达式支持 `w[i]`、`w[i+1]`、`w[-1]` 与嵌套列表；`print("第", i+1, "个数据", w[i], "超过范围")` 这类多参数输出按 Python 规则用空格拼接。原来遇到 `[` 就报「有不认识的符号」，现在下标越界会提示「这个列表只有 7 个元素」这类看得懂的话；空列表按 Python 规则视为假。
+- **判断框支持 Python 链式比较**：`26<=w[i]<=130` 原来按 JavaScript 规则先算出左边真假再和 130 比，结果恒成立，导致流程图跑出来全是「正常」；现在按 Python 语义 `26<=w[i] and w[i]<=130` 计算，判断分支与真实 Python 结果一致。
+- **代码面板与流程图运行逐行对齐**：用「编辑代码」生成流程图后，代码面板原先按用户代码原样显示、没有和流程图节点建立对应关系，运行时不会逐行出现/高亮。现在节点会记住自己来自代码的第几行，单步或播放时对应的 Python 行依次出现并高亮；`else:` 行单独按分支处理——只有判断走「否」时才出现并高亮，不再和 `if` 行一起提前冒出。
+- **判断框支持幂运算 `**`**：表达式引擎新增 `**`（右结合，`-2**2` 按 Python 算作 -4），`(i%10)**3+(i//10%10)**3+(i//100)**3` 这类水仙花数判断不再报「看不懂 "*"」。同时把「运行流程图」的步数上限从 1000 提到 10000，100~999 这种要循环 900 次（约 3600 步）的例子能完整跑完，不会半路误报死循环。
+- **学生端（student/newflowchart.aspx）与画板保持同步**：壳页每次请求都重新读取 `flowchart/index.html` 并注入 `__FC_CFG`，所以列表/下标、链式比较、`**`、代码逐行对齐、`else` 分支高亮这些改动在学生端同样生效（已验证 `/student/` 路径下脚本、`../pyodide/` 都解析正确，无 404）。另外补了两处只在学生端暴露的问题：① `print(a, b)` 的多参数现在随 mxGraph 存档保存（`fcOutArgs`，URL 安全 base64 编码，可安全通过 `uploadgraph.ashx` 写文件与 `.aspx` 读 `Wcode` 时的 `UrlDecode`），学生重新打开学案或载入教师范例后，代码面板不再出现 `print(第 i+1 个数据 …)` 这种没引号的错误代码，输出也恢复成「第 4 个数据 677 超过范围」；② 画板引用的 `pyodide-loader.js`、`python-examples.js` 加了版本号，避免学生机浏览器继续用缓存里的旧加载器、导致 `.mjs` 兼容兜底不生效。
+- **顶部「运行流程图」改为先暂停、再让学生选择**：以前点一下就直接自动播放，学生来不及看。现在点击只打开运行窗口并停在起点（进度 0%，代码行全部可见），提示「点『▶ 播放』或『⏭ 单步』开始运行」；之后可以自己选单步逐句观察或播放看整体执行顺序，「重来」「暂停」「关闭」照旧。
+- **连线折向下时箭头前多留一段竖线**：水平走线拐成竖向下箭头时，拐点原来固定在目标上方 16px，箭头容易贴着折角；现在空间够就固定留 30px（稍紧时按可用空间递减、最紧保底 16px，绝不越过起点），多条分支汇入「结束」等节点的向下箭头前都有一段完整的竖直流程线。拖动预览与正式绘制使用同一规则。
+- **流程线选中效果与卡通画板对齐**：标准画板选中流程线后，线条变蓝加粗；每一段中点出现圆点拖动柄（可上下/左右推动该段）；两端出现小方块，拖到别的图形上即可改接（自动避开不能接入的端口，松开即记入撤销）；旁边红底 × 可直接删除这条线。之前点中线条只改选中状态、不会立即重绘，所以拖动柄要等下一次重绘才出现，现在点中当下就显示。
+
+### 涉及文件
+- 流程图：`flowchart/index.html`、`flowchart/pyodide-loader.js`
+- 测试：`Tests/unit/flowchart-expr.test.js`（新增）、`Tests/unit/pyodide-loader.test.js`、`Tests/unit/flowchart-asset-paths.test.js`
+
+## 2026-11-05
+
+### 新功能
+- **Mmake 工作台同步上游第六十轮**：`mmake/` 合入 `fix/mmake2` 的课堂功能，学生学案、只读预览、帮助中心静态入口共用同一份代码，全部入口同步生效。
+  - **画笔**：新增「画笔」拓展设备与 10 个积木（落笔 / 抬笔 / 清空 / 图章 / 颜色增减与设置 / 粗细增减与设置），绘制内容直接留在舞台上，可配合「运动」积木画图。
+  - **蓝牙**：新增 BLE HID 键盘 / 鼠标积木（连接状态、发送按键、鼠标移动），拓展库里可直接添加「蓝牙」设备并查看仿真状态。
+  - **MQTT 物联网**：新增 SIoT / MQTT 连接、订阅、发布、收到消息等积木，配套本地虚拟消息总线 `mqtt-bus.js`，不连外网也能在课堂上演示发布与订阅。
+  - **舞台存档**：角色、背景、情景与画笔轨迹通过 `ZKB.Stage.serialize / restore` 一并写入工程（`zkbmeta`），重新打开工程即可复原舞台。
+- **官方 mxml 兼容增强**：新增 educore 系列映射（掌控板 3.0 蓝牙 HID、OLED、加速度计等），修正 `等待直到`、`input / answer`、音乐音符、SIoT 订阅与发布的映射；导入官方示例工程时条件子积木与参数口不再丢失。
+
+### 升级增强
+- **设备分类与介绍**：拓展库新增「画笔」「蓝牙」「MQTT」卡片与设备说明，工具箱按添加的设备生成对应分类；分类配色与设备 3D 缩略图同步更新。
+
+### 涉及文件
+- 工作台：`mmake/index.html`、`mmake/css/style.css`、`mmake/js/blocks-defs.js`、`mmake/js/devices.js`、`mmake/js/device-intro.js`、`mmake/js/toolbox.js`、`mmake/js/project.js`、`mmake/js/app.js`、`mmake/js/stage.js`、`mmake/js/stage-scene.js`、`mmake/js/sim-board.js`、`mmake/js/sim-engine.js`、`mmake/js/gen-python.js`、`mmake/js/gen-sim.js`、`mmake/js/wirelib.js`、`mmake/js/mqtt-bus.js`（新增）
+- 测试：`Tests/unit/mmake-asset-paths.test.js`
+
+## 2026-11-04
+
+### 新功能
+- **标准画板补齐编辑交互**：`flowchart/index.html`（学生端 `student/newflowchart.aspx`）选中图形后，右上角出现红色删除标识、右下角出现蓝色放大缩小标识，可直接删除或用鼠标拖拽调整图形大小；文字编辑后在画布空白处点一下即可保存。
+- **流程线分段拖动**：卡通画板选中流程线后，每一段（水平 / 垂直）的中点都会出现蓝色拖动点；水平段可上下移动、垂直段可左右移动。贴着端口的线段拖动时，端口两头的位置保持不动，用一小段横 / 竖线把移动后的线段接出来；偏移量随作品一起保存。标准画板同样支持分段拖动，并在 mxGraph 存档里用 `fcSegs` 保存偏移量。
+- **说明文字覆盖特效**：卡通画板拖动「说明文字」经过图形上方、尚未松手时，目标图形即显示蓝色描边与呼吸光晕（`absorb-target`）；松手成功覆盖后再叠加一次蓝色闪光（`absorb-flash`，约 0.5 秒）。标准画板效果一致。
+
+### 问题修复
+- **同一端口的多条流程线合并**：卡通画板原来会把从同一端口分出的线沿边分散，导致一个图形连到下方两个图形时两条线起点不同；现在出发和汇入都落在端口中心，多条线合在一起。
+- **输入输出图形端口错位**：卡通画板「输入 / 输出」平行四边形的上下两个连接点原来各偏移半个斜边（`±k/2`），垂直方向不在一条线上；改为都取图形中轴线，与左右端口水平对齐的规则保持一致。
+
+### 涉及文件
+- 流程图：`flowchart/index.html`、`flowchart/cartoon.html`
+- 测试：`Tests/unit/flowchart-asset-paths.test.js`
+
+## 2026-11-03
+
+### 新功能
+- **手动判断校验**：标准画板与卡通画板运行流程图时，若条件能由当前变量算出真实结果而学生手动选错，弹窗提示「选择正确么？」并保留判断弹窗，等学生重新选择后才继续运行。
+- **运行支持 `input()`**：处理框里的 `age = int(input('提示语'))` 这类语句会在运行到该框时弹窗让学生输入，并按 `int()` / `float()` 转换后参与后续判断；判断条件同时兼容 `if ...:`、`≥`、`大于 / 不低于 / 不超过` 等常见写法。
+
+## 2026-11-02
+
+### 新功能
+- **学生端硬件模拟入口精简**：`student/mmake.aspx` 隐藏「示例」「教材」「同学作品」三个入口（`allowExamples:false`，`galleryUrl` 保持为空，教师示例不再注入）；`mmakegallery.aspx` 与 `mmakeview.aspx` 仍可按原链接直接访问。
+- **版权信息按入口隐藏**：`student/mmake.aspx`（含教师预览）等嵌入 `__MMAKE_CFG` 的页面隐藏底部状态栏右侧版权文字；独立工作台 `/mmake/index.html` 仍保留版权与意见反馈入口。
+- **清空按钮按范例状态切换**：`student/newflowchart.aspx` 注入新增的 `exampleXml`（教师范例独立于学生存档）；本课有范例时顶栏按钮显示「恢复范例」，点击可把画布重置为教师范例并清空撤销记录；没有范例时仍为「清空」。标准画板与卡通画板行为一致。
+- **说明文字覆盖特效**：卡通画板拖动「说明文字」经过图形上方、尚未松手时，目标图形即显示蓝色描边与呼吸光晕（`absorb-target`）；松手成功覆盖后再叠加一次蓝色闪光（`absorb-flash`，约 0.5 秒）。
+- **空白新工程引导**：学生首次进入且本课还没有保存作品时，画布保持空白，中央显示「从左侧拖入积木开始搭建」提示；放下第一块积木后提示自动消失，只读展示页不显示该提示。
+- **卡通画板改为手动播放**：`flowchart/cartoon.html` 顶部「运行流程图」只展开运行面板并显示「先不运行，等待手动操作。」，由学生点「播放 / 单步」控制节奏；运行结束按钮由「再放一次」改为「播放」。
+
+### 问题修复
+- **浏览器缓存串账号**：学生页注入 `userKey`（学生号 + 学案号），`store.js` 的 localStorage 键与 IndexedDB 库按该标识分库；只读预览页 `readonly:true` 时不再读写本地缓存，换账号登录不再看到上一位同学的作品。
+- **单步越过判断框后自动跑完**：卡通画板在单步模式下选择分支后会误把 `playing` 置为真，导致剩余流程自动运行到结束；现在记录 `stepMode`，选完分支只前进一格并停住，等学生继续点「单步」。
+- **学生端顶栏文案统一**：「任务说明」「返回课程」「保存到平台」分别改为「查看学案」「返回学案」「在线保存」，与平台学案用语保持一致。
+- **连接设备提示区分原因**：Web Serial 不可用时，`serial-link.js` 会区分「file:// 本地文件打开」「非 https/localhost 地址」「浏览器未提供 Web Serial」三种情况给出具体处理建议；其中非 https 站点点击「连接设备」时明确提示「此网站非https无法连接设备。」。
+
+### 升级增强
+- **工作台全量改名（hwsim → mmake）**：目录 `hwsim/` 改为 `mmake/`（与上游 Mmake 工程命名一致）；页面地址 `student/mmake.aspx`、`student/mmakegallery.aspx`、`student/mmakeview.aspx`、教师大屏 `teacher/mmakewall.aspx`、保存接口 `student/uploadmmake.ashx` 一并改名，类名、控件名与 `Works.SaveMmake` 同步；写入标识改为 `Wtype=mmake`、`Mfiletype=mmake`。按约定不迁移历史数据：旧记录的 `Wtype/Mfiletype` 仍为 `hwsim`，旧作品预览会回退为默认样式，外部保存的旧书签链接会 404。
+- **HW 前缀统一为 Mmake**：宿主配置占位改为 `<!--MMAKE-CFG-->`、注入对象改为 `window.__MMAKE_CFG`；`App_Code/Common/HwTask.cs` 更名为 `MmakeTask.cs`（类名同步）；`host-bridge.js` 对外接口 `HW` 改为 `Mmake`；宿主桥的 `hw-*` DOM id / CSS 类与 `wirelib.js` 的 `hwThumb` 一并改为 `mmake-*` / `mmakeThumb`。
+
+### 涉及文件
+- 工作台：`mmake/`（原 `hwsim/`）、`mmake/host-bridge.js(.css)`、`mmake/js/{store,app,xfyun}.js`
+- 学生端：`student/mmake.aspx(.cs)`、`student/mmakegallery.aspx(.cs)`、`student/mmakeview.aspx(.cs)`、`student/uploadmmake.ashx`
+- 教师端：`teacher/mmakewall.aspx(.cs)`、`teacher/newhwadd.aspx.cs`、`teacher/newhwedit.aspx.cs`、`teacher/newhwshow.aspx.cs`、`teacher/courseshow.aspx(.cs)`、`teacher/helper.aspx`、`teacher/xfyun.aspx.cs`
+- 公共类：`App_Code/Common/{MmakeTask,ViewPage}.cs`、`App_Code/Bll/Works.cs`
+- 流程图：`flowchart/cartoon.html`
+- 测试：`Tests/unit/mmake-asset-paths.test.js`、`Tests/unit/flowchart-asset-paths.test.js`
+
+## 2026-11-01
+
+### 新功能
+- **新流程图课堂类型（Ltype=42）**：新增学生端 `student/newflowchart.aspx(.cs)` 与教师端 `newgraphadd` / `newgraphedit` / `newgraphshow`，活动按 `Mission.Mstyle` 选择画板、按 `Mission.Mflowgen` 决定「代码 ⇄ 流程图」开放范围；学生端以 `window.__FC_CFG` 内联注入配置，不再使用 iframe，页面弹窗、输入框与移动端手势行为保持一致。
+- **标准画板与通用步骤画板**：`flowchart/index.html` 提供左侧常用图形/标签工具、运行面板（播放、单步、重来、速度、自动判断）与 Python 代码面板；`flowchart/cartoon.html`（通用步骤）提供自动对齐、一键排版、文字标签吸附合并、导入导出 XML，并可直接保存到平台。两个画板统一「开始/结束」圆角矩形（rx=12）、处理步骤直角矩形与直角折线。
+- **Pyodide 真实 Python 运行**：新增 `flowchart/pyodide-loader.js` 统一封装引擎加载（并发去重、失败可重试、`file://` 明确报错、stdout/stderr 流式 UTF-8 解码、`input()` 注入、预留 `loadPackages` 扩展库入口），`pyodide/` 内置 0.27 运行时，课堂可离线使用完整语法与标准库；代码面板新增示例下拉（教师工具，学生端隐藏）与「检查代码」入口（默认隐藏）。
+- **教师端入口与全局开关**：`teacher/helper.aspx` 静态链接新增「通用步骤」「新流程图」；`teacher/courseshow.aspx` 支持新建、查看、删除与编辑 Ltype=42 活动；`manager/setting.aspx` 新增「代码 ⇄ 流程图」全局开关（`website.xml` 的 `EnableFlowGen`，2 双向 / 1 只流程图→代码 / 0 都关闭）。
+- **硬件模拟课堂类型（Ltype=43）**：新增 `mmake/` 静态工作台（Blockly 积木生成 MicroPython，支持虚拟仿真、舞台与 Chromium 浏览器 WebSerial 连真机上传）与 `mmake/host-bridge.js` 平台宿主桥；学生端 `student/mmake.aspx(.cs)` 以薄壳方式注入 `window.__MMAKE_CFG`（工程、保存地址、返回地址、任务说明、自动保存间隔），每 60 秒自动保存，离开页面前用 `sendBeacon` 兜底。教师端新增 `teacher/newhwadd` / `newhwedit` / `newhwshow`，可按环节打开「允许学生互看作品」（`Mission.Mshare`）与「大屏展示」（`Mission.Mshow`）；教师上传的示例工程会出现在学生端「示例」菜单，自动保存按固定文件名覆盖，不随 60 秒保存累积旧文件。
+- **硬件模拟互看与大屏**：新增学生端 `student/mmakegallery.aspx(.cs)`（本班作品列表）与 `student/mmakeview.aspx(.cs)`（只读预览，积木不可编辑、不能保存、不能连真机），教师端 `teacher/mmakewall.aspx(.cs)` 提供 15 秒自动刷新的大屏展示；作品保存时同时落盘 `.mxml` 工程、生成的 MicroPython 代码与积木工作区 PNG 缩略图，`App_Code/Common/ViewPage.cs` 支持按缩略图预览 `Wtype=mmake`。
+- **硬件模拟 v2：教材示例**：补齐 `mmake/js/textbook-examples.js`，按湘科版六年级上册（认识掌控板、传感器探秘、智能控制）与下册（智能小车、创意作品、综合实践）编排 18 个活动，共 6 个单元；示例以 MicroPython 源码存储，载入时由 `ZKB.Py2Blocks.parse` 反解成积木，学生可直接修改、运行或上传真机。示例内容为项目组自建，教师可按教材逐条校对。有数据时顶部「教材 ▾」入口自动放出（`host-bridge.js` 的 `applyCapabilities`），数据为空时保持隐藏。
+- **硬件模拟 v2：讯飞 AI 按教师账号配置**：新增教师端 `teacher/xfyun.aspx(.cs)`「讯飞 AI 技能设置」，按教师账号保存 APPID 与语音/文字/图像三组 APIKey、APISecret；学生进入该教师的硬件模拟学案时，`student/mmake.aspx.cs` 按「学案 → 课程 `Chid` → `Teacher.Txfyun`」取出凭据并以 `window.__MMAKE_CFG.xfyun` 注入，`mmake/js/xfyun.js` 优先使用宿主凭据（不落学生浏览器存储）；学生端 `allowAI:true` 可真实调用 AI 能力，同时 `allowAIConfig:false` 隐藏「⚙ AI 设置」入口，避免学生看到或改动教师的 Key。
+- **硬件模拟 v2：WebSerial 真机与 3D 视图**：`mmake/js/serial-link.js`（连接、raw REPL、上传运行）与 `mmake/js/board3d.js`（3D 掌控板 + 扩展板 + 拖拽连线）已随工作台提供；`host-bridge.js` 新增能力自检，在 `navigator.serial` 不可用时记录「请用 Chrome / Edge 且 https 或 localhost」提示，虚拟仿真与舞台不受影响。
+
+### 问题修复
+- **新流程图保存失败**：保存请求补齐 `exml` 字段，避免服务端 `@Wdict` 未传值导致 SQL 报错；`Works.SaveGraph` 支持 `thumb`（画板方言 XML）与 `png`（base64）两种缩略图来源，并对宽高与空值做容错，旧客户端行为不变。
+- **学生端画板工具栏与宿主按钮消失**：`flowchart/index.html` 的外部脚本改用 `../flowchart/` 前缀，修复被 `student/newflowchart.aspx` 以 `/student/` 路径原样输出时脚本 404、进而整段初始化中断的问题。
+- **学生端顶栏精简**：学生页不再显示「示例」下拉与「导出 XML / 导入 XML」（均为教师工具，模拟学生预览也不显示）。
+- **通用步骤文字标签吸附**：文字标签拖到图形上改为替换图形文字并删除标签本身，修复标签残留与图形被误删。
+
+### 升级增强
+- **数据库迁移 1.9.4.26 / 1.9.4.27**：`Mission` 增加 `Mcode`（代码实例）、`Mflowgen`（学案级代码⇄流程图开关）、`Mstyle`（画板样式：0 标准 / 1 通用步骤）；均为幂等加列，未执行迁移时相关下拉项自动隐藏，老库可正常使用。
+- **数据库迁移 1.9.4.28**：`Mission` 增加 `Mshare`（允许学生互看作品）与 `Mshow`（允许大屏展示），由 `App_Code/Common/MmakeTask.cs` 单列按需读写；迁移未执行时两个开关自动禁用并提示，硬件模拟活动本身仍可正常使用。
+- **数据库迁移 1.9.4.29**：`Teacher` 增加 `Txfyun`（NVARCHAR(MAX)，按教师账号存讯飞 AI 凭据 JSON），由 `App_Code/Common/XfyunTask.cs` 单列按需读写；迁移未执行时教师端「讯飞 AI 设置」提示并禁用保存，学生端 AI 退回模拟演示，硬件模拟其余功能不受影响。
+- **静态资源 MIME**：`web.config` 与 `web.config.docker` 补充 `.wasm`（`application/wasm`）与 `.mjs`（`text/javascript`），保证 IIS / Mono 下 Pyodide 与 ES Module 正常加载。
+
+### 涉及文件
+- 学生端：`student/newflowchart.aspx(.cs)`（新增）、`student/program.aspx.cs`、`student/Scm.master.cs`、`student/mytotal.aspx.cs`
+- 教师端：`teacher/newgraphadd.aspx(.cs)`、`teacher/newgraphedit.aspx(.cs)`、`teacher/newgraphshow.aspx(.cs)`（新增）、`teacher/courseshow.aspx(.cs)`、`teacher/helper.aspx`、`teacher/start.aspx.cs`、`manager/setting.aspx(.cs)`
+- 画板与引擎：`flowchart/index.html`、`flowchart/cartoon.html`、`flowchart/pyodide-loader.js`、`flowchart/python-examples.js`、`pyodide/`（新增本地运行时）
+- 公共类与配置：`App_Code/Common/FlowTask.cs`（新增）、`App_Code/Common/XmlHelp.cs`、`App_Code/Bll/{Courses,Works}.cs`、`App_Code/Utility/{UpdateGrade,DbMigration}.cs`、`web.config`、`web.config.docker`
+- 测试：`Tests/unit/{pyodide-loader,python-examples,flowchart-asset-paths}.test.js`（新增 35 个用例，单元测试共 139 个全部通过）
+- 硬件模拟：`mmake/`（新增工作台与 `vendor/blockly/`）、`mmake/host-bridge.js`、`mmake/host-bridge.css`（新增）、`student/mmake.aspx(.cs)`、`student/uploadmmake.ashx`、`student/mmakegallery.aspx(.cs)`、`student/mmakeview.aspx(.cs)`、`teacher/newhwadd.aspx(.cs)`、`teacher/newhwedit.aspx(.cs)`、`teacher/newhwshow.aspx(.cs)`、`teacher/mmakewall.aspx(.cs)`（新增）、`teacher/courseshow.aspx(.cs)`、`teacher/helper.aspx`、`teacher/start.aspx.cs`、`student/program.aspx.cs`、`student/Scm.master.cs`、`student/mytotal.aspx.cs`、`App_Code/Common/MmakeTask.cs`（新增）、`App_Code/Common/ViewPage.cs`、`App_Code/Bll/{Courses,Works}.cs`、`App_Code/Utility/{UpdateGrade,DbMigration}.cs`
+- 硬件模拟 v2：`mmake/js/textbook-examples.js`（教材示例数据）、`mmake/js/xfyun.js`（宿主凭据优先）、`mmake/host-bridge.js`（`allowAIConfig` 与能力自检）、`mmake/index.html`、`student/mmake.aspx.cs`、`teacher/xfyun.aspx(.cs)`（新增）、`teacher/helper.aspx`、`App_Code/Common/XfyunTask.cs`（新增）、`App_Code/Utility/{UpdateGrade,DbMigration}.cs`
+- 测试：`Tests/unit/mmake-asset-paths.test.js`（共 22 个用例）
 
 ## 2026-10-30 (v2.0.0.8)
 

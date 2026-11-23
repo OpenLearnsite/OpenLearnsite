@@ -24,6 +24,7 @@
 | 单功能页 · 课堂管理中心 | [teacher-manage.md](teacher-manage.md) | 教师 | 正文（四区块入口 / 内嵌学生名册 12 列 / 分组与权限 / 典型流程） |
 | 单功能页 · 课堂评价 | [teacher-gauge.md](teacher-gauge.md) | 教师 / 学生 | 正文（环节自评 / 整课评价 / 汇总） |
 | 单功能页 · 数据收集表 | [teacher-qf.md](teacher-qf.md) | 教师 / 学生 | 正文（建表 / 填报 / 逐生打分 / 大屏） |
+| 单功能页 · 流程图（学生） | [student-newflowchart.md](student-newflowchart.md) | 学生 / 教师 | 正文（标准 / 卡通画板、运行与判断、范例与保存） |
 
 ## 命名与发布约定
 

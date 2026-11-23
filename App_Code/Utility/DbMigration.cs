@@ -190,6 +190,10 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.23", Description = "新增自定义座位布局表 SeatLayout 与 SeatLayoutItem", Apply = UpdateGrade.UpdateTable1954 },
             new MigrationEntry { Version = "1.9.4.24", Description = "新增列间距配置表 SeatColGap（按班级 + 视图）", Apply = UpdateGrade.UpdateTable1955 },
             new MigrationEntry { Version = "1.9.4.25", Description = "教师表增加签到视图偏好字段 Teacher.Hsignsort（退出再登录仍保持所选视图）", Apply = UpdateGrade.UpdateTable1956 },
+            new MigrationEntry { Version = "1.9.4.26", Description = "Mission 增加 Mcode（代码实例）/Mflowgen（学案级代码⇄流程图开关）", Apply = UpdateGrade.UpdateTable19426 },
+            new MigrationEntry { Version = "1.9.4.27", Description = "Mission 增加 Mstyle（新流程图学案级画板样式：0 标准 / 1 卡通式）", Apply = UpdateGrade.UpdateTable19427 },
+            new MigrationEntry { Version = "1.9.4.28", Description = "Mission 增加 Mshare/Mshow（硬件模拟学案：学生互看作品 / 大屏展示开关）", Apply = UpdateGrade.UpdateTable19428 },
+            new MigrationEntry { Version = "1.9.4.29", Description = "Teacher 增加 Txfyun（硬件模拟讯飞 AI 凭据，按教师账号）", Apply = UpdateGrade.UpdateTable19429 },
         };
 
         // ---------------------------------------------------------------

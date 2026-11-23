@@ -668,6 +668,8 @@ namespace LearnSite.BLL
                             case "5"://scratch编程
                             case "8"://py编程
                             case "10"://流程图
+                            case "42"://新流程图
+                            case "43"://硬件模拟
                             case "11"://像素画
                             case "12"://单网页
                             case "13"://拼图
@@ -697,6 +699,7 @@ namespace LearnSite.BLL
                             case "36"://素材库
                             case "37"://网站设计
                             case "38"://网页课件
+                            case "99"://打字活动（成绩存于 Works.Wscore）
                                 DataTable dtms = wbll.getScoreList(Lxid, Sgrade, Sclass);
                                 if (dtms.Rows.Count > 0)
                                 {
@@ -935,6 +938,8 @@ namespace LearnSite.BLL
                             case "5":
                             case "8":
                             case "10":
+                            case "42":
+                            case "43":
                             case "11":
                             case "12":
                             case "13":
@@ -964,6 +969,7 @@ namespace LearnSite.BLL
                             case "36":
                             case "37":
                             case "38":
+                            case "99"://打字活动（成绩存于 Works.Wscore）
                                 DataTable dtms = wbll.getScoreList(Lxid, Sgrade, Sclass);
                                 totalScore += GetStudentScoreFromTable(dtms, Snum);
                                 dtms.Dispose();

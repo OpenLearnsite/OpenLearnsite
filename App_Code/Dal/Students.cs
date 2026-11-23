@@ -305,6 +305,7 @@ namespace LearnSite.DAL
 
         public int AssignSeatsBySnum(int Sgrade, int Sclass, int HouseId)
         {
+            // 上游空壳：本方法需跨 Ip/Computers 表，实现在 Bll.Students.AssignSeatsBySnum（2026-11-11），此处不再被调用。
             return 0;
         }
 
@@ -316,32 +317,91 @@ namespace LearnSite.DAL
 
         public bool AssignSeatToStudent(string Snum, int HouseId, int SeatNum)
         {
+            // 上游空壳：本方法需跨 Ip/Computers 表，实现在 Bll.Students.AssignSeatToStudent（2026-11-11），此处不再被调用。
             return false;
         }
 
         public bool TempAssignSeat(string Snum, string TempIp, string TempSeat, int ExpireMinutes)
         {
-            return false;
+            // 2026-11-06 实现：写入 TempSeat（45 分钟=一节课的有效期语义由调用方决定）。
+            // 先清掉该生已过期的残留行，再插入新行；GetSeatMap / GetActualSeat 取最新一条。
+            ClearExpiredTempSeat(Snum);
+            string strSql = "insert into TempSeat(Snum, TempIp, TempSeat, ExpireTime, CreateTime) "
+                + "values(@Snum, @TempIp, @TempSeat, dateadd(minute, @ExpireMinutes, getdate()), getdate())";
+            SqlParameter[] parameters = {
+                new SqlParameter("@Snum", SqlDbType.NVarChar, 50),
+                new SqlParameter("@TempIp", SqlDbType.NVarChar, 50),
+                new SqlParameter("@TempSeat", SqlDbType.NVarChar, 50),
+                new SqlParameter("@ExpireMinutes", SqlDbType.Int, 4)
+            };
+            parameters[0].Value = Snum;
+            parameters[1].Value = TempIp ?? "";
+            parameters[2].Value = TempSeat ?? "";
+            parameters[3].Value = ExpireMinutes;
+            return DbHelperSQL.ExecuteSql(strSql, parameters) > 0;
         }
 
         public int ClearExpiredTempSeat(string Snum)
         {
-            return 0;
+            string strSql = "delete from TempSeat where Snum=@Snum and ExpireTime <= getdate()";
+            SqlParameter[] parameters = {
+                new SqlParameter("@Snum", SqlDbType.NVarChar, 50)
+            };
+            parameters[0].Value = Snum;
+            return DbHelperSQL.ExecuteSql(strSql, parameters);
         }
 
         public int ClearTempSeat(string Snum)
         {
-            return 0;
+            string strSql = "delete from TempSeat where Snum=@Snum";
+            SqlParameter[] parameters = {
+                new SqlParameter("@Snum", SqlDbType.NVarChar, 50)
+            };
+            parameters[0].Value = Snum;
+            return DbHelperSQL.ExecuteSql(strSql, parameters);
         }
 
         public DataTable GetTempSeat(string Snum)
         {
-            return null;
+            // 2026-11-06 实现：返回该生有效期内的临时座位（最新在前）。
+            // 列名保持 TempSeat，Bll.GetActualSeat() 按 Rows[0]["TempSeat"] 取值。
+            string strSql = "select Tid, Snum, ISNULL(TempIp,'') as TempIp, ISNULL(TempSeat,'') as TempSeat, "
+                + "ExpireTime, CreateTime from TempSeat where Snum=@Snum and ExpireTime > getdate() "
+                + "order by CreateTime desc";
+            SqlParameter[] parameters = {
+                new SqlParameter("@Snum", SqlDbType.NVarChar, 50)
+            };
+            parameters[0].Value = Snum;
+            return DbHelperSQL.Query(strSql, parameters).Tables[0];
         }
 
         public string GetTodayMachine(string Snum)
         {
             return "";
+        }
+
+        /// <summary>
+        /// 2026-11-05：本班座位表（学号 / 固定座位 / 有效期内的临时座位），供「疑似换位置」判据使用。
+        /// 临时座位 TempSeat 优先的语义与 Bll.GetActualSeat() 一致，调用方自行决定取哪一列。
+        /// 注：本方法只读，不改任何数据。
+        /// </summary>
+        public DataTable GetSeatMap(int Sgrade, int Sclass)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("select st.Snum as Snum, ISNULL(st.Sseat,'') as Sseat, ISNULL(t.TempSeat,'') as TempSeat ");
+            strSql.Append(" from Students st outer apply ( ");
+            strSql.Append("   select top 1 ts.TempSeat from TempSeat ts ");
+            strSql.Append("   where ts.Snum = st.Snum and ts.ExpireTime > getdate() ");
+            strSql.Append("   order by ts.CreateTime desc ");
+            strSql.Append(" ) t ");
+            strSql.Append(" where st.Sgrade=@Sgrade and st.Sclass=@Sclass ");
+            SqlParameter[] parameters = {
+                new SqlParameter("@Sgrade", SqlDbType.Int,4),
+                new SqlParameter("@Sclass", SqlDbType.Int,4)
+            };
+            parameters[0].Value = Sgrade;
+            parameters[1].Value = Sclass;
+            return DbHelperSQL.Query(strSql.ToString(), parameters).Tables[0];
         }
 
         public DataSet GetGradeList()
@@ -352,7 +412,10 @@ namespace LearnSite.DAL
 
         public DataSet GetClassList(int Sgrade)
         {
-            string strSql = "select distinct Sclass from Students where Sgrade=" + Sgrade + " order by Sclass";
+            // 2026-11-11 修复：加 as Class 别名。原 SQL 返回列名 Sclass，
+            // 而 seatmanage.aspx 绑定的是 "Class"，切换年级必报
+            // "DataRowView 不包含名为 Class 的属性"（初始年级不回发才没暴露）。
+            string strSql = "select distinct Sclass as Class from Students where Sgrade=" + Sgrade + " order by Sclass";
             return DbHelperSQL.Query(strSql);
         }
 
@@ -367,7 +430,24 @@ namespace LearnSite.DAL
 
         public int ImportSeatsFromSignin(int Sgrade, int Sclass)
         {
-            return 0;
+            // 2026-11-06 实现：把该班每个学生最近一次有效登录的机位写入其固定座位 Sseat。
+            // 口径：只填充 Sseat 为空的学生（不覆盖教师用 studentseatedit 手工调过的座位）；
+            // 排除"手动评价"等无机号的行；登录记录按本班 Qgrade/Qclass 过滤。
+            string strSql = "update st set st.Sseat = s.Qmachine "
+                + " from Students st inner join Signin s on s.Qid = ("
+                + "   select max(x.Qid) from Signin x"
+                + "   where x.Qnum = st.Snum and x.Qgrade = st.Sgrade and x.Qclass = st.Sclass"
+                + "     and isnull(x.Qmachine,'') <> '' and x.Qmachine <> '手动评价'"
+                + " )"
+                + " where st.Sgrade=@Sgrade and st.Sclass=@Sclass"
+                + " and isnull(st.Sseat,'') = ''";
+            SqlParameter[] parameters = {
+                new SqlParameter("@Sgrade", SqlDbType.Int, 4),
+                new SqlParameter("@Sclass", SqlDbType.Int, 4)
+            };
+            parameters[0].Value = Sgrade;
+            parameters[1].Value = Sclass;
+            return DbHelperSQL.ExecuteSql(strSql, parameters);
         }
 
         public void Delete(int Sid)
@@ -1672,6 +1752,10 @@ namespace LearnSite.DAL
             if (row["Sclass"] != DBNull.Value) model.Sclass = int.Parse(row["Sclass"].ToString());
             model.Sname = row["Sname"].ToString();
             model.Spwd = row["Spwd"].ToString();
+            // 2026-11-11：补 Sseat（机位名）映射。此前漏映射，导致所有经 Model 读取的 Sseat 恒为空：
+            // ①「改机位名」弹窗当前机号永远显示"未设置"；②学生登录页"你的固定座位是：未设置"；
+            // ③ IsLoginLock 班级每次登录都误判为空并重写 Sseat（固定座位被当前机位悄悄覆盖）。
+            if (row.Table.Columns.Contains("Sseat")) model.Sseat = row["Sseat"].ToString();
             model.Sex = row["Sex"].ToString();
             model.Saddress = row["Saddress"].ToString();
             model.Sphone = row["Sphone"].ToString();

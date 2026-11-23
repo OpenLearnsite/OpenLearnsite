@@ -173,6 +173,14 @@
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="4" rx="1"></rect><rect x="14" y="10" width="6" height="4" rx="1"></rect><rect x="4" y="16" width="6" height="4" rx="1"></rect><path d="M10 6h4"></path><path d="M17 10V8H7v8"></path><path d="M10 18h4"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">流程图</span><span class="course-show-tool-subtitle">图形化表达</span></span>
                     </asp:LinkButton>
+                    <asp:LinkButton ID="LinkButtonNewGraph" runat="server" OnClick="LinkBtnNewGraph_Click" CssClass="course-show-tool course-show-tool-graph" title="新流程图（代码 ⇄ 流程图）">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="4" rx="1"></rect><rect x="14" y="10" width="7" height="4" rx="1"></rect><rect x="3" y="16" width="7" height="4" rx="1"></rect><path d="M10 6h4"></path><path d="M17.5 10V8H6.5v8"></path><path d="M10 18h4"></path><path d="M18 8l1.5 2-1.5 2"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">新流程图</span><span class="course-show-tool-subtitle">代码 ⇄ 流程图</span></span>
+                    </asp:LinkButton>
+                    <asp:LinkButton ID="LinkButtonMmake" runat="server" OnClick="LinkButtonMmake_Click" CssClass="course-show-tool course-show-tool-graph" title="硬件模拟（积木生成 MicroPython）">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M7 20h10"></path><path d="M12 16v4"></path><rect x="7" y="7" width="5" height="4" rx="1"></rect><path d="M15 8h3"></path><path d="M15 11h3"></path><path d="M10 13v1"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">硬件模拟</span><span class="course-show-tool-subtitle">积木 / 仿真 / 真机</span></span>
+                    </asp:LinkButton>
                     <asp:LinkButton ID="LinkButtonPixel" runat="server" OnClick="LinkButtonPixel_Click" CssClass="course-show-tool course-show-tool-pixel" title="在线应用">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h3v3H7z"></path><path d="M11 4h3v3h-3z"></path><path d="M15 4h3v3h-3z"></path><path d="M7 8h3v3H7z"></path><path d="M11 8h3v3h-3z"></path><path d="M15 8h3v3h-3z"></path><path d="M7 12h3v3H7z"></path><path d="M11 12h3v3h-3z"></path><path d="M15 12h3v3h-3z"></path><path d="M11 16h3v3h-3z"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">主题应用</span><span class="course-show-tool-subtitle">主题实验 / 创作</span></span>
@@ -196,6 +204,10 @@
                     <asp:LinkButton ID="LinkBtnWholeGauge" runat="server" OnClick="LinkBtnWholeGauge_Click" CssClass="course-show-tool course-show-tool-gauge" title="整课评价">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 3v3"></path><path d="M16 3v3"></path><path d="M8 11l2.2 2.2L16 8"></path><path d="M8 17h8"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">整课评价</span><span class="course-show-tool-subtitle">本课一次 · 自评+组评</span></span>
+                    </asp:LinkButton>
+                    <asp:LinkButton ID="LinkBtnTyping" runat="server" OnClick="LinkBtnTyping_Click" CssClass="course-show-tool course-show-tool-typing" title="打字活动">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"></rect><path d="M6.5 10.5h.01"></path><path d="M10 10.5h.01"></path><path d="M13.5 10.5h.01"></path><path d="M17 10.5h.01"></path><path d="M6.5 13.5h.01"></path><path d="M10 13.5h.01"></path><path d="M13.5 13.5h.01"></path><path d="M17 13.5h.01"></path><path d="M8 15.8h8"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">打字活动</span><span class="course-show-tool-subtitle">英文 / 中文打字</span></span>
                     </asp:LinkButton>
                 </div>
             </section>

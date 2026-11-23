@@ -1,0 +1,108 @@
+/* ============================================================
+ * host-bridge.css —— LearnSite 宿主桥的少量样式
+ * 覆盖：保存状态、任务说明弹窗、只读遮罩
+ * ============================================================ */
+
+/* 顶栏右侧保存状态 */
+.mmake-save-state {
+  color: #9aa3af;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 0 8px;
+}
+
+/* 任务说明弹窗 */
+.mmake-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(16, 20, 26, .55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.mmake-mask.hidden { display: none !important; }
+
+.mmake-case-box {
+  width: min(720px, 92vw);
+  max-height: 82vh;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.mmake-case-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--c-border, #d4d9e0);
+  font-size: 15px;
+  color: var(--c-text, #2b2f36);
+}
+
+.mmake-case-close {
+  border: none;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--c-text2, #6b7280);
+}
+.mmake-case-close:hover { color: var(--c-danger, #e0483e); }
+
+.mmake-case-body {
+  padding: 16px 18px 22px;
+  overflow: auto;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--c-text, #2b2f36);
+  user-select: text;
+}
+.mmake-case-body img { max-width: 100%; }
+
+/* 空白新工程的画布引导（学生首次进入时显示，放下第一块积木后消失） */
+.mmake-empty-hint {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 24px;
+  border: 1px dashed var(--c-border, #d4d9e0);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .72);
+  color: var(--c-text2, #6b7280);
+  text-align: center;
+}
+.mmake-empty-hint strong {
+  color: var(--c-text, #2b2f36);
+  font-size: 15px;
+  font-weight: 600;
+}
+.mmake-empty-hint span { font-size: 12px; }
+
+/* 只读遮罩：作品展示页禁止编辑积木 */
+.mmake-readonly-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12px;
+  background: rgba(238, 241, 245, .04);
+  color: #6b7280;
+  font-size: 12px;
+  letter-spacing: 1px;
+  cursor: not-allowed;
+}

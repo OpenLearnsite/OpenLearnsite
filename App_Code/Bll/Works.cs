@@ -2101,19 +2101,47 @@ namespace LearnSite.BLL
                         System.IO.File.WriteAllText(SaveFile, cf);
                         flen = codefile.Length;
 
-                        if (codedict != null && width != null && height != null )
+                        /* 缩略图统一走老流程图的服务端渲染：
+                           thumb = 新画板生成的 mxXmlCanvas2D 方言 XML（URL 编码）；
+                           老画板仍旧用 exml（同样方言），png 分支保留兼容旧客户端。 */
+                        string pngdata = HttpContext.Current.Request.Form["png"];
+                        string thumbsvg = HttpContext.Current.Request.Form["thumb"];
+                        if (!String.IsNullOrEmpty(pngdata))
                         {
-                            string cd = HttpUtility.UrlDecode(codedict);
-                            int w = int.Parse(width);
-                            int h = int.Parse(height);
-                            Color background =Color.Transparent;
-                            Image image = mxUtils.CreateImage(w, h, background);
-                            Graphics g = Graphics.FromImage(image);
-                            g.SmoothingMode = SmoothingMode.HighQuality;
-                            mxSaxOutputHandler handler = new mxSaxOutputHandler(new mxGdiCanvas2D(g));
-                            handler.Read(new XmlTextReader(new StringReader(cd)));
+                            int bi = pngdata.IndexOf("base64,");
+                            string b64 = bi >= 0 ? pngdata.Substring(bi + 7) : pngdata;
+                            byte[] pb = Convert.FromBase64String(b64);
+                            System.IO.File.WriteAllBytes(thumbnailpath, pb);
+                            plen = pb.Length;
+                        }
+                        else
+                        {
+                            string cd = null;
+                            if (!String.IsNullOrEmpty(thumbsvg))
+                            {
+                                cd = HttpUtility.UrlDecode(thumbsvg);
+                            }
+                            else if (codedict != null && width != null && height != null)
+                            {
+                                cd = HttpUtility.UrlDecode(codedict);
+                            }
 
-                            image.Save(thumbnailpath, ImageFormat.Png);
+                            if (cd != null && width != null && height != null)
+                            {
+                                int w, h;
+                                if (int.TryParse(width, out w) && int.TryParse(height, out h) && w > 0 && h > 0)
+                                {
+                                    Color background = Color.Transparent;
+                                    Image image = mxUtils.CreateImage(w, h, background);
+                                    Graphics g = Graphics.FromImage(image);
+                                    g.SmoothingMode = SmoothingMode.HighQuality;
+                                    mxSaxOutputHandler handler = new mxSaxOutputHandler(new mxGdiCanvas2D(g));
+                                    handler.Read(new XmlTextReader(new StringReader(cd)));
+
+                                    image.Save(thumbnailpath, ImageFormat.Png);
+                                    plen = 0;
+                                }
+                            }
                         }
                     }
 
@@ -2188,6 +2216,133 @@ namespace LearnSite.BLL
 
         }
 
+        /// <summary>
+        /// 保存「硬件模拟」作品：积木工程存 .mxml，生成代码存 Wcode，工程正文存 Wdict，
+        /// 工作区截图（PNG dataURL）存 Wthumbnail。重复保存更新同一条记录。
+        /// </summary>
+        public void SaveMmake(string id, string xml, string code, string pngData)
+        {
+            string[] arrayid = id.Split('-');
+            string Wcid = arrayid[0];
+            string Wmid = arrayid[1];
+            string Wlid = arrayid[2];
+
+            LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+
+            int Wsid = cook.Sid;
+            string Wnum = cook.Snum;
+            string Wname = cook.Sname;
+            string Wgrade = cook.Sgrade.ToString();
+            string Wclass = cook.Sclass.ToString();
+            string Wyear = cook.Syear.ToString();
+            string Wterm = cook.ThisTerm.ToString();
+            string Wip = cook.LoginIp;
+            string Wtime = cook.LoginTime;
+            DateTime Wdate = DateTime.Now;
+
+            string MySavePath = LearnSite.Common.WorkUpload.GetWurl(Wyear, Wgrade, Wclass, Wcid, Wmid);
+            /* 硬件模拟每 60 秒自动保存一次，文件名固定为学生+学案，
+               下次保存直接覆盖，避免整节课累积几十份旧 .mxml / .png */
+            string OnlyFileName = Wnum + "_" + Wcid + "_" + Wmid;
+            string NewFileName = OnlyFileName + ".mxml";
+            string Wurl = MySavePath + "/" + NewFileName;
+            string SaveFile = HttpContext.Current.Server.MapPath(Wurl);
+
+            string NewThumbnail = OnlyFileName + ".png";
+            string Wthumbnail = MySavePath + "/" + NewThumbnail;
+            string thumbnailpath = HttpContext.Current.Server.MapPath(Wthumbnail);
+
+            int flen = 0;
+            string codedict = string.IsNullOrEmpty(xml) ? "" : xml;
+            string codefile = string.IsNullOrEmpty(code) ? "" : code;
+
+            BLL.Works bll = new BLL.Works();
+            Model.Works model = bll.GetModelByStu(Int32.Parse(Wmid), Wnum);
+            if (model != null && model.Wcheck)
+            {
+                // 已评价的作品不再覆盖
+                return;
+            }
+
+            try
+            {
+                if (!string.IsNullOrEmpty(codedict))
+                {
+                    File.WriteAllText(SaveFile, codedict, new UTF8Encoding(false));
+                    flen = codedict.Length;
+                }
+
+                if (!string.IsNullOrEmpty(pngData))
+                {
+                    int bi = pngData.IndexOf("base64,");
+                    string b64 = bi >= 0 ? pngData.Substring(bi + 7) : pngData;
+                    byte[] pb = Convert.FromBase64String(b64);
+                    File.WriteAllBytes(thumbnailpath, pb);
+                }
+                else if (model != null && !string.IsNullOrEmpty(model.Wthumbnail))
+                {
+                    // 本次没截到图，沿用上一次的缩略图
+                    Wthumbnail = model.Wthumbnail;
+                }
+            }
+            catch (Exception ec)
+            {
+                LearnSite.Common.Log.Addlog("保存硬件模拟作品出错", ec.StackTrace);
+            }
+
+            bool checkcan = true;
+            if (model != null)
+            {
+                bll.UpdategraphUp(model.Wid, Wurl, NewFileName, flen, Wdate, checkcan,
+                    Wthumbnail, "", codefile, codedict);
+            }
+            else
+            {
+                Model.Works wmodel = new Model.Works();
+                wmodel.Wnum = Wnum;
+                wmodel.Wcid = Int32.Parse(Wcid);
+                wmodel.Wmid = Int32.Parse(Wmid);
+                wmodel.Wmsort = 10;
+                wmodel.Wfilename = NewFileName;
+                wmodel.Wtype = "mmake";
+                wmodel.Wurl = Wurl;
+                wmodel.Wlength = flen;
+                wmodel.Wdate = Wdate;
+                wmodel.Wip = Wip;
+                wmodel.Wtime = Wtime;
+                wmodel.Wcan = checkcan;
+                wmodel.Wcheck = false;
+                wmodel.Wegg = 12;
+                wmodel.Whit = 0;
+                wmodel.Wgrade = Int32.Parse(Wgrade);
+                wmodel.Wterm = Int32.Parse(Wterm);
+                wmodel.Woffice = false;
+                wmodel.Wsid = Wsid;
+                wmodel.Wclass = Int32.Parse(Wclass);
+                wmodel.Wname = HttpUtility.UrlDecode(Wname);
+                wmodel.Wyear = Int32.Parse(Wyear);
+                wmodel.Wflash = false;
+                wmodel.Werror = false;
+                wmodel.Wthumbnail = Wthumbnail;
+                wmodel.Wtitle = "";
+                wmodel.Wcode = codefile;
+                wmodel.Wdict = codedict;
+                wmodel.Wlid = Int32.Parse(Wlid);
+
+                bll.AddWorkUp(wmodel);
+                BLL.Signin sn = new BLL.Signin();
+                sn.UpdateQwork(Wsid, Int32.Parse(Wcid));
+
+                Model.MenuWorks kmodel = new Model.MenuWorks();
+                kmodel.Klid = Int32.Parse(Wlid);
+                kmodel.Ksid = Wsid;
+                kmodel.Ktime = LearnSite.Common.Computer.GoneMinute(DateTime.Parse(Wtime), Wdate);
+                kmodel.Kseconds = Int32.Parse(LearnSite.Common.Computer.Datagone(DateTime.Parse(Wtime), Wdate));
+                kmodel.Kcheck = false;
+                BLL.MenuWorks kbll = new MenuWorks();
+                kbll.Add(kmodel);
+            }
+        }
 
         public void SaveBlockpy(string id)
         {

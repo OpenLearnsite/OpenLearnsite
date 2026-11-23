@@ -4484,5 +4484,79 @@ CREATE TABLE [dbo].[SigninScore](
                 "WHERE t.name='Teacher' AND c.name='Hsignsort') " +
                 "ALTER TABLE Teacher ADD [Hsignsort] int NULL");
         }
+
+        /// <summary>
+        /// 1.9.4.26：流程图学案扩展字段。
+        ///   Mcode    —— 教师填写的代码实例（NTEXT，可空）
+        ///   Mflowgen —— 学案级「代码 ⇄ 流程图」开关（INT，NULL = 跟随全局）
+        /// 只加这两列，不登记进 Model/Dal，避免迁移未跑时整条 Mission 读取失败。
+        /// </summary>
+        public static void UpdateTable19426()
+        {
+            if (!DbHelperSQL.TabExists("Mission")) { return; }
+            if (!DbHelperSQL.ColumnExists("Mission", "Mcode"))
+            {
+                DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Mission] ADD [Mcode] NTEXT NULL");
+            }
+            if (!DbHelperSQL.ColumnExists("Mission", "Mflowgen"))
+            {
+                DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Mission] ADD [Mflowgen] INT NULL");
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.27 —— Mission.Mstyle：新流程图（Ltype=42）的学案级画板样式
+        ///   0 / NULL = 标准画板（flowchart/index.html）
+        ///   1        = 卡通式画板（flowchart/cartoon.html）
+        /// 同样只加列，不登记进 Model/Dal。
+        /// </summary>
+        public static void UpdateTable19427()
+        {
+            if (!DbHelperSQL.TabExists("Mission")) { return; }
+            if (!DbHelperSQL.ColumnExists("Mission", "Mstyle"))
+            {
+                DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Mission] ADD [Mstyle] INT NULL");
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.28 —— 硬件模拟学案（Ltype=43）的课堂开关：
+        ///   Mshare = 1 允许学生互看本环节作品
+        ///   Mshow  = 1 允许教师把作品投到大屏
+        /// 同样只加列，不登记进 Model/Dal，迁移未跑时 MmakeTask 返回 0、页面照常能用。
+        /// </summary>
+        public static void UpdateTable19428()
+        {
+            if (!DbHelperSQL.TabExists("Mission")) { return; }
+            if (!DbHelperSQL.ColumnExists("Mission", "Mshare"))
+            {
+                DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Mission] ADD [Mshare] INT NULL");
+            }
+            if (!DbHelperSQL.ColumnExists("Mission", "Mshow"))
+            {
+                DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Mission] ADD [Mshow] INT NULL");
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.29 —— Teacher.Txfyun：硬件模拟「讯飞 AI 技能」凭据（按教师账号存）
+        ///
+        /// 老师在一个地方填好自己的讯飞 APPID 与三套 APIKey/APISecret，
+        /// 学生进入该老师学案的硬件模拟时，由服务端把凭据注入页面，
+        /// 学生不用（也不该）自己填 Key。
+        ///
+        /// 存 JSON 文本：
+        ///   {"appId":"…","speech":{"apiKey":"…","apiSecret":"…"},
+        ///    "text":{…},"image":{…}}
+        /// 只加列，不登记进 Model/Dal；迁移未跑时 XfyunTask 安全降级。
+        /// </summary>
+        public static void UpdateTable19429()
+        {
+            if (!DbHelperSQL.TabExists("Teacher")) { return; }
+            if (!DbHelperSQL.ColumnExists("Teacher", "Txfyun"))
+            {
+                DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Teacher] ADD [Txfyun] NVARCHAR(MAX) NULL");
+            }
+        }
     }
 }

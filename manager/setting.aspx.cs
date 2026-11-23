@@ -32,6 +32,27 @@ public partial class Manager_setting : System.Web.UI.Page
         CheckBoxLogin.Checked = LearnSite.Common.XmlHelp.GetLogin();
         CheckBoxLogin.Checked = LearnSite.Common.XmlHelp.GetLogin();
         DDLUITheme.SelectedValue = LearnSite.Common.XmlHelp.GetUITheme();
+        DDLFlowGen.SelectedValue = LearnSite.Common.XmlHelp.GetFlowGenMode().ToString();
+    }
+
+    /// <summary>
+    /// 流程图「代码 ⇄ 流程图」全局开关。
+    /// 写 website.xml 的 EnableFlowGen：2=双向 1=只流程图→代码 0=都关。
+    /// 学案里单独选过（Mission.Mflowgen 非 NULL）时以学案为准，这里设的是默认值。
+    /// </summary>
+    protected void DDLFlowGen_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        int mode;
+        if (!Int32.TryParse(DDLFlowGen.SelectedValue, out mode)) { mode = 2; }
+        bool ok = LearnSite.Common.XmlHelp.SetFlowGenMode(mode);
+        if (ok)
+        {
+            Labelmsg.Text = "流程图生成方式已设为：" + DDLFlowGen.SelectedItem.Text + "（没有单独设置过的学案都按这个走）";
+        }
+        else
+        {
+            Labelmsg.Text = "设置失败：website.xml 为只读，无法写入 EnableFlowGen。";
+        }
     }
 
     protected void DDLUITheme_SelectedIndexChanged(object sender, EventArgs e)

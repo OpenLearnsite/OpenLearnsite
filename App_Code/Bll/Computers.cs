@@ -70,48 +70,74 @@ namespace LearnSite.BLL
         /// <returns></returns>
         public SeatCollect GetSeat(string Pm)
         {
+            return GetSeatFromTable(dal.GetSeat(Pm));
+        }
+
+        /// <summary>
+        /// 把「Pip,Pmachine,Px,Py」机位坐标表标准化成网格：
+        /// 同列/同行偏移 60px 内自动吸附对齐，补齐空位，Column=每行机位数。
+        /// 机房布置（HouseMode）模式下传入 House(Hseat)+Ip 构建的坐标表即可复用。
+        /// </summary>
+        /// <param name="dt">需含 Pip,Pmachine,Px,Py 四列，Px/Py 为布置页坐标</param>
+        /// <returns></returns>
+        public SeatCollect GetSeatFromTable(DataTable dt)
+        {
+            return GetSeatFromTable(dt, 60);
+        }
+
+        /// <summary>
+        /// 同上，tolerance 为吸附容差（px）：同列/同行偏移不超过该值即认为已对齐。
+        /// 机房布置页的行距可能只有 40px，必须传更小的容差，否则相邻两行会被并成一行。
+        /// 内部先按 Px 升序排序——原逻辑假定调用方按 X 升序给出坐标，
+        /// 否则第一台的 X 会把后面所有更小的 X 吞成同一列（实测列数被算成 1）。
+        /// </summary>
+        public SeatCollect GetSeatFromTable(DataTable dt, int tolerance)
+        {
             SeatCollect sct = new SeatCollect();
-            DataTable dt = dal.GetSeat(Pm);
             int count = dt.Rows.Count;
             sct.Dt = dt;
             sct.Online = count;
             sct.Column = 8;
             if (count > 6)
             {
-                int beginX = Int32.Parse(dt.Rows[0][2].ToString());//获取初始X坐标
+                DataView dvx = dt.DefaultView;
+                dvx.Sort = "Px Asc";
+                DataTable dtX = dvx.ToTable();
+
+                int beginX = Int32.Parse(dtX.Rows[0][2].ToString());//获取初始X坐标
                 ArrayList arrayX = new ArrayList();
                 arrayX.Add(beginX);
 
-                #region    标准化X坐标  同列偏移60内 自动垂直对齐  dt
+                #region    标准化X坐标  同列偏移 tolerance 内 自动垂直对齐  dtX
 
                 for (int i = 0; i < count; i++)
                 {
-                    int Px = Int32.Parse(dt.Rows[i][2].ToString());//读取某IP的X坐标
-                    if (Px > beginX + 60)
+                    int Px = Int32.Parse(dtX.Rows[i][2].ToString());//读取某IP的X坐标
+                    if (Px > beginX + tolerance)
                     {
                         beginX = Px;//得到当前X坐标
                         arrayX.Add(beginX);
                     }
                     else
                     {
-                        dt.Rows[i][2] = beginX; //如果小于差值则全部设置为当前值
+                        dtX.Rows[i][2] = beginX; //如果小于差值则全部设置为当前值
                     }
                 }
                 #endregion
 
-                DataView dv = dt.DefaultView;
+                DataView dv = dtX.DefaultView;
                 dv.Sort = "Py  Asc";
                 DataTable dt2 = dv.ToTable();//得到按Y坐标排序的表
                 int beginY = Int32.Parse(dt2.Rows[0][3].ToString());//获取初始Y坐标
                 ArrayList arrayY = new ArrayList();
                 arrayY.Add(beginY);
 
-                #region    标准化Y坐标   同行偏移60内 自动水平对齐 dt2
+                #region    标准化Y坐标   同行偏移 tolerance 内 自动水平对齐 dt2
 
                 for (int i = 0; i < count; i++)
                 {
                     int Py = Int32.Parse(dt2.Rows[i][3].ToString());//读取某IP的X坐标
-                    if (Py > beginY + 60)
+                    if (Py > beginY + tolerance)
                     {
                         beginY = Py;//得到当前Y坐标
                         arrayY.Add(beginY);
@@ -150,7 +176,7 @@ namespace LearnSite.BLL
                 dvok.Sort = "Px Asc , Py Asc";
 
                 DataTable dt3 = dvok.ToTable();//得到最终标准格式位置表（带空位）
-                dt.Dispose();
+                dtX.Dispose();
                 dt2.Dispose();
                 sct.Column = arrayX.Count;
                 sct.Dt = dt3;

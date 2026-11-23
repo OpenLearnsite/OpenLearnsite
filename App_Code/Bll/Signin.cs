@@ -314,21 +314,124 @@ namespace LearnSite.BLL
             return dal.EnsureManualSignin(Qnum, Qname, Qgrade, Qclass, Qsyear, Qterm, Qtitle, Qsession);
         }
 
+        /// <summary>
+        /// 机房视图（电脑室/极域模型模式）：pcroom 为 Computers.Pm 电脑室名称
+        /// </summary>
         public SeatCollect StartSignTable(int Sgrade, int Sclass, int Qyear, int Qmonth, int Qday, string pcroom)
+        {
+            SeatCollect sct = BuildBaseSignTable(Sgrade, Sclass, Qyear, Qmonth, Qday);
+            if (!string.IsNullOrEmpty(pcroom) && sct.Online > 0)
+            {
+                SeatCollect cmpsct = new Computers().GetSeat(pcroom);//select Pip,Pmachine,Px,Py from Computers
+                FillSignSeats(sct, cmpsct);
+            }
+            return sct;
+        }
+
+        /// <summary>
+        /// 机房视图（HouseMode=手工机房布置模式）：hid 为 House.Hid。
+        /// 学生签到IP → Ip表换座位号 → 布置页坐标(Hseat)定行列。
+        /// 后台怎么布置，上课页就怎么排，与座位表(seatshow.aspx)同一套数据。
+        /// </summary>
+        public SeatCollect StartSignTableHouse(int Sgrade, int Sclass, int Qyear, int Qmonth, int Qday, int hid)
+        {
+            SeatCollect sct = BuildBaseSignTable(Sgrade, Sclass, Qyear, Qmonth, Qday);
+            if (hid > 0 && sct.Online > 0)
+            {
+                SeatCollect cmpsct = GetHouseSeatCollect(hid);
+                if (cmpsct != null && cmpsct.Online > 0)
+                {
+                    FillSignSeats(sct, cmpsct);
+                }
+            }
+            return sct;
+        }
+
+        private SeatCollect BuildBaseSignTable(int Sgrade, int Sclass, int Qyear, int Qmonth, int Qday)
         {
             SeatCollect sct = new SeatCollect();
             sct.Dt = dal.StartSignClass(Sgrade, Sclass, Qyear, Qmonth, Qday, "1").Tables[0];
             sct.Online = sct.Dt.Rows.Count;//在线人数
             sct.Column = 8;//列数
-            if (!string.IsNullOrEmpty(pcroom) && sct.Online > 0)
+            return sct;
+        }
+
+        /// <summary>
+        /// 从 House(Hseat)+Ip 构建「Pip,Pmachine,Px,Py」机位坐标表（与 Computers.GetSeat 同构）：
+        /// Ip.Iip→Pip、Ip.Inum→Pmachine（空机位显示座位号）、Hseat 里该座位号的布置坐标→Px/Py。
+        /// 坐标标准化复用 Bll.Computers.GetSeatFromTable（60px 吸附 + 补空位）。
+        /// 机房没配机位、或没在布置页保存过坐标时返回 null，调用方退化为普通名单。
+        /// </summary>
+        private SeatCollect GetHouseSeatCollect(int hid)
+        {
+            Computers cbll = new LearnSite.BLL.Computers();
+            House hbll = new LearnSite.BLL.House();
+            string hseat = hbll.GetHseat(hid);
+            DataTable ipdt = new LearnSite.BLL.Ip().GetHouseIp(hid);
+            if (ipdt.Rows.Count < 1 || string.IsNullOrEmpty(hseat))
             {
-                //Qid,Qip, Qnum, Qname,Sleader,Sgroup,Sgtitle,left(Qmachine,12) as QmachineShort,right(Qdate,8) as Qdate,Qattitude,Qnote,Qwork,Qgroup,Qgscore
-                DataTable studt = sct.Dt;
-                Computers cbll = new LearnSite.BLL.Computers();
-                SeatCollect cmpsct = cbll.GetSeat(pcroom);//select Pip,Pmachine,Px,Py from Computers
-                sct.Column = cmpsct.Column;
-                DataTable cmpdt = cmpsct.Dt;
-                int scount = studt.Rows.Count;
+                return null;
+            }
+            //Hseat 格式：行数-总座位数-排序-布置页偏移-座位号:x,y|座位号:x,y|...
+            Dictionary<string, string> cookmap = new Dictionary<string, string>();
+            string[] parts = hseat.Split(new char[] { '-' }, 5);
+            if (parts.Length >= 5)
+            {
+                string[] cooks = parts[4].Split('|');
+                foreach (string cook in cooks)
+                {
+                    int ci = cook.IndexOf(':');
+                    if (ci < 1) continue;
+                    string inum = cook.Substring(0, ci);
+                    if (!cookmap.ContainsKey(inum))
+                    {
+                        cookmap.Add(inum, cook.Substring(ci + 1));
+                    }
+                }
+            }
+            if (cookmap.Count < 1)
+            {
+                return null;
+            }
+            DataTable mdt = new DataTable();
+            mdt.Columns.Add("Pip", typeof(string));
+            mdt.Columns.Add("Pmachine", typeof(string));
+            mdt.Columns.Add("Px", typeof(int));
+            mdt.Columns.Add("Py", typeof(int));
+            foreach (DataRow r in ipdt.Rows)
+            {
+                string inum = r["Inum"].ToString();
+                if (!cookmap.ContainsKey(inum)) continue;
+                string[] xy = cookmap[inum].Split(',');
+                double dx, dy;
+                if (xy.Length != 2 || !Double.TryParse(xy[0], out dx) || !Double.TryParse(xy[1], out dy)) continue;
+                DataRow nr = mdt.NewRow();
+                nr["Pip"] = r["Iip"].ToString();
+                nr["Pmachine"] = inum;//空机位显示座位号
+                nr["Px"] = (int)Math.Round(dx);
+                nr["Py"] = (int)Math.Round(dy);
+                mdt.Rows.Add(nr);
+            }
+            if (mdt.Rows.Count < 1)
+            {
+                return null;
+            }
+            //布置页的行距通常只有 40px（列距 70~80px），容差必须小于行距，
+            //用默认 60 会把相邻两行并成一行、列数也可能算错，这里取 25px。
+            return cbll.GetSeatFromTable(mdt, 25);
+        }
+
+        /// <summary>
+        /// 把机位坐标表匹配到签到学生：有学生的机位赋坐标，空机位补一行占位，
+        /// IP 不在本机位表的学生挪到末尾（v63），最后按 Py、Px 行优先排序。
+        /// </summary>
+        private static void FillSignSeats(SeatCollect sct, SeatCollect cmpsct)
+        {
+            //Qid,Qip, Qnum, Qname,Sleader,Sgroup,Sgtitle,left(Qmachine,12) as QmachineShort,right(Qdate,8) as Qdate,Qattitude,Qnote,Qwork,Qgroup,Qgscore
+            DataTable studt = sct.Dt;
+            sct.Column = cmpsct.Column;
+            DataTable cmpdt = cmpsct.Dt;
+            int scount = studt.Rows.Count;
                 int pcount = cmpdt.Rows.Count;
                 ArrayList empty = new ArrayList();
                 if (scount > 0 && pcount > 0)
@@ -413,8 +516,6 @@ namespace LearnSite.BLL
                     DataTable dt = dv.ToTable();
                     sct.Dt = dt;
                 }
-            }
-            return sct;
         }
 
 

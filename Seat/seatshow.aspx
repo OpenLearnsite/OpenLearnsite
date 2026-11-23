@@ -48,6 +48,18 @@
                     var cooktop = cookoffset[1];
                     restore(cookname, cookleft, cooktop);
                 }
+                //布置页与座位表页顶部高度不同，保存的是绝对坐标，直接套用会溢出
+                //容器底部（.nosortablediv 定高+overflow:hidden 裁掉最后几行）。
+                //按最低电脑底边动态撑高容器，保证布置的每一行都能显示出来。
+                var maxb = 0;
+                $(".computer").each(function () {
+                    var o = $(this).offset();
+                    var b = o.top + $(this).outerHeight();
+                    if (b > maxb) maxb = b;
+                });
+                var sortobj = $('#sortable');
+                var need = maxb - sortobj.offset().top + 12;
+                if (need > sortobj.height()) { sortobj.height(need); }
                 refresher();
             }
         }

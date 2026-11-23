@@ -63,6 +63,11 @@ namespace LearnSite.Common
                 case "mqtt":
                     str = WordProcess.mqtthtml(Wcode,Wthumbnail);
                     break;
+                case "mmake":
+                    // 硬件模拟作品：预览积木工作区截图（保存时生成的工作区 PNG）
+                    if (!string.IsNullOrEmpty(Wthumbnail)) { str = WordProcess.photohtmlauto(Wthumbnail); }
+                    else { str = WordProcess.photohtmlauto(Wurl); }
+                    break;
                 case "face":
                     str = WordProcess.photohtmlauto(Wurl);
                     break;
