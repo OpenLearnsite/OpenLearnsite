@@ -151,6 +151,25 @@
                 }
                 .stud-mobile-link:hover { color: var(--shell-header-hover-fg); background: var(--shell-header-hover-bg); }
                 .stud-mobile-sep { height: 1px; background: rgba(148,163,184,0.12); margin: 0.5rem 0; }
+                /* 积分胶囊 */
+                .stud-coin {
+                    display: inline-flex; align-items: center; gap: 0.4rem;
+                    padding: 0.35rem 0.85rem; border-radius: 999px;
+                    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+                    color: #422006 !important; font-weight: 800; font-size: 0.8125rem;
+                    border: 1px solid rgba(255,255,255,0.45);
+                    box-shadow: 0 4px 12px rgba(245,158,11,0.35);
+                    white-space: nowrap; text-decoration: none !important;
+                    transition: all 0.25s ease;
+                }
+                .stud-coin:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(245,158,11,0.5); }
+                .stud-coin .ico { font-size: 0.95rem; line-height: 1; }
+                .stud-coin-mobile {
+                    display: flex; align-items: center; justify-content: space-between;
+                    color: #fde68a !important; background: rgba(245,158,11,0.12);
+                    border: 1px solid rgba(245,158,11,0.3);
+                }
+                .stud-coin-mobile strong { color: #fbbf24; font-size: 1rem; }
             </style>
             <header class="stud-topbar">
                 <div class="stud-topbar-inner">
@@ -166,12 +185,15 @@
                         <a href="../student/mywork.aspx" class="stud-topbar-link">我的作品</a>
                         <a href="../student/mynewexam.aspx" class="stud-topbar-link">课堂测验</a>
                         <a href="../student/mygauge.aspx" class="stud-topbar-link">学习评价</a>
-                        <asp:HyperLink ID="hlTyping" runat="server" NavigateUrl="~/student/myfinger.aspx" CssClass="stud-topbar-link">打字宝典</asp:HyperLink>
+                        <asp:HyperLink ID="hlTyping" runat="server" NavigateUrl="~/student/typeraloud.aspx" CssClass="stud-topbar-link">打字宝典</asp:HyperLink>
                         <asp:HyperLink ID="hlSummary" runat="server" NavigateUrl="~/student/summary.aspx" CssClass="stud-topbar-link">学习汇总</asp:HyperLink>
                         <asp:HyperLink ID="hlHonors" runat="server" NavigateUrl="~/student/myhonors.aspx" CssClass="stud-topbar-link">我的荣誉</asp:HyperLink>
+                        <asp:HyperLink ID="hlLeader" runat="server" NavigateUrl="~/student/leadercheck.aspx" CssClass="stud-topbar-link" Visible="false">组长检查</asp:HyperLink>
                         <a href="../student/myfile.aspx" class="stud-topbar-link">在线资源</a>
                         <a onclick="showShare()" class="stud-topbar-link" style="cursor:pointer;">我的网盘</a>
                         <a href="../student/examlist.aspx" class="stud-topbar-link">检测练习</a>
+                        <asp:HyperLink ID="hlPointGame" runat="server" NavigateUrl="~/student/pointgame.aspx" CssClass="stud-topbar-link">游戏中心</asp:HyperLink>
+                        <asp:Literal ID="LitPointCapsule" runat="server" />
                         <div class="stud-topbar-sep"></div>
                         <a href="../student/myinfo.aspx?action=logout" class="stud-topbar-logout">
                             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
@@ -188,12 +210,15 @@
                         <a href="../student/mywork.aspx" class="stud-mobile-link">我的作品</a>
                         <a href="../student/mynewexam.aspx" class="stud-mobile-link">课堂测验</a>
                         <a href="../student/mygauge.aspx" class="stud-mobile-link">学习评价</a>
-                        <asp:HyperLink ID="hlTypingMobile" runat="server" NavigateUrl="~/student/myfinger.aspx" CssClass="stud-mobile-link">打字宝典</asp:HyperLink>
+                        <asp:HyperLink ID="hlTypingMobile" runat="server" NavigateUrl="~/student/typeraloud.aspx" CssClass="stud-mobile-link">打字宝典</asp:HyperLink>
                         <asp:HyperLink ID="hlSummaryMobile" runat="server" NavigateUrl="~/student/summary.aspx" CssClass="stud-mobile-link">学习汇总</asp:HyperLink>
                         <asp:HyperLink ID="hlHonorsMobile" runat="server" NavigateUrl="~/student/myhonors.aspx" CssClass="stud-mobile-link">我的荣誉</asp:HyperLink>
+                        <asp:HyperLink ID="hlLeaderMobile" runat="server" NavigateUrl="~/student/leadercheck.aspx" CssClass="stud-mobile-link" Visible="false">组长检查</asp:HyperLink>
                         <a href="../student/myfile.aspx" class="stud-mobile-link">在线资源</a>
                         <a onclick="showShare()" class="stud-mobile-link" style="cursor:pointer;">我的网盘</a>
                         <a href="../student/examlist.aspx" class="stud-mobile-link">检测练习</a>
+                        <asp:HyperLink ID="hlPointGameMobile" runat="server" NavigateUrl="~/student/pointgame.aspx" CssClass="stud-mobile-link">游戏中心</asp:HyperLink>
+                        <asp:Literal ID="LitPointCapsuleMobile" runat="server" />
                         <div class="stud-mobile-sep"></div>
                         <a href="../student/myinfo.aspx?action=logout" class="stud-mobile-link" style="color:#fca5a5 !important;">退出登录</a>
                     </div>

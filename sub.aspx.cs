@@ -10,24 +10,47 @@ using System.Net;
 public partial class SubmitForm : System.Web.UI.Page
 {
     private LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+    private LearnSite.BLL.Check ckbll = new LearnSite.BLL.Check();
+
+    /// <summary>本节课节次（P3 形式），提交时写库。</summary>
+    private string CurSession = "";
 
     protected void Page_Load(object sender, EventArgs e)
     {
+        if (!LearnSite.Common.CookieHelp.IsStudentLogin())
+        {
+            LearnSite.Common.CookieHelp.JudgeStudentCookies();
+            return;
+        }
+
         if (!IsPostBack)
         {
             try
             {
                 InitializePageData();
-                LoadStudentInfo();  // 先加载学生信息
-                BindLastUserData(); // 再绑定上一次使用记录
+                LoadStudentInfo();
+                if (string.IsNullOrEmpty(snum.Text)) { return; }
+
+                CurSession = LearnSite.Common.CheckSession.ForClass(cook.Sgrade, cook.Sclass);
+
+                // 本节课已经交过 → 直接放行，不渲染表单（没有「已提交页面」）
+                RedirectIfSubmitted();
+
+                BindLastUserData();
+                BindDeviceStatus();
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine("Page_Load错误: " + ex.Message);
-                System.Diagnostics.Debug.WriteLine("堆栈跟踪: " + ex.StackTrace);
             }
         }
-        CheckLoginStatus();
+        else
+        {
+            CurSession = LearnSite.Common.CheckSession.ForClass(cook.Sgrade, cook.Sclass);
+        }
+
+        int sn = LearnSite.Common.CheckSession.Number(CurSession);
+        lblPeriod.Text = sn > 0 ? ("第 " + sn.ToString() + " 节") : "本 节";
     }
 
     // 初始化基础数据
@@ -36,6 +59,7 @@ public partial class SubmitForm : System.Web.UI.Page
         string ip = LearnSite.Common.Computer.MyIp();
         lblIpAddressValue.Text = ip;
         lblPcNameValue.Text = GetHostName(ip);
+        lblPcBox.Text = lblPcNameValue.Text;
     }
 
     // 加载学生信息
@@ -51,14 +75,49 @@ public partial class SubmitForm : System.Web.UI.Page
         sid.Text = cook.Sid.ToString();
         sname.Text = Server.UrlDecode(cook.Sname);
         sclass.Text = string.Format("{0}年级{1}班", cook.Sgrade, cook.Sclass);
+        lblSnumShow.Text = cook.Snum;
+
+        string nm = sname.Text;
+        lblAvatar.Text = nm.Length > 0 ? nm.Substring(0, 1) : "学";
     }
 
     // 获取主机名
     private string GetHostName(string ip)
     {
-        LearnSite.BLL.Computers cbll = new LearnSite.BLL.Computers();
-        LearnSite.Model.Computers cmodel = cbll.GetModelByIp(ip);
-        return (cmodel != null) ? cmodel.Pmachine : "未知主机";
+        try
+        {
+            LearnSite.BLL.Computers cbll = new LearnSite.BLL.Computers();
+            LearnSite.Model.Computers cmodel = cbll.GetModelByIp(ip);
+            return (cmodel != null) ? cmodel.Pmachine : "未知主机";
+        }
+        catch
+        {
+            return "未知主机";
+        }
+    }
+
+    // 本节课已提交 → 直接按原逻辑跳转
+    private void RedirectIfSubmitted()
+    {
+        int sid2;
+        if (!int.TryParse(sid.Text, out sid2) || sid2 <= 0) { return; }
+        DataTable t = ckbll.GetStudentRecord(sid2, LearnSite.Common.CheckSession.Today(), CurSession);
+        if (t.Rows.Count > 0) { SafeRedirect(); }
+    }
+
+    /// <summary>当前班正在上的学案名（没点上课则为空）。</summary>
+    private string GetCourseName()
+    {
+        try
+        {
+            string sql = "select top 1 Ctitle from Courses where Cid=("
+                + "select top 1 Rcid from Room where Rgrade=" + cook.Sgrade.ToString()
+                + " and Rclass=" + cook.Sclass.ToString() + " and Rset=1 and Rcid>0)";
+            DataTable t = LearnSite.DBUtility.DbHelperSQL.Query(sql).Tables[0];
+            if (t.Rows.Count > 0) { return t.Rows[0]["Ctitle"].ToString(); }
+        }
+        catch { }
+        return "";
     }
 
     // 绑定上一次使用记录
@@ -67,11 +126,9 @@ public partial class SubmitForm : System.Web.UI.Page
         string ip = lblIpAddressValue.Text;
         int currentSid = 0;
 
-        // 安全地获取当前学生ID
         if (!int.TryParse(sid.Text, out currentSid))
         {
-            lname.Text = "学生信息异常，无法查询上机记录";
-            lname.ForeColor = System.Drawing.Color.Orange;
+            lname.Text = "信息异常";
             return;
         }
 
@@ -79,15 +136,13 @@ public partial class SubmitForm : System.Web.UI.Page
         {
             bool foundRecord = false;
 
-            // 使用单个连接执行查询
             using (SqlConnection conn = new SqlConnection(ConfigurationManager.ConnectionStrings["SqlServer"].ConnectionString))
             {
                 conn.Open();
 
-                // 优先从CheckRecords表查询该电脑的上一次检查记录
                 using (SqlCommand cmd = new SqlCommand(
                     @"SELECT TOP 1 xuehao, sname, ClassName FROM CheckRecords
-                      WHERE IpAddress=@Ip AND snid<>@CurrentSid
+                      WHERE IpAddress=@Ip AND snid<>@CurrentSid AND Crole=1
                       ORDER BY Id DESC", conn))
                 {
                     cmd.Parameters.AddWithValue("@Ip", ip);
@@ -97,17 +152,12 @@ public partial class SubmitForm : System.Web.UI.Page
                     {
                         if (reader.Read())
                         {
-                            lname.Text = string.Format("{0}({1})班 {2}",
-                                reader["xuehao"],
-                                reader["ClassName"],
-                                reader["sname"]);
-                            lname.ForeColor = System.Drawing.Color.Red;
+                            lname.Text = string.Format("{0} {1}", reader["ClassName"], reader["sname"]);
                             foundRecord = true;
                         }
                     }
                 }
 
-                // 如果CheckRecords表没有记录，从Signin表查询
                 if (!foundRecord)
                 {
                     using (SqlCommand cmd = new SqlCommand(
@@ -122,11 +172,8 @@ public partial class SubmitForm : System.Web.UI.Page
                         {
                             if (reader.Read())
                             {
-                                lname.Text = string.Format("{0}({1})班 {2}",
-                                    reader["qgrade"],
-                                    reader["qclass"],
-                                    reader["qname"]);
-                                lname.ForeColor = System.Drawing.Color.Red;
+                                lname.Text = string.Format("{0}年级{1}班 {2}",
+                                    reader["qgrade"], reader["qclass"], reader["qname"]);
                                 foundRecord = true;
                             }
                         }
@@ -134,30 +181,123 @@ public partial class SubmitForm : System.Web.UI.Page
                 }
             }
 
-            // 如果都没有记录（第一次使用该电脑）
             if (!foundRecord)
             {
-                lname.Text = "本机首次使用，无上机记录";
-                lname.ForeColor = System.Drawing.Color.Green;
+                lname.Text = "本机首次使用";
             }
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine("BindLastUserData错误: " + ex.Message);
-            lname.Text = "查询上机记录时发生错误";
-            lname.ForeColor = System.Drawing.Color.Orange;
+            lname.Text = "查询失败";
         }
+    }
+
+    /// <summary>设备现状：教师台账（只读照片 + 固有缺陷）+ 上一节组长勾的问题。</summary>
+    private void BindDeviceStatus()
+    {
+        string ip = lblIpAddressValue.Text;
+        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+
+        string baseIssue = "";
+        int lid = 0;
+        DataTable photos = null;
+
+        try
+        {
+            DataTable lg = ckbll.GetLedger(ip);
+            if (lg.Rows.Count > 0)
+            {
+                baseIssue = lg.Rows[0]["Lissue"] == DBNull.Value ? "" : lg.Rows[0]["Lissue"].ToString().Trim();
+                lid = Convert.ToInt32(lg.Rows[0]["Lid"]);
+            }
+        }
+        catch { }
+
+        if (lid > 0)
+        {
+            try { photos = ckbll.GetLedgerPhotos(lid); }
+            catch { }
+        }
+
+        // 照片（只读，点开原图）
+        if (photos != null && photos.Rows.Count > 0)
+        {
+            sb.Append("<div class=\"photos\">");
+            for (int i = 0; i < photos.Rows.Count && i < 6; i++)
+            {
+                string pid = photos.Rows[i]["Pid"].ToString();
+                sb.Append("<a class=\"photo\" target=\"_blank\" href=\"student/checkphoto.ashx?pid=").Append(pid).Append("\">");
+                sb.Append("<img src=\"student/checkphoto.ashx?pid=").Append(pid).Append("\" alt=\"设备照片\" /></a>");
+            }
+            sb.Append("</div>");
+        }
+        else
+        {
+            sb.Append("<div class=\"photos\"><div style=\"width:130px;height:90px;border:1px dashed #cbd5e1;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px\">本机暂无照片</div></div>");
+        }
+
+        // 标签
+        sb.Append("<div class=\"tags\">");
+        if (baseIssue.Length > 0)
+        {
+            sb.Append("<span class=\"tag tag-base\">原视台账 ").Append(Server.HtmlEncode(baseIssue)).Append("</span>");
+        }
+
+        string leaderName = "";
+        string leaderTime = "";
+        int leaderIssues = 0;
+        try
+        {
+            DataTable lt = ckbll.GetLatestLeader(ip);
+            if (lt.Rows.Count > 0)
+            {
+                DataRow lr = lt.Rows[0];
+                leaderName = lr["sname"] == DBNull.Value ? "" : lr["sname"].ToString();
+                leaderTime = lr["SubmitTime"] == DBNull.Value ? "" : Convert.ToDateTime(lr["SubmitTime"]).ToString("MM-dd HH:mm");
+
+                string[] keys = LearnSite.BLL.Check.KEYS;
+                string[] labels = LearnSite.BLL.Check.LABELS;
+                for (int i = 0; i < keys.Length; i++)
+                {
+                    if (LearnSite.BLL.Check.B(lr[keys[i]]) == 1)
+                    {
+                        leaderIssues++;
+                        sb.Append("<span class=\"tag tag-new\">上节 · ").Append(labels[i]).Append("</span>");
+                    }
+                }
+            }
+        }
+        catch { }
+
+        if (baseIssue.Length == 0 && leaderIssues == 0)
+        {
+            sb.Append("<span class=\"tag tag-none\">✓ 本机暂无设备问题记录</span>");
+        }
+        sb.Append("</div>");
+
+        sb.Append("<div class=\"device-foot\">");
+        sb.Append("<span>原视台账 <b>").Append(baseIssue.Length > 0 ? "有记录" : "无").Append("</b></span>");
+        if (leaderName.Length > 0)
+        {
+            sb.Append("<span>上一节检查 <b>").Append(Server.HtmlEncode(leaderName)).Append("（").Append(leaderTime).Append("）</b></span>");
+        }
+        else
+        {
+            sb.Append("<span>上一节检查 <b>无记录</b></span>");
+        }
+        sb.Append("<span>问题 <b>").Append(leaderIssues.ToString()).Append(" 项</b></span>");
+        sb.Append("</div>");
+
+        LitDevice.Text = sb.ToString();
+        lblDevCount.Text = (baseIssue.Length > 0 ? "1" : "0") + " 项台账 / " + leaderIssues.ToString() + " 项上节";
     }
 
     // 表单提交
     protected void btnSubmit_Click(object sender, EventArgs e)
     {
-        if (rbNormal.Checked && !HasAnyIssues())
-        {
-            // 选择"正常"且没有勾选任何问题项，直接跳转
-            SafeRedirect();
-        }
-        else if (SaveFormData())
+        int result = SaveFormData();
+        if (result == 1 || result == -1)
         {
             SetSubmissionCookie();
             SafeRedirect();
@@ -176,7 +316,6 @@ public partial class SubmitForm : System.Web.UI.Page
                CheckListSelected(cblDeviceIssues);
     }
 
-    // 检查CheckBoxList是否至少选择一项
     private bool CheckListSelected(CheckBoxList list)
     {
         foreach (ListItem item in list.Items)
@@ -186,113 +325,110 @@ public partial class SubmitForm : System.Web.UI.Page
         return false;
     }
 
-    // 保存数据
-    private bool SaveFormData()
+    /// <summary>1=成功，-1=已提交（直接放行），0=失败。</summary>
+    private int SaveFormData()
     {
-        // 验证必要字段
-        if (string.IsNullOrEmpty(sclass.Text) || string.IsNullOrEmpty(sname.Text) || string.IsNullOrEmpty(snum.Text))
+        int sid2;
+        if (!int.TryParse(sid.Text, out sid2) || sid2 <= 0)
         {
-            System.Diagnostics.Debug.WriteLine("保存失败：学生信息不完整");
             Response.Write("<script>alert('学生信息不完整，请重新登录！')</script>");
-            return false;
+            return 0;
         }
 
-        string sql = @"INSERT INTO CheckRecords (
-            PcName, IpAddress, ClassName,
-            HasRubbish, DrawerClean, EquipmentArranged, ChairAdjusted,
-            KeyboardMouseDamaged, CableUnplugged, PeripheralUnplugged, ScreenMarked,
-            snid, xuehao, sname, Suser, SubmitTime
-        ) VALUES (
-            @PcName, @Ip, @Class,
-            @Rubbish, @Drawer, @Equipment, @Chair,
-            @KeyboardDamaged, @CableUnplugged, @PeripheralUnplugged, @ScreenMarked,
-            @snid, @xuehao, @sname, @lname, GETDATE()
-        )";
+        LearnSite.Model.CheckRecord m = new LearnSite.Model.CheckRecord();
+        m.PcName = lblPcNameValue.Text;
+        m.IpAddress = lblIpAddressValue.Text;
+        m.ClassName = sclass.Text;
 
-        using (SqlConnection conn = new SqlConnection(ConfigurationManager.ConnectionStrings["SqlServer"].ConnectionString))
+        m.HasRubbish = cblHygiene.Items[0].Selected;
+        m.DrawerClean = cblHygiene.Items[1].Selected;
+        m.EquipmentArranged = cblEquipmentArrangement.Items[0].Selected;
+        m.ChairAdjusted = cblEquipmentArrangement.Items[1].Selected;
+        m.KeyboardMouseDamaged = cblDeviceIssues.Items[0].Selected;
+        m.CableUnplugged = cblDeviceIssues.Items[1].Selected;
+        m.PeripheralUnplugged = cblDeviceIssues.Items[2].Selected;
+        m.ScreenMarked = cblDeviceIssues.Items[3].Selected;
+
+        m.Snid = sid2;
+        m.Xuehao = snum.Text;
+        m.Sname = sname.Text;
+        m.Sclass = sclass.Text;
+
+        // Suser 保留原语义：上机位的上一位使用者
+        m.Suser = lname.Text;
+        if (m.Suser.IndexOf("本机首次使用") >= 0 || m.Suser.IndexOf("无上机记录") >= 0)
         {
-            SqlCommand cmd = new SqlCommand(sql, conn);
-            AddParameters(cmd);
+            m.Suser = "";
+        }
 
-            try
-            {
-                conn.Open();
-                int rowsAffected = cmd.ExecuteNonQuery();
-                System.Diagnostics.Debug.WriteLine("保存成功，影响行数: " + rowsAffected);
-                return true;
-            }
-            catch (SqlException sqlEx)
-            {
-                // 记录详细的 SQL 错误信息
-                System.Diagnostics.Debug.WriteLine("SQL错误: " + sqlEx.Message);
-                System.Diagnostics.Debug.WriteLine("错误号: " + sqlEx.Number);
-                System.Diagnostics.Debug.WriteLine("SQL: " + sql);
+        m.Comment = "";
+        m.Cdate = LearnSite.Common.CheckSession.Today();
+        m.Csession = CurSession;
+        m.Cnormal = !HasAnyIssues();
+        m.Ccourse = GetCourseName();
 
-                string errorMsg = "提交失败";
-                if (sqlEx.Number == 208) // 表或视图不存在
-                {
-                    errorMsg = "系统表不存在，请联系管理员";
-                }
-                else if (sqlEx.Number == 207) // 列名无效
-                {
-                    errorMsg = "数据库结构异常，请联系管理员";
-                }
-                else if (sqlEx.Number == 547) // 外键约束
-                {
-                    errorMsg = "数据关联错误，请重试";
-                }
+        try
+        {
+            int r = ckbll.SubmitStudent(m);
+            if (r < 0) { return -1; }      // 已提交 → 直接放行
+            return r > 0 ? 1 : 0;          // 记录 Id 归一成「成功」
+        }
+        catch (SqlException sqlEx)
+        {
+            System.Diagnostics.Debug.WriteLine("SQL错误: " + sqlEx.Message);
+            System.Diagnostics.Debug.WriteLine("错误号: " + sqlEx.Number);
 
-                Response.Write("<script>alert('" + errorMsg + "！')</script>");
-                return false;
-            }
-            catch (Exception ex)
+            string errorMsg = "提交失败";
+            if (sqlEx.Number == 208) // 表或视图不存在
             {
-                // 记录其他错误
-                System.Diagnostics.Debug.WriteLine("保存检查记录失败: " + ex.Message);
-                System.Diagnostics.Debug.WriteLine("SQL: " + sql);
-                Response.Write("<script>alert('提交失败，请重试！')</script>");
-                return false;
+                errorMsg = "系统表不存在，请联系管理员";
             }
+            else if (sqlEx.Number == 207) // 列名无效
+            {
+                errorMsg = "数据库结构异常，请联系管理员";
+            }
+            else if (sqlEx.Number == 547) // 外键约束
+            {
+                errorMsg = "数据关联错误，请重试";
+            }
+
+            Response.Write("<script>alert('" + errorMsg + "！')</script>");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine("提交检查失败: " + ex.Message);
+            Response.Write("<script>alert('提交失败，请重试！')</script>");
+            return 0;
         }
     }
 
-    // 添加参数
-    private void AddParameters(SqlCommand cmd)
-    {
-        cmd.Parameters.AddWithValue("@PcName", lblPcNameValue.Text);
-        cmd.Parameters.AddWithValue("@Ip", lblIpAddressValue.Text);
-        cmd.Parameters.AddWithValue("@Class", sclass.Text);
-
-        // 绑定检查项参数
-        cmd.Parameters.AddWithValue("@Rubbish", cblHygiene.Items[0].Selected);
-        cmd.Parameters.AddWithValue("@Drawer", cblHygiene.Items[1].Selected);
-        cmd.Parameters.AddWithValue("@Equipment", cblEquipmentArrangement.Items[0].Selected);
-        cmd.Parameters.AddWithValue("@Chair", cblEquipmentArrangement.Items[1].Selected);
-        cmd.Parameters.AddWithValue("@KeyboardDamaged", cblDeviceIssues.Items[0].Selected);
-        cmd.Parameters.AddWithValue("@CableUnplugged", cblDeviceIssues.Items[1].Selected);
-        cmd.Parameters.AddWithValue("@PeripheralUnplugged", cblDeviceIssues.Items[2].Selected);
-        cmd.Parameters.AddWithValue("@ScreenMarked", cblDeviceIssues.Items[3].Selected);
-
-        // 学生信息参数
-        cmd.Parameters.AddWithValue("@snid", sid.Text);
-        cmd.Parameters.AddWithValue("@xuehao", snum.Text);
-        cmd.Parameters.AddWithValue("@sname", sname.Text);
-
-        // 处理上一次使用的学生信息：如果是"本机首次使用，无上机记录"，则保存空字符串
-        string lastUser = lname.Text;
-        if (lastUser.Contains("本机首次使用") || lastUser.Contains("无上机记录"))
-        {
-            lastUser = "";
-        }
-        cmd.Parameters.AddWithValue("@lname", lastUser);
-    }
-
-    // 安全跳转
+    // 安全跳转：有 url 回原页；快速模式进当前学案；否则学生首页
     private void SafeRedirect()
     {
         string targetUrl = GetSafeRedirectUrl();
-        Response.Redirect(string.IsNullOrEmpty(targetUrl) ? 
-            "~/student/myinfo.aspx" : targetUrl);
+        if (!string.IsNullOrEmpty(targetUrl))
+        {
+            Response.Redirect(targetUrl, true);
+            return;
+        }
+
+        try
+        {
+            LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
+            if (rm.IsRopen(cook.Sgrade, cook.Sclass))
+            {
+                string cid = rm.IsRopenRcid(cook.Sgrade, cook.Sclass);
+                if (!string.IsNullOrEmpty(cid))
+                {
+                    Response.Redirect("~/student/showcourse.aspx?Cid=" + cid, true);
+                    return;
+                }
+            }
+        }
+        catch { }
+
+        Response.Redirect("~/student/myinfo.aspx", true);
     }
 
     // 获取安全URL
@@ -309,20 +445,20 @@ public partial class SubmitForm : System.Web.UI.Page
     private bool IsValidLocalUrl(string url)
     {
         if (Uri.IsWellFormedUriString(url, UriKind.Relative)) return true;
-        
+
         Uri absoluteUri;
         if (Uri.TryCreate(url, UriKind.Absolute, out absoluteUri))
         {
             return string.Equals(
-                absoluteUri.Authority, 
-                Request.Url.Authority, 
+                absoluteUri.Authority,
+                Request.Url.Authority,
                 StringComparison.OrdinalIgnoreCase
             );
         }
         return false;
     }
 
-    // 设置提交Cookie
+    // 设置提交Cookie（仅前端提示用，判重以数据库为准）
     private void SetSubmissionCookie()
     {
         HttpCookie cookie = new HttpCookie("HasSubmittedForm", DateTime.Now.ToString());
@@ -330,25 +466,10 @@ public partial class SubmitForm : System.Web.UI.Page
         Response.Cookies.Add(cookie);
     }
 
-    // 其他按钮事件
-    protected void btnjump_Click(object sender, EventArgs e)
-    {
-        SafeRedirect();
-    }
-
     protected void BtnExit_Click(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.ClearStudentCookies();
         Session.Abandon();
-        Response.Redirect("~/index.aspx");
-    }
-
-    // 检查登录状态（已被LoadStudentInfo中的检查替代，此方法仅作防御性检查）
-    private void CheckLoginStatus()
-    {
-        if (!LearnSite.Common.CookieHelp.IsStudentLogin())
-        {
-            LearnSite.Common.CookieHelp.JudgeStudentCookies();
-        }
+        Response.Redirect("~/index.aspx", true);
     }
 }

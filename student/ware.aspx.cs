@@ -11,6 +11,12 @@ public partial class Student_ware : System.Web.UI.Page
     protected string WareUrl = "";
     protected string Id = "";
 
+    // 积分：网页课件学习达标上报（令牌一次性，阈值由 PointConfig 控制）
+    protected string LidVal = "0";
+    protected string PageToken = "";
+    protected int WareNeedSeconds = 180;
+    protected int WareNeedOps = 10;
+
     /// <summary>完成方式是否为「数据收集」（课件 Mdatacollect=1）</summary>
     protected bool IsCollectMode = false;
     /// <summary>数据收集模式下该学生是否已在收集页提交</summary>
@@ -53,6 +59,11 @@ public partial class Student_ware : System.Web.UI.Page
             string Mid = lmodel.Lxid.ToString();
             int Lidnum = Int32.Parse(Lid);
             Id = Cid + "-" + Mid + "-" + Lid;
+            LidVal = Lid;
+            PageToken = Guid.NewGuid().ToString("N");
+            WareNeedSeconds = LearnSite.Common.PointEngine.IntCfg("WareStudySeconds", 180);
+            WareNeedOps = LearnSite.Common.PointEngine.IntCfg("WareStudyOps", 10);
+            if (Session != null) { Session["PointWare_" + PageToken] = DateTime.Now; }
             int mill = DateTime.Now.Millisecond;
             LearnSite.Model.Mission model = new LearnSite.Model.Mission();
             LearnSite.BLL.Mission mn = new LearnSite.BLL.Mission();

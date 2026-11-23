@@ -152,7 +152,7 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         }
         else
         {
-            ShowFeedback("新建失败，请重试。", true);
+            ShowFeedback("要在学案编辑中添加收集表", true);
             BindListPanel();
         }
     }

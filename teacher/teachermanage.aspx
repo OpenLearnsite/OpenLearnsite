@@ -374,6 +374,7 @@
                                         <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#334155; cursor:pointer;"><asp:CheckBox ID="Ckphoto" runat="server" oncheckedchanged="Ckphoto_CheckedChanged" AutoPostBack="True" />相片</label>
                                         <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#334155; cursor:pointer;"><asp:CheckBox ID="Cksex" runat="server" oncheckedchanged="Cksex_CheckedChanged" AutoPostBack="True" />性别</label>
                                         <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#334155; cursor:pointer;"><asp:CheckBox ID="Ckname" runat="server" oncheckedchanged="Ckname_CheckedChanged" AutoPostBack="True" />姓名</label>
+                                        <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#334155; cursor:pointer;"><asp:CheckBox ID="Ckpwd" runat="server" oncheckedchanged="Ckpwd_CheckedChanged" AutoPostBack="True" />密码</label>
                                     </div>
                                 </div>
                             </div>
@@ -414,6 +415,12 @@
                             <asp:HyperLink ID="HLseatmanage" runat="server" NavigateUrl="~/teacher/seatmanage.aspx" CssClass="manage-link">
                                 <span class="manage-link__icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="8" rx="1"></rect><path d="M5 11v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path><path d="M8 16v5"></path><path d="M16 16v5"></path><path d="M8 21h8"></path></svg></span>
                                 <span class="manage-link__text"><span class="manage-link__title">座位管理</span><span class="manage-link__desc">从签到记录导入固定座位、临时换机与解绑</span></span>
+                            </asp:HyperLink>
+                            <asp:HyperLink ID="HLpointadmin" runat="server" NavigateUrl="~/teacher/pointadmin.aspx" CssClass="manage-link">
+                                <span class="manage-link__icon" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #b45309;">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v8"></path><path d="M9.5 10.5h5"></path><path d="M9.5 13.5h5"></path></svg>
+                                </span>
+                                <span class="manage-link__text"><span class="manage-link__title">积分与商店</span><span class="manage-link__desc">规则参数、商品上下架、兑换审核与游戏券</span></span>
                             </asp:HyperLink>
                         </div>
                     </div>

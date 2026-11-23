@@ -434,6 +434,34 @@ namespace LearnSite.Common
         }
 
         /// <summary>
+        /// 获取学生端「游戏中心」入口开关，默认开启
+        /// </summary>
+        public static bool GetPointGame()
+        {
+            string res = GetTypeName("EnablePointGame");
+            if (string.IsNullOrEmpty(res))
+                return true;
+            bool enabled;
+            if (bool.TryParse(res, out enabled))
+                return enabled;
+            return true;
+        }
+
+        /// <summary>
+        /// 获取学生端「我的积分」入口开关，默认开启
+        /// </summary>
+        public static bool GetPointMine()
+        {
+            string res = GetTypeName("EnablePointMine");
+            if (string.IsNullOrEmpty(res))
+                return true;
+            bool enabled;
+            if (bool.TryParse(res, out enabled))
+                return enabled;
+            return true;
+        }
+
+        /// <summary>
         /// 设置学习汇总开关
         /// </summary>
         /// <param name="summaryStr"></param>

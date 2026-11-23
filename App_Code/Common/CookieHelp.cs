@@ -340,6 +340,31 @@ namespace LearnSite.Common
                 return false;
             }
         }
+        /// <summary>当前学生是否有未过期的游戏券；校验异常时放行，避免影响原有游戏。</summary>
+        public static bool HasGameTicket()
+        {
+            return HasGameTicket("");
+        }
+
+        /// <summary>
+        /// 按游戏校验：免积分游戏直接放行，关闭的游戏一律拦截，其余按游戏券判断。
+        /// </summary>
+        public static bool HasGameTicket(string gameKey)
+        {
+            try
+            {
+                if (!IsStudentLogin()) { return false; }
+                string mode = LearnSite.Common.PointEngine.GameMode(gameKey);
+                if (mode == "free") { return true; }
+                if (mode == "off") { return false; }
+                Model.Cook cook = new Model.Cook();
+                return new Bll.Point().ActiveTickets(cook.Sid).Count > 0;
+            }
+            catch
+            {
+                return true;
+            }
+        }
         public static bool IsManagerLogin()
         {
             try

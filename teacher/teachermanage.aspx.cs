@@ -370,6 +370,7 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
         Ckphoto.Checked = rmodel.Rphotoedit;
         Cksex.Checked = rmodel.Rsexedit;
         Ckname.Checked = rmodel.Rnameedit;
+        Ckpwd.Checked = rmodel.Rpwdedit;
         Ckreg.Checked = rmodel.Rreg;
         string gmax = rbll.GetRgroupMax(Sgrade, Sclass).ToString();
         for (int i = 0; i < DDLgroupMax.Items.Count; i++)
@@ -412,6 +413,17 @@ public partial class Teacher_teachermanage : System.Web.UI.Page
         int Sclass = Int32.Parse(DDLclass.SelectedValue);
         LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
         rbll.SetRnameedit(Sgrade, Sclass, Ckname.Checked);
+    }
+
+    /// <summary>
+    /// 本班学生是否允许自行修改密码
+    /// </summary>
+    protected void Ckpwd_CheckedChanged(object sender, EventArgs e)
+    {
+        int Sgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Sclass = Int32.Parse(DDLclass.SelectedValue);
+        LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+        rbll.SetRpwdedit(Sgrade, Sclass, Ckpwd.Checked);
     }
 
     protected void Btngroups_Click(object sender, EventArgs e)

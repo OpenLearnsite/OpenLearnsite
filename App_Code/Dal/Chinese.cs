@@ -305,6 +305,29 @@ namespace LearnSite.DAL
 		#endregion  BasicMethod
 		#region  ExtensionMethod
 
+		/// <summary>
+		/// 全部拼音级别
+		/// </summary>
+		public DataTable ShowAllLevels()
+		{
+			string mysql = "select Nllevel,Nltitle from TypeChineseLevel order by Nllevel";
+			return DbHelperSQL.Query(mysql).Tables[0];
+		}
+
+		/// <summary>
+		/// 按级别取拼音词语：levels 形如 "5,6,13"，空或 "*" 表示全部
+		/// 排序按 级别 → 课号，学生端直接据此分组
+		/// </summary>
+		public DataTable ShowByLevels(string levels)
+		{
+			string mysql = "SELECT Nid,Ntitle,Nlevel,Nlesson FROM Chinese";
+			levels = (levels == null ? "" : levels.Trim().Trim(','));
+			if (levels != "" && levels != "*")
+				mysql += " WHERE Nlevel in (" + levels + ")";
+			mysql += " ORDER BY Nlevel,Nlesson,Nid";
+			return DbHelperSQL.Query(mysql).Tables[0];
+		}
+
 		#endregion  ExtensionMethod
 	}
 }

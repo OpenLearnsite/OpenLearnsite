@@ -183,6 +183,8 @@
                     </div>
                     <div class="check-actions">
                         <asp:Button ID="btnFilter" runat="server" Text="筛选记录" OnClick="btnFilter_Click" CssClass="check-btn check-btn--primary" />
+                        <asp:HyperLink ID="HLCheckAudit" runat="server" NavigateUrl="~/teacher/checkaudit.aspx" Target="_blank"
+                            CssClass="check-btn check-btn--primary" Style="display:inline-block;text-decoration:none;line-height:20px;">逐项审核与设备台账</asp:HyperLink>
                         <asp:Button ID="btnReturn" runat="server" Text="返回管理页" OnClick="btnReturn_Click" ToolTip="返回管理页面" CssClass="check-btn check-btn--secondary" />
                     </div>
                 </div>

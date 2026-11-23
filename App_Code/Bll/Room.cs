@@ -204,6 +204,22 @@ namespace LearnSite.BLL
         }
 
         /// <summary>
+        /// 按班级设置学生顶栏「游戏中心」入口开关
+        /// </summary>
+        public void UpdateRpointgame(int Rgrade, int Rclass, bool Rpointgame)
+        {
+            dal.UpdateRpointgame(Rgrade, Rclass, Rpointgame);
+        }
+
+        /// <summary>
+        /// 按班级设置学生顶栏「我的积分」入口开关
+        /// </summary>
+        public void UpdateRpointmine(int Rgrade, int Rclass, bool Rpointmine)
+        {
+            dal.UpdateRpointmine(Rgrade, Rclass, Rpointmine);
+        }
+
+        /// <summary>
         /// 教师推送栏目给学生（学生端轮询后统一跳转到该栏目）
         /// </summary>
         public void UpdateRlid(int Rgrade, int Rclass, int Rlid)
@@ -582,6 +598,14 @@ namespace LearnSite.BLL
             dal.SetRsexedit(Rgrade, Rclass, Rsexedit);
         }
 
+        /// <summary>
+        /// 设置本班学生自行修改密码权限
+        /// </summary>
+        public void SetRpwdedit(int Rgrade, int Rclass, bool Rpwdedit)
+        {
+            dal.SetRpwdedit(Rgrade, Rclass, Rpwdedit);
+        }
+
         public void SetRreg(int Rgrade, int Rclass, bool Rreg)
         {
             dal.SetRreg(Rgrade, Rclass, Rreg);
@@ -603,6 +627,14 @@ namespace LearnSite.BLL
         public bool GetRsexedit(int Rgrade, int Rclass)
         {
             return dal.GetRsexedit(Rgrade, Rclass);
+        }
+
+        /// <summary>
+        /// 本班学生是否允许自行修改密码
+        /// </summary>
+        public bool GetRpwdedit(int Rgrade, int Rclass)
+        {
+            return dal.GetRpwdedit(Rgrade, Rclass);
         }
         public bool GetRnameedit(int Rgrade, int Rclass)
         {

@@ -67,16 +67,26 @@ public partial class Profile_mypwd : System.Web.UI.Page
     }
 
     private void showbtn()
-    { 
-    int loginm = LearnSite.Common.XmlHelp.LoginMode();//获取登录方式 0表示个人密码方式登录 1表示班级密码方式登录
-    if (loginm == 0)
     {
-        Btnedit.Enabled = true;
-    }
-    else
-    {
-        Btnedit.Enabled = false;
-        Labelmsg.Text = "班级模式，不可修改密码！";
-    }
+        int loginm = LearnSite.Common.XmlHelp.LoginMode();//获取登录方式 0表示个人密码方式登录 1表示班级密码方式登录
+        if (loginm != 0)
+        {
+            Btnedit.Enabled = false;
+            Labelmsg.Text = "班级模式，不可修改密码！";
+            return;
+        }
+
+        // 个人密码模式：还需本班允许自行修改密码（Room.Rpwdedit）
+        LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+        bool classAllow = new LearnSite.BLL.Room().GetRpwdedit(cook.Sgrade, cook.Sclass);
+        if (classAllow)
+        {
+            Btnedit.Enabled = true;
+        }
+        else
+        {
+            Btnedit.Enabled = false;
+            Labelmsg.Text = "本班已限制修改密码！";
+        }
     }
 }

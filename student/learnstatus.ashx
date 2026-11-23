@@ -31,6 +31,9 @@ public class learnstatus : IHttpHandler
                 case "heartbeat":
                     HandleHeartbeat(context);
                     break;
+                case "ware":
+                    HandleWare(context);
+                    break;
                 default:
                     context.Response.Write("{\"ok\":false,\"msg\":\"unknown action\"}");
                     break;
@@ -130,6 +133,52 @@ public class learnstatus : IHttpHandler
         }
 
         context.Response.Write("{\"ok\":true,\"kick\":false}");
+    }
+
+    /// 网页课件学习达标上报：要求会话内真实经过的时长 + 鼠标/键盘操作次数都达标。
+    /// </summary>
+    private void HandleWare(HttpContext context)
+    {
+        LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+        if (!cook.IsExist())
+        {
+            context.Response.Write("{\"ok\":false,\"msg\":\"login\"}");
+            return;
+        }
+
+        int lid = 0, sec = 0, ops = 0;
+        Int32.TryParse(context.Request.Form["lid"] ?? "0", out lid);
+        Int32.TryParse(context.Request.Form["sec"] ?? "0", out sec);
+        Int32.TryParse(context.Request.Form["ops"] ?? "0", out ops);
+        string token = context.Request.Form["token"] ?? "";
+
+        int needSec = LearnSite.Common.PointEngine.IntCfg("WareStudySeconds", 180);
+        int needOps = LearnSite.Common.PointEngine.IntCfg("WareStudyOps", 10);
+
+        if (lid <= 0 || string.IsNullOrEmpty(token) || sec < needSec || ops < needOps)
+        {
+            context.Response.Write("{\"ok\":false,\"msg\":\"not enough\"}");
+            return;
+        }
+
+        string key = "PointWare_" + token;
+        object start = context.Session == null ? null : context.Session[key];
+        if (start == null)
+        {
+            context.Response.Write("{\"ok\":false,\"msg\":\"expired\"}");
+            return;
+        }
+        double elapsed = (DateTime.Now - Convert.ToDateTime(start)).TotalSeconds;
+        context.Session.Remove(key);
+
+        if (elapsed < needSec - 3)
+        {
+            context.Response.Write("{\"ok\":false,\"msg\":\"too fast\"}");
+            return;
+        }
+
+        LearnSite.Common.PointEngine.OnWareStudied(cook.Sid, lid);
+        context.Response.Write("{\"ok\":true}");
     }
 
     public bool IsReusable

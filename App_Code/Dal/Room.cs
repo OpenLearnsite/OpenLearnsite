@@ -377,7 +377,7 @@ namespace LearnSite.DAL
         public LearnSite.Model.Room GetModel(int Rgrade,int Rclass)
         {
             StringBuilder strSql = new StringBuilder();
-            strSql.Append("select  top 1 Rid,Rhid,Rgrade,Rclass,Rset,Rpwd,Rlock,Rip,Rgauge,Rclassedit,Rphotoedit,Rsexedit,Rnameedit,Rcid,Ropen,Rseat,Rshare,Rpwdsee,Rgroupshare,Rreg,Rscratch,Rlogin,Rpass,Rlevel from Room ");
+            strSql.Append("select  top 1 Rid,Rhid,Rgrade,Rclass,Rset,Rpwd,Rlock,Rip,Rgauge,Rclassedit,Rphotoedit,Rsexedit,Rnameedit,Rcid,Ropen,Rseat,Rshare,Rpwdsee,Rgroupshare,Rreg,Rscratch,Rlogin,Rpass,Rlevel,Rpointgame,Rpointmine,Rpwdedit from Room ");
             strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
             SqlParameter[] parameters = {
 					new SqlParameter("@Rgrade", SqlDbType.Int,4),
@@ -594,6 +594,18 @@ namespace LearnSite.DAL
                         model.Rlevel = false;
                     }
                 }
+                if (ds.Tables[0].Rows[0]["Rpointgame"] != null && ds.Tables[0].Rows[0]["Rpointgame"].ToString() != "")
+                {
+                    model.Rpointgame = (ds.Tables[0].Rows[0]["Rpointgame"].ToString() == "1") || (ds.Tables[0].Rows[0]["Rpointgame"].ToString().ToLower() == "true");
+                }
+                if (ds.Tables[0].Rows[0]["Rpointmine"] != null && ds.Tables[0].Rows[0]["Rpointmine"].ToString() != "")
+                {
+                    model.Rpointmine = (ds.Tables[0].Rows[0]["Rpointmine"].ToString() == "1") || (ds.Tables[0].Rows[0]["Rpointmine"].ToString().ToLower() == "true");
+                }
+                if (ds.Tables[0].Rows[0]["Rpwdedit"] != null && ds.Tables[0].Rows[0]["Rpwdedit"].ToString() != "")
+                {
+                    model.Rpwdedit = (ds.Tables[0].Rows[0]["Rpwdedit"].ToString() == "1") || (ds.Tables[0].Rows[0]["Rpwdedit"].ToString().ToLower() == "true");
+                }
                 return model;
             }
             else
@@ -656,6 +668,46 @@ namespace LearnSite.DAL
             parameters[0].Value = Rgrade;
             parameters[1].Value = Rclass;
             parameters[2].Value = Rpass;
+
+            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
+
+        /// <summary>
+        /// 按班级设置学生顶栏「游戏中心」入口开关
+        /// </summary>
+        public void UpdateRpointgame(int Rgrade, int Rclass, bool Rpointgame)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("update Room set ");
+            strSql.Append("Rpointgame=@Rpointgame");
+            strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4),
+					new SqlParameter("@Rpointgame", SqlDbType.Bit,1)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            parameters[2].Value = Rpointgame;
+
+            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
+
+        /// <summary>
+        /// 按班级设置学生顶栏「我的积分」入口开关
+        /// </summary>
+        public void UpdateRpointmine(int Rgrade, int Rclass, bool Rpointmine)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("update Room set ");
+            strSql.Append("Rpointmine=@Rpointmine");
+            strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4),
+					new SqlParameter("@Rpointmine", SqlDbType.Bit,1)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            parameters[2].Value = Rpointmine;
 
             DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
         }
@@ -1437,6 +1489,15 @@ namespace LearnSite.DAL
             DbHelperSQL.ExecuteSql(mysql);
         }
 
+        /// <summary>
+        /// 设置本班学生自行修改密码权限
+        /// </summary>
+        public void SetRpwdedit(int Rgrade, int Rclass, bool Rpwdedit)
+        {
+            string mysql = "update Room set Rpwdedit='" + Rpwdedit + "' where  Rgrade=" + Rgrade + " and Rclass=" + Rclass;
+            DbHelperSQL.ExecuteSql(mysql);
+        }
+
         public void SetRreg(int Rgrade, int Rclass, bool Rreg)
         {
             string mysql = "update Room set Rreg='" + Rreg + "' where  Rgrade=" + Rgrade + " and Rclass=" + Rclass;
@@ -1462,6 +1523,15 @@ namespace LearnSite.DAL
         public bool GetRsexedit(int Rgrade, int Rclass)
         {
             string mysql = "select count(1) from Room  where Rsexedit=1 and Rgrade=" + Rgrade + " and Rclass=" + Rclass;
+            return DbHelperSQL.Exists(mysql);
+        }
+
+        /// <summary>
+        /// 本班学生是否允许自行修改密码
+        /// </summary>
+        public bool GetRpwdedit(int Rgrade, int Rclass)
+        {
+            string mysql = "select count(1) from Room  where Rpwdedit=1 and Rgrade=" + Rgrade + " and Rclass=" + Rclass;
             return DbHelperSQL.Exists(mysql);
         }
         public bool GetRnameedit(int Rgrade, int Rclass)

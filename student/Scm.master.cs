@@ -29,6 +29,17 @@ public partial class Student_Scm : System.Web.UI.MasterPage
     protected void Page_Load(object sender, EventArgs e)
         {
             SiteTitle = LearnSite.Common.XmlHelp.SiteTitle();
+
+            // 课前检查门禁：开关开启且本节课未提交时，先完成检查再进入学案
+            if (!IsPostBack && cook.IsExist() && LearnSite.Common.CheckGate.Enabled()
+                && LearnSite.Common.CheckGate.NeedSubmit(cook.Sid, cook.Sgrade, cook.Sclass)
+                && LearnSite.Common.CheckGate.ShouldRedirect(Request.AppRelativeCurrentExecutionFilePath))
+            {
+                Response.Redirect("~/sub.aspx?url=" + HttpUtility.UrlEncode(Request.RawUrl), false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
             LiteralSiteTitle1.Text = SiteTitle;
             LiteralSiteTitle2.Text = SiteTitle;
             
@@ -94,6 +105,27 @@ public partial class Student_Scm : System.Web.UI.MasterPage
         ms.ImageUrl = "~/images/return.png";
         ms.NavigateUrl = "~/student/myinfo.aspx";
         Menuact.Items.Add(ms);
+    }
+
+    /// <summary>组长才显示课后检查入口。</summary>
+    private void AddLeaderEntryIfNeeded()
+    {
+        if (cook.Sid <= 0) { return; }
+        try
+        {
+            DataTable t = LearnSite.DBUtility.DbHelperSQL.Query(
+                "select top 1 Sleader from Students where Sid=" + cook.Sid.ToString()).Tables[0];
+            if (t.Rows.Count == 0) { return; }
+            if (LearnSite.BLL.Check.B(t.Rows[0]["Sleader"]) != 1) { return; }
+
+            MenuItem mi = new MenuItem();
+            mi.Text = "组长检查";
+            mi.ImageUrl = "~/images/inquiry.png";
+            mi.SeparatorImageUrl = "../images/separate.gif";
+            mi.NavigateUrl = "~/student/leadercheck.aspx";
+            Menuact.Items.Add(mi);
+        }
+        catch { }
     }
 
     private void ShowListMenu()
@@ -545,6 +577,7 @@ public partial class Student_Scm : System.Web.UI.MasterPage
             }
             dt.Dispose();
             AddReturn();
+            AddLeaderEntryIfNeeded();
             
             // 添加学习汇总和荣誉榜菜单项
             AddSummaryAndHonorsMenuItems();

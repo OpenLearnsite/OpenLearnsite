@@ -192,6 +192,9 @@ public partial class Teacher_start : System.Web.UI.Page
         CheckBoxScratch.Checked = rmodel.Rscratch;
         CheckBoxLogin.Checked = rmodel.Rlogin;
         CheckBoxPass.Checked = rmodel.Rpass;
+        // 学生顶栏入口：按班级保存（Room.Rpointgame / Rpointmine）
+        CheckBoxPointGame.Checked = rmodel.Rpointgame;
+        CheckBoxPointMine.Checked = rmodel.Rpointmine;
         // 学生导航栏目位置：1=左侧悬浮，0=顶部（列不存在时按 0 处理）
         CheckBoxNavPos.Checked = (rm.GetRnavpos(Rgrade, Rclass) == 1);
 
@@ -2797,6 +2800,26 @@ public partial class Teacher_start : System.Web.UI.Page
         // 更新website.xml中的学生面板开关状态，供学生操作页面使用
         bool isStudentPanelEnabled = CheckBoxStudentPanel.Checked;
         LearnSite.Common.XmlHelp.SetStudentPanel(isStudentPanelEnabled.ToString().ToLower());
+    }
+
+    /// <summary>
+    /// 学生顶栏「游戏中心」入口开关
+    /// </summary>
+    protected void CheckBoxPointGame_CheckedChanged(object sender, EventArgs e)
+    {
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        new LearnSite.BLL.Room().UpdateRpointgame(Rgrade, Rclass, CheckBoxPointGame.Checked);
+    }
+
+    /// <summary>
+    /// 学生顶栏「我的积分」入口开关
+    /// </summary>
+    protected void CheckBoxPointMine_CheckedChanged(object sender, EventArgs e)
+    {
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        new LearnSite.BLL.Room().UpdateRpointmine(Rgrade, Rclass, CheckBoxPointMine.Checked);
     }
 
     /// <summary>

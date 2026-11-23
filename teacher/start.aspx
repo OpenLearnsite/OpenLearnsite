@@ -388,6 +388,10 @@
             Text="课前检查" AutoPostBack="True" 
             oncheckedchanged="CheckBoxPreClassCheck_CheckedChanged" 
             ToolTip="提示：选中表示启用课前检查模式，学生登录后直接进入sub.aspx页面，不跳转到课程页面！" />
+        &nbsp;<asp:HyperLink ID="HLCheck" runat="server" NavigateUrl="~/teacher/checkaudit.aspx" Target="_blank"
+            ToolTip="查看本节提交、逐项审核、设备台账" CssClass="textcenter20" Font-Underline="False">课前检查审核</asp:HyperLink>
+        &nbsp;<asp:HyperLink ID="HLLeader" runat="server" NavigateUrl="~/student/leadercheck.aspx" Target="_blank"
+            ToolTip="组长课后设备检查（需用组长账号登录）" CssClass="textcenter20" Font-Underline="False">组长检查</asp:HyperLink>
         <anthem:CheckBox ID="chkTypingEnabled" runat="server" Text="打字宝典" 
             AutoPostBack="true" OnCheckedChanged="chkTypingEnabled_CheckedChanged" 
             ToolTip="提示：选中表示学生导航中显示打字宝典链接，未选表示隐藏打字宝典链接！" />
@@ -416,6 +420,14 @@
             AutoPostBack="True" 
             oncheckedchanged="CheckBoxStudentPanel_CheckedChanged" 
             ToolTip="提示：此功能还在开发中，学生上交作用中的操作面板功能暂未开发完成，建议不要勾选" />
+        <anthem:CheckBox ID="CheckBoxPointGame" runat="server" Text="游戏中心"
+            AutoPostBack="True"
+            oncheckedchanged="CheckBoxPointGame_CheckedChanged"
+            ToolTip="提示：选中表示学生顶栏显示「游戏中心」入口，未选表示隐藏该入口！" />
+        <anthem:CheckBox ID="CheckBoxPointMine" runat="server" Text="我的积分"
+            AutoPostBack="True"
+            oncheckedchanged="CheckBoxPointMine_CheckedChanged"
+            ToolTip="提示：选中表示学生顶栏显示「我的积分」入口，未选表示隐藏该入口！" />
 
 
      </div>

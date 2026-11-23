@@ -194,6 +194,15 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.27", Description = "Mission 增加 Mstyle（新流程图学案级画板样式：0 标准 / 1 卡通式）", Apply = UpdateGrade.UpdateTable19427 },
             new MigrationEntry { Version = "1.9.4.28", Description = "Mission 增加 Mshare/Mshow（硬件模拟学案：学生互看作品 / 大屏展示开关）", Apply = UpdateGrade.UpdateTable19428 },
             new MigrationEntry { Version = "1.9.4.29", Description = "Teacher 增加 Txfyun（硬件模拟讯飞 AI 凭据，按教师账号）", Apply = UpdateGrade.UpdateTable19429 },
+            // 以下迁移执行 sql/upgrade 下的外置脚本，脚本内部均有存在性判断，可重复执行。
+            new MigrationEntry { Version = "1.9.4.30", Description = "打字级别结构：新增打字级别/拼音级别等表并补充 Typer/Chinese 字段", Apply = () => { SqlScriptRunner.Run("sql/upgrade/01-typing-structure.sql"); } },
+            new MigrationEntry { Version = "1.9.4.31", Description = "课前检查结构：补齐 CheckRecords 并新增 ComputerLedger/ComputerPhoto", Apply = () => { SqlScriptRunner.Run("sql/upgrade/02-precheck-structure.sql"); } },
+            new MigrationEntry { Version = "1.9.4.32", Description = "积分结构：新增积分账户/流水/配置/商品/兑换/游戏券等表", Apply = () => { SqlScriptRunner.Run("sql/upgrade/03-points-structure.sql"); } },
+            new MigrationEntry { Version = "1.9.4.33", Description = "打字字库数据：导入 312 篇打字课文与 141 条拼音词语", Apply = () => { SqlScriptRunner.Run("sql/upgrade/04-typing-content.sql"); } },
+            new MigrationEntry { Version = "1.9.4.34", Description = "打字宝典入门结构：补齐 TypeAloudSession/KeyStat/DayStat/Level 与唯一索引", Apply = () => { SqlScriptRunner.Run("sql/upgrade/05-typealoud-structure.sql"); } },
+            new MigrationEntry { Version = "1.9.4.35", Description = "积分商店默认商品：写入 7 件可兑换商品（游戏时长/特权卡/装扮/实物）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/06-points-shop-items.sql"); } },
+            new MigrationEntry { Version = "1.9.4.36", Description = "按班级控制学生顶栏「游戏中心」「我的积分」入口（Room.Rpointgame/Rpointmine）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/07-room-point-switches.sql"); } },
+            new MigrationEntry { Version = "1.9.4.37", Description = "按班级控制学生自行修改密码权限（Room.Rpwdedit）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/08-room-pwdedit.sql"); } },
         };
 
         // ---------------------------------------------------------------
