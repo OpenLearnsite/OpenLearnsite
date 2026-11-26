@@ -1,5 +1,34 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-11-26
+
+### 新功能
+- **学生提问与教师回复**：学案页右下角新增「我有问题」浮窗，学生可针对当前学案提交问题；教师上课页新增「学生提问」面板与独立回复页 `teacher/answer.aspx`，支持按班级查看、未回复优先与手动刷新。数据结构 `StuAsk` 随升级创建。
+- **课堂表现申请**：学生个人中心新增「申请表现」入口，按快捷评语提交加分申请；教师签到评价页新增待确认列表，可同意加分或忽略，同意后按表现分 1:1 计入积分。数据结构 `AttitudeApply` 随升级创建。
+- **游戏库支持添加与编辑游戏**：教师积分后台「游戏」页新增「添加游戏」，可浏览服务器目录、自动识别 `index.html / index.aspx / play.ashx` 等入口并注册；每个游戏可编辑名称、路径、模式（跟随全局 / 积分兑换 / 免积分 / 关闭）、排序或删除，路径与重名均做校验。学生端游戏路径解析同步支持自定义目录与文件；接入象棋并修正页面编码。
+- **积木编程与流程图交互增强**：积木端放大吸附半径、加高空语句槽，支持 C 形积木拖入后自动包裹后续积木，并同步完善仿真、舞台、工具箱与设备介绍；流程图画布支持拖拽平移，连线自动避让图形至少 40 像素。
+
+### 问题修复
+- **敏感词管理点击无响应**：页面未输出 `__doPostBack`，删除/添加/清空/禁言确认后请求不提交。改为隐藏字段 `chatAction` / `chatArg` 提交，服务端兼容原有 `__EVENTTARGET`；输入框回车添加同时兼容中文输入法提交候选词的回车。
+- **课堂表现积分未计入**：单人评分弹窗调用的 4 参数重载未走积分钩子，且钩子只处理扣分。现在加分 1:1 入账，同一天多次加分互不覆盖；删除明细或撤销加分时反向扣回，并跳过修复前的历史表现分，避免误扣。
+- **作品分未计入**：`WorkG/WorkA/WorkB/WorkC/WorkD` 未配置时一律按 0 分发放。现在未配置时使用默认档位 5/4/3/2/1，并写入默认参数，规则参数页与实际发放一致。
+- **数据分未计入**：教师手工打分/取消打分只更新 `QfData.Dscore`，不写积分流水。现在打分与取消都会同步作品积分（≥90%→4、≥70%→3、≥50%→2、≥30%→1）。
+- **象棋页中文乱码**：`game/chess/index.html` 的 `charset` 由 `gb2312` 改为 `utf-8`。
+- **数字校验空值保护**：`WordProcess` 的整数/数字判断补充空字符串保护，避免母版页解析参数时空引用。
+
+### 升级增强
+- 新增迁移 1.9.4.38 / 1.9.4.39，可在 `upgrade.aspx` 一键执行，脚本幂等：
+  - `StuAsk`：学案学生提问与教师回复，含按学案+班级、学案+学生的索引。
+  - `AttitudeApply`：学生表现申请与教师确认状态（0 待确认 / 1 已加分 / 2 已忽略）。
+- `PointConfig` 补充作品档位默认值 `WorkG=5`、`WorkA=4`、`WorkB=3`、`WorkC=2`、`WorkD=1`，老库升级后作品评分即可正常发放积分。
+
+### 涉及文件
+- 学生提问与表现申请：`App_Code/Bll/StuAsk.cs`、`App_Code/Dal/StuAsk.cs`、`App_Code/Model/StuAsk.cs`、`App_Code/Bll/AttitudeApply.cs`、`App_Code/Dal/AttitudeApply.cs`、`App_Code/Model/AttitudeApply.cs`、`student/myquestion.aspx(.cs)`、`student/applyattitude.aspx(.cs)`、`student/Scm.master(.cs)`、`student/myinfo.aspx`、`student/showcourse.aspx.cs`、`teacher/answer.aspx(.cs)`、`teacher/signinmanage.aspx(.cs)`、`teacher/start.aspx(.cs)`、`css/theme/student/StyleSheet.css`、`App_Code/Common/WordProcessCore.cs`
+- 积分与游戏：`App_Code/Common/PointEngine.cs`、`App_Code/Bll/Signin.cs`、`App_Code/Dal/Signin.cs`、`App_Code/Bll/Point.cs`、`teacher/pointadmin.aspx(.cs)`、`teacher/qfdetail.aspx.cs`、`student/point.aspx(.cs)`、`student/pointgame.aspx.cs`、`game/chess/index.html`
+- 聊天敏感词：`teacher/chatmanage.aspx(.cs)`、`websocket/sensitive_words.txt`
+- 积木与流程图：`mmake/index.html`、`mmake/css/style.css`、`mmake/js/*`、`flowchart/cartoon.html`
+- 升级与配置：`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`、`website.xml`
+
 ## 2026-11-23
 
 ### 新功能
