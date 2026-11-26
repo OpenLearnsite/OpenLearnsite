@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using System.Web;
 using System.Web.UI;
@@ -73,18 +74,46 @@ public partial class Student_pointgame : System.Web.UI.Page
         }
     }
 
-    /// <summary>站内游戏键 → 实际页面路径。</summary>
-    private static string GamePath(string key)
+    /// <summary>游戏键 → 实际页面路径；支持内置键，也支持任意"目录/入口文件"。</summary>
+    private string GamePath(string key)
     {
-        switch ((key == null ? "" : key).Trim().ToLower())
+        string k = (key == null ? "" : key).Trim().Replace('\\', '/').TrimStart('/');
+        if (k.Length == 0 || k.IndexOf("..") >= 0) { return ""; }
+        switch (k.ToLower())
         {
             case "sokoban": return "../sokoban/index.aspx";
             case "wuziqi": return "../wuziqi/index.aspx";
             case "ztype": return "../ztype/play.ashx";
             case "fruitninja": return "../fruitninja/play.ashx";
             case "typing": return "../typing/lobby.aspx";
-            default: return "";
+            case "chess": return "../game/chess/index.html";
         }
+        // 直接指向文件
+        string lower = k.ToLower();
+        if (lower.EndsWith(".html") || lower.EndsWith(".htm") || lower.EndsWith(".aspx") || lower.EndsWith(".ashx"))
+        {
+            return "../" + k;
+        }
+        // 指向目录：自动探测入口文件
+        string entry = FindGameEntry(k);
+        return entry.Length > 0 ? "../" + k + "/" + entry : "";
+    }
+
+    /// <summary>在指定相对目录下查找入口文件，返回文件名；没有则空串。</summary>
+    private string FindGameEntry(string rel)
+    {
+        string[] names = new string[] { "index.html", "index.htm", "index.aspx", "default.html", "default.aspx", "play.ashx", "play.html" };
+        try
+        {
+            string phys = Server.MapPath("~/" + rel);
+            if (!Directory.Exists(phys)) { return ""; }
+            foreach (string n in names)
+            {
+                if (File.Exists(Path.Combine(phys, n))) { return n; }
+            }
+        }
+        catch { }
+        return "";
     }
 
     /// <summary>按 GameList 配置生成游戏切换按钮；freeOnly 时只列出免积分游戏。</summary>

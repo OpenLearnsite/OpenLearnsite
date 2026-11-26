@@ -109,6 +109,17 @@
         .pa-game .info b { display: block; font-size: 13px; color: #0f172a; }
         .pa-game .info small { display: block; color: #94a3b8; font-size: 10.5px; font-weight: 600; }
 
+        .pa-crumb { font-size: 12px; font-weight: 800; color: #475569; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 10px; }
+        .pa-crumb a { color: #2563eb; text-decoration: none; }
+        .pa-browse { display: flex; flex-wrap: wrap; gap: 8px; }
+        .pa-dir { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 12.5px; font-weight: 800; color: #475569; text-decoration: none; background: #fff; }
+        .pa-dir:hover { border-color: #bfdbfe; background: #f8fbff; }
+        .pa-dir.ok { border-color: #bbf7d0; background: #f0fdf4; color: #15803d; }
+        .pa-dir.up { background: #f8fafc; }
+        .pa-dir .tag { font-size: 10px; background: #dcfce7; color: #15803d; padding: 1px 6px; border-radius: 999px; }
+        .pa-okline { font-size: 12.5px; font-weight: 800; color: #15803d; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 12px; margin: 6px 0; }
+        .pa-okline code { background: #fff; padding: 1px 6px; border-radius: 6px; }
+
         .pa-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
         .foot-note { font-size: 11px; color: #94a3b8; font-weight: 600; margin-top: 10px; line-height: 1.7; }
 
@@ -179,6 +190,10 @@
                     <thead><tr><th style="width:100px">分组</th><th style="width:240px">参数</th><th style="width:170px">当前值</th><th>说明</th></tr></thead>
                     <tbody><asp:Literal ID="LitCfgTop" runat="server" /></tbody>
                 </table>
+                <div class="pa-actions">
+                    <asp:Button ID="BtnSaveConfigTop" runat="server" Text="保存参数" CssClass="pa-btn" OnClick="BtnSaveConfig_Click" />
+                </div>
+                <div class="foot-note">改完总开关点这里保存即可，无需滚到页面底部。</div>
             </div>
 
             <div class="pa-card">
@@ -297,13 +312,61 @@
             </div>
 
             <div class="pa-card">
-                <h3><i style="background:#8b5cf6"></i>游戏列表</h3>
+                <h3><i style="background:#8b5cf6"></i>游戏列表
+                    <span class="r"><a class="pa-btn sm blue" href="pointadmin.aspx?tab=game&add=1">+ 添加游戏</a></span>
+                </h3>
                 <asp:TextBox ID="TxtGameList" runat="server" CssClass="pa-in wide" TextMode="MultiLine" />
-                <div class="foot-note">格式：<b>路径键|名称</b>，分号分隔，例如 <code>sokoban|推箱子;wuziqi|五子棋;ztype|打字游戏;fruitninja|键盘水果忍者;typing|打字PK</code>。内置键：sokoban / wuziqi / ztype / fruitninja / typing。</div>
+                <div class="foot-note">格式：<b>路径键|名称</b>，分号分隔，例如 <code>sokoban|推箱子;wuziqi|五子棋;ztype|打字游戏;fruitninja|键盘水果忍者;typing|打字PK;chess|象棋</code>。内置键：sokoban / wuziqi / ztype / fruitninja / typing / chess。<br />要修改某个游戏的名称、路径、模式或排序，点上方卡片里的「编辑各项信息」。</div>
                 <div class="pa-actions">
                     <asp:Button ID="BtnSaveGame" runat="server" Text="保存游戏设置" CssClass="pa-btn" OnClick="BtnSaveGame_Click" />
                 </div>
             </div>
+
+            <asp:Panel ID="PanelEditGame" runat="server" Visible="false">
+                <div class="pa-card">
+                    <h3><i style="background:#3b82f6"></i>编辑游戏
+                        <span class="r"><a class="pa-btn sm gray" href="pointadmin.aspx?tab=game">返回游戏列表</a></span>
+                    </h3>
+                    <asp:Literal ID="LitEditHead" runat="server" />
+                    <asp:HiddenField ID="HfEditKey" runat="server" />
+                    <div class="pa-form" style="margin-top:12px;">
+                        <div><label>游戏名称</label><asp:TextBox ID="TxtEditName" runat="server" CssClass="pa-in" /></div>
+                        <div><label>显示模式</label>
+                            <asp:DropDownList ID="DdlEditMode" runat="server" CssClass="pa-in">
+                                <asp:ListItem Value="auto" Text="跟随全局" />
+                                <asp:ListItem Value="points" Text="积分兑换" />
+                                <asp:ListItem Value="free" Text="免积分" />
+                                <asp:ListItem Value="off" Text="关闭" />
+                            </asp:DropDownList>
+                        </div>
+                        <div class="full"><label>游戏路径 / 路径键</label><asp:TextBox ID="TxtEditPath" runat="server" CssClass="pa-in wide" /></div>
+                        <div><label>排序位置</label><asp:TextBox ID="TxtEditSort" runat="server" CssClass="pa-in" /></div>
+                    </div>
+                    <div class="foot-note">路径可以是内置键（如 chess）、站内文件（如 game/chess/index.html），或包含入口文件的目录（如 game/chess）。单次时长与每节限次是全局设置，可在「规则参数」里修改。</div>
+                    <div class="pa-actions" style="justify-content:flex-start;margin-top:12px;">
+                        <asp:Button ID="BtnEditGame" runat="server" Text="保存修改" CssClass="pa-btn blue" OnClick="BtnEditGame_Click" />
+                        <asp:Button ID="BtnDeleteGame" runat="server" Text="删除游戏" CssClass="pa-btn red" OnClick="BtnDeleteGame_Click" OnClientClick="return confirm('确定从游戏列表删除该游戏吗？');" />
+                        <a class="pa-btn gray" href="pointadmin.aspx?tab=game">取消</a>
+                    </div>
+                </div>
+            </asp:Panel>
+
+            <asp:Panel ID="PanelAddGame" runat="server" Visible="false">
+                <div class="pa-card">
+                    <h3><i style="background:#22c55e"></i>选择游戏目录</h3>
+                    <asp:Literal ID="LitBrowse" runat="server" />
+                    <asp:Panel ID="PanelAddForm" runat="server" Visible="false">
+                        <asp:HiddenField ID="HfGameDir" runat="server" />
+                        <div class="pa-form" style="margin-top:12px;">
+                            <div><label>游戏名称</label><asp:TextBox ID="TxtNewGameName" runat="server" CssClass="pa-in" /></div>
+                        </div>
+                        <div class="pa-actions" style="justify-content:flex-start;margin-top:12px;">
+                            <asp:Button ID="BtnAddGame" runat="server" Text="添加到游戏列表" CssClass="pa-btn blue" OnClick="BtnAddGame_Click" />
+                            <a class="pa-btn gray" href="pointadmin.aspx?tab=game">取消</a>
+                        </div>
+                    </asp:Panel>
+                </div>
+            </asp:Panel>
         </asp:Panel>
 
         <!-- ================= 游戏券 ================= -->

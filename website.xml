@@ -28,12 +28,14 @@
     <add key="HostName" value="172.16.3.245,www.learnsite.cn" />
     <add key="HouseMode" value="False" />
     <add key="HideName" value="True" />
-    <add key="OfficePng" value="True" />
+    <add key="OfficePng" value="False" />
     <add key="EnablePreClassCheck" value="false" />
-    <add key="EnableGames" value="false" />
+    <add key="EnableGames" value="true" />
     <add key="EnableGroupChat" value="true" />
     <add key="EnableAIChat" value="true" />
     <add key="EnableStudentPanel" value="false" />
+    <add key="EnablePointGame" value="false" />
+    <add key="EnablePointMine" value="false" />
     <add key="EnableSummary" value="false" />
     <add key="EnableHonors" value="false" />
     <add key="EnableTyping" value="true" />

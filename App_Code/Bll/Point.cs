@@ -123,7 +123,7 @@ namespace LearnSite.Bll
 
         public string GetTicketGames()
         {
-            return PointConfig.Str("GameList", "sokoban|推箱子;wuziqi|五子棋;ztype|打字游戏;fruitninja|键盘水果忍者;typing|打字PK");
+            return PointConfig.Str("GameList", "sokoban|推箱子;wuziqi|五子棋;ztype|打字游戏;fruitninja|键盘水果忍者;typing|打字PK;chess|象棋");
         }
     }
 }
