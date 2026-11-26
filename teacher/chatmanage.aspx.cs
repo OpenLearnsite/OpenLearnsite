@@ -8,11 +8,16 @@ public partial class Teacher_chatmanage : System.Web.UI.Page
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
 
-        // 处理 __doPostBack 自定义事件
+        // 处理自定义动作事件：优先用 __EVENTTARGET，页面脚本提交时走 chatAction 字段
         if (IsPostBack)
         {
             string eventTarget = Request.Form["__EVENTTARGET"];
             string eventArg = Request.Form["__EVENTARGUMENT"];
+            if (string.IsNullOrEmpty(eventTarget))
+            {
+                eventTarget = Request.Form["chatAction"];
+                eventArg = Request.Form["chatArg"];
+            }
             if (eventTarget == "AddWord" && !string.IsNullOrEmpty(eventArg))
             {
                 HandleAddWord(eventArg);
