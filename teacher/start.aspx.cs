@@ -1031,6 +1031,7 @@ public partial class Teacher_start : System.Web.UI.Page
             HLtotal.NavigateUrl = "~/teacher/coursetotal.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLgauge.NavigateUrl = "~/teacher/gaugesum.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLrate.NavigateUrl = "~/teacher/learnrate.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
+            HLStuAsk.NavigateUrl = "~/teacher/answer.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
 
 
             if (Houseid != "")
@@ -1818,6 +1819,7 @@ public partial class Teacher_start : System.Web.UI.Page
             HLtotal.NavigateUrl = "~/teacher/coursetotal.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLgauge.NavigateUrl = "~/teacher/gaugesum.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLrate.NavigateUrl = "~/teacher/learnrate.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
+            HLStuAsk.NavigateUrl = "~/teacher/answer.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             showWorkActivity();//换学案后重新绑定活动筛选下拉，重置为"全部活动"
             ShowSigin();
             showMenu();
@@ -2188,6 +2190,88 @@ public partial class Teacher_start : System.Web.UI.Page
         bool rpass = CheckBoxPass.Checked;
         rm.UpdateRpass(Rgrade, Rclass, rpass);
     }
+    /// <summary>
+    /// 展开/收起「学生提问」面板
+    /// </summary>
+    protected void BtnStuAsk_Click(object sender, EventArgs e)
+    {
+        PanelStuAsk.Visible = !PanelStuAsk.Visible;
+        LabelStuAskMsg.Text = "";
+        if (PanelStuAsk.Visible)
+        {
+            BindStuAsk();
+        }
+    }
+
+    /// <summary>
+    /// 手动刷新「学生提问」列表（不参与页面 120 秒自动刷新，避免打断老师正在输入的回复）
+    /// </summary>
+    protected void LnkStuAskRefresh_Click(object sender, EventArgs e)
+    {
+        LabelStuAskMsg.Text = "";
+        BindStuAsk();
+    }
+
+    /// <summary>
+    /// 绑定当前学案 + 当前班级的学生提问（未回复优先）
+    /// </summary>
+    private void BindStuAsk()
+    {
+        int cid = 0, grade = 0, cls = 0;
+        int.TryParse(DDLCid.SelectedValue, out cid);
+        int.TryParse(DDLgrade.SelectedValue, out grade);
+        int.TryParse(DDLclass.SelectedValue, out cls);
+
+        if (cid <= 0 || grade <= 0 || cls <= 0)
+        {
+            RptStuAsk.DataSource = null;
+            RptStuAsk.DataBind();
+            LabelStuAskCount.Text = "共 0 条，待回复 0 条";
+            LabelStuAskEmpty.Visible = true;
+            return;
+        }
+
+        LearnSite.BLL.StuAsk bll = new LearnSite.BLL.StuAsk();
+        DataSet ds = bll.GetListByClass(cid, grade, cls);
+        RptStuAsk.DataSource = ds;
+        RptStuAsk.DataBind();
+
+        int total = (ds != null && ds.Tables.Count > 0) ? ds.Tables[0].Rows.Count : 0;
+        int pending = bll.CountUnanswered(cid, grade, cls);
+        LabelStuAskCount.Text = "共 " + total + " 条，待回复 " + pending + " 条";
+        LabelStuAskEmpty.Visible = total == 0;
+    }
+
+    /// <summary>
+    /// 老师回复某条学生提问
+    /// </summary>
+    protected void RptStuAsk_ItemCommand(object source, RepeaterCommandEventArgs e)
+    {
+        if (e.CommandName != "Reply")
+        {
+            return;
+        }
+
+        int sqid = 0;
+        if (!int.TryParse(Convert.ToString(e.CommandArgument), out sqid) || sqid <= 0)
+        {
+            return;
+        }
+
+        TextBox tb = e.Item.FindControl("TBReply") as TextBox;
+        string reply = tb == null ? "" : (tb.Text ?? "").Trim();
+        if (reply.Length == 0)
+        {
+            BindStuAsk();
+            LabelStuAskMsg.Text = "回复内容不能为空。";
+            return;
+        }
+
+        new LearnSite.BLL.StuAsk().Reply(sqid, tcook.Hid, tcook.Hname, reply);
+        BindStuAsk();
+        LabelStuAskMsg.Text = "回复已保存。";
+    }
+
     protected void Button1_Click(object sender, EventArgs e)
     {
         if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)

@@ -25,6 +25,8 @@ public partial class Student_Scm : System.Web.UI.MasterPage
     protected string LsLid = "0";
     protected string LsLtitle = "";
     protected string LsLtype = "";
+    // 当前学案号，供右下角「我有问题」浮窗使用（0 表示不在学案页）
+    protected string AskCid = "0";
     LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
     protected void Page_Load(object sender, EventArgs e)
         {
@@ -86,6 +88,36 @@ public partial class Student_Scm : System.Web.UI.MasterPage
         {
             chatIcon.Visible = groupChatEnabled;
         }
+
+        // 右下角「我有问题」浮窗：只有处于某个学案（cid/lid）时才显示
+        AskCid = ResolveAskCid();
+        System.Web.UI.Control askIcon = FindControl("divAsk");
+        if (askIcon != null)
+        {
+            askIcon.Visible = (AskCid != "0");
+        }
+    }
+
+    /// <summary>
+    /// 解析当前学案号：优先 cid，其次由 lid 反查所属学案；不在学案页返回 "0"
+    /// </summary>
+    private string ResolveAskCid()
+    {
+        string cid = Request.QueryString["cid"];
+        if (!string.IsNullOrEmpty(cid) && LearnSite.Common.WordProcess.IsNum(cid))
+        {
+            return cid;
+        }
+        string lid = Request.QueryString["lid"];
+        if (!string.IsNullOrEmpty(lid) && LearnSite.Common.WordProcess.IsNum(lid))
+        {
+            LearnSite.Model.ListMenu lmodel = new LearnSite.BLL.ListMenu().GetModel(Int32.Parse(lid));
+            if (lmodel != null)
+            {
+                return lmodel.Lcid.ToString();
+            }
+        }
+        return "0";
     }
 
     private void AddLessonFirst(string CurWay, string Cid, string Ctitle)

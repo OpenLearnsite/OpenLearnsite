@@ -88,6 +88,30 @@ img {
 .chatimg:hover  { opacity: 1; background-image: url('/images/chat.png'); transform: scale(1.12); }
 .robotimg:hover { opacity: 1; background-image: url('/images/robotchat.png'); transform: scale(1.12); }
 
+/* 「我有问题」浮窗：放在小组在线聊天左侧 */
+.askimg {
+    position: fixed;
+    bottom: 24px;
+    right: 160px;
+    width: 48px;
+    height: 48px;
+    z-index: 999;
+    cursor: pointer;
+    border-radius: 50%;
+    opacity: 0.35;
+    transition: all var(--transition-base);
+    background-image: url('/images/inquiry.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+}
+.askimg:hover {
+    opacity: 1;
+    background-image: url('/images/inquiry.gif');
+    transform: scale(1.12);
+}
+
 
 /* --- Legacy Class Modernization ---
    These classes are still referenced by server-rendered HTML.

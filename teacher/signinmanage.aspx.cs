@@ -26,6 +26,7 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
                     ShowSigin();
                     ShowNoSigin();
                     HowManyWork();
+                    ShowAttitudeApply();
                     LoadScoreOptions();
                     BindScoreOptions();
                     lblLastScore.Text = LearnSite.Common.XmlHelp.GetUnSignScore().ToString();
@@ -36,6 +37,7 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
                     ShowSigin();
                     ShowNoSigin();
                     HowManyWork();
+                    ShowAttitudeApply();
                     LoadScoreOptions();
                     BindScoreOptions();
                 }
@@ -201,6 +203,7 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
         ShowSigin();
         ShowNoSigin();
         HowManyWork();
+        ShowAttitudeApply();
     }
 
     protected void DDLclass_SelectedIndexChanged(object sender, EventArgs e)
@@ -208,6 +211,7 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
         ShowSigin();
         ShowNoSigin();
         HowManyWork();
+        ShowAttitudeApply();
     }
 
     protected void DDLhouse_SelectedIndexChanged(object sender, EventArgs e)
@@ -215,6 +219,7 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
         ShowSigin();
         ShowNoSigin();
         HowManyWork();
+        ShowAttitudeApply();
     }
 
     protected void RBsort_SelectedIndexChanged(object sender, EventArgs e)
@@ -254,6 +259,77 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
             }
             lblNoData.Visible = (((DataTable)DLonline.DataSource).Rows.Count == 0);
         }
+    }
+
+    /// <summary>
+    /// 学生表现申请：列出本班今天待确认的申请
+    /// </summary>
+    private void ShowAttitudeApply()
+    {
+        if (DDLgrade.Items.Count == 0 || DDLclass.Items.Count == 0)
+        {
+            return;
+        }
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        DataTable dt = new LearnSite.BLL.AttitudeApply().GetTodayPending(Rgrade, Rclass);
+        rptAttitudeApply.DataSource = dt;
+        rptAttitudeApply.DataBind();
+        lblApplyCount.Text = dt.Rows.Count > 0 ? "（待确认 " + dt.Rows.Count + " 条）" : "";
+        lblApplyEmpty.Visible = dt.Rows.Count == 0;
+    }
+
+    /// <summary>
+    /// 同意加分 / 忽略
+    /// </summary>
+    protected void rptAttitudeApply_ItemCommand(object source, RepeaterCommandEventArgs e)
+    {
+        int aaid;
+        if (!int.TryParse(Convert.ToString(e.CommandArgument), out aaid))
+        {
+            return;
+        }
+
+        LearnSite.BLL.AttitudeApply abll = new LearnSite.BLL.AttitudeApply();
+        LearnSite.Model.AttitudeApply model = abll.GetModel(aaid);
+        if (model == null)
+        {
+            lblApplyMsg.Text = "申请不存在。";
+            ShowAttitudeApply();
+            return;
+        }
+        if (model.Aastatus != 0)
+        {
+            lblApplyMsg.Text = "该申请已处理。";
+            ShowAttitudeApply();
+            return;
+        }
+
+        if (e.CommandName == "approve")
+        {
+            string applyName = Server.UrlDecode(model.Aasname ?? "");
+            List<int> qids = new List<int>();
+            qids.Add(model.Aaqid);
+            int rows = new LearnSite.BLL.Signin().AddAttitudeScoreList(qids, model.Aascore, "+" + model.Aatitle, model.Aacid, "申请表现");
+            if (rows > 0)
+            {
+                abll.Handle(aaid, 1, tcook.Hid, tcook.Hname);
+                lblApplyMsg.Text = "已为 " + applyName + " 加 " + model.Aascore + " 分（" + model.Aatitle + "）";
+                ShowSigin();
+            }
+            else
+            {
+                lblApplyMsg.Text = "对应的签到记录不存在，未能加分。";
+            }
+        }
+        else if (e.CommandName == "ignore")
+        {
+            string applyName = Server.UrlDecode(model.Aasname ?? "");
+            abll.Handle(aaid, 2, tcook.Hid, tcook.Hname);
+            lblApplyMsg.Text = "已忽略 " + applyName + " 的申请。";
+        }
+
+        ShowAttitudeApply();
     }
 
     private void ShowNoSigin()
@@ -323,6 +399,7 @@ public partial class Teacher_signinmanage : System.Web.UI.Page
         ShowSigin();
         ShowNoSigin();
         HowManyWork();
+        ShowAttitudeApply();
     }
 
     protected void CBSelectAll_CheckedChanged(object sender, EventArgs e)

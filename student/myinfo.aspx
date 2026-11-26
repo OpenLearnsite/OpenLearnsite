@@ -194,6 +194,10 @@
                         <svg style="width:0.75rem; height:0.75rem; color:#34d399; flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
                         <asp:Label ID="sclass" runat="server" style="color:#334155; font-weight:600;"></asp:Label>
                     </div>
+                    <div style="display:flex; align-items:center; gap:0.375rem; padding:0.3rem 0.625rem; border-radius:0.5rem; background:#fffbeb; border:1px solid #fde68a; font-size:0.75rem; color:#475569;">
+                        <svg style="width:0.75rem; height:0.75rem; color:#f59e0b; flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118L2.98 9.29c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path></svg>
+                        <a href="javascript:void(0)" onclick="showAttitudeApply();" style="color:#b45309; font-weight:700; text-decoration:none;">申请表现</a>
+                    </div>
                     <div style="display:flex; align-items:center; gap:0.375rem; padding:0.3rem 0.625rem; border-radius:0.5rem; background:#f8fafc; border:1px solid #e2e8f0; font-size:0.75rem; color:#475569;">
                         <svg style="width:0.75rem; height:0.75rem; color:#fbbf24; flex-shrink:0;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                         <asp:HyperLink ID="HLgroup" runat="server" style="color:#4f46e5; font-weight:700; text-decoration:none;">加入小组</asp:HyperLink>
@@ -381,6 +385,10 @@
             labelRankId: '<%= LabelRank.ClientID %>',
             btnExitId: '<%= BtnExit.ClientID %>'
         };
+
+        function showAttitudeApply() {
+            TINY.box.show({ iframe: '../student/applyattitude.aspx', boxid: 'frameless', width: 520, height: 600, fixed: false, maskopacity: 60, close: true });
+        }
     </script>
     <script type="text/javascript" src="../js/myinfo.js"></script>
 </asp:Content>

@@ -121,6 +121,26 @@
             <asp:HiddenField ID="hidUnSignScore" runat="server" />
         </div>
 
+        <div class="startdiv" style="border:1px solid #fde68a; background:#fffbeb;">
+            <div class="signin-eval-title">学生表现申请 <asp:Label ID="lblApplyCount" runat="server" ForeColor="#b45309"></asp:Label></div>
+            <asp:Repeater ID="rptAttitudeApply" runat="server" OnItemCommand="rptAttitudeApply_ItemCommand">
+                <ItemTemplate>
+                    <div style="display:flex; align-items:center; gap:10px; padding:6px 4px; border-bottom:1px dashed #fde68a; font-size:12px;">
+                        <span style="font-weight:700; color:#92400e;"><%# Server.HtmlEncode(Server.UrlDecode(Convert.ToString(Eval("Aasname")))) %></span>
+                        <span style="color:#64748b;"><%# Server.HtmlEncode(Server.UrlDecode(Convert.ToString(Eval("Aasnum")))) %></span>
+                        <span style="color:#334155;"><%# Server.HtmlEncode(Convert.ToString(Eval("Aatitle"))) %> <b style="color:#d97706;">+<%# Eval("Aascore") %></b></span>
+                        <span style="color:#94a3b8;"><%# Eval("Aatime", "{0:HH:mm}") %></span>
+                        <span style="margin-left:auto; display:flex; gap:8px;">
+                            <asp:LinkButton ID="LnkApprove" runat="server" CommandName="approve" CommandArgument='<%# Eval("Aaid") %>' Text="同意加分" ForeColor="#16a34a" Font-Bold="true" />
+                            <asp:LinkButton ID="LnkIgnore" runat="server" CommandName="ignore" CommandArgument='<%# Eval("Aaid") %>' Text="忽略" ForeColor="#94a3b8" OnClientClick="return confirm('确定忽略这条申请吗？');" />
+                        </span>
+                    </div>
+                </ItemTemplate>
+            </asp:Repeater>
+            <asp:Label ID="lblApplyEmpty" runat="server" Text="暂无待确认的申请。" ForeColor="#94a3b8" Font-Size="12px"></asp:Label>
+            <asp:Label ID="lblApplyMsg" runat="server" CssClass="signin-eval-msg"></asp:Label>
+        </div>
+
         <div class="startdiv" style="padding: 5px 8px;">
             <div style="margin-bottom: 3px; font-size: 9pt;">
                 <asp:Label ID="Labelcount" runat="server" Font-Names="Arial" Font-Size="9pt" EnableViewState="False"></asp:Label>

@@ -4558,5 +4558,76 @@ CREATE TABLE [dbo].[SigninScore](
                 DbHelperSQL.ExecuteSql("ALTER TABLE [dbo].[Teacher] ADD [Txfyun] NVARCHAR(MAX) NULL");
             }
         }
+
+        /// <summary>
+        /// 1.9.4.38：学生提问表 StuAsk —— 学案「我有问题」与教师端「学生提问」回复。
+        ///   Sqcid   学案编号（Courses.Cid）
+        ///   Sqsid   学生编号（Students.Sid）
+        ///   Sqcontent 学生问题（最多 1000 字，页面限制 500 字）
+        ///   Sqreply 老师回复（NULL/空 = 未回复）
+        /// 幂等：表不存在时才建，重复执行无副作用。
+        /// </summary>
+        public static void UpdateTable1957()
+        {
+            if (!DbHelperSQL.TabExists("StuAsk"))
+            {
+                DbHelperSQL.ExecuteSql(@"
+CREATE TABLE [dbo].[StuAsk](
+    [Sqid]        INT IDENTITY(1,1) NOT NULL,
+    [Sqcid]       INT           NOT NULL DEFAULT(0),
+    [Sqsid]       INT           NOT NULL DEFAULT(0),
+    [Sqsnum]      NVARCHAR(50)  NULL,
+    [Sqsname]     NVARCHAR(50)  NULL,
+    [Sqgrade]     INT           NOT NULL DEFAULT(0),
+    [Sqclass]     INT           NOT NULL DEFAULT(0),
+    [Sqcontent]   NVARCHAR(1000) NOT NULL DEFAULT(''),
+    [Sqtime]      DATETIME      NOT NULL DEFAULT(GETDATE()),
+    [Sqreply]     NVARCHAR(1000) NULL,
+    [Sqreplytime] DATETIME      NULL,
+    [Sqhid]       INT           NOT NULL DEFAULT(0),
+    [Sqhname]     NVARCHAR(50)  NULL,
+    CONSTRAINT [PK_StuAsk] PRIMARY KEY CLUSTERED ([Sqid] ASC)
+)");
+                DbHelperSQL.ExecuteSql("CREATE INDEX [IX_StuAsk_Cid_Class] ON [dbo].[StuAsk]([Sqcid],[Sqgrade],[Sqclass])");
+                DbHelperSQL.ExecuteSql("CREATE INDEX [IX_StuAsk_Cid_Sid] ON [dbo].[StuAsk]([Sqcid],[Sqsid])");
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.39：学生表现申请表 AttitudeApply —— 学生在“申请表现”浮窗提交，教师签到评价页确认加分。
+        ///   Aaqid   提交时对应的签到记录 Signin.Qid
+        ///   Aacid   提交时对应的学案编号 Signin.Qcid
+        ///   Aatitle 表现名称（来自评价快捷项）
+        ///   Aascore 申请加的分值
+        ///   Aastatus 0=待确认 1=已加分 2=已忽略
+        /// 幂等：表不存在时才建，重复执行无副作用。
+        /// </summary>
+        public static void UpdateTable1958()
+        {
+            if (!DbHelperSQL.TabExists("AttitudeApply"))
+            {
+                DbHelperSQL.ExecuteSql(@"
+CREATE TABLE [dbo].[AttitudeApply](
+    [Aaid]         INT IDENTITY(1,1) NOT NULL,
+    [Aaqid]        INT           NOT NULL DEFAULT(0),
+    [Aacid]        INT           NOT NULL DEFAULT(0),
+    [Aasid]        INT           NOT NULL DEFAULT(0),
+    [Aasnum]       NVARCHAR(50)  NULL,
+    [Aasname]      NVARCHAR(50)  NULL,
+    [Aagrade]      INT           NOT NULL DEFAULT(0),
+    [Aaclass]      INT           NOT NULL DEFAULT(0),
+    [Aatitle]      NVARCHAR(100) NOT NULL DEFAULT(''),
+    [Aascore]      INT           NOT NULL DEFAULT(0),
+    [Aatime]       DATETIME      NOT NULL DEFAULT(GETDATE()),
+    [Aastatus]     INT           NOT NULL DEFAULT(0),
+    [Aahid]        INT           NOT NULL DEFAULT(0),
+    [Aahname]      NVARCHAR(50)  NULL,
+    [Aahandletime] DATETIME      NULL,
+    CONSTRAINT [PK_AttitudeApply] PRIMARY KEY CLUSTERED ([Aaid] ASC)
+)");
+                DbHelperSQL.ExecuteSql("CREATE INDEX [IX_AttitudeApply_Class] ON [dbo].[AttitudeApply]([Aagrade],[Aaclass],[Aastatus],[Aatime])");
+                DbHelperSQL.ExecuteSql("CREATE INDEX [IX_AttitudeApply_Snum] ON [dbo].[AttitudeApply]([Aasnum],[Aatime])");
+            }
+        }
     }
 }

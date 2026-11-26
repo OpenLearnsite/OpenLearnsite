@@ -32,11 +32,13 @@ namespace LearnSite.Common
 
         public static bool IsNum(string strInput)
         {
+            if (string.IsNullOrEmpty(strInput)) { return false; }
             return RegNum.Match(strInput).Success;
         }
 
         public static bool IsIntNum(string strInput)
         {
+            if (string.IsNullOrEmpty(strInput)) { return false; }
             return RegIsNum.Match(strInput).Success;
         }
 

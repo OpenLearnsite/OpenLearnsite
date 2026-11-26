@@ -170,6 +170,7 @@
                     &nbsp;&nbsp;
                     <asp:TextBox ID="TBpwd" runat="server"  ReadOnly="True" Width="60px" 
              SkinID="TextBoxNum"  BackColor="#E1FCE0" Height="20px" ></asp:TextBox>
+        &nbsp;&nbsp;<asp:HyperLink ID="HLStuAsk" runat="server" BorderStyle="None" CssClass="textcenter20" Font-Underline="False" Target="_blank" Height="20px">学生提问</asp:HyperLink>
         &nbsp;&nbsp;<asp:HyperLink ID="HLrate" runat="server" BorderStyle="None" 
             CssClass="textcenter20" Font-Underline="False" Target="_blank" 
             Height="20px">学习进度</asp:HyperLink>
@@ -185,6 +186,35 @@
             Height="20px">课堂评价</asp:HyperLink>
             <asp:Button ID="Button1" runat="server" Text="Button" OnClick="Button1_Click" style="display:none;" />
     </div>     
+    <div class="startdiv" style="margin-top:10px;">
+        <asp:Panel ID="PanelStuAsk" runat="server" Visible="false">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+                <b style="font-size:14px;">本节课学生提问</b>
+                <asp:Label ID="LabelStuAskCount" runat="server" ForeColor="#2563eb"></asp:Label>
+                <asp:LinkButton ID="LnkStuAskRefresh" runat="server" Text="刷新列表" OnClick="LnkStuAskRefresh_Click"></asp:LinkButton>
+            </div>
+            <asp:Label ID="LabelStuAskEmpty" runat="server" Text="本节课还没有学生提问。" ForeColor="#94a3b8" Visible="false"></asp:Label>
+            <asp:Repeater ID="RptStuAsk" runat="server" OnItemCommand="RptStuAsk_ItemCommand">
+                <ItemTemplate>
+                    <div style="margin-bottom:10px;padding:10px 12px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+                        <div style="margin-bottom:4px;">
+                            <b><%# Server.HtmlEncode(Server.UrlDecode(Convert.ToString(Eval("Sqsname")))) %></b>
+                            <span style="color:#94a3b8;font-size:12px;">&nbsp;<%# Server.HtmlEncode(Convert.ToString(Eval("Sqsnum"))) %></span>
+                            <span style="color:#64748b;font-size:12px;">&nbsp;<%# Eval("Sqtime", "{0:MM-dd HH:mm}") %></span>
+                            <span style="font-size:12px;">&nbsp;<%# Convert.ToString(Eval("Sqreply")).Length == 0 ? "<span style='color:#dc2626;'>未回复</span>" : "<span style='color:#059669;'>已回复</span>" %></span>
+                        </div>
+                        <div style="margin-bottom:6px;color:#0f172a;white-space:pre-wrap;"><%# Server.HtmlEncode(Convert.ToString(Eval("Sqcontent"))) %></div>
+                        <asp:TextBox ID="TBReply" runat="server" TextMode="MultiLine" Rows="2" MaxLength="1000"
+                            style="width:100%;box-sizing:border-box;" Text='<%# Eval("Sqreply") %>'></asp:TextBox>
+                        <div style="margin-top:4px;">
+                            <asp:LinkButton ID="LnkReply" runat="server" CommandName="Reply" CommandArgument='<%# Eval("Sqid") %>' Text="保存回复"></asp:LinkButton>
+                        </div>
+                    </div>
+                </ItemTemplate>
+            </asp:Repeater>
+            <asp:Label ID="LabelStuAskMsg" runat="server" ForeColor="#dc2626"></asp:Label>
+        </asp:Panel>
+    </div>
     <div  class="startdiv">
         <br />
         <asp:DataList ID="DataListMenu" runat="server" RepeatLayout="Flow" 
