@@ -107,8 +107,10 @@ public partial class Student_point : System.Web.UI.Page
         int balance = pbll.Balance(sid);
         int total = pbll.TotalEarned(sid);
         int week = pbll.WeekEarned(sid);
-        int totalStudents;
-        int rank = pbll.ClassRank(sid, cook.Sgrade, cook.Sclass, out totalStudents);
+        bool showRank = LearnSite.Common.PointEngine.BoolCfg("EnableClassRank", true);
+        int totalStudents = 0;
+        int rank = 0;
+        if (showRank) { rank = pbll.ClassRank(sid, cook.Sgrade, cook.Sclass, out totalStudents); }
 
         LearnSite.Model.PointLevel lv = LearnSite.Model.PointLevel.Of(total);
         int percent = LearnSite.Model.PointLevel.Percent(total, lv);
@@ -128,7 +130,10 @@ public partial class Student_point : System.Web.UI.Page
         sb.Append("</div><div class=\"acct-stats\">");
         sb.Append("<div>累计获得<b>").Append(FormatNum(total)).Append("</b></div>");
         sb.Append("<div>本周获得<b>+").Append(week.ToString()).Append("</b></div>");
-        sb.Append("<div>班级排名<b>").Append(rank > 0 ? "No." + rank.ToString() : "-").Append("</b></div>");
+        if (showRank)
+        {
+            sb.Append("<div>班级排名<b>").Append(rank > 0 ? "No." + rank.ToString() : "-").Append("</b></div>");
+        }
         sb.Append("</div></div>");
         sb.Append("<div class=\"acct-bar\"><i style=\"width:").Append(percent.ToString()).Append("%\"></i></div>");
         sb.Append("<div class=\"acct-foot\">");
@@ -157,8 +162,10 @@ public partial class Student_point : System.Web.UI.Page
         int lastWeek = pbll.LastWeekEarned(sid);
         int spent = total - balance;
         if (spent < 0) { spent = 0; }
-        int totalStudents;
-        int rank = pbll.ClassRank(sid, cook.Sgrade, cook.Sclass, out totalStudents);
+        bool showRank = LearnSite.Common.PointEngine.BoolCfg("EnableClassRank", true);
+        int totalStudents = 0;
+        int rank = 0;
+        if (showRank) { rank = pbll.ClassRank(sid, cook.Sgrade, cook.Sclass, out totalStudents); }
         int streak = pbll.SignStreak(sid);
         int lessons, works;
         pbll.MonthTasks(sid, out lessons, out works);
@@ -171,15 +178,18 @@ public partial class Student_point : System.Web.UI.Page
 
         StringBuilder sb = new StringBuilder();
 
-        // 一行 6 个统计卡
-        sb.Append("<div class=\"grid g6\" style=\"margin-bottom:16px\">");
+        // 一行统计卡；关闭班级排名时少一张，用 5 列布局
+        sb.Append("<div class=\"grid ").Append(showRank ? "g6" : "g5").Append("\" style=\"margin-bottom:16px\">");
         sb.Append("<div class=\"card stat\"><div class=\"k\"><span class=\"ico-box ib-gold\">✨</span>本周获得</div>");
         sb.Append("<div class=\"v up\">+").Append(week.ToString()).Append("<small>分</small></div>");
         sb.Append("<div class=\"trend ").Append(trendCls).Append("\">").Append(trendTxt).Append("</div></div>");
 
-        sb.Append("<div class=\"card stat\"><div class=\"k\"><span class=\"ico-box ib-violet\">🏆</span>班级排名</div>");
-        sb.Append("<div class=\"v\">第 ").Append(rank > 0 ? rank.ToString() : "-").Append("<small>名</small></div>");
-        sb.Append("<div class=\"trend muted\">共 ").Append(totalStudents.ToString()).Append(" 人</div></div>");
+        if (showRank)
+        {
+            sb.Append("<div class=\"card stat\"><div class=\"k\"><span class=\"ico-box ib-violet\">🏆</span>班级排名</div>");
+            sb.Append("<div class=\"v\">第 ").Append(rank > 0 ? rank.ToString() : "-").Append("<small>名</small></div>");
+            sb.Append("<div class=\"trend muted\">共 ").Append(totalStudents.ToString()).Append(" 人</div></div>");
+        }
 
         sb.Append("<div class=\"card stat\"><div class=\"k\"><span class=\"ico-box ib-sky\">📅</span>连续签到</div>");
         sb.Append("<div class=\"v\">").Append(streak.ToString()).Append("<small>天</small></div>");

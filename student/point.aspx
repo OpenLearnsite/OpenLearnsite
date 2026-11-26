@@ -34,11 +34,17 @@
         .pts .g4{grid-template-columns:repeat(4,1fr);}
         .pts .g2{grid-template-columns:repeat(2,1fr);}
         .pts .g6{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;}
+        .pts .g5{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;}
         .pts .g6 .card{padding:15px 14px;}
+        .pts .g5 .card{padding:15px 14px;}
         .pts .g6 .stat .v{font-size:22px;}
+        .pts .g5 .stat .v{font-size:22px;}
         .pts .g6 .stat .k{font-size:11.5px;white-space:nowrap;}
+        .pts .g5 .stat .k{font-size:11.5px;white-space:nowrap;}
         .pts .g6 .stat .trend{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .pts .g5 .stat .trend{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
         .pts .g6 .ico-box{width:28px;height:28px;font-size:14px;border-radius:8px;}
+        .pts .g5 .ico-box{width:28px;height:28px;font-size:14px;border-radius:8px;}
 
         /* 顶部账户头 */
         .pts .acct{background:linear-gradient(115deg,#0a1733 0%,#12294f 55%,#0d2d55 100%);border-radius:16px;padding:18px 22px 16px;
@@ -191,10 +197,10 @@
         .pts .coupon .use:hover{background:#1d4ed8;}
         .pts .coupon-empty{padding:18px 10px;text-align:center;color:var(--sub);font-size:12.5px;font-weight:600;}
 
-        @media(max-width:1100px){.pts .g6{grid-template-columns:repeat(3,minmax(0,1fr));}}
+        @media(max-width:1100px){.pts .g6,.pts .g5{grid-template-columns:repeat(3,minmax(0,1fr));}}
         @media(max-width:960px){.pts .g4{grid-template-columns:repeat(2,1fr)}.pts .goods{grid-template-columns:repeat(2,1fr);}.pts .g2{grid-template-columns:1fr;}}
         @media(max-width:700px){.pts .acct-stats{gap:18px}.pts .acct-num{font-size:36px}}
-        @media(max-width:560px){.pts .g6{grid-template-columns:repeat(2,minmax(0,1fr));}.pts .g4,.pts .goods{grid-template-columns:1fr}.pts .tab{font-size:12px;padding:10px}.pts .bar-row{grid-template-columns:86px 1fr 42px}}
+        @media(max-width:560px){.pts .g6,.pts .g5{grid-template-columns:repeat(2,minmax(0,1fr));}.pts .g4,.pts .goods{grid-template-columns:1fr}.pts .tab{font-size:12px;padding:10px}.pts .bar-row{grid-template-columns:86px 1fr 42px}}
     </style>
 </asp:Content>
 

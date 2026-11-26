@@ -165,6 +165,30 @@ namespace LearnSite.Common
             catch { }
         }
 
+        /// <summary>课堂表现加分 1:1 联动。objId 每次唯一，保证同一天多次加分都能入账。</summary>
+        public static void OnAttitudeAward(int ssid, int points, string note, string objId, string operatorName)
+        {
+            try
+            {
+                if (ssid <= 0 || points <= 0) { return; }
+                Award(ssid, "attitude", objId, points, string.IsNullOrEmpty(note) ? "课堂表现加分" : note,
+                    string.IsNullOrEmpty(operatorName) ? "system" : operatorName);
+            }
+            catch { }
+        }
+
+        /// <summary>撤销课堂表现加分：写一条负向 attitude 流水把分扣回。</summary>
+        public static void OnAttitudeAwardRefund(int ssid, int points, string note, string objId, string operatorName)
+        {
+            try
+            {
+                if (ssid <= 0 || points <= 0) { return; }
+                Deduct(ssid, "attitude", objId, points, string.IsNullOrEmpty(note) ? "撤销表现加分" : note,
+                    string.IsNullOrEmpty(operatorName) ? "system" : operatorName);
+            }
+            catch { }
+        }
+
         /// <summary>
         /// 作品批改：只发作品分。作品类环节不发环节分（防"不交内容直接提交"刷分）。
         /// 系统评分采用 12 分制：12=G 10=A 8=B 6=C 4=D 2=E，只有 G~D 有分，E 与 0（已交未批）不发。
@@ -205,11 +229,64 @@ namespace LearnSite.Common
                     new System.Data.SqlClient.SqlParameter("@obj", wid.ToString()));
                 if (dup != null && dup != DBNull.Value) { return; }
 
-                int p = key == null ? 0 : IntCfg(key, 0);
+                int p = key == null ? 0 : IntCfg(key, WorkDefault(key));
                 if (p > 0)
                 {
                     Award(ssid, "work", wid.ToString(), p, "作品评分 " + wscore.ToString() + " 分", "system");
                 }
+            }
+            catch { }
+        }
+
+        /// <summary>作品档位未配置时的生效默认值（与部署文档一致：G/A/B/C/D=5/4/3/2/1）</summary>
+        private static int WorkDefault(string key)
+        {
+            switch (key)
+            {
+                case "WorkG": return 5;
+                case "WorkA": return 4;
+                case "WorkB": return 3;
+                case "WorkC": return 2;
+                case "WorkD": return 1;
+                default: return 0;
+            }
+        }
+
+        /// <summary>
+        /// 老师手工打数据分/取消打分后，同步这条收集表对应的作品积分：
+        /// 先撤掉旧的 work 流水，再按当前 Dscore（或表级 Qfull）折算后重新入账。
+        /// </summary>
+        public static void SyncQfWorkScore(int qid, int dsid)
+        {
+            try
+            {
+                if (qid <= 0 || dsid <= 0) { return; }
+                System.Data.DataSet ds = LearnSite.DBUtility.DbHelperSQL.Query(
+                    "SELECT TOP 1 t.Qaswork,t.Qfull,d.Dscore,d.Dfull FROM QfTask t INNER JOIN QfData d ON d.Qid=t.Qid WHERE t.Qid=@qid AND d.Dsid=@sid",
+                    new System.Data.SqlClient.SqlParameter("@qid", qid),
+                    new System.Data.SqlClient.SqlParameter("@sid", dsid));
+                if (ds == null || ds.Tables[0].Rows.Count == 0) { return; }
+                System.Data.DataRow row = ds.Tables[0].Rows[0];
+
+                string objId = "Q" + qid.ToString();
+                int n = LearnSite.DBUtility.DbHelperSQL.ExecuteSql(
+                    "DELETE FROM PointLedger WHERE Ssid=@ssid AND Source='work' AND ObjId=@obj",
+                    new System.Data.SqlClient.SqlParameter("@ssid", dsid),
+                    new System.Data.SqlClient.SqlParameter("@obj", objId));
+                if (n > 0) { RecalcAccount(dsid); }
+
+                if (!(row["Qaswork"] != DBNull.Value && Convert.ToBoolean(row["Qaswork"]))) { return; }
+                int dscore = row["Dscore"] == DBNull.Value ? -1 : Convert.ToInt32(row["Dscore"]);
+                int dfull = row["Dfull"] == DBNull.Value ? 0 : Convert.ToInt32(row["Dfull"]);
+                int qfull = row["Qfull"] == DBNull.Value ? 0 : Convert.ToInt32(row["Qfull"]);
+                int full = dfull > 0 ? dfull : qfull;
+                if (dscore < 0 || full <= 0) { return; }
+
+                int pct = dscore * 100 / full;
+                if (pct > 100) { pct = 100; }
+                int p = pct >= 90 ? 4 : pct >= 70 ? 3 : pct >= 50 ? 2 : pct >= 30 ? 1 : 0;
+                if (p <= 0) { return; }
+                Award(dsid, "work", objId, p, "数据收集得分 " + dscore.ToString() + "/" + full.ToString(), "system");
             }
             catch { }
         }

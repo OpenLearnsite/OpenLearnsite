@@ -514,6 +514,7 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
             }
 
             row["Dscore"] = -1;
+            LearnSite.Common.PointEngine.SyncQfWorkScore(currentQid, ToInt(row["Dsid"]));
             ShowFeedback("已取消打分，该学生可以重新提交。", false);
             return -1;
         }
@@ -530,6 +531,7 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
 
         row["Dscore"] = score;
         graded = true;
+        LearnSite.Common.PointEngine.SyncQfWorkScore(currentQid, ToInt(row["Dsid"]));
         ShowFeedback("数据分已保存：" + LearnSite.BLL.QfData.ScoreGrade(score) + "。", false);
         return score;
     }
