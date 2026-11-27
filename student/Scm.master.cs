@@ -789,7 +789,8 @@ public partial class Student_Scm : System.Web.UI.MasterPage
         {
             MenuItem honorsItem = new MenuItem();
             honorsItem.Text = "荣誉榜";
-            honorsItem.ImageUrl = "~/images/honors.png";
+            // 与 honorboard.aspx 标题一致的奖杯图标（内联 SVG，避免依赖不存在的 images/honors.png）
+            honorsItem.ImageUrl = "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Ctext%20x=%2250%22%20y=%2282%22%20font-size=%2280%22%20text-anchor=%22middle%22%3E%F0%9F%8F%86%3C/text%3E%3C/svg%3E";
             honorsItem.SeparatorImageUrl = "../images/separate.gif";
             honorsItem.NavigateUrl = "~/student/honorboard.aspx";
             Menuact.Items.Add(honorsItem);
