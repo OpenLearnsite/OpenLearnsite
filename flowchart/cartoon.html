@@ -4518,9 +4518,14 @@
         moveAlong(outs[0]);
         return;
       }
-      if (runState.mode === 'auto' && autoDecide(cur, outs, hasBack)) return;
+      /* 两条出口都写了「是/否」时，标签就是条件语义：始终按标签走，
+         即使这条线绕回前面，也不改判成“是否跳出循环”。 */
+      var labelYes = edgeByLabel(cur.id, '是');
+      var labelNo = edgeByLabel(cur.id, '否');
+      var byLabel = !!(labelYes && labelNo);
+      if (runState.mode === 'auto' && autoDecide(cur, outs, hasBack && !byLabel)) return;
       runState.playing = false;
-      if (hasBack) askLoop(cur, outs);
+      if (hasBack && !byLabel) askLoop(cur, outs);
       else askBranch(cur, outs);
       updateRunPanel();
       return;
