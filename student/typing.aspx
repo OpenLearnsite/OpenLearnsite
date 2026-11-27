@@ -72,6 +72,8 @@
         .typing-result-msg { margin: 12px 0 0; font-size: 14px; color: #166534; }
         .typing-result-actions { margin-top: 12px; display: flex; gap: 10px; }
         .typing-alert { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 15px; }
+        /* 打字页专注模式：隐藏母版页顶部导航，避免切换页面打断打字 */
+        .stud-topbar { display: none !important; }
         @media (max-width: 900px) {
             .typing-body { grid-template-columns: minmax(0, 1fr); }
             .typing-stats { position: static; }
@@ -216,5 +218,5 @@
     </script>
     <script src="../js/jquery-1.8.2.min.js" type="text/javascript"></script>
     <% if (NeedPinyin) { %><script src="../js/pydic.js" type="text/javascript"></script><% } %>
-    <script src="../js/typing.js" type="text/javascript"></script>
+    <script src="../js/typing.js?v=20261126" type="text/javascript"></script>
 </asp:Content>

@@ -250,7 +250,9 @@
 
         promptText.innerHTML = renderColored(state.textDisplay, norm(rawInput()));
         if (task.isChinese) {
-            var nextChar = inputCursor < state.textTarget.length ? state.textTarget.charAt(inputCursor) : '';
+            // 用当前已上屏内容实时定位，避免沿用上一次统计的光标导致拼音慢一个字
+            var cursor = Math.min(norm(rawInput()).length, state.textTarget.length);
+            var nextChar = cursor < state.textTarget.length ? state.textTarget.charAt(cursor) : '';
             setNote(nextChar ? pinyinOf(nextChar) : '', '当前字拼音');
         }
         updateKeyHint();
