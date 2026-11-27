@@ -214,7 +214,7 @@
     <script src="../js/jquery-1.8.2.min.js" type="text/javascript"></script>
     <script src="../js/Finger.js?v=20260520" type="text/javascript"></script>
     <script src="<%= ResolveUrl("~/student/typeraloud/vendor/vkeyboardhand/vkeyboardhand.umd.js") %>?v=131" type="text/javascript"></script>
-    <script src="../js/vkreal.js?v=134" type="text/javascript"></script>
+    <script src="../js/vkreal.js?v=135" type="text/javascript"></script>
     <script type="text/javascript">
     (function ($) {
         // 手势键盘 / 经典键盘切换（与 mychinese.aspx 一致）

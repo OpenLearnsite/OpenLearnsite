@@ -40,6 +40,7 @@
     try {
         /* ---- v134：普通字母键 held 残留兜底（只在本文件，组件零改动） ---- */
         var heldAt = {};   // 组件键名 -> 最后一次 keydown 时刻（长按自动重复会刷新）
+        var hintUntil = {}; // 页面提示键 -> 保活截止时刻（提示显示后至少保留 5 秒）
         // 这些键用户可能合法长按，交给原有 dropShift / blur 处理，不主动清扫
         var MODS = {
             'shift-left': 1, 'shift-right': 1,
@@ -65,10 +66,13 @@
             for (var i = 0; i < keys.length; i++) {
                 var k = keys[i];
                 if (k === exceptKey || isMod(k)) continue;
+                // 页面主动点亮的「下一个键」提示在保活期内不清理
+                if (hintUntil[k] && now < hintUntil[k]) continue;
                 var t = heldAt[k] || now;
                 if (now - t < age) continue;
                 v.release(k);            // 触发组件 onKeyUp → delete heldAt[k]
                 delete heldAt[k];
+                delete hintUntil[k];
             }
         }
 
@@ -96,6 +100,25 @@
             onReady: fit
         });
         window.__vkReal = v;
+        // 页面调用 press() 显示的是「下一个键」的提示，不是真实按键，
+        // 让它在 5 秒内不被 1.2 秒看门狗提前复位；真实键盘按键不走这里。
+        if (v) {
+            var rawPress = v.press;
+            var rawReset = v.reset;
+            if (rawPress) {
+                v.press = function (key) {
+                    var r = rawPress.apply(v, arguments);
+                    if (key && !isMod(key)) { hintUntil[key] = Date.now() + 5000; }
+                    return r;
+                };
+            }
+            if (rawReset) {
+                v.reset = function () {
+                    hintUntil = {};
+                    return rawReset.apply(v, arguments);
+                };
+            }
+        }
         // options 合并 + 显式 API 双保险，确保只有这两个实时页生效
         if (v && v.setShowHandBoth) v.setShowHandBoth(false);
         if (window.addEventListener) window.addEventListener('resize', fit);
