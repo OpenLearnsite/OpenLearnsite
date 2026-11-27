@@ -302,7 +302,7 @@
     <script src="../js/pydic.js" type="text/javascript"></script>
     <script src="../js/Chinese.js?v=20261119" type="text/javascript"></script>
     <script src="<%= ResolveUrl("~/student/typeraloud/vendor/vkeyboardhand/vkeyboardhand.umd.js") %>?v=131" type="text/javascript"></script>
-    <script src="../js/vkreal.js?v=134" type="text/javascript"></script>
+    <script src="../js/vkreal.js?v=135" type="text/javascript"></script>
     <asp:Literal ID="LiteralTcBoot" runat="server"></asp:Literal>
     <script src="../js/typecourse.js?v=2" type="text/javascript"></script>
     <script src="../js/typeboard.js?v=1" type="text/javascript"></script>
@@ -348,7 +348,113 @@
             var s = $.trim($('#oldspd').text());
             if (s) $('#tbSpeedStat').text(s);
         }
-        setInterval(sync, 600); sync();
+
+        // ===== 与 myfinger.aspx 一致的「先提示下一个键」=====
+        // 中文按拼音逐字母提示：当前字已输入几个拼音字母，就提示下一个字母。
+        var cnToneMap = {
+            'ā': 'a', 'á': 'a', 'ǎ': 'a', 'à': 'a',
+            'ē': 'e', 'é': 'e', 'ě': 'e', 'è': 'e',
+            'ī': 'i', 'í': 'i', 'ǐ': 'i', 'ì': 'i',
+            'ō': 'o', 'ó': 'o', 'ǒ': 'o', 'ò': 'o',
+            'ū': 'u', 'ú': 'u', 'ǔ': 'u', 'ù': 'u',
+            'ǖ': 'v', 'ǘ': 'v', 'ǚ': 'v', 'ǜ': 'v', 'ü': 'v',
+            'ń': 'n', 'ň': 'n', 'ǹ': 'n', 'ḿ': 'm'
+        };
+        function cnLetters(s) {
+            var out = '';
+            for (var i = 0; i < s.length; i++) {
+                var c = cnToneMap[s.charAt(i)] || s.charAt(i);
+                if (c >= 'A' && c <= 'Z') c = c.toLowerCase();
+                if (c >= 'a' && c <= 'z') out += c;
+            }
+            return out;
+        }
+        function cnGroups(word) {
+            var groups = [];
+            if (typeof trans !== 'function') return groups;
+            var tip = $.trim(trans(word) || '');
+            if (!tip) return groups;
+            var parts = tip.split(' ');
+            for (var i = 0; i < parts.length; i++) { groups.push(cnLetters(parts[i])); }
+            return groups;
+        }
+        var cnLastLetter = '', cnLastVk = '', cnBuf = '';
+        function cnSetLetter(letter) {
+            // 每次都重设一次：Candidate 选字/按键会调用 Chinese.js 的 showKey 覆盖高亮，
+            // 若只在字母变化时设置，第二个字的第一个字母被覆盖后就再也不回来。
+            if (typeof showKey === 'function') {
+                try { showKey(letter ? 'key' + letter.toUpperCase() : ''); } catch (e) { }
+            }
+            cnLastLetter = letter;
+            var vk = window.__vkReal;
+            if (!vk) return;
+            if (letter !== cnLastVk) {
+                if (cnLastVk && vk.release) { try { vk.release(cnLastVk); } catch (e) { } }
+                cnLastVk = letter;
+            }
+            // 提示键被看门狗释放后，下一次刷新重新按住（保活期由 vkreal.js 统一维护）
+            if (letter && vk.press && (!vk.held || !vk.held[letter])) {
+                try { vk.press(letter); } catch (e) { }
+            }
+        }
+        function cnUpdateHint() {
+            if (pyPaused) { cnSetLetter(''); return; }
+            var word = (typeof currentwords === 'string') ? currentwords : '';
+            var typed = $('#InputWord').val() || '';
+            if (!word) { cnSetLetter(''); return; }
+            // 输入法组词时输入框里是拼音字母（如 "jing"），不能拿字母个数跟汉字个数比
+            var idx = 0;
+            while (idx < typed.length && idx < word.length && typed.charAt(idx) === word.charAt(idx)) { idx++; }
+            if (idx >= word.length) { cnSetLetter(''); return; }
+            var groups = cnGroups(word);
+            if (idx >= groups.length) { cnSetLetter(''); return; }
+            var buf = cnLetters(cnBuf);
+            if (!buf) {
+                // 没收到 compositionupdate 的浏览器：直接取输入框里当前字的拼音字母
+                var tail = typed.substring(idx);
+                var onlyLetters = tail.length > 0;
+                for (var i = 0; i < tail.length; i++) {
+                    var ch = tail.charAt(i);
+                    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'))) { onlyLetters = false; break; }
+                }
+                if (onlyLetters) { buf = cnLetters(tail); }
+            }
+            // 已输入的拼音可能跨过当前字（如 hui 打完还没选字）：逐字吃掉，
+            // 吃完整字就把提示提前移到下一个字的第一个字母。
+            var gi = idx;
+            var remain = buf;
+            while (gi < groups.length) {
+                var gg = groups[gi] || '';
+                if (!gg) { gi++; continue; }
+                if (remain.length >= gg.length && remain.indexOf(gg) === 0) {
+                    remain = remain.substring(gg.length);
+                    gi++;
+                    continue;
+                }
+                break;
+            }
+            if (gi >= groups.length) { cnSetLetter(''); return; }
+            var cur = groups[gi] || '';
+            var pos = (remain.length > 0 && cur.indexOf(remain) === 0) ? remain.length : 0;
+            cnSetLetter(cur.charAt(pos));
+        }
+        $('#InputWord').on('compositionstart', function () { cnBuf = ''; });
+        $('#InputWord').on('compositionupdate', function (e) {
+            var oe = e.originalEvent || e;
+            cnBuf = (oe && oe.data) ? oe.data : '';
+            cnUpdateHint();
+        });
+        $('#InputWord').on('compositionend', function () { cnBuf = ''; window.setTimeout(cnUpdateHint, 0); });
+        $(document).ready(function () {
+            $('#InputWord').on('keyup input', function () { window.setTimeout(cnUpdateHint, 0); });
+            var tw = document.getElementById('Typechinese');
+            if (tw && window.MutationObserver) {
+                new MutationObserver(function () { window.setTimeout(cnUpdateHint, 0); })
+                    .observe(tw, { childList: true, characterData: true, subtree: true });
+            }
+            cnUpdateHint();
+        });
+        window.setInterval(function () { cnUpdateHint(); sync(); }, 600);
     })(jQuery);
     </script>
 </asp:Content>
