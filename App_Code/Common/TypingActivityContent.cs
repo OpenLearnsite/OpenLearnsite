@@ -146,13 +146,14 @@ namespace LearnSite.Common
                 {
                     LearnSite.BLL.Chinese bll = new LearnSite.BLL.Chinese();
                     List<LearnSite.Model.Chinese> list = bll.GetModelList(BuildInWhere("Nid", ids));
-                    Dictionary<int, string> map = new Dictionary<int, string>();
+                    // 中文词语库：Ntitle 是词表标题，Ncontent 才是用「，、；」分隔的词语，
+                    // 学生端要逐词练习，不能把整条标题当成要打的字。
+                    Dictionary<int, List<TypingActivityItem>> map = new Dictionary<int, List<TypingActivityItem>>();
                     for (int i = 0; i < list.Count; i++)
                     {
                         if (list[i] != null)
                         {
-                            map[list[i].Nid] = TypingActivityConfig.ToPlainContent(list[i].Ntitle)
-                                + "|" + TypingActivityConfig.ToPlainNote(list[i].Ncontent);
+                            map[list[i].Nid] = SplitChineseWords(TypingActivityConfig.ToPlainContent(list[i].Ncontent));
                         }
                     }
                     items = ToItems(map, ids);
@@ -213,6 +214,47 @@ namespace LearnSite.Common
                 {
                     items.Add(one[0]);
                 }
+            }
+            return items;
+        }
+
+        private static List<TypingActivityItem> ToItems(Dictionary<int, List<TypingActivityItem>> map, int[] ids)
+        {
+            List<TypingActivityItem> items = new List<TypingActivityItem>();
+            for (int i = 0; i < ids.Length; i++)
+            {
+                List<TypingActivityItem> one;
+                if (map.TryGetValue(ids[i], out one) && one != null)
+                {
+                    items.AddRange(one);
+                }
+            }
+            return items;
+        }
+
+        /// <summary>把词表按中文/英文标点和换行拆成一个个词语</summary>
+        private static List<TypingActivityItem> SplitChineseWords(string text)
+        {
+            List<TypingActivityItem> items = new List<TypingActivityItem>();
+            if (String.IsNullOrEmpty(text))
+            {
+                return items;
+            }
+
+            string[] parts = text.Split(new char[] { '，', ',', '、', '；', ';', '。', '|', '\r', '\n', '\t', '\u3000' });
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string word = (parts[i] == null ? String.Empty : parts[i]).Trim();
+                word = word.Trim('“', '”', '"', '《', '》', '（', '）', '(', ')', ' ');
+                if (word.Length == 0)
+                {
+                    continue;
+                }
+
+                TypingActivityItem item = new TypingActivityItem();
+                item.Content = word;
+                item.Note = String.Empty;
+                items.Add(item);
             }
             return items;
         }
