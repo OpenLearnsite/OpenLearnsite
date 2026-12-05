@@ -127,7 +127,22 @@
         var st = document.createElement('style');
         st.type = 'text/css';
         st.appendChild(document.createTextNode(
-            '#vkContainer.vk-space-down .vk-hand-layer g#hand-neutral-right{display:none !important;}'
+            '#vkContainer.vk-space-down .vk-hand-layer g#hand-neutral-right{display:none !important;}' +
+            /* ---- 键帽显示大写字母（对齐真实键盘键帽印刷）----
+               keyboard.svg 每个字母键画了两份文本：letter-upper-*（大写，仅 st1）与
+               letter-lower-*（小写，st1 b st2）；组件 CSS .st1{opacity:0} 默认全藏、
+               .st2{opacity:1} 只放行小写，于是键帽只见小写。这里反过来：藏小写、
+               放大写并补齐 26px 加粗与 colorful 主题墨色。
+               注意选择器不带 #vkContainer 前缀：带 ID 会压过 text.active 的白字
+               规则，按键高亮（深底）时字母会变深墨色看不见；不带 ID 时
+               .active{fill:#fff}（0-4-0）优先于本规则（0-1-0），高亮态白字正常。
+               键位定位按元素 id 归并（umd.js 剥掉 upper/lower 前缀），改显示不
+               影响高亮与按键映射。 */
+            '[id^="letter-lower-"]{opacity:0 !important;}' +
+            /* dominant-baseline:central：大写文本基线原在键帽上部（y≈75，键帽
+               62~98），字母整体偏高且按压高亮时顶部出块；central 让字形垂直
+               居中于原基线位置，视觉正好落在键帽中间 */
+            '[id^="letter-upper-"]{opacity:1 !important;font-size:26px !important;font-weight:bold;fill:#26303c;dominant-baseline:central;}'
         ));
         (document.head || document.documentElement).appendChild(st);
 

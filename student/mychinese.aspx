@@ -302,7 +302,7 @@
     <script src="../js/pydic.js" type="text/javascript"></script>
     <script src="../js/Chinese.js?v=20261119" type="text/javascript"></script>
     <script src="<%= ResolveUrl("~/student/typeraloud/vendor/vkeyboardhand/vkeyboardhand.umd.js") %>?v=131" type="text/javascript"></script>
-    <script src="../js/vkreal.js?v=135" type="text/javascript"></script>
+    <script src="../js/vkreal.js?v=136" type="text/javascript"></script>
     <asp:Literal ID="LiteralTcBoot" runat="server"></asp:Literal>
     <script src="../js/typecourse.js?v=2" type="text/javascript"></script>
     <script src="../js/typeboard.js?v=1" type="text/javascript"></script>
