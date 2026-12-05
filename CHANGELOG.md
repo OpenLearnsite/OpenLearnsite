@@ -8,6 +8,10 @@
 - **作品循环展播支持新互动作品**：`teacher/circleshow.aspx` 对 Python 常用库作品内嵌 `pyworkrun.aspx` 真实运行；流程图作品改从作品 XML 只读渲染（`flowview.aspx`），缩略图文件缺失也能展示，新流程图按学生界面显示图形库、画布与代码三栏。
 - **作品评分批量操作与未提交名单**：`teacher/workcheck.aspx`、`teacher/workshow.aspx` 增加「一键已评 / 一键未评」「个人展播」「未提交作品学生列表」，收集表同样支持批量标记。
 - **「加载库的流程图」选项**：学案新建/编辑的「代码 ⇄ 流程图」下拉新增第 3 项，学生端首次运行自动加载扩展库。
+- **打字活动手势键盘改用真实手型组件**：`student/typing.aspx` 键位区由手绘 SVG 换成与打字宝典同款的 `vkeyboardhand`，展示真实左右手并随目标字符提示按键；新增 `js/typing-hand.js` 负责字符到键名映射、Shift 与符号键判断、组件异步挂载后的重放及收起手势。
+- **上课页座位卡得分直达作品**：教师点击学生卡片右下角的作业得分，新标签页打开对应作品（`teacher/circleshow.aspx?…&wid=`）；数据收集活动改为打开该生提交记录（`teacher/qfdetail.aspx?qid=&did=`），座位布局页不跳走。
+- **展播与数据收集支持排序和盲评**：`teacher/circleshow.aspx` 姓名行、`teacher/qfdetail.aspx` 显示姓名旁新增排序下拉（时间/学号/IP/小组/投票/机号）与「显示姓名」「显示学号」开关；关闭姓名后列表改用「作品1、作品2…」，已评作品带 ✔。
+- **上课页新增「问题提问」开关**：位于「小组讨论」开关之前，按班级保存到 `Room.Rstuask`，关闭后学案页右下角「我有问题」浮窗隐藏。
 
 ### 问题修复
 - **学生 Python 作品保存后显示为编码串**：恢复作品时按 `Base64 + UrlEncode` 解码，已保存作品无需迁移即可正常显示代码。
@@ -15,9 +19,14 @@
 - **Python 运行界面遮挡与缺少返回入口**：输出面板改为分栏不再覆盖代码，工具栏固定在右上角，新增「关闭图表」直接回到编辑区。
 - **外站抓取被 CORS 拦截**：新增 `api/PyProxy.ashx` 白名单代理，requests 抓取百度等教学站点可正常返回，非白名单站点给出明确提示。
 - **学习页学案小方块溢出**：`.newkc` 尺寸与行高统一为 30×25；同时修复母版重复引入 CSS 导致旧缓存覆盖的问题。`.startdiv` 增加清除浮动，未学学案的复选框与图标回到白色卡片内。
+- **中文文章打字榜速度虚高**：同步 `Ptyper` 时误传百分制得分，改传真实速度（字/分），无速度数据时跳过同步。
+- **座位卡得分跳到其他课程作品**：按当前所选课程与活动定位学生作品，不再使用全平台最近一次得分记录。
+- **未签到区域学号溢出卡片**：10 位学号改为 13px 单行居中显示，卡片内不再超出。
+- **手势键盘大写键帽**：`js/vkreal.js` 大写字母键帽按实际大写加粗显示（26px），三个手势键盘打字页更新至 `v=136`。
 
 ### 升级增强
 - `web.config` 增加 `.whl` 静态 MIME 映射，IIS 下 Pyodide 库文件可直接访问；`pyodide/` 补充 matplotlib、requests、beautifulsoup4 及依赖 wheel，全部支持离线加载。
+- 新增迁移 `1.9.4.40`：`Room.Rstuask`（按班级控制学案页「我有问题」浮窗，默认 1），脚本 `sql/upgrade/09-room-stuask.sql`，可在 `upgrade.aspx` 一键执行，幂等。
 
 ### 涉及文件
 - Python 常用库：`teacher/pylibadd.aspx(.cs)`、`teacher/pylibedit.aspx(.cs)`、`teacher/pylibshow.aspx(.cs)`、`student/pythonlib.aspx(.cs)`、`student/program.aspx.cs`、`student/Scm.master.cs`、`teacher/courseshow.aspx(.cs)`、`teacher/helper.aspx`
@@ -26,6 +35,10 @@
 - 流程图入口：`teacher/newgraphadd.aspx(.cs)`、`teacher/newgraphedit.aspx(.cs)`、`student/newflowchart.aspx.cs`
 - 评分与名单：`teacher/workcheck.aspx(.cs)`、`teacher/workshow.aspx(.cs)`
 - 样式与母版：`css/theme/teacher/StyleSheet.css`、`teacher/start.aspx`、`teacher/Teach.master(.cs)`
+- 打字活动手势键盘：`student/typing.aspx`、`js/typing.js`、`js/typing-hand.js`、`js/vkreal.js`、`student/mychinese.aspx`、`student/myfinger.aspx`、`student/mytype.aspx`、`App_Code/Bll/TypingActivity.cs`
+- 座位卡与展播：`teacher/start.aspx(.cs)`、`teacher/circleshow.aspx(.cs)`、`css/theme/teacher/circleshow.css`、`css/theme/teacher/start-card.css`、`App_Code/Dal/Works.cs`、`App_Code/Bll/Works.cs`
+- 数据收集详情：`teacher/qfdetail.aspx(.cs)`
+- 问题提问开关：`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Utility/DbMigration.cs`、`sql/upgrade/09-room-stuask.sql`、`student/Scm.master.cs`
 
 ## 2026-11-27
 
