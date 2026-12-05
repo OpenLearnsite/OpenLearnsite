@@ -379,14 +379,38 @@
         tip('时间到！请点击右侧「完成并提交成绩」提交本次成绩。', false);
     }
 
+    // 符号键 → 虚拟键盘键帽 id（typing.aspx #keyboard 的命名），
+    // 原先只认字母数字，标点符号从不亮键帽，这里补齐。
+    var SYMBOL_KEY_IDS = {
+        '~': 'keyDHSY', '`': 'keyDHSY',
+        '!': 'key1', '@': 'key2', '#': 'key3', '$': 'key4', '%': 'key5',
+        '^': 'key6', '&': 'key7', '*': 'key8', '(': 'key9', ')': 'key0',
+        '_': 'keyJHSY', '-': 'keyJHSY', '+': 'keyDHJH', '=': 'keyDHJH',
+        '|': 'keyXXSX', '\\': 'keyXXSX',
+        '{': 'keyZKH', '[': 'keyZKH', '}': 'keyYKH', ']': 'keyYKH',
+        ':': 'keyFHMH', ';': 'keyFHMH', '"': 'keyDYSY', "'": 'keyDYSY',
+        '<': 'keyDHXY', ',': 'keyDHXY', '>': 'keyJHDY', '.': 'keyJHDY',
+        '?': 'keyXXWH', '/': 'keyXXWH'
+    };
+
     function keyIdOf(ch) {
         if (!ch) {
             return '';
         }
-        return /^[a-zA-Z0-9]$/.test(ch) ? ('key' + ch.toUpperCase()) : '';
+        if (ch === ' ') {
+            return 'keyKG';
+        }
+        if (/^[a-zA-Z0-9]$/.test(ch)) {
+            return 'key' + ch.toUpperCase();
+        }
+        return SYMBOL_KEY_IDS[ch] || '';
     }
 
     function highlightKey(ch) {
+        // 手势键盘钩子：无论键帽能否亮出，手指提示都要跟上
+        if (window.TypingHand) {
+            window.TypingHand.show(ch);
+        }
         var keyId = keyIdOf(ch);
         if (!keyId) {
             return;
@@ -407,6 +431,9 @@
     }
 
     function clearKey() {
+        if (window.TypingHand) {
+            window.TypingHand.clear();
+        }
         if (!state.lastKeyId) {
             return;
         }
