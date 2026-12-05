@@ -76,10 +76,13 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         }
 
         PanelDetail.Visible = true;
+        // 「显示学号」控制下方一行的学号下拉是否显示
+        SpanSnum.Visible = ChkShowSnum.Checked;
         HLBack.NavigateUrl = "qfmanage.aspx?qid=" + currentQid;
         HLstudent.NavigateUrl = ResolveUrl("~/student/qf.aspx") + "?qid=" + currentQid;
 
         rows = dataBll.GetListByQid(currentQid, 0, 0).Tables[0];
+        SortRows();
 
         if (!IsPostBack)
         {
@@ -134,6 +137,16 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
 
     /// <summary>「显示姓名」勾选状态变化：AutoPostBack 后由 Page_Load 重新构建姓名下拉，无需额外处理</summary>
     protected void ChkShowName_CheckedChanged(object sender, EventArgs e)
+    {
+    }
+
+    /// <summary>排序方式变化：AutoPostBack 后由 Page_Load 重新排序并绑定，无需额外处理</summary>
+    protected void DDLSort_SelectedIndexChanged(object sender, EventArgs e)
+    {
+    }
+
+    /// <summary>「显示学号」勾选变化：AutoPostBack 后由 Page_Load 控制学号下拉显示，无需额外处理</summary>
+    protected void ChkShowSnum_CheckedChanged(object sender, EventArgs e)
     {
     }
 
@@ -223,10 +236,10 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
             else
             {
                 name = Str(row["Dsname"]);
-                // 姓名下拉里给已打数据分（批阅过）的学生加 ✔ 标识
-                if (ToScore(row["Dscore"]) >= 0)
-                    name += " ✔";
             }
+            // 姓名 / 作品序号下拉里都给学生已打数据分（批阅过）的加 ✔ 标识
+            if (ToScore(row["Dscore"]) >= 0)
+                name += " ✔";
             DDLName.Items.Add(new ListItem(name, did));
         }
         SelectByValue(DDLSnum, currentDid);
@@ -239,6 +252,77 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         ListItem item = list.Items.FindByValue(value);
         if (item != null)
             item.Selected = true;
+    }
+
+    /// <summary>
+    /// 按「排序」下拉重排提交列表：0 时间 / 1 学号 / 2 IP / 3 小组 / 4 机号。
+    /// DataTable.Rows 不跟随 DefaultView.Sort，因此排序后重新生成 DataTable。
+    /// </summary>
+    private void SortRows()
+    {
+        if (rows == null || rows.Rows.Count <= 1)
+            return;
+
+        string order;
+        switch (DDLSort.SelectedValue)
+        {
+            case "0":
+                order = "Dclass ASC, Dtime ASC, Did ASC";
+                break;
+            case "2":
+                order = "Dclass ASC, Dip ASC, Did ASC";
+                break;
+            case "3":
+                order = "Dclass ASC, Dgroup ASC, Dsnum ASC";
+                break;
+            case "4":
+                AddSeatColumn();
+                order = "Dclass ASC, SeatNo ASC, Dsnum ASC";
+                break;
+            default:
+                order = "Dclass ASC, Dsnum ASC";
+                break;
+        }
+
+        rows.DefaultView.Sort = order;
+        rows = rows.DefaultView.ToTable();
+    }
+
+    /// <summary>按 Students.Sseat 补充机号列（数字自然序，空机号排最后），用于机号排序</summary>
+    private void AddSeatColumn()
+    {
+        if (!rows.Columns.Contains("SeatNo"))
+            rows.Columns.Add("SeatNo", typeof(int));
+
+        List<string> sidList = new List<string>();
+        foreach (DataRow r in rows.Rows)
+        {
+            int sid = ToInt(r["Dsid"]);
+            if (sid > 0)
+                sidList.Add(sid.ToString());
+        }
+        if (sidList.Count == 0)
+            return;
+
+        DataTable dtSeat = LearnSite.DBUtility.DbHelperSQL.Query(
+            "SELECT Sid,Sseat FROM Students WHERE Sid IN (" + string.Join(",", sidList.ToArray()) + ")").Tables[0];
+        Dictionary<int, int> seats = new Dictionary<int, int>();
+        foreach (DataRow r in dtSeat.Rows)
+        {
+            string seat = DBNull.Value.Equals(r["Sseat"]) ? "" : Convert.ToString(r["Sseat"]).Trim();
+            int no;
+            if (!Int32.TryParse(seat, out no))
+                no = Int32.MaxValue;
+            seats[ToInt(r["Sid"])] = no;
+        }
+
+        foreach (DataRow r in rows.Rows)
+        {
+            int no;
+            if (!seats.TryGetValue(ToInt(r["Dsid"]), out no))
+                no = Int32.MaxValue;
+            r["SeatNo"] = no;
+        }
     }
 
     /// <summary>某个班级里第一条提交的 Did（按列表顺序），没有返回 0</summary>
@@ -441,6 +525,7 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
     {
         int index = IndexOfDid(CurrentDid);
         rows = dataBll.GetListByQid(currentQid, 0, 0).Tables[0];
+        SortRows();
 
         if (rows.Rows.Count == 0)
         {

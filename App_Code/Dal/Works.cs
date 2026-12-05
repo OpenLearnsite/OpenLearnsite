@@ -1578,10 +1578,33 @@ namespace LearnSite.DAL
         /// <param name="Wcid"></param>
         /// <param name="Wmid"></param>
         /// <returns>Wid,Sname,Wurl</returns>
-        public DataTable ShowCircleScore(int Sgrade, int Sclass, int Wcid, int Wmid, int Score)
+        /// <summary>
+        /// 个人展播姓名下拉排序：0 时间 / 1 学号 / 2 IP / 3 小组 / 4 投票 / 5 机号
+        /// </summary>
+        private static string CircleOrderBy(string sort)
+        {
+            switch (sort)
+            {
+                case "1":
+                    return " order by Wnum asc, Wid asc";//按学号
+                case "2":
+                    return " order by Wip asc, Wid asc";//按ＩＰ
+                case "3":
+                    return " order by Sgroup asc, Wid asc";//按小组
+                case "4":
+                    return " order by Wvote desc, Wid asc";//按投票（票多在前）
+                case "5":
+                    //机号可能是文本，按数字自然序排，空值/非数字排最后（SseatSort 已在 select 列表中）
+                    return " order by SseatSort asc, Sseat asc, Wid asc";
+                default:
+                    return " order by Wid asc";//按时间（提交顺序）
+            }
+        }
+
+        public DataTable ShowCircleScore(int Sgrade, int Sclass, int Wcid, int Wmid, int Score, string sort)
         {
             //string mysql = "select distinct Wid,Sname,Wurl,Wcheck from Works,Students where  Wgood=1 and Wnum=Snum and Wcid=" + Wcid + " and Wmid=" + Wmid + " and Wnum in ( select Snum from Students where  Sgrade=" + Sgrade + " and Sclass=" + Sclass + ") order by Wid asc";
-            string mysql = "select distinct Wid,Sname,Wurl,Wcheck from Works,Students where  Wnum=Snum and Wscore=" + Score + " and Wcid=" + Wcid + " and Wmid=" + Wmid + " and  Sgrade=" + Sgrade + " and Sclass=" + Sclass + " order by Wid asc";
+            string mysql = "select distinct Wid,Sname,Wurl,Wcheck,Wnum,Wip,Wvote,Sgroup,Sseat,isnull(try_cast(Sseat as int),2147483647) as SseatSort from Works,Students where  Wnum=Snum and Wscore=" + Score + " and Wcid=" + Wcid + " and Wmid=" + Wmid + " and  Sgrade=" + Sgrade + " and Sclass=" + Sclass + CircleOrderBy(sort);
             DataTable dt = DbHelperSQL.Query(mysql).Tables[0];
             return dt;
         }
@@ -1615,10 +1638,10 @@ namespace LearnSite.DAL
         /// <param name="Wcid"></param>
         /// <param name="Wmid"></param>
         /// <returns>Wid,Sname,Wurl</returns>
-        public DataTable ShowCircleGood(int Sgrade, int Sclass, int Wcid, int Wmid)
+        public DataTable ShowCircleGood(int Sgrade, int Sclass, int Wcid, int Wmid, string sort)
         {
             //string mysql = "select distinct Wid,Sname,Wurl,Wcheck from Works,Students where  Wgood=1 and Wnum=Snum and Wcid=" + Wcid + " and Wmid=" + Wmid + " and Wnum in ( select Snum from Students where  Sgrade=" + Sgrade + " and Sclass=" + Sclass + ") order by Wid asc";
-            string mysql = "select distinct Wid,Sname,Wurl,Wcheck from Works,Students where  Wgood=1 and Wnum=Snum and Wcid=" + Wcid + " and Wmid=" + Wmid + " and  Sgrade=" + Sgrade + " and Sclass=" + Sclass + " order by Wid asc";
+            string mysql = "select distinct Wid,Sname,Wurl,Wcheck,Wnum,Wip,Wvote,Sgroup,Sseat,isnull(try_cast(Sseat as int),2147483647) as SseatSort from Works,Students where  Wgood=1 and Wnum=Snum and Wcid=" + Wcid + " and Wmid=" + Wmid + " and  Sgrade=" + Sgrade + " and Sclass=" + Sclass + CircleOrderBy(sort);
             DataTable dt = DbHelperSQL.Query(mysql).Tables[0];
             return dt;
         }
@@ -1630,10 +1653,10 @@ namespace LearnSite.DAL
         /// <param name="Wcid"></param>
         /// <param name="Wmid"></param>
         /// <returns>Wid,Sname,Wurl</returns>
-        public DataTable ShowCircleWorks(int Sgrade, int Sclass, int Wcid, int Wmid)
+        public DataTable ShowCircleWorks(int Sgrade, int Sclass, int Wcid, int Wmid, string sort)
         {
             //string mysql = "select distinct Wid,Sname,Wurl,Wcheck from Works,Students where  Wnum=Snum and Wcid=" + Wcid + " and Wmid=" + Wmid + " and Wnum in ( select Snum from Students where  Sgrade=" + Sgrade + " and Sclass=" + Sclass + ") order by Wid asc";
-            string mysql = "select distinct Wid,Sname,Wurl,Wcheck from Works,Students where  Wnum=Snum and Wcid=" + Wcid + " and Wmid=" + Wmid + " and Sgrade=" + Sgrade + " and Sclass=" + Sclass + " order by Wid asc";
+            string mysql = "select distinct Wid,Sname,Wurl,Wcheck,Wnum,Wip,Wvote,Sgroup,Sseat,isnull(try_cast(Sseat as int),2147483647) as SseatSort from Works,Students where  Wnum=Snum and Wcid=" + Wcid + " and Wmid=" + Wmid + " and Sgrade=" + Sgrade + " and Sclass=" + Sclass + CircleOrderBy(sort);
 
             DataTable dt = DbHelperSQL.Query(mysql).Tables[0];
             return dt;
@@ -1647,10 +1670,10 @@ namespace LearnSite.DAL
         /// <param name="Wcid"></param>
         /// <param name="Wmid"></param>
         /// <returns>Wid,Sname,Wurl</returns>
-        public DataTable ShowCircleWorksNoPass(int Sgrade, int Sclass, int Wcid, int Wmid)
+        public DataTable ShowCircleWorksNoPass(int Sgrade, int Sclass, int Wcid, int Wmid, string sort)
         {
             //string mysql = "select distinct Wid,Sname,Wurl,Wcheck from Works,Students where  Wnum=Snum and Wcid=" + Wcid + " and Wmid=" + Wmid + " and Wnum in ( select Snum from Students where  Sgrade=" + Sgrade + " and Sclass=" + Sclass + ") order by Wid asc";
-            string mysql = "select distinct Wid,Sname,Wurl,Wcheck from Works,Students where Wpass=0 and Wcheck=0 and  Wnum=Snum and Wcid=" + Wcid + " and Wmid=" + Wmid + " and Sgrade=" + Sgrade + " and Sclass=" + Sclass + " order by Wid asc";
+            string mysql = "select distinct Wid,Sname,Wurl,Wcheck,Wnum,Wip,Wvote,Sgroup,Sseat,isnull(try_cast(Sseat as int),2147483647) as SseatSort from Works,Students where Wpass=0 and Wcheck=0 and  Wnum=Snum and Wcid=" + Wcid + " and Wmid=" + Wmid + " and Sgrade=" + Sgrade + " and Sclass=" + Sclass + CircleOrderBy(sort);
 
             DataTable dt = DbHelperSQL.Query(mysql).Tables[0];
             return dt;

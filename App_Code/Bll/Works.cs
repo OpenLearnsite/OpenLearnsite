@@ -802,22 +802,22 @@ namespace LearnSite.BLL
         /// <param name="Wcid"></param>
         /// <param name="Wmid"></param>
         /// <returns>Wid,Sname,Wurl</returns>
-        public DataTable ShowCircleWorksSelect(int Sgrade, int Sclass, int Wcid, int Wmid,int Wscore,bool Wnone)
+        public DataTable ShowCircleWorksSelect(int Sgrade, int Sclass, int Wcid, int Wmid,int Wscore,bool Wnone,string sort)
         {
             switch (Wscore)
             {
                 case 12:
-                    return dal.ShowCircleGood(Sgrade, Sclass, Wcid, Wmid);
+                    return dal.ShowCircleGood(Sgrade, Sclass, Wcid, Wmid, sort);
                 case 10:
-                    return dal.ShowCircleScore(Sgrade, Sclass, Wcid, Wmid,Wscore);
+                    return dal.ShowCircleScore(Sgrade, Sclass, Wcid, Wmid,Wscore, sort);
                 default:
                     if (Wnone)
                     {
-                        return dal.ShowCircleWorksNoPass(Sgrade, Sclass, Wcid, Wmid);
+                        return dal.ShowCircleWorksNoPass(Sgrade, Sclass, Wcid, Wmid, sort);
                     }
                     else
                     {
-                        return dal.ShowCircleWorks(Sgrade, Sclass, Wcid, Wmid);
+                        return dal.ShowCircleWorks(Sgrade, Sclass, Wcid, Wmid, sort);
                     }
             }
         }
@@ -831,7 +831,7 @@ namespace LearnSite.BLL
         /// <returns>Wid,Sname,Wurl</returns>
         public DataTable ShowCircleWorksNoPass(int Sgrade, int Sclass, int Wcid, int Wmid)
         {
-            return dal.ShowCircleWorksNoPass(Sgrade, Sclass, Wcid, Wmid);
+            return dal.ShowCircleWorksNoPass(Sgrade, Sclass, Wcid, Wmid, "0");
         }
         /// <summary>
         /// 查询本班本任务作品列表
@@ -843,7 +843,7 @@ namespace LearnSite.BLL
         /// <returns>Wid,Sname,Wurl</returns>
         public DataTable ShowCircleWorks(int Sgrade, int Sclass, int Wcid, int Wmid)
         {
-            return dal.ShowCircleWorks(Sgrade, Sclass, Wcid, Wmid);
+            return dal.ShowCircleWorks(Sgrade, Sclass, Wcid, Wmid, "0");
         }
         /// <summary>
         /// 查询本班本任务作品列表,flash专用
@@ -1316,7 +1316,7 @@ namespace LearnSite.BLL
         /// <returns>Wid,Sname,Wurl</returns>
         public DataTable ShowCircleGood(int Sgrade, int Sclass, int Wcid, int Wmid)
         {
-            return dal.ShowCircleGood(Sgrade, Sclass, Wcid, Wmid);
+            return dal.ShowCircleGood(Sgrade, Sclass, Wcid, Wmid, "0");
         }
         /// <summary>
         /// 给学生作品打分并评语
