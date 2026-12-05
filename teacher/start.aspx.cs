@@ -195,6 +195,8 @@ public partial class Teacher_start : System.Web.UI.Page
         // 学生顶栏入口：按班级保存（Room.Rpointgame / Rpointmine）
         CheckBoxPointGame.Checked = rmodel.Rpointgame;
         CheckBoxPointMine.Checked = rmodel.Rpointmine;
+        // 学案页右下角「我有问题」浮窗：按班级保存（Room.Rstuask）
+        CheckBoxStuAsk.Checked = rm.IsRstuask(Rgrade, Rclass);
         // 学生导航栏目位置：1=左侧悬浮，0=顶部（列不存在时按 0 处理）
         CheckBoxNavPos.Checked = (rm.GetRnavpos(Rgrade, Rclass) == 1);
 
@@ -1217,6 +1219,43 @@ public partial class Teacher_start : System.Web.UI.Page
         Labelcount.Text = "已经提交作品共" + i.ToString() + "位";
     }
 
+    // 座位卡「作业得分」的定位范围：当前选中课程 + 当前活动（ListMenu.Lxid），每次请求只解析一次
+    private int _seatScopeCid = -1;
+    private int _seatScopeMid = -1;
+    private int _seatScopeLtype = -1;
+
+    private void ResolveSeatScope()
+    {
+        if (_seatScopeCid >= 0)
+        {
+            return;
+        }
+        _seatScopeCid = 0;
+        _seatScopeMid = 0;
+        _seatScopeLtype = 0;
+        Int32.TryParse(DDLCid.SelectedValue, out _seatScopeCid);
+        if (DDLWorkActivity != null && !string.IsNullOrEmpty(DDLWorkActivity.SelectedValue))
+        {
+            int lidSel;
+            if (Int32.TryParse(DDLWorkActivity.SelectedValue, out lidSel) && lidSel > 0)
+            {
+                DataTable dtScope = LearnSite.DBUtility.DbHelperSQL.Query(
+                    "SELECT TOP 1 Lxid,Ltype FROM ListMenu WHERE Lid=" + lidSel).Tables[0];
+                if (dtScope.Rows.Count > 0)
+                {
+                    if (!DBNull.Value.Equals(dtScope.Rows[0]["Lxid"]))
+                    {
+                        _seatScopeMid = Convert.ToInt32(dtScope.Rows[0]["Lxid"]);
+                    }
+                    if (!DBNull.Value.Equals(dtScope.Rows[0]["Ltype"]))
+                    {
+                        _seatScopeLtype = Convert.ToInt32(dtScope.Rows[0]["Ltype"]);
+                    }
+                }
+            }
+        }
+    }
+
     protected void DLonline_ItemDataBound(object sender, DataListItemEventArgs e)
     {
         Color cr = Color.Silver;
@@ -1234,9 +1273,63 @@ public partial class Teacher_start : System.Web.UI.Page
             Label lbqnum = (Label)e.Item.FindControl("Labelqnum");
             string myqnum = lbqnum.Text;
             
-            // 查询学生作业得分（直接从Utility获取）
-            string sql = "SELECT TOP 1 Wscore FROM Works WHERE Wnum = '" + myqnum + "' AND Wscore > 0 ORDER BY Wid DESC";
-            int Wscore = LearnSite.DBUtility.DbHelperSQL.FindNum(sql);
+            // 查询作业得分：按当前选中的学案（课程）与活动定位，
+            // 保证座位卡显示的分数和点击跳转的页面都属于教师当前正在上的这节课
+            ResolveSeatScope();
+            int Wscore = 0;
+            string scoreJumpUrl = "";
+            if (_seatScopeLtype == 40 && _seatScopeMid > 0)
+            {
+                // 数据收集环节（Ltype=40）：提交记录在 QfData，点击打开该生的详细收集页
+                string qfSql = "SELECT TOP 1 Did,Dscore FROM QfData WHERE Qid=" + _seatScopeMid
+                    + " AND Dsnum='" + myqnum + "' ORDER BY Did DESC";
+                DataTable dtQf = LearnSite.DBUtility.DbHelperSQL.Query(qfSql).Tables[0];
+                if (dtQf.Rows.Count > 0)
+                {
+                    DataRow rowQf = dtQf.Rows[0];
+                    if (!DBNull.Value.Equals(rowQf["Dscore"]) && Convert.ToInt32(rowQf["Dscore"]) > 0)
+                    {
+                        Wscore = Convert.ToInt32(rowQf["Dscore"]);
+                    }
+                    scoreJumpUrl = ResolveUrl("~/teacher/qfdetail.aspx")
+                        + "?qid=" + _seatScopeMid + "&did=" + Convert.ToInt32(rowQf["Did"]);
+                }
+            }
+            else
+            {
+                string sql;
+                if (_seatScopeCid > 0 && _seatScopeMid > 0)
+                {
+                    sql = "SELECT TOP 1 Wid,Wscore,Wcid,Wmid,Wtype FROM Works WHERE Wnum = '" + myqnum
+                        + "' AND Wcid = " + _seatScopeCid + " AND Wmid = " + _seatScopeMid + " ORDER BY Wid DESC";
+                }
+                else if (_seatScopeCid > 0)
+                {
+                    sql = "SELECT TOP 1 Wid,Wscore,Wcid,Wmid,Wtype FROM Works WHERE Wnum = '" + myqnum
+                        + "' AND Wcid = " + _seatScopeCid + " ORDER BY Wid DESC";
+                }
+                else
+                {
+                    sql = "SELECT TOP 1 Wid,Wscore,Wcid,Wmid,Wtype FROM Works WHERE Wnum = '" + myqnum
+                        + "' ORDER BY Wid DESC";
+                }
+                DataTable dtScore = LearnSite.DBUtility.DbHelperSQL.Query(sql).Tables[0];
+                if (dtScore.Rows.Count > 0)
+                {
+                    DataRow rowScore = dtScore.Rows[0];
+                    Wscore = Convert.ToInt32(rowScore["Wscore"]);
+                    int jWcid = DBNull.Value.Equals(rowScore["Wcid"]) ? 0 : Convert.ToInt32(rowScore["Wcid"]);
+                    int jWmid = DBNull.Value.Equals(rowScore["Wmid"]) ? 0 : Convert.ToInt32(rowScore["Wmid"]);
+                    int jWgrade;
+                    int jWclass;
+                    if (!Int32.TryParse(DDLgrade.SelectedValue, out jWgrade)) { jWgrade = 0; }
+                    if (!Int32.TryParse(DDLclass.SelectedValue, out jWclass)) { jWclass = 0; }
+                    scoreJumpUrl = ResolveUrl("~/teacher/circleshow.aspx")
+                        + "?sg=" + jWgrade + "&sc=" + jWclass + "&ci=" + jWcid + "&mi=" + jWmid
+                        + "&ty=" + Server.UrlEncode(Convert.ToString(rowScore["Wtype"]))
+                        + "&wid=" + Convert.ToString(rowScore["Wid"]);
+                }
+            }
             
             // 设置作业得分显示
             Label lbwscore = (Label)e.Item.FindControl("LabelWscore");
@@ -1246,6 +1339,17 @@ public partial class Teacher_start : System.Web.UI.Page
                 // 颜色交给 css/theme/teacher/start-card.css：>0 深红(.ws) / 0 与未评 淡灰(.ws.z)
                 lbwscore.Text = "\U0001F58A" + Wscore.ToString();
                 lbwscore.CssClass = (Wscore > 0) ? "ws" : "ws z";
+                // 当前课程/活动下有作品时，点击得分直接打开该生这篇作品的展播页
+                if (scoreJumpUrl != "")
+                {
+                    lbwscore.CssClass = (Wscore > 0) ? "ws jump" : "ws z jump";
+                    lbwscore.ToolTip = (_seatScopeLtype == 40)
+                        ? "数据收集得分 " + Wscore + " 分，点击查看收集内容"
+                        : "作业得分 " + Wscore + " 分，点击查看这篇作品";
+                    // 另开新页面查看作品，保留当前座位布局页面不跳走
+                    lbwscore.Attributes["onclick"] = "event.stopPropagation();window.open('"
+                        + scoreJumpUrl + "','_blank');";
+                }
             }
             
             // 查询当前选中学案的最新作品评价状态
@@ -2838,6 +2942,16 @@ public partial class Teacher_start : System.Web.UI.Page
         // 更新website.xml中的游戏功能开关状态
         bool isGamesEnabled = CheckBoxGames.Checked;
         LearnSite.Common.XmlHelp.SetGames(isGamesEnabled.ToString().ToLower());
+    }
+
+    /// <summary>
+    /// 学生提问开关状态改变事件
+    /// </summary>
+    protected void CheckBoxStuAsk_CheckedChanged(object sender, EventArgs e)
+    {
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        new LearnSite.BLL.Room().UpdateRstuask(Rgrade, Rclass, CheckBoxStuAsk.Checked);
     }
 
     /// <summary>

@@ -98,6 +98,17 @@
             overflow-wrap: break-word;
             word-wrap: break-word;
         }
+        /* 未签到卡片学号：10 位学号在窄卡片里会溢出，缩小字号并保持单行、水平居中 */
+        .unlinenum {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            text-align: center;
+            font-size: 13px;
+            line-height: 1.2;
+            letter-spacing: -0.2px;
+            white-space: nowrap;
+        }
         /* 未签到卡片姓名：类名直接命中元素并加 !important，
            不依赖 .unlinegrid/.divunline 祖先链，避免被主题 .divunline .labelname(9px) 覆盖 */
         .unlinename {
@@ -435,6 +446,10 @@
             Text="游戏开关" AutoPostBack="True" 
             oncheckedchanged="CheckBoxGames_CheckedChanged" 
             ToolTip="提示：选中表示启用游戏功能，未选表示禁用游戏功能！" />
+        <anthem:CheckBox ID="CheckBoxStuAsk" runat="server" 
+            Text="问题提问" AutoPostBack="True" 
+            oncheckedchanged="CheckBoxStuAsk_CheckedChanged" 
+            ToolTip="提示：选中表示学生学案页右下角显示「我有问题」浮窗，未选表示隐藏该浮窗！" />
         <anthem:CheckBox ID="CheckBoxGroupChat" runat="server" 
             Text="小组讨论" AutoPostBack="True" 
             oncheckedchanged="CheckBoxGroupChat_CheckedChanged" 
@@ -480,7 +495,7 @@
                 HorizontalAlign="Center" CellSpacing="1">
                     <ItemTemplate>
                         <div class="divunline"> 
-                            <div><asp:Label ID="LabelNnum"  runat="server" Text='<%# Eval("Snum") %>' ></asp:Label></div>                                                  
+                            <div><asp:Label ID="LabelNnum" runat="server" Text='<%# Eval("Snum") %>' CssClass="unlinenum"></asp:Label></div>                                                  
                             <div><asp:Label ID="lbQname" runat="server" Text='<%# Eval("Sname") %>' CssClass="labelname unlinename"></asp:Label>                            
                              </div>  
                             <div>

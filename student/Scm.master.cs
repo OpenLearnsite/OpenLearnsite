@@ -89,12 +89,24 @@ public partial class Student_Scm : System.Web.UI.MasterPage
             chatIcon.Visible = groupChatEnabled;
         }
 
-        // 右下角「我有问题」浮窗：只有处于某个学案（cid/lid）时才显示
+        // 右下角「我有问题」浮窗：处于某个学案（cid/lid）且本班开启「问题提问」开关（Room.Rstuask）时才显示
         AskCid = ResolveAskCid();
+        bool stuAskEnabled = true;
+        if (cook.IsExist())
+        {
+            try
+            {
+                stuAskEnabled = new LearnSite.BLL.Room().IsRstuask(cook.Sgrade, cook.Sclass);
+            }
+            catch
+            {
+                stuAskEnabled = true;
+            }
+        }
         System.Web.UI.Control askIcon = FindControl("divAsk");
         if (askIcon != null)
         {
-            askIcon.Visible = (AskCid != "0");
+            askIcon.Visible = (AskCid != "0") && stuAskEnabled;
         }
     }
 

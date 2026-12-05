@@ -205,6 +205,7 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.37", Description = "按班级控制学生自行修改密码权限（Room.Rpwdedit）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/08-room-pwdedit.sql"); } },
             new MigrationEntry { Version = "1.9.4.38", Description = "新增学生提问表 StuAsk（学案「我有问题」与教师端回复）", Apply = UpdateGrade.UpdateTable1957 },
             new MigrationEntry { Version = "1.9.4.39", Description = "新增学生表现申请表 AttitudeApply（学生申请、教师确认加分）", Apply = UpdateGrade.UpdateTable1958 },
+            new MigrationEntry { Version = "1.9.4.40", Description = "按班级控制学案页「我有问题」浮窗（Room.Rstuask）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/09-room-stuask.sql"); } },
         };
 
         // ---------------------------------------------------------------

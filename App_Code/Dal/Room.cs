@@ -713,6 +713,48 @@ namespace LearnSite.DAL
         }
 
         /// <summary>
+        /// 更新Rstuask（学案页右下角「我有问题」浮窗开关，按班级）
+        /// </summary>
+        public void UpdateRstuask(int Rgrade, int Rclass, bool Rstuask)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("update Room set ");
+            strSql.Append("Rstuask=@Rstuask");
+            strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4),
+					new SqlParameter("@Rstuask", SqlDbType.Bit,1)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+            parameters[2].Value = Rstuask;
+
+            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
+
+        /// <summary>
+        /// 某班级是否显示学案页「我有问题」浮窗（无房间记录时默认显示）
+        /// </summary>
+        public bool IsRstuask(int Rgrade, int Rclass)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("select Rstuask from Room ");
+            strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4)};
+            parameters[0].Value = Rgrade;
+            parameters[1].Value = Rclass;
+
+            object value = DbHelperSQL.GetSingle(strSql.ToString(), parameters);
+            if (value == null || value == DBNull.Value)
+            {
+                return true;
+            }
+            return Convert.ToBoolean(value);
+        }
+
+        /// <summary>
         /// 教师推送栏目给学生：记录栏目Id并刷新推送时间，学生端轮询比对"栏目Id@推送时间"是否为新一次推送
         /// </summary>
         public void UpdateRlid(int Rgrade, int Rclass, int Rlid)

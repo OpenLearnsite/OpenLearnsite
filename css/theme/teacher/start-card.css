@@ -74,6 +74,9 @@ table[id*=DLonline] td { padding: 0 !important; vertical-align: top; }
 .scc-r3 .gs { font-size: 10.5px; font-weight: 600; color: #64748b; }
 .scc-r3 .ws { margin-left: auto; font-size: 11px; font-weight: 800; color: #b91c1c; }
 .scc-r3 .ws.z { color: #d5dbe4; }
+/* 有作品可查看时，得分可点击 */
+.scc-r3 .ws.jump { cursor: pointer; }
+.scc-r3 .ws.jump:hover { text-decoration: underline; }
 
 .divonline.empty {
     background: #f8fafc;

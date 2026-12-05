@@ -220,6 +220,22 @@ namespace LearnSite.BLL
         }
 
         /// <summary>
+        /// 按班级设置学案页右下角「我有问题」浮窗开关
+        /// </summary>
+        public void UpdateRstuask(int Rgrade, int Rclass, bool Rstuask)
+        {
+            dal.UpdateRstuask(Rgrade, Rclass, Rstuask);
+        }
+
+        /// <summary>
+        /// 某班级是否显示学案页「我有问题」浮窗（无房间记录时默认显示）
+        /// </summary>
+        public bool IsRstuask(int Rgrade, int Rclass)
+        {
+            return dal.IsRstuask(Rgrade, Rclass);
+        }
+
+        /// <summary>
         /// 教师推送栏目给学生（学生端轮询后统一跳转到该栏目）
         /// </summary>
         public void UpdateRlid(int Rgrade, int Rclass, int Rlid)
