@@ -1,12 +1,43 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
+using System.Text;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
 public partial class Teacher_workcheck : System.Web.UI.Page
 {
+    /// <summary>当前正在批阅的数据收集表 Qid（0 表示当前活动不是收集表）</summary>
+    private int _qfQid;
+
+    /// <summary>活动下拉里收集表项的取值前缀，例如 qf:12</summary>
+    private const string QfValuePrefix = "qf:";
+
+    /// <summary>当前选中的是不是数据收集表；是则返回其 Qid，否则返回 0</summary>
+    private int SelectedQfQid
+    {
+        get
+        {
+            string value = DDLmid.SelectedValue;
+            if (string.IsNullOrEmpty(value) || !value.StartsWith(QfValuePrefix, StringComparison.OrdinalIgnoreCase))
+                return 0;
+            int qid;
+            return int.TryParse(value.Substring(QfValuePrefix.Length), out qid) ? qid : 0;
+        }
+    }
+
+    /// <summary>当前选中的普通活动 Mid；收集表或无效值返回 0</summary>
+    private int SelectedMid
+    {
+        get
+        {
+            int mid;
+            return int.TryParse(DDLmid.SelectedValue, out mid) ? mid : 0;
+        }
+    }
+
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
@@ -48,16 +79,62 @@ public partial class Teacher_workcheck : System.Web.UI.Page
         string dcid = Request.QueryString["cid"].ToString();//直接url传递
         if (dcid != "")
         {
+            int cid = Int32.Parse(dcid);
             LearnSite.BLL.Mission bll = new LearnSite.BLL.Mission();
-            DDLmid.DataSource = bll.GetUploadMidMtitle(Int32.Parse(dcid));
+            DDLmid.DataSource = bll.GetUploadMidMtitle(cid);
             DDLmid.DataTextField = "Mstitle";
             DDLmid.DataValueField = "Mid";
             DDLmid.DataBind();
+            AppendQfTasks(cid);
+        }
+    }
+
+    /// <summary>
+    /// 把本学案的数据收集表追加到「活动选择」末尾，取值形如 qf:12。
+    /// 收集表不是 Mission（ListMenu.Ltype=40，Lxid=Qid），所以单独追加，不能混进 Mid。
+    /// </summary>
+    private void AppendQfTasks(int cid)
+    {
+        try
+        {
+            DataSet ds = new LearnSite.BLL.QfTask().GetListByCid(cid);
+            if (ds == null || ds.Tables.Count == 0)
+                return;
+
+            foreach (DataRow row in ds.Tables[0].Rows)
+            {
+                int qid;
+                if (!int.TryParse(Convert.ToString(row["Qid"]), out qid) || qid <= 0)
+                    continue;
+
+                string value = QfValuePrefix + qid;
+                bool exists = false;
+                foreach (ListItem item in DDLmid.Items)
+                {
+                    if (string.Equals(item.Value, value, StringComparison.OrdinalIgnoreCase))
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (exists)
+                    continue;
+
+                DDLmid.Items.Add(new ListItem(
+                    "📋 " + Convert.ToString(row["Qtitle"]) + "（数据收集表）", value));
+            }
+        }
+        catch
+        {
+            // 老库没有 QfTask 表时忽略，不影响作品批改
         }
     }
 
     private void ShowDoneWorks()
     {
+        if (SelectedQfQid > 0)
+            return;
+
         int Sgrade = Int32.Parse(Request.QueryString["grade"].ToString());
         int Sclass = Int32.Parse(DDLclass.SelectedValue);
         int Wmid = Int32.Parse(DDLmid.SelectedValue);
@@ -91,6 +168,15 @@ public partial class Teacher_workcheck : System.Web.UI.Page
     /// </summary>
     private void ShowWorks()
     {
+        // 数据收集表走独立的分支：作品表里没有它的提交记录
+        int qid = SelectedQfQid;
+        if (qid > 0)
+        {
+            ShowQfWorks(qid);
+            return;
+        }
+        ResetWorksMode();
+
         if (Request.QueryString["grade"] != null )
         {
             int Sgrade = Int32.Parse(Request.QueryString["grade"].ToString());
@@ -100,9 +186,9 @@ public partial class Teacher_workcheck : System.Web.UI.Page
             string myCid = Request.QueryString["cid"].ToString();//直接url传递
             if (myCid != "" )
             {
-                if (DDLmid.SelectedValue != "" && DDLmid.Items.Count > 0)
+                if (SelectedMid > 0 && DDLmid.Items.Count > 0)
                 {
-                    int Wmid = Int32.Parse(DDLmid.SelectedValue);
+                    int Wmid = SelectedMid;
                     LearnSite.BLL.Works wbll = new LearnSite.BLL.Works();
                     ShowDoneWorks(); //独立出来方便刷新                   
                     Labelcounts.Text = DataListworks.Items.Count.ToString();
@@ -352,6 +438,9 @@ public partial class Teacher_workcheck : System.Web.UI.Page
     }
     private void QuickSetScore(string ape)
     {
+        if (SelectedQfQid > 0)
+            return;
+
         if (Request.QueryString["grade"] != null )
         {
             if (Request.QueryString["cid"] != "")
@@ -484,6 +573,12 @@ public partial class Teacher_workcheck : System.Web.UI.Page
     }
     private void showGroup()
     {
+        if (SelectedQfQid > 0)
+        {
+            HLgroupplay.Visible = false;
+            return;
+        }
+
         int Ggrade = Int32.Parse(Request.QueryString["grade"].ToString());
         int Gclass = Int32.Parse(DDLclass.SelectedValue);
 
@@ -514,6 +609,9 @@ public partial class Teacher_workcheck : System.Web.UI.Page
     }
     protected void ImgBtnFlasherror_Click(object sender, EventArgs e)
     {
+        if (SelectedQfQid > 0)
+            return;
+
         int Sgrade = Int32.Parse(Request.QueryString["grade"].ToString());
         int Sclass = Int32.Parse(DDLclass.SelectedValue);
         string myCid = Request.QueryString["cid"].ToString();//直接url传递
@@ -565,5 +663,388 @@ public partial class Teacher_workcheck : System.Web.UI.Page
     {
         QuickSetScore("W");
         ShowDoneWorks();
+    }
+
+    // ══════════════ 数据收集表批阅 ══════════════
+    //
+    // 收集表的每份提交存在 QfData（Did 唯一），数据分口径与 qfdetail.aspx 完全一致：
+    //   A=10、B=8、C=6、D=4、E=2，-1 表示未打分。
+    // workcheck 里直接给出每生的 A–E 按钮；点姓名在新窗口打开 qfdetail 预览并按 A–E 打分。
+    // 「一键评A/B」只作用于本班尚未打分（Dscore 为空或 -1）的提交，已打分的不动。
+
+    /// <summary>切换到收集表批阅：列出本班该表的提交卡片</summary>
+    private void ShowQfWorks(int qid)
+    {
+        _qfQid = qid;
+
+        LearnSite.Model.QfTask task = null;
+        try
+        {
+            task = new LearnSite.BLL.QfTask().GetModel(qid);
+        }
+        catch
+        {
+            task = null;
+        }
+
+        if (task == null)
+        {
+            PanelWorks.Visible = false;
+            PanelQf.Visible = false;
+            Labelmsg.Text = "收集表不存在或已被删除。";
+            return;
+        }
+
+        int grade = 0;
+        int cls = 0;
+        Int32.TryParse(Request.QueryString["grade"], out grade);
+        Int32.TryParse(DDLclass.SelectedValue, out cls);
+
+        DataTable dt;
+        try
+        {
+            dt = new LearnSite.BLL.QfData().GetListByQid(qid, grade, cls).Tables[0];
+        }
+        catch
+        {
+            dt = new DataTable();
+        }
+
+        DataListQf.DataSource = dt;
+        DataListQf.DataBind();
+
+        PanelWorks.Visible = false;
+        PanelQf.Visible = true;
+        LitQfMsg.Text = "";
+
+        int scored = 0;
+        foreach (DataRow row in dt.Rows)
+        {
+            if (ToQfScore(row["Dscore"]) >= 0)
+                scored++;
+        }
+
+        LitQfHead.Text = "收集表：<b>" + HttpUtility.HtmlEncode(task.Qtitle) + "</b>　本班已提交 <b>"
+            + dt.Rows.Count + "</b> 条，已打分 <b>" + scored + "</b> 条"
+            + "<span class=\"ws-qf-note\">　点姓名在新窗口预览并按 A–E 打分；一键评A/B 只作用于本班未打分的提交。</span>";
+
+        Labelcounts.Text = dt.Rows.Count.ToString();
+        Labelmsg.Text = "等级分布：数据收集表按 A–E 打分（A=10、B=8、C=6、D=4、E=2）";
+
+        BtnCheck.Visible = false;
+        BtnA.Visible = false;
+        BtnB.Visible = false;
+        BtnCk.Visible = false;
+        BtnWp.Visible = false;
+        BtnQfA.Visible = true;
+        BtnQfB.Visible = true;
+        BtnQfCk.Visible = true;
+        BtnQfWp.Visible = true;
+        if (dt.Rows.Count > 0)
+        {
+            HLqfshow.Visible = true;
+            HLqfshow.NavigateUrl = "qfdetail.aspx?qid=" + qid + "&did=" + ToQfInt(dt.Rows[0]["Did"]);
+        }
+        else
+        {
+            HLqfshow.Visible = false;
+        }
+        BindQfMissing(qid, grade, cls);
+        HLautoplay.Visible = false;
+        HLgroupplay.Visible = false;
+        ImageType.Visible = false;
+        gradeDistContainer.Visible = false;
+        Session["ScoreDist"] = null;
+    }
+
+    /// <summary>切回普通作品批阅时恢复作品区与按钮</summary>
+    private void ResetWorksMode()
+    {
+        PanelWorks.Visible = true;
+        PanelQf.Visible = false;
+        BtnQfA.Visible = false;
+        BtnQfB.Visible = false;
+        BtnQfCk.Visible = false;
+        BtnQfWp.Visible = false;
+        HLqfshow.Visible = false;
+        BtnCheck.Visible = true;
+        BtnA.Visible = true;
+        BtnB.Visible = true;
+        BtnCk.Visible = true;
+        BtnWp.Visible = true;
+        gradeDistContainer.Visible = true;
+        ImageType.Visible = true;
+    }
+
+    /// <summary>收集表提交卡片：姓名链接到 qfdetail 预览页，并把当前等级点亮</summary>
+    protected void DataListQf_ItemDataBound(object sender, DataListItemEventArgs e)
+    {
+        if (e.Item.ItemType != ListItemType.Item && e.Item.ItemType != ListItemType.AlternatingItem)
+            return;
+
+        DataRowView drv = e.Item.DataItem as DataRowView;
+        if (drv == null)
+            return;
+
+        int did = ToQfInt(drv["Did"]);
+        HyperLink hl = e.Item.FindControl("HLqf") as HyperLink;
+        if (hl != null)
+        {
+            hl.NavigateUrl = "qfdetail.aspx?qid=" + _qfQid + "&did=" + did;
+        }
+
+        int score = ToQfScore(drv["Dscore"]);
+        Label ls = e.Item.FindControl("LqfScore") as Label;
+        if (ls != null)
+        {
+            ls.Text = score >= 0
+                ? LearnSite.BLL.QfData.ScoreGrade(score) + " · " + score + " 分"
+                : "未打分";
+            if (score < 0)
+                ls.CssClass += " none";
+        }
+
+        string on = "";
+        if (score == 10) on = "LqfA";
+        else if (score == 8) on = "LqfB";
+        else if (score == 6) on = "LqfC";
+        else if (score == 4) on = "LqfD";
+        else if (score == 2) on = "LqfE";
+
+        if (on.Length > 0)
+        {
+            LinkButton lb = e.Item.FindControl(on) as LinkButton;
+            if (lb != null)
+                lb.CssClass += " wscored-active";
+        }
+    }
+
+    /// <summary>单份提交打 A–E</summary>
+    protected void DataListQf_ItemCommand(object source, DataListCommandEventArgs e)
+    {
+        int qid = _qfQid > 0 ? _qfQid : SelectedQfQid;
+        int did = 0;
+        if (e.Item.ItemIndex >= 0 && e.Item.ItemIndex < DataListQf.DataKeys.Count)
+            Int32.TryParse(Convert.ToString(DataListQf.DataKeys[e.Item.ItemIndex]), out did);
+
+        int score;
+        switch (e.CommandName)
+        {
+            case "A": score = 10; break;
+            case "B": score = 8; break;
+            case "C": score = 6; break;
+            case "D": score = 4; break;
+            case "E": score = 2; break;
+            default: return;
+        }
+
+        if (did > 0 && new LearnSite.BLL.QfData().UpdateScore(did, score))
+        {
+            int dsid = 0;
+            Label l = e.Item.FindControl("LqfDsid") as Label;
+            if (l != null)
+                Int32.TryParse(l.Text, out dsid);
+            if (dsid > 0)
+                LearnSite.Common.PointEngine.SyncQfWorkScore(qid, dsid);
+        }
+
+        ShowQfWorks(qid);
+    }
+
+    protected void BtnQfA_Click(object sender, EventArgs e)
+    {
+        QuickSetQfScore(10);
+    }
+
+    protected void BtnQfB_Click(object sender, EventArgs e)
+    {
+        QuickSetQfScore(8);
+    }
+
+    protected void BtnQfCk_Click(object sender, EventArgs e)
+    {
+        QuickSetQfScore(0);
+    }
+
+    protected void BtnQfWp_Click(object sender, EventArgs e)
+    {
+        QuickClearQfScore();
+    }
+
+    /// <summary>把本班未打分的提交批量评为指定分数</summary>
+    private void QuickSetQfScore(int score)
+    {
+        int qid = SelectedQfQid;
+        if (qid <= 0)
+            return;
+
+        int grade = 0;
+        int cls = 0;
+        Int32.TryParse(Request.QueryString["grade"], out grade);
+        Int32.TryParse(DDLclass.SelectedValue, out cls);
+
+        DataTable dt;
+        try
+        {
+            dt = new LearnSite.BLL.QfData().GetListByQid(qid, grade, cls).Tables[0];
+        }
+        catch
+        {
+            return;
+        }
+
+        LearnSite.BLL.QfData bll = new LearnSite.BLL.QfData();
+        int changed = 0;
+        foreach (DataRow row in dt.Rows)
+        {
+            int did = ToQfInt(row["Did"]);
+            int dsid = ToQfInt(row["Dsid"]);
+            if (did <= 0 || ToQfScore(row["Dscore"]) >= 0)
+                continue;
+
+            if (bll.UpdateScore(did, score))
+            {
+                changed++;
+                if (dsid > 0)
+                    LearnSite.Common.PointEngine.SyncQfWorkScore(qid, dsid);
+            }
+        }
+
+        ShowQfWorks(qid);
+        LitQfMsg.Text = "<div class=\"ws-qf-msg\">已把本班 " + changed + " 条未打分提交评为 "
+            + LearnSite.BLL.QfData.ScoreGrade(score) + "。</div>";
+    }
+
+    /// <summary>把本班该收集表的所有提交退回未打分（Dscore 置空）</summary>
+    private void QuickClearQfScore()
+    {
+        int qid = SelectedQfQid;
+        if (qid <= 0)
+            return;
+
+        int grade = 0;
+        int cls = 0;
+        Int32.TryParse(Request.QueryString["grade"], out grade);
+        Int32.TryParse(DDLclass.SelectedValue, out cls);
+
+        DataTable dt;
+        try
+        {
+            dt = new LearnSite.BLL.QfData().GetListByQid(qid, grade, cls).Tables[0];
+        }
+        catch
+        {
+            return;
+        }
+
+        LearnSite.BLL.QfData bll = new LearnSite.BLL.QfData();
+        int changed = 0;
+        foreach (DataRow row in dt.Rows)
+        {
+            if (ToQfScore(row["Dscore"]) < 0)
+                continue;
+
+            int did = ToQfInt(row["Did"]);
+            int dsid = ToQfInt(row["Dsid"]);
+            if (did > 0 && bll.UpdateScore(did, -1))
+            {
+                changed++;
+                if (dsid > 0)
+                    LearnSite.Common.PointEngine.SyncQfWorkScore(qid, dsid);
+            }
+        }
+
+        ShowQfWorks(qid);
+        LitQfMsg.Text = "<div class=\"ws-qf-msg\">已把本班 " + changed + " 条提交退回未打分。</div>";
+    }
+
+    /// <summary>列出本班尚未提交该收集表的学生（黄底＝已签到未交，灰底＝今天未签到）</summary>
+    private void BindQfMissing(int qid, int grade, int cls)
+    {
+        LitQfMissing.Text = "";
+        if (cls <= 0)
+            return;
+
+        DataTable dt;
+        try
+        {
+            StringBuilder sql = new StringBuilder();
+            sql.Append("SELECT s.Snum, s.Sname, ");
+            sql.Append("CASE WHEN EXISTS(SELECT 1 FROM Signin q WHERE q.Qsid=s.Sid");
+            sql.Append(" AND q.Qyear=YEAR(GETDATE()) AND q.Qmonth=MONTH(GETDATE()) AND q.Qday=DAY(GETDATE()))");
+            sql.Append(" THEN 1 ELSE 0 END AS IsSigned ");
+            sql.Append("FROM Students s ");
+            sql.Append("WHERE NOT EXISTS(SELECT 1 FROM QfData d WHERE d.Qid=@qid AND d.Dsid=s.Sid) ");
+            sql.Append(" AND s.Sclass=@cls");
+            if (grade > 0)
+                sql.Append(" AND s.Sgrade=@grade");
+            sql.Append(" ORDER BY s.Snum");
+
+            SqlParameter[] ps;
+            if (grade > 0)
+            {
+                ps = new SqlParameter[] {
+                    new SqlParameter("@qid", qid),
+                    new SqlParameter("@cls", cls),
+                    new SqlParameter("@grade", grade) };
+            }
+            else
+            {
+                ps = new SqlParameter[] {
+                    new SqlParameter("@qid", qid),
+                    new SqlParameter("@cls", cls) };
+            }
+            dt = LearnSite.DBUtility.DbHelperSQL.Query(sql.ToString(), ps).Tables[0];
+        }
+        catch
+        {
+            return;
+        }
+
+        StringBuilder html = new StringBuilder();
+        html.Append("<div class=\"ws-nowork-section\">");
+        html.Append("<div class=\"ws-nowork-title\">未提交学生列表（").Append(dt.Rows.Count).Append(" 人）</div>");
+        html.Append("<div class=\"ws-nowork-grid\">");
+        if (dt.Rows.Count == 0)
+        {
+            html.Append("<span style=\"color:#94a3b8;font-size:12px;\">本班学生都已提交。</span>");
+        }
+        else
+        {
+            foreach (DataRow r in dt.Rows)
+            {
+                bool signed = ToQfInt(r["IsSigned"]) > 0;
+                html.Append("<span style=\"display:inline-block;border-radius:6px;padding:2px 8px;font-size:0.8rem;margin:2px;")
+                    .Append(signed ? "background:#fef3c7;border:1px solid #fde68a;color:#92400e;" : "background:#f1f5f9;border:1px solid #e2e8f0;color:#94a3b8;")
+                    .Append("\" title=\"").Append(signed ? "已签到，未提交" : "今天未签到").Append("\">")
+                    .Append(HttpUtility.HtmlEncode(Convert.ToString(r["Snum"]))).Append(' ')
+                    .Append(HttpUtility.HtmlEncode(Convert.ToString(r["Sname"])))
+                    .Append("</span>");
+            }
+        }
+        html.Append("</div></div>");
+        LitQfMissing.Text = html.ToString();
+    }
+
+    /// <summary>数据分：-1 表示未打分（不能复用 Int32.Parse，DBNull 会变 0 而误判成 F）</summary>
+    private static int ToQfScore(object value)
+    {
+        if (value == null || value == DBNull.Value)
+            return -1;
+
+        string raw = value.ToString().Trim();
+        if (raw.Length == 0)
+            return -1;
+
+        int parsed;
+        return int.TryParse(raw, out parsed) ? parsed : -1;
+    }
+
+    private static int ToQfInt(object value)
+    {
+        if (value == null)
+            return 0;
+        int parsed;
+        return int.TryParse(value.ToString(), out parsed) ? parsed : 0;
     }
 }

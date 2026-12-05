@@ -528,6 +528,10 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                             ma.ImageUrl = "~/images/gaugeon.png";
                             ma.NavigateUrl = "~/student/gauge.aspx?lid=" + Lid;
                             break;
+                        case "44"://Python常用库（按教师选择的库自动加载）
+                            ma.ImageUrl = "~/images/python.png";
+                            ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
+                            break;
                         case "99"://打字活动
                             ma.ImageUrl = "~/images/typing.png";
                             ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;

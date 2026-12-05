@@ -153,7 +153,7 @@ public partial class Teacher_newgraphedit : System.Web.UI.Page
         return ((v == null ? "" : v.Trim().ToLowerInvariant()) == "cartoon") ? 1 : 0;
     }
 
-    /// <summary>下拉值 → 学案级模式；空串 / cartoon = 跟随全局（存 NULL）</summary>
+    /// <summary>下拉值 → 学案级模式；空串 / cartoon = 跟随全局（存 NULL）；3 = 双向 + 自动加载扩展库</summary>
     private static int? ParseFlowgen(string v)
     {
         v = (v == null ? "" : v.Trim().ToLowerInvariant());
@@ -161,7 +161,7 @@ public partial class Teacher_newgraphedit : System.Web.UI.Page
         int m;
         if (!int.TryParse(v, out m)) { return null; }
         if (m < 0) { m = 0; }
-        if (m > 2) { m = 2; }
+        if (m > 3) { m = 3; }
         return m;
     }
 

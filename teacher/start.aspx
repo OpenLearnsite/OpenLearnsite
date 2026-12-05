@@ -12,6 +12,12 @@
             margin-bottom: 20px;
             line-height: 1.8;
         }
+        /* 学案列表用 float 排列，清除浮动让白色卡片高度包含复选框和图标 */
+        .startdiv::after {
+            content: "";
+            display: block;
+            clear: both;
+        }
         .startdiv select, .startdiv input[type="text"] {
             padding: 6px 12px;
             border: 1px solid #cbd5e1;

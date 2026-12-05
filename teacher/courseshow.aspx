@@ -165,6 +165,10 @@
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h4a3 3 0 0 1 3 3v2H9a2 2 0 0 0-2 2v2"></path><path d="M15 20h-4a3 3 0 0 1-3-3v-2h7a2 2 0 0 0 2-2v-2"></path><path d="M9 6h.01"></path><path d="M15 18h.01"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">Python编程</span><span class="course-show-tool-subtitle">代码 / 编写</span></span>
                     </asp:LinkButton>
+                    <asp:LinkButton ID="LinkBtnPyLib" runat="server" OnClick="LinkBtnPyLib_Click" CssClass="course-show-tool course-show-tool-python" title="Python常用库（选择加载 numpy / pandas / matplotlib / opencv / requests / BeautifulSoup）">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4-8 4-8-4 8-4z"></path><path d="M4 7v7l8 4 8-4V7"></path><path d="M4 12l8 4 8-4"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">Python常用库</span><span class="course-show-tool-subtitle">选择加载库</span></span>
+                    </asp:LinkButton>
                     <asp:LinkButton ID="LinkBtnConsole" runat="server" OnClick="LinkBtnConsole_Click" CssClass="course-show-tool course-show-tool-console" title="在线Python测评">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"></rect><path d="M7 8l3 3-3 3"></path><path d="M13 14h4"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">Python测评</span><span class="course-show-tool-subtitle">自动评测</span></span>

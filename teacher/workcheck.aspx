@@ -6,6 +6,15 @@
     <meta charset="utf-8" />
     <title>作品展示</title>
     <link rel="stylesheet" type="text/css" href="../css/theme/teacher/workcheck.css" />
+    <style>
+        /* 数据收集表提交卡片（与作品卡片同一套外观，仅补充少量文字样式） */
+        .ws-qf-head { padding: 10px 14px; margin-bottom: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 13px; color: #334155; line-height: 1.8; }
+        .ws-qf-note { color: #94a3b8; font-size: 12px; }
+        .ws-qf-meta { font-size: 11px; color: #64748b; line-height: 1.6; }
+        .ws-qf-score { font-size: 12px; font-weight: 800; color: #15803d; }
+        .ws-qf-score.none { color: #94a3b8; font-weight: 600; }
+        .ws-qf-msg { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; }
+    </style>
 </head>
 <body>
     <form id="form1" runat="server">
@@ -49,7 +58,7 @@
             </div>
 
             <!-- Grade Distribution Chart -->
-            <div class="ws-grade-dist-container" id="gradeDistContainer">
+            <div class="ws-grade-dist-container" id="gradeDistContainer" runat="server">
                 <div class="ws-grade-dist-title">等级分布</div>
                 <div class="ws-grade-dist-chart" id="gradeDistChart"></div>
                 <div class="ws-grade-dist-legend" id="gradeDistLegend"></div>
@@ -67,6 +76,20 @@
                     <asp:Button ID="BtnCheck" runat="server" Text="批量设为已评" OnClick="BtnCheck_Click"
                         ToolTip="将本班自动得分作品全部设置为已评"
                         CssClass="ws-btn ws-btn-warning" />
+                    <asp:Button ID="BtnQfA" runat="server" Text="收集表一键评A" OnClick="BtnQfA_Click"
+                        Visible="false" ToolTip="把本班该收集表尚未打分的提交全部评为 A（10 分），已打分的不变"
+                        CssClass="ws-btn ws-btn-primary" />
+                    <asp:Button ID="BtnQfB" runat="server" Text="收集表一键评B" OnClick="BtnQfB_Click"
+                        Visible="false" ToolTip="把本班该收集表尚未打分的提交全部评为 B（8 分），已打分的不变"
+                        CssClass="ws-btn ws-btn-primary" />
+                    <asp:Button ID="BtnQfCk" runat="server" Text="收集表一键已评" OnClick="BtnQfCk_Click"
+                        Visible="false" ToolTip="把本班该收集表尚未打分的提交统一评为 0 分（F），已打分的不变"
+                        CssClass="ws-btn ws-btn-success" />
+                    <asp:Button ID="BtnQfWp" runat="server" Text="收集表一键未评" OnClick="BtnQfWp_Click"
+                        Visible="false" ToolTip="把本班该收集表的分全部清空，退回未打分"
+                        CssClass="ws-btn ws-btn-neutral" />
+                    <asp:HyperLink ID="HLqfshow" runat="server" Target="_blank" Visible="false"
+                        ToolTip="在新窗口逐个预览本班收集表提交" CssClass="ws-btn ws-btn-info">个人展播</asp:HyperLink>
                     <asp:Button ID="BtnA" runat="server" Text="一键评A"
                         onclick="BtnA_Click" ToolTip="将本班该活动未评的作品，全部评为A"
                         CssClass="ws-btn ws-btn-primary" />
@@ -108,6 +131,9 @@
                 </div>
             </div>
         </div>
+
+        <!-- Works sections -->
+        <asp:Panel ID="PanelWorks" runat="server">
 
         <!-- Individual Works -->
         <div class="ws-section-title">个人作品</div>
@@ -217,6 +243,49 @@
                 </asp:DataList>
             </div>
         </div>
+        </asp:Panel>
+
+        <!-- 数据收集表提交 -->
+        <asp:Panel ID="PanelQf" runat="server" Visible="false">
+            <div class="ws-section-title">数据收集表提交</div>
+            <asp:Literal ID="LitQfMsg" runat="server" />
+            <div class="ws-qf-head"><asp:Literal ID="LitQfHead" runat="server" /></div>
+            <div class="ws-cards-grid">
+                <asp:DataList ID="DataListQf" runat="server" RepeatDirection="Horizontal"
+                    RepeatColumns="8" DataKeyField="Did" CellPadding="0" CellSpacing="0"
+                    onitemcommand="DataListQf_ItemCommand"
+                    onitemdatabound="DataListQf_ItemDataBound">
+                    <ItemStyle CssClass="m-1" />
+                    <ItemTemplate>
+                        <div class="divscore">
+                            <div>
+                                <asp:HyperLink ID="HLqf" runat="server" Text='<%# Eval("Dsname") %>'
+                                    Target="_blank" CssClass="workname"
+                                    ToolTip="在新窗口预览该生填写的内容并打分" />
+                            </div>
+                            <div class="ws-qf-meta">
+                                <%# Eval("Dsnum") %> · <%# Eval("Dclass") %>班
+                            </div>
+                            <div>
+                                <asp:Label ID="LqfScore" runat="server" CssClass="ws-qf-score" />
+                            </div>
+                            <div>
+                                <asp:LinkButton ID="LqfA" runat="server" CommandArgument="Did" CommandName="A" ToolTip="A：10 分" CssClass="wscored wscored-a">A</asp:LinkButton>
+                                &nbsp;<asp:LinkButton ID="LqfB" runat="server" CommandArgument="Did" CommandName="B" ToolTip="B：8 分" CssClass="wscored wscored-b">B</asp:LinkButton>
+                                &nbsp;<asp:LinkButton ID="LqfC" runat="server" CommandArgument="Did" CommandName="C" ToolTip="C：6 分" CssClass="wscored wscored-c">C</asp:LinkButton>
+                            </div>
+                            <div>
+                                <asp:LinkButton ID="LqfD" runat="server" CommandArgument="Did" CommandName="D" ToolTip="D：4 分" CssClass="wscored wscored-d">D</asp:LinkButton>
+                                &nbsp;<asp:LinkButton ID="LqfE" runat="server" CommandArgument="Did" CommandName="E" ToolTip="E：2 分" CssClass="wscored wscored-e">E</asp:LinkButton>
+                            </div>
+                            <asp:Label ID="LqfDid" runat="server" Text='<%# Eval("Did") %>' Visible="false" />
+                            <asp:Label ID="LqfDsid" runat="server" Text='<%# Eval("Dsid") %>' Visible="false" />
+                        </div>
+                    </ItemTemplate>
+                </asp:DataList>
+            </div>
+            <asp:Literal ID="LitQfMissing" runat="server" />
+        </asp:Panel>
 
         <!-- Refresh -->
         <div class="ws-refresh-note">

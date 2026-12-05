@@ -6,7 +6,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>信息科技教师网站</title>
-    <link href="~/css/theme/teacher/StyleSheet.css" runat="server" rel="stylesheet" type="text/css" />
+    <link href="~/css/theme/teacher/StyleSheet.css?v=20261201" runat="server" rel="stylesheet" type="text/css" />
     <link href="~/css/theme/shared/shadcn-b38ovusq4-baseline.css" runat="server" rel="stylesheet" type="text/css" />
     <asp:Literal ID="css1" runat="server" />
     <asp:Literal ID="css2" runat="server" />

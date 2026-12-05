@@ -1,5 +1,32 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-12-05
+
+### 新功能
+- **Python 常用库课堂活动（Ltype=44）**：教师端新增 `pylibadd.aspx`、`pylibedit.aspx`、`pylibshow.aspx`，可勾选 numpy、pandas、matplotlib、opencv-python、requests、beautifulsoup4 等库并维护起始代码与量规；学生端 `student/pythonlib.aspx` 使用 Pyodide 在浏览器内真实运行，按教师勾选的库自动预加载，支持保存作品、图表输出与返回学案。
+- **一键加载扩展库**：`flowchart/index.html` 新增「一键加载扩展库」，学生流程图页（Mflowgen=3）首次运行静默预加载；requests 通过 pyodide-http 接入浏览器网络。
+- **作品循环展播支持新互动作品**：`teacher/circleshow.aspx` 对 Python 常用库作品内嵌 `pyworkrun.aspx` 真实运行；流程图作品改从作品 XML 只读渲染（`flowview.aspx`），缩略图文件缺失也能展示，新流程图按学生界面显示图形库、画布与代码三栏。
+- **作品评分批量操作与未提交名单**：`teacher/workcheck.aspx`、`teacher/workshow.aspx` 增加「一键已评 / 一键未评」「个人展播」「未提交作品学生列表」，收集表同样支持批量标记。
+- **「加载库的流程图」选项**：学案新建/编辑的「代码 ⇄ 流程图」下拉新增第 3 项，学生端首次运行自动加载扩展库。
+
+### 问题修复
+- **学生 Python 作品保存后显示为编码串**：恢复作品时按 `Base64 + UrlEncode` 解码，已保存作品无需迁移即可正常显示代码。
+- **首次运行误报「运行步数超限」**：步数统计只计算用户代码行，不再把库导入计入，matplotlib 首次导入不再被误判为死循环。
+- **Python 运行界面遮挡与缺少返回入口**：输出面板改为分栏不再覆盖代码，工具栏固定在右上角，新增「关闭图表」直接回到编辑区。
+- **外站抓取被 CORS 拦截**：新增 `api/PyProxy.ashx` 白名单代理，requests 抓取百度等教学站点可正常返回，非白名单站点给出明确提示。
+- **学习页学案小方块溢出**：`.newkc` 尺寸与行高统一为 30×25；同时修复母版重复引入 CSS 导致旧缓存覆盖的问题。`.startdiv` 增加清除浮动，未学学案的复选框与图标回到白色卡片内。
+
+### 升级增强
+- `web.config` 增加 `.whl` 静态 MIME 映射，IIS 下 Pyodide 库文件可直接访问；`pyodide/` 补充 matplotlib、requests、beautifulsoup4 及依赖 wheel，全部支持离线加载。
+
+### 涉及文件
+- Python 常用库：`teacher/pylibadd.aspx(.cs)`、`teacher/pylibedit.aspx(.cs)`、`teacher/pylibshow.aspx(.cs)`、`student/pythonlib.aspx(.cs)`、`student/program.aspx.cs`、`student/Scm.master.cs`、`teacher/courseshow.aspx(.cs)`、`teacher/helper.aspx`
+- Pyodide 运行时：`flowchart/pyodide-loader.js`、`flowchart/index.html`、`api/PyProxy.ashx`、`pyodide/*.whl`、`web.config`
+- 展播与预览：`teacher/circleshow.aspx.cs`、`teacher/pyworkrun.aspx(.cs)`、`teacher/flowview.aspx(.cs)`
+- 流程图入口：`teacher/newgraphadd.aspx(.cs)`、`teacher/newgraphedit.aspx(.cs)`、`student/newflowchart.aspx.cs`
+- 评分与名单：`teacher/workcheck.aspx(.cs)`、`teacher/workshow.aspx(.cs)`
+- 样式与母版：`css/theme/teacher/StyleSheet.css`、`teacher/start.aspx`、`teacher/Teach.master(.cs)`
+
 ## 2026-11-27
 
 ### 新功能

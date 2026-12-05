@@ -666,7 +666,7 @@ table {border-collapse:collapse;}
     color: Black;
     background-color: #CFE4D0;
     font-weight: bold;
-    height: 16px;
+    height: 25px;
     width: 30px;
 }
 .newkc
@@ -675,8 +675,12 @@ table {border-collapse:collapse;}
     color: Black;
     background-color: #EBD3C5;
     font-weight: bold;
-    height: 16px;
-    width: 20px;
+    height: 25px;
+    line-height: 25px;
+    width: 30px;
+    text-align: center;
+    white-space: nowrap;
+    box-sizing: border-box;
 }
 .divgroupscore
 {

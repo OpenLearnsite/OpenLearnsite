@@ -156,7 +156,7 @@ public partial class Teacher_newgraphadd : System.Web.UI.Page
         return txt.Replace("\r\n", "\n").Replace("\r", "\n").TrimEnd();
     }
 
-    /// <summary>下拉值 → 学案级模式；空串 / cartoon = 跟随全局（存 NULL，不是 0）</summary>
+    /// <summary>下拉值 → 学案级模式；空串 / cartoon = 跟随全局（存 NULL，不是 0）；3 = 双向 + 自动加载扩展库</summary>
     private static int? ParseFlowgen(string v)
     {
         v = (v == null ? "" : v.Trim().ToLowerInvariant());
@@ -164,7 +164,7 @@ public partial class Teacher_newgraphadd : System.Web.UI.Page
         int m;
         if (!int.TryParse(v, out m)) { return null; }
         if (m < 0) { m = 0; }
-        if (m > 2) { m = 2; }
+        if (m > 3) { m = 3; }
         return m;
     }
 

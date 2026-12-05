@@ -125,6 +125,16 @@
                                 <span class="helper-tool-link__title">新流程图</span>
                             </div>
                         </a>
+                        <a href="../flowchart/index.html?loadlibs=1" target="_blank" class="helper-tool-link helper-tool-link--guided">
+                            <div class="helper-tool-link__content">
+                                <img src="../images/python.png" alt="" class="helper-tool-link__icon" />
+                                <span class="helper-tool-link__title">一键加载扩展库</span>
+                            </div>
+                            <div class="helper-tool-link__guide">
+                                <span class="helper-tool-link__badge">numpy / pandas / matplotlib / opencv / requests / BeautifulSoup</span>
+                                <span class="helper-tool-link__note">打开新流程图并自动加载科学计算与网页抓取库，首次约需十几秒；之后即可运行带这些库的 Python。</span>
+                            </div>
+                        </a>
                         <a href="../blockly/index.html" target="_blank" class="helper-tool-link">
                             <div class="helper-tool-link__content">
                                 <img src="../images/vote.png" alt="" class="helper-tool-link__icon" />
