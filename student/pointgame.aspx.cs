@@ -116,11 +116,48 @@ public partial class Student_pointgame : System.Web.UI.Page
         return "";
     }
 
-    /// <summary>按 GameList 配置生成游戏切换按钮；freeOnly 时只列出免积分游戏。</summary>
-    private string GamesHtml(bool freeOnly, out string firstSrc)
+    private const string DefaultGameTypes = "动作类;益智类;射击类;休闲类;体育类;冒险类";
+    private const string DefaultGameTypeMap = "sokoban=益智类;wuziqi=益智类;ztype=休闲类;fruitninja=休闲类;typing=休闲类;chess=益智类";
+
+    /// <summary>游戏类型列表（与教师端配置同一份）。</summary>
+    private static List<string> GameTypes()
+    {
+        List<string> list = new List<string>();
+        string cfg = LearnSite.Common.PointConfig.Str("GameTypes", DefaultGameTypes);
+        foreach (string part in (cfg == null ? "" : cfg).Split(';'))
+        {
+            string v = part.Trim();
+            if (v.Length == 0) { continue; }
+            bool dup = false;
+            for (int i = 0; i < list.Count; i++) { if (list[i] == v) { dup = true; break; } }
+            if (!dup) { list.Add(v); }
+        }
+        return list;
+    }
+
+    /// <summary>读取游戏的类型；未设置返回空串。</summary>
+    private static string GameTypeOf(string cfg, string key)
+    {
+        if (cfg == null || cfg.Length == 0 || key == null) { return ""; }
+        foreach (string part in cfg.Split(';'))
+        {
+            string[] kv = part.Split('=');
+            if (kv.Length < 2) { continue; }
+            if (!string.Equals(kv[0].Trim(), key.Trim(), StringComparison.OrdinalIgnoreCase)) { continue; }
+            return string.Join("=", kv, 1, kv.Length - 1).Trim();
+        }
+        return "";
+    }
+
+    /// <summary>按 GameList 配置生成游戏切换按钮和类型筛选条；freeOnly 时只列出免积分游戏。</summary>
+    private string GamesHtml(bool freeOnly, out string firstSrc, out string typeBar)
     {
         firstSrc = "";
+        typeBar = "";
         string cfg = pbll.GetTicketGames();
+        string typeMap = LearnSite.Common.PointConfig.Str("GameTypeMap", DefaultGameTypeMap);
+        List<string> types = GameTypes();
+        List<string> used = new List<string>();
         StringBuilder tabs = new StringBuilder();
         int n = 0;
         foreach (string part in (cfg == null ? "" : cfg).Split(';'))
@@ -133,16 +170,33 @@ public partial class Student_pointgame : System.Web.UI.Page
             if (freeOnly && !LearnSite.Common.PointEngine.GameFree(key)) { continue; }
             string url = GamePath(key);
             if (url.Length == 0) { continue; }
+            string gtype = GameTypeOf(typeMap, key);
             if (n == 0) { firstSrc = url; }
             tabs.Append("<button type=\"button\" class=\"pg-tab").Append(n == 0 ? " active" : "")
-                .Append("\" data-src=\"").Append(url).Append("\">")
+                .Append("\" data-src=\"").Append(url).Append("\" data-gtype=\"").Append(HttpUtility.HtmlEncode(gtype)).Append("\">")
                 .Append(HttpUtility.HtmlEncode(name)).Append("</button>");
+            if (gtype.Length > 0)
+            {
+                bool has = false;
+                for (int i = 0; i < used.Count; i++) { if (used[i] == gtype) { has = true; break; } }
+                if (!has) { used.Add(gtype); }
+            }
             n++;
         }
-        if (n == 0)
+
+        if (n > 0)
         {
-            firstSrc = "";
-            tabs.Append("");
+            StringBuilder tb = new StringBuilder();
+            tb.Append("<button type=\"button\" class=\"pg-tchip on\" data-type=\"\">全部</button>");
+            for (int i = 0; i < types.Count; i++)
+            {
+                bool has = false;
+                for (int j = 0; j < used.Count; j++) { if (used[j] == types[i]) { has = true; break; } }
+                if (!has) { continue; }
+                tb.Append("<button type=\"button\" class=\"pg-tchip\" data-type=\"").Append(HttpUtility.HtmlEncode(types[i]))
+                  .Append("\">").Append(HttpUtility.HtmlEncode(types[i])).Append("</button>");
+            }
+            typeBar = tb.ToString();
         }
         return tabs.ToString();
     }
@@ -212,10 +266,12 @@ public partial class Student_pointgame : System.Web.UI.Page
             }
 
             string firstSrc;
-            string tabs = GamesHtml(false, out firstSrc);
+            string typeBar;
+            string tabs = GamesHtml(false, out firstSrc, out typeBar);
             sb.Append("<div class=\"pg-card pg-game-card\" style=\"margin-top:12px;\">");
             sb.Append("<div class=\"pg-h\"><b><i style=\"background:#f59e0b\"></i>开始游戏</b>")
               .Append("<button type=\"button\" class=\"pg-btn blue\" id=\"gfs\" style=\"padding:6px 12px;font-size:11.5px;border:0;cursor:pointer;\">⛶ 全屏</button></div>");
+            sb.Append("<div class=\"pg-types\" id=\"gtypes\">").Append(typeBar).Append("</div>");
             sb.Append("<div class=\"pg-tabs\" id=\"gtabs\">").Append(tabs).Append("</div>");
             sb.Append("<div class=\"pg-frame\" id=\"gwrap\"><iframe id=\"gframe\" src=\"").Append(firstSrc)
               .Append("\" allowfullscreen></iframe></div>");
@@ -239,6 +295,16 @@ public partial class Student_pointgame : System.Web.UI.Page
                 + "for(var j=0;j<btns.length;j++)btns[j].className='pg-tab';"
                 + "this.className='pg-tab active';var u=this.getAttribute('data-src');"
                 + "if(f)f.src=u;};}"
+                + "var chips=document.querySelectorAll('#gtypes .pg-tchip');"
+                + "for(var c=0;c<chips.length;c++){chips[c].onclick=(function(chip){return function(){if(locked)return;"
+                + "var t=chip.getAttribute('data-type')||'';"
+                + "for(var q=0;q<chips.length;q++)chips[q].className='pg-tchip'+(chips[q]===chip?' on':'');"
+                + "var first=null;"
+                + "for(var j=0;j<btns.length;j++){var vis=(t===''||btns[j].getAttribute('data-gtype')===t);"
+                + "btns[j].style.display=vis?'':'none';if(vis&&!first)first=btns[j];}"
+                + "if(first){for(var k=0;k<btns.length;k++)btns[k].className='pg-tab';"
+                + "first.className='pg-tab active';if(f)f.src=first.getAttribute('data-src');}"
+                + "};})(chips[c]);}"
                 + "var fs=document.getElementById('gfs');"
                 + "if(fs)fs.onclick=function(){if(document.fullscreenElement){document.exitFullscreen();}"
                 + "else if(wrap&&wrap.requestFullscreen){wrap.requestFullscreen();}};"
@@ -254,10 +320,12 @@ public partial class Student_pointgame : System.Web.UI.Page
         else if (HasFreeGame())
         {
             string firstSrc;
-            string tabs = GamesHtml(true, out firstSrc);
+            string typeBar;
+            string tabs = GamesHtml(true, out firstSrc, out typeBar);
             sb.Append("<div class=\"pg-card pg-game-card\">");
             sb.Append("<div class=\"pg-h\"><b><i style=\"background:#22c55e\"></i>免积分游戏</b>")
               .Append("<button type=\"button\" class=\"pg-btn blue\" id=\"gfs\" style=\"padding:6px 12px;font-size:11.5px;border:0;cursor:pointer;\">⛶ 全屏</button></div>");
+            sb.Append("<div class=\"pg-types\" id=\"gtypes\">").Append(typeBar).Append("</div>");
             sb.Append("<div class=\"pg-tabs\" id=\"gtabs\">").Append(tabs).Append("</div>");
             sb.Append("<div class=\"pg-frame\" id=\"gwrap\"><iframe id=\"gframe\" src=\"").Append(firstSrc)
               .Append("\" allowfullscreen></iframe></div>");
@@ -269,6 +337,16 @@ public partial class Student_pointgame : System.Web.UI.Page
                 + "for(var i=0;i<btns.length;i++){btns[i].onclick=function(){"
                 + "for(var j=0;j<btns.length;j++)btns[j].className='pg-tab';"
                 + "this.className='pg-tab active';if(f)f.src=this.getAttribute('data-src');};}"
+                + "var chips=document.querySelectorAll('#gtypes .pg-tchip');"
+                + "for(var c=0;c<chips.length;c++){chips[c].onclick=(function(chip){return function(){"
+                + "var t=chip.getAttribute('data-type')||'';"
+                + "for(var q=0;q<chips.length;q++)chips[q].className='pg-tchip'+(chips[q]===chip?' on':'');"
+                + "var first=null;"
+                + "for(var j=0;j<btns.length;j++){var vis=(t===''||btns[j].getAttribute('data-gtype')===t);"
+                + "btns[j].style.display=vis?'':'none';if(vis&&!first)first=btns[j];}"
+                + "if(first){for(var k=0;k<btns.length;k++)btns[k].className='pg-tab';"
+                + "first.className='pg-tab active';if(f)f.src=first.getAttribute('data-src');}"
+                + "};})(chips[c]);}"
                 + "var fs=document.getElementById('gfs');"
                 + "if(fs)fs.onclick=function(){if(document.fullscreenElement){document.exitFullscreen();}"
                 + "else if(wrap&&wrap.requestFullscreen){wrap.requestFullscreen();}};"

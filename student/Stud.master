@@ -13,7 +13,12 @@
     <script type="text/javascript">
         function showShare() {
             var urlat = "../student/groupshare.aspx";
-            TINY.box.show({ iframe: urlat, boxid: 'frameless', width: 600, height: 400, fixed: false, maskopacity: 60, close: true })
+            // 自适应视口：最大 1200×800，小屏按视口留 20px 边距
+            var vw = window.innerWidth || document.documentElement.clientWidth;
+            var vh = window.innerHeight || document.documentElement.clientHeight;
+            var bw = Math.max(320, Math.min(1200, vw - 40));
+            var bh = Math.max(300, Math.min(800, vh - 40));
+            TINY.box.show({ iframe: urlat, boxid: 'frameless', width: bw, height: bh, fixed: false, maskopacity: 60, close: true })
         }
 
         function showChat() {
@@ -170,6 +175,15 @@
                     border: 1px solid rgba(245,158,11,0.3);
                 }
                 .stud-coin-mobile strong { color: #fbbf24; font-size: 1rem; }
+                /* 学习通知未读红点 */
+                .notice-dot {
+                    position: absolute; top: 5px; right: 3px;
+                    width: 9px; height: 9px; border-radius: 50%;
+                    background: #ef4444; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+                    display: none; pointer-events: none;
+                }
+                .stud-mobile-link.stud-notice-link { position: relative; }
+                .stud-mobile-link.stud-notice-link .notice-dot { top: 50%; right: 14px; margin-top: -4px; }
             </style>
             <header class="stud-topbar">
                 <div class="stud-topbar-inner">
@@ -181,18 +195,19 @@
                     </a>
                     
                     <nav class="stud-topbar-nav">
-                        <a href="../student/mycourse.aspx" class="stud-topbar-link">我的学案</a>
+                        <a href="../student/myinfo.aspx" class="stud-topbar-link">学习首页</a>
+                        <a href="../student/mynotice.aspx" class="stud-topbar-link stud-notice-link">学习通知<span class="notice-dot" style="display:none;"></span></a>
+                        <a href="../student/mylesson.aspx" class="stud-topbar-link">已学学案</a>
                         <a href="../student/mywork.aspx" class="stud-topbar-link">我的作品</a>
-                        <a href="../student/mynewexam.aspx" class="stud-topbar-link">课堂测验</a>
-                        <a href="../student/mygauge.aspx" class="stud-topbar-link">学习评价</a>
                         <asp:HyperLink ID="hlTyping" runat="server" NavigateUrl="~/student/typeraloud.aspx" CssClass="stud-topbar-link">打字宝典</asp:HyperLink>
                         <asp:HyperLink ID="hlSummary" runat="server" NavigateUrl="~/student/summary.aspx" CssClass="stud-topbar-link">学习汇总</asp:HyperLink>
                         <asp:HyperLink ID="hlHonors" runat="server" NavigateUrl="~/student/myhonors.aspx" CssClass="stud-topbar-link">我的荣誉</asp:HyperLink>
                         <asp:HyperLink ID="hlLeader" runat="server" NavigateUrl="~/student/leadercheck.aspx" CssClass="stud-topbar-link" Visible="false">组长检查</asp:HyperLink>
                         <a href="../student/myfile.aspx" class="stud-topbar-link">在线资源</a>
-                        <a onclick="showShare()" class="stud-topbar-link" style="cursor:pointer;">我的网盘</a>
+                        <a runat="server" id="hlShare" onclick="showShare()" class="stud-topbar-link" style="cursor:pointer;">我的网盘</a>
                         <a href="../student/examlist.aspx" class="stud-topbar-link">检测练习</a>
                         <asp:HyperLink ID="hlPointGame" runat="server" NavigateUrl="~/student/pointgame.aspx" CssClass="stud-topbar-link">游戏中心</asp:HyperLink>
+                        <a href="../student/myprofile.aspx" class="stud-topbar-link">我的资料</a>
                         <asp:Literal ID="LitPointCapsule" runat="server" />
                         <div class="stud-topbar-sep"></div>
                         <a href="../student/myinfo.aspx?action=logout" class="stud-topbar-logout">
@@ -206,18 +221,19 @@
                     </button>
 
                     <div id="studMobileMenu" class="stud-mobile-menu">
-                        <a href="../student/mycourse.aspx" class="stud-mobile-link">我的学案</a>
+                        <a href="../student/myinfo.aspx" class="stud-mobile-link">学习首页</a>
+                        <a href="../student/mynotice.aspx" class="stud-mobile-link stud-notice-link">学习通知<span class="notice-dot" style="display:none;"></span></a>
+                        <a href="../student/mylesson.aspx" class="stud-mobile-link">已学学案</a>
                         <a href="../student/mywork.aspx" class="stud-mobile-link">我的作品</a>
-                        <a href="../student/mynewexam.aspx" class="stud-mobile-link">课堂测验</a>
-                        <a href="../student/mygauge.aspx" class="stud-mobile-link">学习评价</a>
                         <asp:HyperLink ID="hlTypingMobile" runat="server" NavigateUrl="~/student/typeraloud.aspx" CssClass="stud-mobile-link">打字宝典</asp:HyperLink>
                         <asp:HyperLink ID="hlSummaryMobile" runat="server" NavigateUrl="~/student/summary.aspx" CssClass="stud-mobile-link">学习汇总</asp:HyperLink>
                         <asp:HyperLink ID="hlHonorsMobile" runat="server" NavigateUrl="~/student/myhonors.aspx" CssClass="stud-mobile-link">我的荣誉</asp:HyperLink>
                         <asp:HyperLink ID="hlLeaderMobile" runat="server" NavigateUrl="~/student/leadercheck.aspx" CssClass="stud-mobile-link" Visible="false">组长检查</asp:HyperLink>
                         <a href="../student/myfile.aspx" class="stud-mobile-link">在线资源</a>
-                        <a onclick="showShare()" class="stud-mobile-link" style="cursor:pointer;">我的网盘</a>
+                        <a runat="server" id="hlShareMobile" onclick="showShare()" class="stud-mobile-link" style="cursor:pointer;">我的网盘</a>
                         <a href="../student/examlist.aspx" class="stud-mobile-link">检测练习</a>
                         <asp:HyperLink ID="hlPointGameMobile" runat="server" NavigateUrl="~/student/pointgame.aspx" CssClass="stud-mobile-link">游戏中心</asp:HyperLink>
+                        <a href="../student/myprofile.aspx" class="stud-mobile-link">我的资料</a>
                         <asp:Literal ID="LitPointCapsuleMobile" runat="server" />
                         <div class="stud-mobile-sep"></div>
                         <a href="../student/myinfo.aspx?action=logout" class="stud-mobile-link" style="color:#fca5a5 !important;">退出登录</a>
@@ -241,6 +257,11 @@
         <div id="divGroupChat" class="chatimg"  onclick="showChat()"  title="小组在线聊天" runat="server" ></div>
 		<div class="robotimg aichat-launcher" title="AI 助手" ></div>
 		<script src="../js/aichat.js" type="text/javascript"></script>
+
+        <%-- 学习通知：红点 + 有新通知自动弹窗（必须点「知道了」） --%>
+        <script src="../js/lesson-notice.js?v=3" type="text/javascript"></script>
+        <%-- 活动计时：学生端全局悬浮倒计时 --%>
+        <script src="../js/lesson-timer.js?v=2" type="text/javascript"></script>
 
     </form>
 </body>

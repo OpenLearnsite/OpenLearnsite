@@ -120,6 +120,33 @@ namespace LearnSite.Common
             return SavedAt(ReadHit(qid, qcid, H5StorePrefix, H5RootName, H5FileName));
         }
 
+        /// <summary>学生收集页的文件相对路径（如 store/12/qf5.html），未上传返回空串</summary>
+        public static string H5RelativePath(int qid, int qcid)
+        {
+            if (!H5Exists(qid, qcid))
+                return "";
+            return WebRelativePath(ReadHit(qid, qcid, H5StorePrefix, H5RootName, H5FileName));
+        }
+
+        /// <summary>大屏模板的文件相对路径（如 store/12/qftpl5.html），未上传返回空串</summary>
+        public static string DashRelativePath(int qid, int qcid)
+        {
+            if (!DashExists(qid, qcid))
+                return "";
+            return WebRelativePath(ReadHit(qid, qcid, DashStorePrefix, DashRootName, DashFileName));
+        }
+
+        /// <summary>物理路径转站点相对路径，用于页面显示</summary>
+        private static string WebRelativePath(string physicalPath)
+        {
+            string root = WebRoot();
+            if (!root.EndsWith("\\") && !root.EndsWith("/"))
+                root += "\\";
+            if (physicalPath.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                return physicalPath.Substring(root.Length).Replace('\\', '/');
+            return physicalPath.Replace('\\', '/');
+        }
+
         private static string SavedAt(string path)
         {
             if (string.IsNullOrEmpty(path) || !File.Exists(path))

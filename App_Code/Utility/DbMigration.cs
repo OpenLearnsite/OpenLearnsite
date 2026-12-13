@@ -206,6 +206,12 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.38", Description = "新增学生提问表 StuAsk（学案「我有问题」与教师端回复）", Apply = UpdateGrade.UpdateTable1957 },
             new MigrationEntry { Version = "1.9.4.39", Description = "新增学生表现申请表 AttitudeApply（学生申请、教师确认加分）", Apply = UpdateGrade.UpdateTable1958 },
             new MigrationEntry { Version = "1.9.4.40", Description = "按班级控制学案页「我有问题」浮窗（Room.Rstuask）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/09-room-stuask.sql"); } },
+            new MigrationEntry { Version = "1.9.4.41", Description = "8 个「全局类」开关下沉到班级：课前检查/游戏/小组讨论/AI助手/学生面板/打字宝典/学习汇总/荣誉榜（Room 新列，NULL 回落 website.xml）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/10-room-global-switches.sql"); } },
+            new MigrationEntry { Version = "1.9.4.42", Description = "20 个上课页开关默认全部关闭：Room 相关列补齐 0、历史默认为开的 5 列归零、列默认约束改为 0", Apply = () => { SqlScriptRunner.Run("sql/upgrade/11-room-switches-default-off.sql"); } },
+            new MigrationEntry { Version = "1.9.4.43", Description = "新增上课页「已学显分」开关（Room.Rshowscore，默认关闭）：myinfo 已学学案的学习进度显示分值", Apply = () => { SqlScriptRunner.Run("sql/upgrade/12-room-showscore.sql"); } },
+            new MigrationEntry { Version = "1.9.4.44", Description = "新增学习通知表 Notice/NoticeTarget（教师发布、学生查看已读、教师撤回）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/13-notice.sql"); } },
+            new MigrationEntry { Version = "1.9.4.45", Description = "新增活动计时表 ActivityTimer（教师发起、全班学生跨页面倒计时、暂停继续）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/14-activitytimer.sql"); } },
+            new MigrationEntry { Version = "1.9.4.46", Description = "学习通知新增标题与悬浮显示（Notice.Ntitle/Nfloat/Nfpos/Nstop）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/15-notice-float.sql"); } },
         };
 
         // ---------------------------------------------------------------

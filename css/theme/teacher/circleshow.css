@@ -54,6 +54,24 @@ body.circle-page {
             justify-content: space-between;
         }
 
+        /* 评分等级 G/A/B/C/D/E/O：强制排在同一行，不随筛选栏换行 */
+        .circle-scorelist {
+            display: inline-flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            width: auto;
+            white-space: nowrap;
+        }
+
+        .circle-scorelist input[type="radio"] {
+            margin: 0 0.2rem 0 0;
+        }
+
+        .circle-scorelist label {
+            margin-right: 0.85rem;
+            cursor: pointer;
+        }
+
         .circle-btn {
             display: inline-flex;
             align-items: center;

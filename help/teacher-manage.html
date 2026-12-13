@@ -53,12 +53,12 @@
     <b>目录</b>
     <a href="#position">一、页面定位</a>
     <a href="#blocks">二、四个区块总览</a>
-    <a href="#roster-top">三、名册展开与筛选</a>
+    <a href="#roster-top">三、名册页面与筛选</a>
     <a href="#roster-table">四、名册表逐列说明</a>
     <a href="#row-ops">五、行内操作详解</a>
     <a href="#data-card">六、数据管理卡</a>
     <a href="#group-card">七、分组与权限设置卡</a>
-    <a href="#links">八、三个跳转区块</a>
+    <a href="#links">八、四个跳转区块</a>
     <a href="#flow">九、典型流程与常见问题</a>
     <a href="#pages">十、本章页面</a>
 </nav>
@@ -69,7 +69,7 @@
         <thead><tr><th>项</th><th>内容</th></tr></thead>
         <tbody>
             <tr><td>适用角色</td><td>教师</td></tr>
-            <tr><td>入口</td><td>教师平台 → 左侧菜单「管理」→ <code>teacher/teachermanage.aspx</code>（页面标题「课堂管理中心」）；访问 <code>teacher/student.aspx</code> 会自动跳转到本页</td></tr>
+            <tr><td>入口</td><td>教师平台 → 左侧菜单「管理」→ <code>teacher/teachermanage.aspx</code>（页面标题「课堂管理中心」）；「学生名册与权限」在独立页面 <code>teacher/student.aspx</code>，从本页第一区块入口进入</td></tr>
             <tr><td>前置条件</td><td>已登录教师账号；该教师已在「班级 / 我的班级」里有任教班级（否则年级 / 班级下拉为空，名册无从筛选）</td></tr>
             <tr><td>关联功能</td><td>学生档案、新增、删除、恢复、批量导入见 <a href="02-teacher.html">02-teacher.html</a> 第 9 章；上课、签到、班级评价见 <a href="teacher-start.html">teacher-start.html</a>；检测与题库见 <a href="teacher-exam.html">teacher-exam.html</a></td></tr>
         </tbody>
@@ -81,7 +81,7 @@
         <li><b>课中</b>：点姓名看档案、重置单个学生密码、当场调分组 / 组长、签到查看。</li>
         <li><b>课后</b>：导出学生信息、恢复误删学生、看学习统计与表现评价。</li>
     </ul>
-    <p>唯一在<b>本页内直接操作</b>的是第一区块「学生名册与权限」（三、四、五、六、七节）；其余三个区块是<b>跳转入口</b>（第八节）。</p>
+    <p>本页四个区块都是<b>跳转入口</b>（第八节）；其中第一区块「学生名册与权限」进入独立页面 <code>teacher/student.aspx</code>，名册内的操作见第三～七节。</p>
 </section>
 
 <section id="blocks">
@@ -89,7 +89,7 @@
     <table>
         <thead><tr><th>区块</th><th>角标</th><th>类型</th><th>一句话作用</th></tr></thead>
         <tbody>
-            <tr><td>学生名册与权限</td><td>Roster</td><td><b>本页内嵌</b></td><td>展开本班名册，做浏览、密码、分组与资料权限设置</td></tr>
+            <tr><td>学生名册与权限</td><td>Roster</td><td>跳转入口（1 个）</td><td>进入 <code>student.aspx</code>，浏览名册、重置密码、分组与资料权限设置</td></tr>
             <tr><td>学生工具</td><td>Student</td><td>跳转入口（4 个）</td><td>表现评价 / 学习统计 / 期末总评 / 荣誉榜设置</td></tr>
             <tr><td>教学管理</td><td>Teaching</td><td>跳转入口（6 个）</td><td>登记查看 / 签到查看 / 课前检查 / 课表管理 / 评分设置 / 聊天服务管理</td></tr>
             <tr><td>系统管理</td><td>System</td><td>跳转入口（2 个）</td><td>机器名 IP 对应表 / 极域班级模型</td></tr>
@@ -98,13 +98,13 @@
 </section>
 
 <section id="roster-top">
-    <h2>三、学生名册与权限（展开与筛选）</h2>
-    <p>该区块<b>默认收起</b>，点右上角「<b>展开名册</b>」后展开内容，按钮文字变为「<b>收起名册</b>」。</p>
+    <h2>三、学生名册与权限（独立页面与筛选）</h2>
+    <p>该功能已迁移到独立页面 <a href="../teacher/student.aspx">student.aspx</a>：在课堂管理中心点第一区块的「学生名册与权限」入口进入，页面右上角「返回管理中心」可回到 teachermanage.aspx。</p>
     <ul>
-        <li><b>展开状态会被记住</b>：状态存在浏览器 <code>localStorage</code>（键 <code>teachermanage.studentpanel.open</code>），下次打开本页按上次的状态显示。</li>
-        <li><b>带参数进来会自动展开</b>：地址带 <code>?sgrade=</code> 或 <code>?sclass=</code> 任一参数时，无论上次是否收起，都会自动展开（用于从别的页面「带班级跳进来」的场景）。</li>
+        <li><b>带参数直达</b>：地址带 <code>?sgrade=</code> 或 <code>?sclass=</code> 时，进入页面会自动选中对应年级 / 班级（用于从别的页面「带班级跳进来」的场景）。</li>
+        <li><b>顶栏筛选</b>：年级、班级两个下拉都是 AutoPostBack，切换后立即刷新名册、分组上限与权限勾选状态。</li>
     </ul>
-    <p>展开后顶部是筛选栏：</p>
+    <p>页面顶部是筛选栏：</p>
     <table>
         <thead><tr><th>控件</th><th>说明</th></tr></thead>
         <tbody>
@@ -204,8 +204,8 @@
 </section>
 
 <section id="links">
-    <h2>八、三个跳转区块</h2>
-    <p>「学生名册与权限」之外的三块都是入口卡片，点击后<b>离开本页</b>跳转到对应功能：</p>
+    <h2>八、四个跳转区块</h2>
+    <p>四块都是入口卡片，点击后<b>离开本页</b>跳转到对应功能；第一块「学生名册与权限」进入独立页面 <a href="../teacher/student.aspx">student.aspx</a>，其余三块如下：</p>
 
     <h3>学生工具（Student）</h3>
     <table>
@@ -247,14 +247,14 @@
     <h3>9.1 三个常见流程</h3>
     <p><b>A. 新班开局：建名册 → 分组 → 设权限</b></p>
     <ol>
-        <li>左侧「管理」进入本页 → 展开「学生名册与权限」。</li>
+        <li>左侧「管理」进入本页 → 点「学生名册与权限」入口进入名册页。</li>
         <li>选好<b>年级 / 班级</b>；学生不够就先「+ 添加学生」逐个补（批量导入在管理员端，见 <a href="02-teacher.html">02-teacher.html</a> 9.9）。</li>
         <li>设「单组人数上限」→ 点「进行分组」进入分组管理；或直接在名册里逐人点「分组」任命组长。</li>
         <li>按需勾选「允许自行注册」与资料修改权限四项。</li>
     </ol>
     <p><b>B. 课中应急：看档案 / 重置密码</b></p>
     <ol>
-        <li>展开名册，选好班级（或用 <code>?sgrade=&amp;sclass=</code> 直达）。</li>
+        <li>进入「学生名册与权限」页，选好班级（或用 <code>?sgrade=&amp;sclass=</code> 直达）。</li>
         <li>校长 / 学生报名字时，点<b>姓名</b>弹窗看档案，或点<b>小组号</b>调整分组。</li>
         <li>学生忘了密码，点该行「重置」，把弹窗里的<b>随机新密码</b>告诉学生。</li>
     </ol>
@@ -268,7 +268,7 @@
     <table>
         <thead><tr><th>现象</th><th>可能原因</th><th>处理</th></tr></thead>
         <tbody>
-            <tr><td>打开「管理」看不到学生名册内容</td><td>名册区块默认<b>收起</b></td><td>点右上角「展开名册」</td></tr>
+            <tr><td>找不到学生名册在哪里</td><td>名册已独立成页</td><td>在「课堂管理中心」点「学生名册与权限」入口，或直接访问 <code>teacher/student.aspx</code></td></tr>
             <tr><td>年级 / 班级下拉是空的</td><td>该教师在本页对应的班级里没有任教班级</td><td>先由管理员 / 教师端配置任教班级后再来</td></tr>
             <tr><td>点了「+ 添加学生」没反应</td><td>年级或班级<b>未选定</b></td><td>先选好年级与班级再点</td></tr>
             <tr><td>「重置」后学生说密码不对</td><td>「重置」给的是<b>随机 2 位</b>新密码，非 <code>12345</code></td><td>以弹窗「你的新密码是：XX」为准；要统一密码请用「初始化本班」</td></tr>
@@ -286,8 +286,8 @@
     <table>
         <thead><tr><th>页面</th><th>作用</th></tr></thead>
         <tbody>
-            <tr><td><code>teacher/teachermanage.aspx</code></td><td><b>本页</b>：课堂管理中心——四区块入口 + 内嵌学生名册与权限</td></tr>
-            <tr><td><code>teacher/student.aspx</code></td><td>跳转页，访问即重定向到 teachermanage.aspx</td></tr>
+            <tr><td><code>teacher/teachermanage.aspx</code></td><td><b>本页</b>：课堂管理中心——四区块入口</td></tr>
+            <tr><td><code>teacher/student.aspx</code></td><td><b>学生名册与权限</b>：名册浏览、密码、分组与资料权限设置</td></tr>
             <tr><td><code>teacher/studentadd.aspx</code></td><td>新增学生弹窗（学号自动生成、密码 <code>12345</code>）</td></tr>
             <tr><td><code>teacher/studentshow.aspx</code></td><td>学生档案查看（点姓名打开，可进编辑）</td></tr>
             <tr><td><code>teacher/studentdel.aspx</code></td><td>删除学生（单个，无二次确认）</td></tr>

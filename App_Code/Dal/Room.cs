@@ -713,6 +713,95 @@ namespace LearnSite.DAL
         }
 
         /// <summary>
+        /// 按教师同步班级开关：同一教师名下所有班级一起更新（当前班级行 Rhid 为空时也能更新到）
+        /// 列名只允许白名单，避免拼接注入。
+        /// </summary>
+        public void UpdateSwitchByTeacher(string column, int Rhid, int Rgrade, int Rclass, bool value)
+        {
+            string[] allowColumns = new string[] {
+                "Rscratch", "Rgauge", "Rlevel", "Rlock", "Rpass", "Ropen",
+                "Rnavpos", "Rpwdsee", "Rlogin", "Rstuask", "Rpointgame", "Rpointmine",
+                // 网盘总开关与小组网盘：按教师同步到所有任教班级
+                "Rshare", "Rgroupshare",
+                // 8 个「全局类」开关（原 website.xml，现按教师同步到所有任教班级）
+                "Rpreclasscheck", "Rgames", "Rgroupchat", "Raichat",
+                "Rstudentpanel", "Rtyping", "Rsummary", "Rhonors",
+                // 「已学显分」：myinfo 已学学案的学习进度列显示分值
+                "Rshowscore"
+            };
+            if (Array.IndexOf(allowColumns, column) < 0)
+                return;
+            // 未执行迁移（列不存在）时直接返回，避免整个页面报 SQL 错误
+            if (!DbHelperSQL.ColumnExists("Room", column))
+                return;
+
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("update Room set " + column + "=@value");
+            // Rhid<=0 时只更新当前班级，避免误伤 Rhid=0 的未分配班级
+            strSql.Append(" where (@Rhid > 0 and Rhid=@Rhid) or (Rgrade=@Rgrade and Rclass=@Rclass)");
+            SqlParameter[] parameters = {
+					new SqlParameter("@Rhid", SqlDbType.Int,4),
+					new SqlParameter("@Rgrade", SqlDbType.Int,4),
+					new SqlParameter("@Rclass", SqlDbType.Int,4),
+					new SqlParameter("@value", SqlDbType.Bit,1)};
+            parameters[0].Value = Rhid;
+            parameters[1].Value = Rgrade;
+            parameters[2].Value = Rclass;
+            parameters[3].Value = value;
+
+            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
+        }
+
+        /// <summary>
+        /// 一次读取某班级的 8 个「全局类」开关。
+        /// 返回字典中缺失的键（含整行为 NULL、无房间记录、未执行迁移）表示"本班未设置"，
+        /// 由调用方回落 website.xml 的原全局值。
+        /// </summary>
+        public System.Collections.Generic.Dictionary<string, bool?> GetGlobalSwitches(int Rgrade, int Rclass)
+        {
+            System.Collections.Generic.Dictionary<string, bool?> result = new System.Collections.Generic.Dictionary<string, bool?>();
+            string[] columns = new string[] {
+                "Rpreclasscheck", "Rgames", "Rgroupchat", "Raichat",
+                "Rstudentpanel", "Rtyping", "Rsummary", "Rhonors"
+            };
+            try
+            {
+                if (!DbHelperSQL.ColumnExists("Room", columns[0]))
+                {
+                    return result;
+                }
+                StringBuilder strSql = new StringBuilder();
+                strSql.Append("select top 1 " + string.Join(",", columns) + " from Room ");
+                strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
+                SqlParameter[] parameters = {
+						new SqlParameter("@Rgrade", SqlDbType.Int,4),
+						new SqlParameter("@Rclass", SqlDbType.Int,4)};
+                parameters[0].Value = Rgrade;
+                parameters[1].Value = Rclass;
+
+                DataSet ds = DbHelperSQL.Query(strSql.ToString(), parameters);
+                if (ds.Tables[0].Rows.Count == 0)
+                {
+                    return result;
+                }
+                DataRow row = ds.Tables[0].Rows[0];
+                for (int i = 0; i < columns.Length; i++)
+                {
+                    if (row[i] == null || row[i] == DBNull.Value)
+                    {
+                        continue;
+                    }
+                    result[columns[i]] = Convert.ToBoolean(row[i]);
+                }
+            }
+            catch
+            {
+                // 读不到就按"未设置"处理，让调用方回落 website.xml
+            }
+            return result;
+        }
+
+        /// <summary>
         /// 更新Rstuask（学案页右下角「我有问题」浮窗开关，按班级）
         /// </summary>
         public void UpdateRstuask(int Rgrade, int Rclass, bool Rstuask)
@@ -733,7 +822,7 @@ namespace LearnSite.DAL
         }
 
         /// <summary>
-        /// 某班级是否显示学案页「我有问题」浮窗（无房间记录时默认显示）
+        /// 某班级是否显示学案页「我有问题」浮窗（默认关闭：无房间记录或未设置时按关闭处理）
         /// </summary>
         public bool IsRstuask(int Rgrade, int Rclass)
         {
@@ -749,9 +838,43 @@ namespace LearnSite.DAL
             object value = DbHelperSQL.GetSingle(strSql.ToString(), parameters);
             if (value == null || value == DBNull.Value)
             {
-                return true;
+                return false;
             }
             return Convert.ToBoolean(value);
+        }
+
+        /// <summary>
+        /// 某班级是否开启「已学显分」：myinfo 已学学案的学习进度列显示分值。
+        /// 默认关闭（无房间记录、列为空或未迁移都按关闭处理）。
+        /// </summary>
+        public bool IsRshowscore(int Rgrade, int Rclass)
+        {
+            try
+            {
+                if (!DbHelperSQL.ColumnExists("Room", "Rshowscore"))
+                {
+                    return false;
+                }
+                StringBuilder strSql = new StringBuilder();
+                strSql.Append("select Rshowscore from Room ");
+                strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
+                SqlParameter[] parameters = {
+						new SqlParameter("@Rgrade", SqlDbType.Int,4),
+						new SqlParameter("@Rclass", SqlDbType.Int,4)};
+                parameters[0].Value = Rgrade;
+                parameters[1].Value = Rclass;
+
+                object value = DbHelperSQL.GetSingle(strSql.ToString(), parameters);
+                if (value == null || value == DBNull.Value)
+                {
+                    return false;
+                }
+                return Convert.ToBoolean(value);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>
@@ -1694,50 +1817,6 @@ namespace LearnSite.DAL
             parameters[0].Value = Rgrade;
             parameters[1].Value = Rclass;
             parameters[2].Value = Rscratch;
-
-            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
-        }
-        /// <summary>
-        /// 更新Rshare
-        /// </summary>
-        /// <param name="Rgrade"></param>
-        /// <param name="Rclass"></param>
-        /// <param name="Rshare"></param>
-        public void UpdateRshare(int Rgrade, int Rclass, bool Rshare)
-        {
-            StringBuilder strSql = new StringBuilder();
-            strSql.Append("update Room set ");
-            strSql.Append("Rshare=@Rshare ");
-            strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
-            SqlParameter[] parameters = {
-					new SqlParameter("@Rgrade", SqlDbType.Int,4),
-					new SqlParameter("@Rclass", SqlDbType.Int,4),
-					new SqlParameter("@Rshare", SqlDbType.Bit,1)};
-            parameters[0].Value = Rgrade;
-            parameters[1].Value = Rclass;
-            parameters[2].Value = Rshare;
-
-            DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
-        }
-        /// <summary>
-        /// 更新Rgroupshare
-        /// </summary>
-        /// <param name="Rgrade"></param>
-        /// <param name="Rclass"></param>
-        /// <param name="Rgroupshare"></param>
-        public void UpdateRgroupshare(int Rgrade, int Rclass, bool Rgroupshare)
-        {
-            StringBuilder strSql = new StringBuilder();
-            strSql.Append("update Room set ");
-            strSql.Append("Rgroupshare=@Rgroupshare ");
-            strSql.Append(" where Rgrade=@Rgrade and Rclass=@Rclass");
-            SqlParameter[] parameters = {
-					new SqlParameter("@Rgrade", SqlDbType.Int,4),
-					new SqlParameter("@Rclass", SqlDbType.Int,4),
-					new SqlParameter("@Rgroupshare", SqlDbType.Bit,1)};
-            parameters[0].Value = Rgrade;
-            parameters[1].Value = Rclass;
-            parameters[2].Value = Rgroupshare;
 
             DbHelperSQL.ExecuteSql(strSql.ToString(), parameters);
         }

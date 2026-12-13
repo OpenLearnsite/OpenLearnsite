@@ -109,6 +109,20 @@
         .pa-game .info b { display: block; font-size: 13px; color: #0f172a; }
         .pa-game .info small { display: block; color: #94a3b8; font-size: 10.5px; font-weight: 600; }
 
+        /* 游戏类型 */
+        .pa-typebar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .pa-typebar button { padding: 6px 14px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font-size: 12.5px; font-weight: 800; color: #475569; cursor: pointer; }
+        .pa-typebar button.on { background: #ecfeff; border-color: #67e8f9; color: #0e7490; }
+        .pa-type-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .pa-type-tag { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 8px; background: #f0fdfa; border: 1px solid #99f6e4; color: #0f766e; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+        .pa-type-tag.none { background: #f8fafc; border-color: #e2e8f0; color: #94a3b8; }
+
+        /* 编辑弹窗 */
+        .pa-modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 1200; display: none; align-items: center; justify-content: center; padding: 16px; }
+        .pa-modal-mask.show { display: flex; }
+        .pa-modal { background: #fff; border-radius: 16px; width: min(560px, 96vw); max-height: 88vh; overflow: auto; padding: 18px; box-shadow: 0 30px 70px -20px rgba(15,23,42,.5); }
+        .pa-modal h3 { margin-top: 0; }
+
         .pa-crumb { font-size: 12px; font-weight: 800; color: #475569; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 10px; }
         .pa-crumb a { color: #2563eb; text-decoration: none; }
         .pa-browse { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -305,9 +319,26 @@
                     每个游戏都可以在下方单独选择「跟随全局 / 积分兑换 / 免积分 / 关闭」，单独设置优先于全局。<br />
                     学生入口：学生登录后顶部导航「<b>游戏中心</b>」，或从积分商店进入。
                 </div>
+                <div style="margin-top:8px;font-size:12px;font-weight:800;color:#dc2626;line-height:1.7;">
+                    游戏添加：将某个网页游戏文件夹复制到 game 文件夹，首页修改为 index.html，点击下方的添加游戏手动加入。
+                </div>
+                <div class="pa-actions" style="margin-top:12px;">
+                    <asp:Button ID="BtnSaveGameMode" runat="server" Text="模式保存" CssClass="pa-btn blue" OnClick="BtnSaveGameMode_Click" />
+                </div>
             </div>
 
-            <div class="pa-grid3">
+            <div class="pa-card">
+                <h3><i style="background:#14b8a6"></i>游戏类型</h3>
+                <div class="pa-typebar" id="typeBar"><asp:Literal ID="LitTypeBar" runat="server" /></div>
+                <asp:TextBox ID="TxtGameTypes" runat="server" CssClass="pa-in wide" />
+                <div class="foot-note">多个类型用英文分号 <b>;</b> 分隔；可直接修改名称或追加新类型（如：<code>动作类;益智类;射击类;休闲类;体育类;冒险类;音乐类</code>）。点击上方类型筛选下方游戏，「全部」显示所有游戏。</div>
+                <div class="pa-actions">
+                    <asp:Button ID="BtnSaveGameTypes" runat="server" Text="保存游戏类型" CssClass="pa-btn blue" OnClick="BtnSaveGameTypes_Click" />
+                    <button type="button" class="pa-btn" onclick="openGameAdd();return false;">添加游戏</button>
+                </div>
+            </div>
+
+            <div class="pa-grid3" id="gameGrid">
                 <asp:Literal ID="LitGameCards" runat="server" />
             </div>
 
@@ -322,10 +353,10 @@
                 </div>
             </div>
 
-            <asp:Panel ID="PanelEditGame" runat="server" Visible="false">
-                <div class="pa-card">
-                    <h3><i style="background:#3b82f6"></i>编辑游戏
-                        <span class="r"><a class="pa-btn sm gray" href="pointadmin.aspx?tab=game">返回游戏列表</a></span>
+            <asp:Panel ID="PanelEditGame" runat="server" CssClass="pa-modal-mask">
+                <div class="pa-modal">
+                    <h3><i style="background:#3b82f6"></i>编辑各项信息
+                        <span class="r"><a class="pa-btn sm gray" href="javascript:;" onclick="closeGameEdit();return false;">关闭</a></span>
                     </h3>
                     <asp:Literal ID="LitEditHead" runat="server" />
                     <asp:HiddenField ID="HfEditKey" runat="server" />
@@ -339,6 +370,7 @@
                                 <asp:ListItem Value="off" Text="关闭" />
                             </asp:DropDownList>
                         </div>
+                        <div><label>游戏类型</label><asp:DropDownList ID="DdlEditType" runat="server" CssClass="pa-in" /></div>
                         <div class="full"><label>游戏路径 / 路径键</label><asp:TextBox ID="TxtEditPath" runat="server" CssClass="pa-in wide" /></div>
                         <div><label>排序位置</label><asp:TextBox ID="TxtEditSort" runat="server" CssClass="pa-in" /></div>
                     </div>
@@ -346,8 +378,30 @@
                     <div class="pa-actions" style="justify-content:flex-start;margin-top:12px;">
                         <asp:Button ID="BtnEditGame" runat="server" Text="保存修改" CssClass="pa-btn blue" OnClick="BtnEditGame_Click" />
                         <asp:Button ID="BtnDeleteGame" runat="server" Text="删除游戏" CssClass="pa-btn red" OnClick="BtnDeleteGame_Click" OnClientClick="return confirm('确定从游戏列表删除该游戏吗？');" />
-                        <a class="pa-btn gray" href="pointadmin.aspx?tab=game">取消</a>
+                        <a class="pa-btn gray" href="javascript:;" onclick="closeGameEdit();return false;">取消</a>
                     </div>
+                </div>
+            </asp:Panel>
+
+            <asp:Panel ID="PanelAddGameModal" runat="server" CssClass="pa-modal-mask">
+                <div class="pa-modal">
+                    <h3><i style="background:#22c55e"></i>添加游戏
+                        <span class="r"><a class="pa-btn sm gray" href="javascript:;" onclick="closeGameAdd();return false;">关闭</a></span>
+                    </h3>
+                    <asp:HiddenField ID="HfAddDirModal" runat="server" />
+                    <asp:HiddenField ID="HfAddNameDir" runat="server" />
+                    <asp:Button ID="BtnAddDirPost" runat="server" OnClick="BtnAddDirPost_Click" style="display:none;" />
+                    <asp:Literal ID="LitBrowseModal" runat="server" />
+                    <asp:Panel ID="PanelAddFormModal" runat="server" Visible="false">
+                        <div class="pa-form" style="margin-top:12px;">
+                            <div><label>游戏名称</label><asp:TextBox ID="TxtAddName" runat="server" CssClass="pa-in" /></div>
+                            <div><label>选择类型</label><asp:DropDownList ID="DdlAddType" runat="server" CssClass="pa-in" /></div>
+                        </div>
+                        <div class="pa-actions" style="justify-content:flex-start;margin-top:12px;">
+                            <asp:Button ID="BtnAddGameByModal" runat="server" Text="添加到游戏列表" CssClass="pa-btn blue" OnClick="BtnAddGameByModal_Click" />
+                            <a class="pa-btn gray" href="javascript:;" onclick="closeGameAdd();return false;">取消</a>
+                        </div>
+                    </asp:Panel>
                 </div>
             </asp:Panel>
 
@@ -404,6 +458,89 @@
                 labels[i].onclick = function () { var inp = this.getElementsByTagName('input')[0]; if (inp) { inp.checked = true; } sync(); };
             }
             sync();
+        })();
+
+        // 游戏类型筛选：点击类型只显示同类型游戏，「全部」恢复所有
+        (function () {
+            var bar = document.getElementById('typeBar');
+            var grid = document.getElementById('gameGrid');
+            if (!bar || !grid) return;
+            var btns = bar.getElementsByTagName('button');
+            function apply(t) {
+                for (var i = 0; i < btns.length; i++) {
+                    btns[i].className = btns[i].getAttribute('data-type') === t ? 'on' : '';
+                }
+                var cards = grid.children;
+                for (var j = 0; j < cards.length; j++) {
+                    var c = cards[j];
+                    if (!c.getAttribute || c.getAttribute('data-gtype') === null) continue;
+                    c.style.display = (t === '' || c.getAttribute('data-gtype') === t) ? '' : 'none';
+                }
+            }
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].onclick = function () { apply(this.getAttribute('data-type') || ''); return false; };
+            }
+        })();
+
+        // 「编辑各项信息」弹窗
+        function paCardOf(el) {
+            while (el && el !== document.body) {
+                if (el.className && (' ' + el.className + ' ').indexOf(' pa-card ') >= 0) { return el; }
+                el = el.parentNode;
+            }
+            return null;
+        }
+        function paSetVal(id, v) {
+            var el = document.getElementById(id);
+            if (el) { el.value = v || ''; }
+        }
+        function openGameEdit(btn) {
+            var card = paCardOf(btn);
+            if (!card) { return false; }
+            paSetVal('<%= HfEditKey.ClientID %>', card.getAttribute('data-key'));
+            paSetVal('<%= TxtEditName.ClientID %>', card.getAttribute('data-name'));
+            paSetVal('<%= TxtEditPath.ClientID %>', card.getAttribute('data-key'));
+            paSetVal('<%= TxtEditSort.ClientID %>', card.getAttribute('data-sort'));
+            var mode = document.getElementById('<%= DdlEditMode.ClientID %>');
+            if (mode) { mode.value = card.getAttribute('data-mode') || 'auto'; }
+            var type = document.getElementById('<%= DdlEditType.ClientID %>');
+            if (type) { type.value = card.getAttribute('data-type') || ''; }
+            var mask = document.getElementById('<%= PanelEditGame.ClientID %>');
+            if (mask) { mask.className = 'pa-modal-mask show'; }
+            return false;
+        }
+        function closeGameEdit() {
+            var mask = document.getElementById('<%= PanelEditGame.ClientID %>');
+            if (mask) { mask.className = 'pa-modal-mask'; }
+        }
+        // 弹窗内浏览目录：写入隐藏字段后回发，弹窗保持打开
+        function paAddGotoDir(dir) {
+            var hf = document.getElementById('<%= HfAddDirModal.ClientID %>');
+            if (hf) { hf.value = dir || ''; }
+            var btn = document.getElementById('<%= BtnAddDirPost.ClientID %>');
+            if (btn) { btn.click(); }
+            return false;
+        }
+        function openGameAdd() {
+            var mask = document.getElementById('<%= PanelAddGameModal.ClientID %>');
+            if (mask) { mask.className = 'pa-modal-mask show'; }
+            return false;
+        }
+        function closeGameAdd() {
+            var mask = document.getElementById('<%= PanelAddGameModal.ClientID %>');
+            if (mask) { mask.className = 'pa-modal-mask'; }
+        }
+        (function () {
+            var masks = [document.getElementById('<%= PanelEditGame.ClientID %>'),
+                         document.getElementById('<%= PanelAddGameModal.ClientID %>')];
+            for (var i = 0; i < masks.length; i++) {
+                (function (mask) {
+                    if (!mask) { return; }
+                    mask.onclick = function (e) {
+                        if ((e.target || e.srcElement) === mask) { mask.className = 'pa-modal-mask'; }
+                    };
+                })(masks[i]);
+            }
         })();
     </script>
 </asp:Content>

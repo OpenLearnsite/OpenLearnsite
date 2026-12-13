@@ -835,13 +835,13 @@ namespace LearnSite.BLL
         }
 
         /// <summary>
-        /// 获取指定学生最新的表现评语
+        /// 获取指定学生最近的表现评语（含分值、日期时间），按时间倒序
         /// </summary>
         /// <param name="Snum">学号</param>
-        /// <returns>表现评语</returns>
-        public string GetLatestAttitudeNote(string Snum)
+        /// <param name="top">取最近几条</param>
+        public DataTable GetLatestAttitudeNotes(string Snum, int top)
         {
-            return dal.GetLatestAttitudeNote(Snum);
+            return dal.GetLatestAttitudeNotes(Snum, top);
         }
 
         /// <summary>

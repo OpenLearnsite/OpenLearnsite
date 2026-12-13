@@ -166,6 +166,7 @@
                     <asp:ListItem>软件</asp:ListItem>
                     <asp:ListItem>游戏</asp:ListItem>
                     <asp:ListItem>课程</asp:ListItem>
+                    <asp:ListItem>外链</asp:ListItem>
                 </asp:DropDownList>
             </div>
             <div class="softedit-field">

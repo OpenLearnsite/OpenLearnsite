@@ -346,13 +346,8 @@ public partial class index : System.Web.UI.Page
 
     private void OpenJump(int Sgrade, int Sclass)
     {
-        // 检查是否启用课前检查
-        bool enablePreClassCheck = false;
-            string preClassCheckSetting = LearnSite.Common.XmlHelp.GetTypeName("EnablePreClassCheck");
-            if (!string.IsNullOrEmpty(preClassCheckSetting))
-            {
-                bool.TryParse(preClassCheckSetting, out enablePreClassCheck);
-            }
+        // 课前检查：按本班 Room 取值（教师在任一班级切换会同步到他所有任教班级），未设置时回落 website.xml
+        bool enablePreClassCheck = LearnSite.Common.RoomSwitch.PreClassCheck(Sgrade, Sclass);
 
             if (enablePreClassCheck)
         {

@@ -67,7 +67,17 @@ namespace LearnSite.BLL
 		/// </summary>
 		public bool Add(LearnSite.Model.MenuWorks model)
 		{
-			return dal.Add(model);
+			bool ok = dal.Add(model);
+			// 新增完成记录后检查该生是否已完成整课，达到条件发一次学案积分
+			if (ok && model != null && model.Ksid.HasValue && model.Klid.HasValue)
+			{
+				try
+				{
+					LearnSite.Common.PointEngine.OnLessonCompleted(model.Ksid.Value, model.Klid.Value);
+				}
+				catch { }
+			}
+			return ok;
 		}
 
 		/// <summary>

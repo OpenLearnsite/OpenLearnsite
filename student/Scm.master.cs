@@ -33,7 +33,7 @@ public partial class Student_Scm : System.Web.UI.MasterPage
             SiteTitle = LearnSite.Common.XmlHelp.SiteTitle();
 
             // 课前检查门禁：开关开启且本节课未提交时，先完成检查再进入学案
-            if (!IsPostBack && cook.IsExist() && LearnSite.Common.CheckGate.Enabled()
+            if (!IsPostBack && cook.IsExist() && LearnSite.Common.CheckGate.Enabled(cook.Sgrade, cook.Sclass)
                 && LearnSite.Common.CheckGate.NeedSubmit(cook.Sid, cook.Sgrade, cook.Sclass)
                 && LearnSite.Common.CheckGate.ShouldRedirect(Request.AppRelativeCurrentExecutionFilePath))
             {
@@ -62,24 +62,9 @@ public partial class Student_Scm : System.Web.UI.MasterPage
         {
             ShowListMenu();
         }
-        // 小组讨论开关开启时才显示右下角"小组在线聊天"浮窗（与 Stud.master 逻辑一致）
-        bool groupChatEnabled = false;
-        if (Application["GroupChatEnabled"] != null)
-        {
-            groupChatEnabled = Convert.ToBoolean(Application["GroupChatEnabled"]);
-        }
-        else if (Session["GroupChatEnabled"] != null)
-        {
-            groupChatEnabled = Convert.ToBoolean(Session["GroupChatEnabled"]);
-        }
-        else
-        {
-            string groupChatSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableGroupChat");
-            if (!string.IsNullOrEmpty(groupChatSetting))
-            {
-                groupChatEnabled = Convert.ToBoolean(groupChatSetting);
-            }
-        }
+        // 小组讨论开关：按本班 Room 取值（教师端在任一班级切换会同步到他所有任教班级），
+        // 本班未设置（NULL）时回落 website.xml；开启时才显示右下角"小组在线聊天"浮窗
+        bool groupChatEnabled = LearnSite.Common.RoomSwitch.GroupChat(cook.Sgrade, cook.Sclass);
         // 用 FindControl 取控件，而不是直接引用 markup 自动生成的 divGroupChat 字段：
         // 同目录若存在重复的母版副本（同样声明 CodeFile="Scm.master.cs"），本文件会被二次编译，
         // 与那份旧 markup 合并时没有该字段，直接引用会报 CS0103。
@@ -91,7 +76,7 @@ public partial class Student_Scm : System.Web.UI.MasterPage
 
         // 右下角「我有问题」浮窗：处于某个学案（cid/lid）且本班开启「问题提问」开关（Room.Rstuask）时才显示
         AskCid = ResolveAskCid();
-        bool stuAskEnabled = true;
+        bool stuAskEnabled = false;
         if (cook.IsExist())
         {
             try
@@ -100,7 +85,7 @@ public partial class Student_Scm : System.Web.UI.MasterPage
             }
             catch
             {
-                stuAskEnabled = true;
+                stuAskEnabled = false;
             }
         }
         System.Web.UI.Control askIcon = FindControl("divAsk");
@@ -749,45 +734,12 @@ public partial class Student_Scm : System.Web.UI.MasterPage
     /// </summary>
     private void AddSummaryAndHonorsMenuItems()
     {
-        // 检查学习汇总开关状态
-        bool summaryEnabled = false;
-        if (Application["SummaryEnabled"] != null)
-        {
-            summaryEnabled = Convert.ToBoolean(Application["SummaryEnabled"]);
-        }
-        else if (Session["SummaryEnabled"] != null)
-        {
-            summaryEnabled = Convert.ToBoolean(Session["SummaryEnabled"]);
-        }
-        else
-        {
-            // 从XML配置文件读取
-            string summarySetting = LearnSite.Common.XmlHelp.GetTypeName("EnableSummary");
-            if (!string.IsNullOrEmpty(summarySetting))
-            {
-                summaryEnabled = Convert.ToBoolean(summarySetting);
-            }
-        }
+        // 学习汇总 / 荣誉榜：按本班 Room 取值（教师端在任一班级切换会同步到他所有任教班级），
+        // 本班未设置（NULL）时回落 website.xml
+        bool summaryEnabled = LearnSite.Common.RoomSwitch.Summary(cook.Sgrade, cook.Sclass);
         
         // 检查荣誉榜开关状态
-        bool honorsEnabled = false;
-        if (Application["HonorsEnabled"] != null)
-        {
-            honorsEnabled = Convert.ToBoolean(Application["HonorsEnabled"]);
-        }
-        else if (Session["HonorsEnabled"] != null)
-        {
-            honorsEnabled = Convert.ToBoolean(Session["HonorsEnabled"]);
-        }
-        else
-        {
-            // 从XML配置文件读取
-            string honorsSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableHonors");
-            if (!string.IsNullOrEmpty(honorsSetting))
-            {
-                honorsEnabled = Convert.ToBoolean(honorsSetting);
-            }
-        }
+        bool honorsEnabled = LearnSite.Common.RoomSwitch.Honors(cook.Sgrade, cook.Sclass);
         
         // 添加学习汇总菜单项
         if (summaryEnabled)

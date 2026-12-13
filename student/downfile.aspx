@@ -523,7 +523,12 @@
                 <script type="text/javascript">
                     function showShare() {
                         var urlat = "../student/groupshare.aspx";
-                        TINY.box.show({ iframe: urlat, boxid: 'frameless', width: 600, height: 400, fixed: false, maskopacity: 60, close: true })
+                        // 自适应视口：最大 1200×800，小屏按视口留 20px 边距
+                        var vw = window.innerWidth || document.documentElement.clientWidth;
+                        var vh = window.innerHeight || document.documentElement.clientHeight;
+                        var bw = Math.max(320, Math.min(1200, vw - 40));
+                        var bh = Math.max(300, Math.min(800, vh - 40));
+                        TINY.box.show({ iframe: urlat, boxid: 'frameless', width: bw, height: bh, fixed: false, maskopacity: 60, close: true })
                     }   
                 </script>
             </div>

@@ -63,7 +63,7 @@
                 <asp:Image ID="Image2" runat="server" ImageUrl="~/images/token.png" />
                 <span>加分：</span>
                 <asp:TextBox ID="TextBoxWdsocre" runat="server" MaxLength="2" Width="40px" BackColor="#FDF5E3" Height="19px" CssClass="circle-select">0</asp:TextBox>
-                <asp:RadioButtonList ID="RBLselect" runat="server" RepeatDirection="Horizontal" Visible="True" Font-Size="16pt" AutoPostBack="True" onselectedindexchanged="RBLselect_SelectedIndexChanged" RepeatLayout="Flow" CellPadding="0" CellSpacing="18" Width="240px">
+                <asp:RadioButtonList ID="RBLselect" runat="server" RepeatDirection="Horizontal" Visible="True" Font-Size="16pt" AutoPostBack="True" onselectedindexchanged="RBLselect_SelectedIndexChanged" RepeatLayout="Flow" CellPadding="0" CellSpacing="0" CssClass="circle-scorelist">
                     <Items>
                         <asp:ListItem>G</asp:ListItem>
                         <asp:ListItem>A</asp:ListItem>

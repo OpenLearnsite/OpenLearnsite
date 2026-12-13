@@ -35,6 +35,10 @@
         .pg-ticket .bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.14); margin-top: 14px; overflow: hidden; position: relative; z-index: 1; }
         .pg-ticket .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg,#fbbf24,#fde68a); transition: width .9s linear; }
         .pg-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+        .pg-types { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .pg-tchip { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 999px; padding: 6px 13px; font-size: 12px;
+            font-weight: 800; color: #475569; cursor: pointer; }
+        .pg-tchip.on { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
         .pg-tab { border: 1px solid #e2e8f0; background: #fff; border-radius: 10px; padding: 9px 15px; font-size: 12.5px;
             font-weight: 800; color: #475569; cursor: pointer; }
         .pg-tab.active { background: #2563eb; border-color: #2563eb; color: #fff; }

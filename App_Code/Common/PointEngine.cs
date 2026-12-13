@@ -457,6 +457,189 @@ namespace LearnSite.Common
                 int p = excellent ? IntCfg("TypeExcellent", 3) : IntCfg("TypeLessonDone", 2);
                 if (p <= 0) { return; }
                 Award(ssid, "typing", objId, p, note, "system");
+
+                // 打字类成绩入账后，顺带发每日首练、结算上周班级周榜
+                OnTypingDaily(ssid);
+                SettleTypingBoard(ssid);
+            }
+            catch { }
+        }
+
+        /// <summary>每日首练：每个自然日第一次打字只发一次（TypeFirst，默认 1 分）</summary>
+        public static void OnTypingDaily(int ssid)
+        {
+            try
+            {
+                if (ssid <= 0) { return; }
+                int p = IntCfg("TypeFirst", 1);
+                if (p <= 0) { return; }
+                string objId = "D" + DateTime.Now.ToString("yyyyMMdd");
+                if (AlreadyAwarded(ssid, "typing", objId)) { return; }
+                Award(ssid, "typing", objId, p, "每日首练", "system");
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// 打字活动（Ltype=99）提交：完成发 TypeLessonDone，达到优秀线发 TypeExcellent。
+        /// 优秀线按题型取 TypeWpmZh（中文，字/分）/ TypeWpmEn（英文，WPM），并要求正确率≥95%。
+        /// 同一活动同一天只入账一次；随后顺带发每日首练、结算周榜。
+        /// </summary>
+        public static void OnTypingActivity(int ssid, int mid, string mode, int speed, double accuracy)
+        {
+            try
+            {
+                if (ssid <= 0 || mid <= 0) { return; }
+                string m = TypingActivityConfig.NormalizeMode(mode);
+                bool chinese = m != null && m.StartsWith("cn", StringComparison.OrdinalIgnoreCase);
+                int line = chinese ? IntCfg("TypeWpmZh", 15) : IntCfg("TypeWpmEn", 15);
+                bool excellent = accuracy >= 0.95 && line > 0 && speed >= line;
+                int p = excellent ? IntCfg("TypeExcellent", 3) : IntCfg("TypeLessonDone", 2);
+
+                string objId = "A" + mid.ToString() + ":" + DateTime.Now.ToString("yyyyMMdd");
+                if (p > 0 && accuracy >= 0.5 && !AlreadyAwarded(ssid, "typing", objId))
+                {
+                    Award(ssid, "typing", objId, p,
+                        (excellent ? "打字活动优秀（" : "完成打字活动（") + speed.ToString() + " 字符/分）", "system");
+                }
+
+                OnTypingDaily(ssid);
+                SettleTypingBoard(ssid);
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// 文章打字（mytype / mychinese / myfinger 保存成绩）：
+        /// Typer.Ttype 11/12 为中文、21/22 为英文，按题型套用 TypeWpmZh / TypeWpmEn 判定优秀。
+        /// 同一篇文章同一天只入账一次。
+        /// </summary>
+        public static void OnTypeArticle(int ssid, int ptid, int speed)
+        {
+            try
+            {
+                if (ssid <= 0 || ptid <= 0 || speed <= 0) { return; }
+
+                object t = LearnSite.DBUtility.DbHelperSQL.GetSingle(
+                    "SELECT TOP 1 Ttype FROM Typer WHERE Tid=@tid",
+                    new System.Data.SqlClient.SqlParameter("@tid", ptid));
+                int ttype = (t == null || t == DBNull.Value) ? 11 : Convert.ToInt32(t);
+                bool chinese = ttype / 10 != 2;   // 21/22 为英文练习/比赛
+                int line = chinese ? IntCfg("TypeWpmZh", 15) : IntCfg("TypeWpmEn", 15);
+                bool excellent = line > 0 && speed >= line;
+                int p = excellent ? IntCfg("TypeExcellent", 3) : IntCfg("TypeLessonDone", 2);
+
+                string objId = "P" + ptid.ToString() + ":" + DateTime.Now.ToString("yyyyMMdd");
+                if (p > 0 && !AlreadyAwarded(ssid, "typing", objId))
+                {
+                    Award(ssid, "typing", objId, p,
+                        (excellent ? "文章打字优秀（" : "完成文章打字（") + speed.ToString() + " 字/分）", "system");
+                }
+
+                OnTypingDaily(ssid);
+                SettleTypingBoard(ssid);
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// 周打字榜奖励（后台开关 BoardReward）：按上一自然周（周一至周日）打字类积分合计给全班排名，
+        /// 第 1~10 名 5 分、11~20 名 3 分、其余打过字的 1 分；同一周同一班级只结算一次。
+        /// </summary>
+        private static void SettleTypingBoard(int ssid)
+        {
+            try
+            {
+                if (ssid <= 0 || !BoolCfg("BoardReward", false)) { return; }
+
+                System.Data.DataSet ds = LearnSite.DBUtility.DbHelperSQL.Query(
+                    "SELECT TOP 1 Sgrade,Sclass FROM Students WHERE Sid=@ssid",
+                    new System.Data.SqlClient.SqlParameter("@ssid", ssid));
+                if (ds == null || ds.Tables[0].Rows.Count == 0) { return; }
+                int grade = Convert.ToInt32(ds.Tables[0].Rows[0]["Sgrade"]);
+                int klass = Convert.ToInt32(ds.Tables[0].Rows[0]["Sclass"]);
+                if (grade <= 0 || klass <= 0) { return; }
+
+                DateTime today = DateTime.Today;
+                DateTime monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+                DateTime lastMonday = monday.AddDays(-7);
+                string objId = "B" + lastMonday.ToString("yyyyMMdd");
+
+                object done = LearnSite.DBUtility.DbHelperSQL.GetSingle(
+                    "SELECT TOP 1 Id FROM PointLedger WHERE Source='board' AND ObjId=@obj",
+                    new System.Data.SqlClient.SqlParameter("@obj", objId));
+                if (done != null && done != DBNull.Value) { return; }
+
+                System.Data.DataSet top = LearnSite.DBUtility.DbHelperSQL.Query(
+                    "SELECT l.Ssid, SUM(l.Delta) AS s FROM PointLedger l "
+                    + "INNER JOIN Students st ON st.Sid=l.Ssid "
+                    + "WHERE st.Sgrade=@g AND st.Sclass=@c AND l.Source='typing' AND l.Delta>0 "
+                    + "AND l.Day>=@d1 AND l.Day<@d2 GROUP BY l.Ssid ORDER BY s DESC, l.Ssid ASC",
+                    new System.Data.SqlClient.SqlParameter("@g", grade),
+                    new System.Data.SqlClient.SqlParameter("@c", klass),
+                    new System.Data.SqlClient.SqlParameter("@d1", lastMonday.ToString("yyyy-MM-dd")),
+                    new System.Data.SqlClient.SqlParameter("@d2", monday.ToString("yyyy-MM-dd")));
+                if (top == null || top.Tables[0].Rows.Count == 0) { return; }
+
+                for (int i = 0; i < top.Tables[0].Rows.Count; i++)
+                {
+                    int rank = i + 1;
+                    int bonus = rank <= 10 ? 5 : rank <= 20 ? 3 : 1;
+                    int winner = Convert.ToInt32(top.Tables[0].Rows[i]["Ssid"]);
+                    if (!AlreadyAwarded(winner, "board", objId))
+                    {
+                        Award(winner, "board", objId, bonus,
+                            "周打字榜第 " + rank.ToString() + " 名（前10名5分/11~20名3分/其余1分）", "system");
+                    }
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// 整课完成：该学案所有已显示环节都完成后，额外发一次学案分（LessonDone，按学案永久只发一次）。
+        /// 判断口径与 teacher/learnrate.aspx 一致：普通环节看 MenuWorks，Ltype=40 看 QfData，Ltype=41 看 GaugeFeedback。
+        /// </summary>
+        public static void OnLessonCompleted(int ssid, int lid)
+        {
+            try
+            {
+                if (ssid <= 0 || lid <= 0) { return; }
+                int p = IntCfg("LessonDone", 2);
+                if (p <= 0) { return; }
+
+                object cidObj = LearnSite.DBUtility.DbHelperSQL.GetSingle(
+                    "SELECT TOP 1 Lcid FROM ListMenu WHERE Lid=@lid",
+                    new System.Data.SqlClient.SqlParameter("@lid", lid));
+                if (cidObj == null || cidObj == DBNull.Value) { return; }
+                int cid = Convert.ToInt32(cidObj);
+                if (cid <= 0) { return; }
+
+                string objId = "L" + cid.ToString();
+                if (AlreadyAwarded(ssid, "lesson", objId)) { return; }
+
+                object total = LearnSite.DBUtility.DbHelperSQL.GetSingle(
+                    "SELECT COUNT(*) FROM ListMenu m WHERE m.Lcid=@cid AND m.Lshow=1",
+                    new System.Data.SqlClient.SqlParameter("@cid", cid));
+                if (total == null || total == DBNull.Value || Convert.ToInt32(total) <= 0) { return; }
+
+                object miss = LearnSite.DBUtility.DbHelperSQL.GetSingle(
+                    "SELECT COUNT(*) FROM ListMenu m WHERE m.Lcid=@cid AND m.Lshow=1 AND NOT ("
+                    + " (m.Ltype NOT IN (40,41) AND EXISTS(SELECT 1 FROM MenuWorks w WHERE w.Ksid=@ssid AND w.Klid=m.Lid))"
+                    + " OR (m.Ltype=40 AND EXISTS(SELECT 1 FROM QfData d WHERE d.Dsid=@ssid AND d.Qid=m.Lxid))"
+                    + " OR (m.Ltype=41 AND EXISTS(SELECT 1 FROM GaugeFeedback f WHERE f.Fsid=@ssid AND f.Flid=m.Lid)) )",
+                    new System.Data.SqlClient.SqlParameter("@cid", cid),
+                    new System.Data.SqlClient.SqlParameter("@ssid", ssid));
+                if (miss == null || miss == DBNull.Value || Convert.ToInt32(miss) > 0) { return; }
+
+                string ctitle = "";
+                object t = LearnSite.DBUtility.DbHelperSQL.GetSingle(
+                    "SELECT TOP 1 Ctitle FROM Courses WHERE Cid=@cid",
+                    new System.Data.SqlClient.SqlParameter("@cid", cid));
+                if (t != null && t != DBNull.Value) { ctitle = t.ToString(); }
+
+                Award(ssid, "lesson", objId, p,
+                    string.IsNullOrEmpty(ctitle) ? "整课完成" : "整课完成：" + ctitle, "system");
             }
             catch { }
         }

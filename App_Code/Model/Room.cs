@@ -35,8 +35,8 @@ namespace LearnSite.Model
         private bool _rlogin;
         private bool _rpass;
         private bool _rlevel;
-        private bool _rpointgame = true;
-        private bool _rpointmine = true;
+        private bool _rpointgame;
+        private bool _rpointmine;
         private bool _rpwdedit = true;
 
 		/// <summary>

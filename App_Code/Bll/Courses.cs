@@ -47,6 +47,13 @@ namespace LearnSite.BLL
         {
             return dal.Workrecord(Cid);
         }
+        /// <summary>
+        /// 「已学学案」学习进度明细（含数据收集得分，见 DAL.WorkrecordDetail）
+        /// </summary>
+        public DataTable WorkrecordDetail(string Cid)
+        {
+            return dal.WorkrecordDetail(Cid);
+        }
 		/// <summary>
 		/// 增加一条数据
 		/// </summary>
@@ -414,6 +421,12 @@ namespace LearnSite.BLL
         {
             return dal.ShowDoneCourseNew(Cids);
         }
+
+        /// <summary>学案内可见活动列表（Lid/Ltitle/Ltype/Lxid），供「已学学案」页按活动逐行展示</summary>
+        public DataTable GetActivities(int Cid)
+        {
+            return dal.GetActivities(Cid);
+        }
         /// <summary>
         /// 根据班级显示已学学案
         /// </summary>
@@ -750,6 +763,16 @@ namespace LearnSite.BLL
                                     dtstus.Columns[Ltitlestr].ColumnName = displayTitle;
                                 }
                                 dttv.Dispose();
+                                break;
+                            case "40"://数据收集（提交记录在 QfData，分值取 Dscore）
+                                DataTable dtqf = new LearnSite.BLL.QfData().GetClassScore(Lxid, Sgrade, Sclass);
+                                if (dtqf.Rows.Count > 0)
+                                {
+                                    dtstus.Columns.Add(Ltitlestr, typeof(string));
+                                    GetScore(dtstus, Ltitlestr, dtqf);
+                                    dtstus.Columns[Ltitlestr].ColumnName = displayTitle;
+                                }
+                                dtqf.Dispose();
                                 break;
                         }
                     }

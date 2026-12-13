@@ -225,18 +225,6 @@
                 </div>
             </div>
 
-            <!-- 我的资料 / 系统退出 buttons -->
-            <div class="flex flex-col sm:flex-row lg:flex-col gap-3 w-full">
-                <asp:Button ID="BtnProfile" runat="server" OnClick="BtnProfile_Click"
-                    Text="我的资料" CausesValidation="False" OnClientClick="openModernGroupModal(); return false;"
-                    style="cursor:pointer;"
-                    CssClass="flex-1 w-full flex justify-center py-2.5 px-4 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all duration-300 shadow-sm cursor-pointer" />
-                <asp:Button ID="BtnExit" runat="server" onclick="BtnExit_Click"
-                    Enabled="False" Text="平台退出"
-                    style="color:#334155 !important; background:#ffffff !important;"
-                    CssClass="flex-1 w-full flex justify-center py-2.5 px-4 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-all duration-300 shadow-sm cursor-pointer" />
-            </div>
-
             <!-- 最新作品评语 -->
             <div class="w-full bg-orange-50 border border-orange-100 rounded-xl p-4">
                 <div class="flex items-center gap-2 text-orange-600 font-semibold text-sm mb-2">
@@ -258,8 +246,18 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z"></path></svg>
                     最新表现评语
                 </div>
-                <div class="text-sm text-slate-700 leading-relaxed min-h-[3rem] p-1 border-l-2 border-emerald-300 ml-1 pl-2 font-medium">
-                    <asp:Label ID="LabelAttitudeNote" runat="server"></asp:Label>
+                <div class="text-sm text-slate-700 min-h-[3rem] p-1 border-l-2 border-emerald-300 ml-1 pl-2">
+                    <asp:Repeater ID="RptAttitudeNotes" runat="server">
+                        <ItemTemplate>
+                            <div class="flex items-baseline gap-2 py-1 border-b border-emerald-100/70 last:border-0">
+                                <span class="flex-1 truncate font-medium"><%# Eval("Note") %></span>
+                                <span class='<%# AttitudeCss(Eval("Score")) %> font-bold whitespace-nowrap'><%# FormatAttitude(Eval("Score")) %></span>
+                                <span class="text-xs text-slate-400 whitespace-nowrap"><%# Eval("NoteDate", "{0:MM-dd}") %></span>
+                                <span class="text-xs text-slate-400 whitespace-nowrap"><%# Eval("NoteDate", "{0:HH:mm}") %></span>
+                            </div>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                    <asp:Panel ID="PanelNoAttitudeNote" runat="server" CssClass="text-slate-400" Visible="false">暂无评语</asp:Panel>
                 </div>
             </div>
 
@@ -383,7 +381,7 @@
             snumId: '<%= snum.ClientID %>',
             sclassId: '<%= sclass.ClientID %>',
             labelRankId: '<%= LabelRank.ClientID %>',
-            btnExitId: '<%= BtnExit.ClientID %>'
+            btnExitId: ''
         };
 
         function showAttitudeApply() {

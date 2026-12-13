@@ -8,14 +8,14 @@ namespace LearnSite.Common
     /// </summary>
     public static class CheckGate
     {
-        public static bool Enabled()
+        /// <summary>
+        /// 本班是否开启课前检查：取该班 Room 值，未设置时回落 website.xml（RoomSwitch 内部处理）
+        /// </summary>
+        public static bool Enabled(int grade, int klass)
         {
             try
             {
-                string v = XmlHelp.GetTypeName("EnablePreClassCheck");
-                if (string.IsNullOrEmpty(v)) { return false; }
-                bool b;
-                return bool.TryParse(v, out b) && b;
+                return RoomSwitch.PreClassCheck(grade, klass);
             }
             catch { return false; }
         }

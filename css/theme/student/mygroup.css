@@ -238,6 +238,20 @@
     border: 1px solid #fde68a;
     color: #92400e;
     font-weight: 700;
+    white-space: nowrap;
+}
+
+/* 操作列的「参加 / 退组」：始终排在同一行 */
+.pf-op-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+/* 操作列单元格：不换行、不压缩 */
+.pf-op-cell {
+    white-space: nowrap;
 }
 
 .pf-subcard {

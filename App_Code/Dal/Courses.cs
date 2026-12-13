@@ -735,6 +735,38 @@ namespace LearnSite.DAL
         }
 
         /// <summary>
+        /// 「已学学案」学习进度明细：按活动顺序返回每个活动的提交与得分情况。
+        /// 数据收集活动（Ltype=40）取 QfData.Dscore / Dfull，其它活动取 Works.Wscore。
+        /// 返回列：Lid、Ltype、Score（-1=未提交，0=已提交未评分，&gt;0=得分）、
+        /// FullScore（数据收集满分，其它为 0）、Submitted（1=已提交）、Done（1=在 MenuWorks 标记完成）。
+        /// </summary>
+        public DataTable WorkrecordDetail(string Cid)
+        {
+            LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+            int sid = cook.Sid;
+
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("select a.Lid,a.Ltype,");
+            strSql.Append(" case when a.Ltype=40 then q.Dscore else w.Wscore end as Score,");
+            strSql.Append(" case when a.Ltype=40 then isnull(q.Dfull,0) else 0 end as FullScore,");
+            strSql.Append(" case when a.Ltype=40 then (case when q.Did is null then 0 else 1 end)");
+            strSql.Append(" else (case when w.Wid is null then 0 else 1 end) end as Submitted,");
+            strSql.Append(" (case when k.ktime is null then 0 else 1 end) as Done");
+            strSql.Append(" from ListMenu a");
+            strSql.Append(" left join (select * from Works where Wsid=@Sid and Wcid=@Cid) w on a.Lxid=w.Wmid");
+            strSql.Append(" left join QfData q on a.Ltype=40 and a.Lxid=q.Qid and q.Dsid=@Sid");
+            strSql.Append(" left join (select * from MenuWorks where Ksid=@Sid) k on a.Lid=k.klid");
+            strSql.Append(" where a.Lshow=1 and a.Lcid=@Cid order by a.Lsort");
+            SqlParameter[] parameters = {
+					new SqlParameter("@Sid", SqlDbType.Int,4),
+					new SqlParameter("@Cid", SqlDbType.Int,4)};
+            parameters[0].Value = sid;
+            parameters[1].Value = Int32.Parse(Cid);
+
+            return DbHelperSQL.Query(strSql.ToString(), parameters).Tables[0];
+        }
+
+        /// <summary>
         /// 根据年级显示本班教师最新未学学案
         /// </summary>
         /// <param name="Sgrade"></param>
@@ -800,6 +832,18 @@ namespace LearnSite.DAL
                 return null;
             }
         }     
+
+        /// <summary>
+        /// 学案内可见活动列表（Lid/Ltitle/Ltype/Lxid，按排序），供「已学学案」页按活动逐行展示
+        /// </summary>
+        public DataTable GetActivities(int Cid)
+        {
+            string mysql = "select Lid,Ltitle,Ltype,Lxid from ListMenu where Lcid=@Cid and Lshow=1 order by Lsort";
+            SqlParameter[] parameters = {
+					new SqlParameter("@Cid", SqlDbType.Int,4)};
+            parameters[0].Value = Cid;
+            return DbHelperSQL.Query(mysql, parameters).Tables[0];
+        }
 
         /// <summary>
         /// 根据班级显示已学学案

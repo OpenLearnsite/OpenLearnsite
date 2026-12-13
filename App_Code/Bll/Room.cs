@@ -220,6 +220,22 @@ namespace LearnSite.BLL
         }
 
         /// <summary>
+        /// 按教师同步班级开关：该教师名下所有班级一起更新（column 由 DAL 白名单校验）
+        /// </summary>
+        public void UpdateSwitchByTeacher(string column, int Rhid, int Rgrade, int Rclass, bool value)
+        {
+            dal.UpdateSwitchByTeacher(column, Rhid, Rgrade, Rclass, value);
+        }
+
+        /// <summary>
+        /// 一次读取某班级的 8 个「全局类」开关；返回字典缺失的键表示本班未设置
+        /// </summary>
+        public System.Collections.Generic.Dictionary<string, bool?> GetGlobalSwitches(int Rgrade, int Rclass)
+        {
+            return dal.GetGlobalSwitches(Rgrade, Rclass);
+        }
+
+        /// <summary>
         /// 按班级设置学案页右下角「我有问题」浮窗开关
         /// </summary>
         public void UpdateRstuask(int Rgrade, int Rclass, bool Rstuask)
@@ -233,6 +249,14 @@ namespace LearnSite.BLL
         public bool IsRstuask(int Rgrade, int Rclass)
         {
             return dal.IsRstuask(Rgrade, Rclass);
+        }
+
+        /// <summary>
+        /// 某班级是否开启「已学显分」（默认关闭）
+        /// </summary>
+        public bool IsRshowscore(int Rgrade, int Rclass)
+        {
+            return dal.IsRshowscore(Rgrade, Rclass);
         }
 
         /// <summary>
@@ -739,25 +763,6 @@ namespace LearnSite.BLL
         }
 
         /// <summary>
-        /// 更新Rshare
-        /// </summary>
-        /// <param name="Rgrade"></param>
-        /// <param name="Rclass"></param>
-        /// <param name="Rshare"></param>
-        public void UpdateRshare(int Rgrade, int Rclass, bool Rshare)
-        {
-            dal.UpdateRshare(Rgrade, Rclass, Rshare);
-        }       
-        /// <summary>
-        /// 更新Rgroupshare
-        /// </summary>
-        /// <param name="Rgrade"></param>
-        /// <param name="Rclass"></param>
-        /// <param name="Rgroupshare"></param>
-        public void UpdateRgroupshare(int Rgrade, int Rclass, bool Rgroupshare)
-        {
-            dal.UpdateRgroupshare(Rgrade, Rclass, Rgroupshare);
-        }
         /// <summary>
         /// 判断是否共享Rshare
         /// </summary>

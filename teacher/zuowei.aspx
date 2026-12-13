@@ -31,14 +31,15 @@
     .zw-chip span { color: #94a3b8; font-size: 11px; flex: 0 0 auto; }
     .zw-pool-empty { color: #94a3b8; font-size: 12px; padding: 6px 2px; }
     .zw-grid-wrap { flex: 1; overflow: auto; padding-bottom: 4px; }
-    .zw-grid { display: grid; gap: 8px; justify-content: start; }
-    .zw-cell { width: 104px; height: 78px; border: 1px dashed #cbd5e1; border-radius: 10px; background: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #cbd5e1; font-size: 11px; box-sizing: border-box; }
+    .zw-area { display: inline-block; }
+    .zw-grid { display: grid; gap: 6px; justify-content: start; }
+    .zw-cell { width: 76px; height: 38px; border: 1px dashed #cbd5e1; border-radius: 8px; background: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #cbd5e1; font-size: 11px; line-height: 1.15; box-sizing: border-box; }
     .zw-cell.over { border-color: #3b82f6; background: #eff6ff; }
     .zw-cell.has { cursor: grab; border: 1px solid #dbe3ef; background: #f8fafc; color: #0f172a; }
     .zw-cell.has:hover { border-color: #cbd5e1; box-shadow: 0 4px 6px -1px rgba(0,0,0,.1); }
-    .zw-seat-name { font-size: 14px; font-weight: 700; color: #0f172a; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .zw-seat-num { font-size: 11px; color: #64748b; margin-top: 2px; }
-    .zw-seat-pos { font-size: 10px; color: #b8c2ce; margin-top: 2px; }
+    .zw-seat-name { font-size: 13px; font-weight: 700; color: #0f172a; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .zw-seat-num { font-size: 10px; color: #64748b; margin-top: 2px; }
+    .zw-podium { width: 168px; max-width: 100%; height: 46px; margin: 10px auto 0; border: 1px solid #94a3b8; border-radius: 8px; background: #e2e8f0; color: #334155; font-size: 13px; font-weight: 700; display: flex; justify-content: center; align-items: center; box-sizing: border-box; }
 </style>
 
 <div class="zw-page">
@@ -72,7 +73,10 @@
                 <div id="zwPool" class="zw-pool-list"></div>
             </div>
             <div class="zw-grid-wrap">
-                <div id="zwGrid" class="zw-grid"></div>
+                <div class="zw-area">
+                    <div id="zwGrid" class="zw-grid"></div>
+                    <div class="zw-podium">教师讲台</div>
+                </div>
             </div>
         </div>
     </div>
@@ -168,7 +172,7 @@
 
         // 座位网格
         var grid = zwById('zwGrid');
-        grid.style.gridTemplateColumns = 'repeat(' + zwState.cols + ', 104px)';
+        grid.style.gridTemplateColumns = 'repeat(' + zwState.cols + ', 76px)';
         var html = '';
         for (var py = 1; py <= zwState.rows; py++) {
             for (var px = 1; px <= zwState.cols; px++) {
@@ -176,11 +180,11 @@
                 if (cell) {
                     html += '<div class="zw-cell has" draggable="true" data-px="' + px + '" data-py="' + py + '">'
                         + '<div class="zw-seat-name">' + zwEsc(cell.name) + '</div>'
-                        + '<div class="zw-seat-num">' + zwEsc(cell.snum) + '</div>'
-                        + '<div class="zw-seat-pos">' + py + '排' + px + '座</div></div>';
+                        + '<div class="zw-seat-num">' + zwEsc(cell.snum) + '</div></div>';
                 } else {
+                    // 空位编号从最下方一行开始计起：最下行从左到右为 1-1、1-2……
                     html += '<div class="zw-cell" data-px="' + px + '" data-py="' + py + '">'
-                        + '<span>' + py + '-' + px + '</span></div>';
+                        + '<span>' + (zwState.rows - py + 1) + '-' + px + '</span></div>';
                 }
             }
         }

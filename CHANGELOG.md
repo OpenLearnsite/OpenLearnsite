@@ -1,5 +1,63 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-12-13
+
+### 新功能
+- **学生导航改名 + 新增「已学学案」页**：学生顶栏与移动菜单的「我的学案」改为「学习首页」；新增 `student/mylesson.aspx`，按课堂活动逐行列出本学期已完成学案（学案名称按学案合并单元格 / 课堂内容 / 查看 / 学分），「查看」直达对应活动页（按 `Ltype` 映射，数据收集走 `qfshow.aspx`），「学分」用色块显示（灰=未提交、绿=已提交未评分、蓝=已评分、紫=收藏或数据收集满分，与「学习首页」学习进度同口径）；新增 `Dal/Bll.Courses.GetActivities`。
+- **「最新表现评语」改为最近五条单项明细**：`student/myinfo.aspx` 右下角改为按时间倒序显示最近 5 条**评语单项**（数据源 `SigninScore`，每条一行：评语单项、该项分值、日期 MM-dd、时间 HH:mm）；`SigninScore` 无数据时回退签到表合并评语。`Dal/Bll.Signin.GetLatestAttitudeNotes` 同步调整。导入类评语（来源=导入）只显示导入表的评语名称，无名称时统一显示「老师统一评价」。
+- **学习通知（教师发布 / 学生自动弹窗 / 已读统计 / 撤回）**：上课页「列间距」旁新增「发布通知」按钮，勾选学生后可弹窗输入通知内容（500 字以内）发给对应学生；发送结果与「通知记录」可查看每人已读情况、展开未读名单，并支持**无条件撤回**（已读的也可撤回，学生端不再显示）。学生顶栏与移动菜单新增「学习通知」入口（`student/mynotice.aspx`），有未读时显示右上角实心红点，每 30 秒轮询一次；**学生停留在任意学生页面时，新通知会自动弹窗显示教师姓名、日期、时间与完整内容，必须点击「知道了」才能关闭并标记已读**；通知页每 30 秒自动刷新，同样自动弹出未读通知并逐条确认。涉及 `App_Code/Model/Notice.cs`、`NoticeTarget.cs`、`App_Code/Dal/Notice.cs`、`App_Code/Bll/Notice.cs`、`teacher/NoticeHandler.ashx`、`api/NoticePoll.ashx`、`teacher/start.aspx(.cs)`、`student/mynotice.aspx(.cs)`、`student/Stud.master`。
+- **活动计时（教师发起 / 学生跨页面倒计时 / 暂停继续）**：上课页「通知记录」右侧新增「活动计时」按钮，弹窗提供 1/2/3/5 分钟预设、自定义分秒与计时标题，开始后显示运行面板，可暂停、继续、停止、重新计时。学生端通过 `js/lesson-timer.js` 在 `Stud.master` 与 `Scm.master` 全局显示非阻塞悬浮倒计时，按班级生效、任意页面可见。服务器只下发**绝对结束时间 + 服务器当前时间**，学生端用时间偏移本地计算剩余秒数，因此不同学生、不同页面先后打开显示一致，切换页面计时持续；暂停时下发冻结的剩余秒数，归零保留「时间到」直到教师停止或重新计时。涉及 `sql/upgrade/14-activitytimer.sql`、`App_Code/Model/ActivityTimer.cs`、`Dal/ActivityTimer.cs`、`Bll/ActivityTimer.cs`、`teacher/TimerHandler.ashx`、`api/TimerPoll.ashx`、`js/lesson-timer.js`、`teacher/start.aspx(.cs)`、`student/Stud.master`、`student/Scm.master`。
+- **网盘开关 / 小组网盘改为按教师同步**：`teacher/start.aspx` 的两个开关改走 `Room.UpdateSwitchByTeacher`，切换后同步到该教师所有任教班级（此前只影响当前年级班级）；关闭网盘总开关时会同时关闭本人所有班级的小组网盘。`UpdateSwitchByTeacher` 白名单补充 `Rshare`、`Rgroupshare`，并清理不再使用的 `UpdateRshare` / `UpdateRgroupshare` 方法。
+- **上课页纵向压缩**：`teacher/start.aspx` 右侧内容区减少卡片内边距与间距；周末课表提示、星期下拉框、确定按钮、「平台简要说明」「使用帮助」合并到同一行；隐藏的“本节课学生提问”不再渲染空白卡片，活动推送区域去除多余换行；压缩“今天已签到情况”“今天未签到情况”上下留白；移除作品统计标签的固定 290px 宽度，避免“今天已签到情况”在词语中间换行；在“按学号排 · 简洁视图”右侧增加操作提示。
+- **列间距改为等宽网格**：`teacher/start.aspx` 的列间距不再用单个 `td` 的 `padding-right` 挤压左侧座位，改为把座位表切换为 CSS Grid：每个座位一条 `minmax(0,1fr)` 轨道，列间距作为额外的固定宽度空轨道。所有座位始终等宽，间距只占空轨道；机房视图的列头「全选」使用同一套轨道，保持上下对齐。
+- **已学学案增加类型列与类型筛选**：`student/mylesson.aspx` 在“课堂内容”右侧新增“类型”列，数据收集（Ltype=40）显示为“交互学习”，其他活动按形态归类（调查、讨论、表单、阅读、编程、在线测验等）。列表右上角增加类型筛选下拉，选项只来自当前已学学案中实际出现的类型；为保持下拉与表格一致，列表改为一次展示全部已学学案。
+- **我的资料按钮精简**：`student/myinfo.aspx` 移除“最新作品评语”上方的「我的资料」「平台退出」按钮，页面顶部导航仍保留退出入口。
+- **学生顶栏精简**：`student/Stud.master` 桌面导航与移动菜单移除「交互学习」「课堂测验」「学习评价」三个入口（页面本身仍可通过地址访问）。
+- **「我的网盘」入口跟随网盘开关**：`student/Stud.master(.cs)` 读取本班 `Room.Rshare`（`Room.IsRshare`），教师在上课页未勾选「网盘开关」时，学生顶栏与移动菜单都不显示「我的网盘」入口。
+- **学习通知支持标题与悬浮显示**：`teacher/start.aspx` 的「发布通知」弹窗新增「通知标题（选填）」与「是否悬浮学生页面」勾选框；勾选后可选择「顶部中间 / 底部中间」（默认底部中间）。勾选悬浮时，弹窗「发布通知」右侧出现红色「停止」按钮（工具栏不再单独放置「停止悬浮」）；发布后弹窗保留标题、内容与悬浮设置，再次点「发布通知」会回显本班正在悬浮的通知内容，直到点击红色「停止」才结束并清空。学生端在任意学生页面顶部或底部中间显示对应配色的横幅（与活动计时一样常驻，无关闭按钮），位置由教师在发布时选择（默认底部），须教师点「停止」才消失。涉及 `sql/upgrade/15-notice-float.sql`、`Notice` 表新增 `Ntitle/Nfloat/Nfpos/Nstop`、`App_Code/Model|Dal|Bll/Notice.cs`、`teacher/NoticeHandler.ashx`（`send` 支持标题/悬浮参数，新增 `stopfloat` / `currentfloat`）、`api/NoticePoll.ashx`（`pending` 返回 `float`）、`js/lesson-notice.js`、`student/mynotice.aspx`（悬浮通知显示标题与「悬浮」标记，且不自动弹窗）。
+- **学习通知页提示精简**：`student/mynotice.aspx` 头部说明只保留「老师发布的学习提醒」。
+- **通知级别（必选）与学生端配色**：`teacher/start.aspx` 发布弹窗在标题上方新增「通知级别」单选开关——绿色任务 / 黄色提醒 / 红色警告，必选（未选时提示「请选择通知级别」并阻止发布）。级别存入 `Notice.Ntype`（1/2/3），学生端弹窗头部与「知道了」按钮、悬浮横幅均按级别显示绿 / 黄 / 红配色；历史数据 `Ntype=0` 保持原蓝色。接口 `send` 校验 `level`，`currentfloat` 与 `NoticePoll` 返回 `level`，`student/mynotice.aspx` 详情弹窗同样按级别配色。
+- **游戏库增加游戏类型**：`teacher/pointadmin.aspx?tab=game` 在「运行模式」下方新增「游戏类型」卡片，默认类型为动作类、益智类、射击类、休闲类、体育类、冒险类，可直接修改或用英文分号追加新类型并保存（存 `GameTypes`，游戏归属存 `GameTypeMap`）。类型以按钮形式展示，点击即筛选下方游戏，「全部」显示所有游戏；每个游戏卡片在兑换模式左侧新增「类型：xxx」标签；「编辑各项信息」改为弹窗，新增「游戏类型」下拉并支持保存，保存后卡片标签与筛选同步更新。删除游戏或从列表移除游戏时会同步清理其类型设置。
+- **教师导航改名与积分商店入口调整**：`teacher/Teach.master` 左侧导航更名为「上课监管 / 课程备课 / 评价量规 / 自评设置 / 作品评分 / 名单分组 / 管理中心 / 题库检测 / 资源拓展 / AI设置 / 知识文库 / 打字练习 / 学期信息 / 帮助中心 / 运行状态」，并在「打字练习」下方新增「积分商店」直达 `teacher/pointadmin.aspx`（含菜单高亮映射）；`teacher/teachermanage.aspx` 移除「积分与商店」入口。
+- **添加游戏弹窗、模式保存与学生端类型筛选**：`teacher/pointadmin.aspx?tab=game` 的「游戏类型」卡片新增「添加游戏」按钮（位于「保存游戏类型」右侧），弹窗沿用游戏列表的目录浏览方式（面包屑 / 上一级 / 可添加目录），选定目录后可填写游戏名称并通过「选择类型」指定类型后加入游戏列表，目录被占用或缺少入口文件时给出提示并保持弹窗；「运行模式」卡片右下新增「模式保存」，只保存全局模式与各游戏模式、不改游戏列表。`student/pointgame.aspx` 的游戏区新增类型选择条（全部 + 当前游戏实际使用的类型），点击类型只显示该类型游戏并自动切换到第一个可见游戏，「全部」恢复显示；未分类游戏仅在「全部」中显示。「运行模式」卡片在「学生入口」说明下增加红色提示，说明网页游戏文件夹的放置与手动添加方式。
+- **倒计时窗口可停靠四角**：`js/lesson-timer.js` 在计时窗口左下角增加「左上 / 左下 / 右下 / 右上」四个按钮，点击直接停靠到对应角落（默认左下）；所选位置保存在 `localStorage`，学生切换页面后保持。
+
+### 升级增强
+- 新增迁移 `1.9.4.44`：新增 `Notice`（通知主表）与 `NoticeTarget`（接收学生与已读状态）两张表及索引，脚本 `sql/upgrade/13-notice.sql`，幂等。
+- 新增迁移 `1.9.4.45`：新增 `ActivityTimer`（活动计时）表及班级索引，脚本 `sql/upgrade/14-activitytimer.sql`，幂等。
+- 新增迁移 `1.9.4.46`：`Notice` 增加 `Ntitle`（标题）、`Nfloat`（是否悬浮）、`Nfpos`（悬浮位置）、`Nstop`（是否停止）四个字段，脚本 `sql/upgrade/15-notice-float.sql`，幂等。
+
+### 涉及文件
+- 教师端：`teacher/start.aspx(.cs)`、`teacher/NoticeHandler.ashx`、`teacher/TimerHandler.ashx`、`teacher/Teach.master`、`teacher/pointadmin.aspx(.cs)`、`teacher/teachermanage.aspx`
+- 学生端：`student/Stud.master(.cs)`、`student/Scm.master(.cs)`、`student/myinfo.aspx(.cs)`、`student/mylesson.aspx(.cs)`、`student/mynotice.aspx(.cs)`、`student/pointgame.aspx(.cs)`
+- 通知与计时：`App_Code/Model|Dal|Bll/Notice.cs`、`NoticeTarget.cs`、`ActivityTimer.cs`、`api/NoticePoll.ashx`、`api/TimerPoll.ashx`、`js/lesson-notice.js`、`js/lesson-timer.js`
+- 数据库：`sql/upgrade/13-notice.sql`、`14-activitytimer.sql`、`15-notice-float.sql`、`App_Code/Utility/DbMigration.cs`
+- 文档：`CHANGELOG.md`、`docs/updates/2026-12-13/本次更新说明.md` 及截图目录
+
+## 2026-12-12
+
+### 新功能
+- **上课页新增「已学显分」开关**：控制 `student/myinfo.aspx`「已学学案」的「学习进度」列显示作品分值（未完成为「—」）还是原来的彩色进度块；按班级保存到 `Room.Rshowscore`（默认关闭），与其它开关一样按教师同步。
+- **8 个「全局类」开关改为按教师同步**：上课页的「课前检查 / 游戏开关 / 小组讨论 / AI助手 / 学生面板 / 打字宝典 / 学习汇总 / 荣誉榜」从 `website.xml` 全站配置下沉到 `Room` 表，教师在任一班级切换会同步写入他所有任教班级（`Rhid` 范围），其它教师的班级互不影响。
+- **20 个上课页开关默认全部关闭**：`Room` 表相关列（8 个新列 + 作品互评/班级密码/问题提问/游戏中心/我的积分）默认值统一为 0，新建班级行也是关闭；某班无房间记录或列为空时一律按关闭处理，`website.xml` 不再参与判定。
+
+### 问题修复
+- **已学学案进度漏掉数据收集**：`student/myinfo.aspx` 学习进度改为按活动类型取分——数据收集（`Ltype=40`）取 `QfData.Dscore`、其它活动取 `Works.Wscore`（新增 `Dal/Bll.Courses.WorkrecordDetail`）；同时修正色块口径：灰=未提交、绿=已提交未评分、蓝=已评分/优秀、紫=收藏或数据收集满分，显分模式下列内直接显示分值。
+- **学习汇总漏掉数据收集**：`teacher/coursetotal.aspx` 的课堂内容列补上数据收集活动（`Ltype=40`），逐生分值取 `QfData.Dscore`（未判分按 0），新增 `Dal/Bll.QfData.GetClassScore`。
+- **学生评价页列序与学分口径调整**：`pingjia/pingjia.aspx` 把「检测」列移到「测验」后、「表单」列移到「阅读」前（页面与 Excel 导出一致）；「学分」不再累加「表现」和「签到」两列；鼠标悬停「学分」「总分」单元格会列出逐项计算过程（总分按当前权重与勾选，签到按 本人天数/本班最多天数）。
+- **学生端学分/总分与评价页对齐**：`student/myinfo.aspx` 的「学分」改为 13 项原始分之和（与 `pingjia` 同口径，不含表现、签到），「总分」改为 `Sallscore`（教师权重折算）；新增 `Dal/Bll.Students.GetCreditTotal`。
+- **分数/等级开关覆盖学生端学分显示**：`Room.Rlevel` 开启时，`student/myqf.aspx` 学分列、`student/mynewexam.aspx` 学分列（`Acredit`）、`student/qfshow.aspx` 的数据收集得分以及 `student/myinfo.aspx` 已学学案的显分块改为显示等第；新增 `QfData.ScoreGradeText`（非 10/8/6/4/2/0 的分值向下归档）与 `QfData.ToGradeColumn`（整列转等第，未评显示「未评」）；已学学案的作品分沿用 `mywork` 口径（12=G、10=A、8=B…）。
+
+### 升级增强
+- 新增迁移 `1.9.4.41`：`Room` 增加 `Rpreclasscheck`/`Rgames`/`Rgroupchat`/`Raichat`/`Rstudentpanel`/`Rtyping`/`Rsummary`/`Rhonors`（可空 bit），脚本 `sql/upgrade/10-room-global-switches.sql`，幂等。
+- 新增迁移 `1.9.4.42`：把 NULL 列补齐 0，5 个「出厂默认为开」的列（`Rgauge`/`Rpwdsee`/`Rstuask`/`Rpointgame`/`Rpointmine`）历史值归零，13 列默认约束改为 0，脚本 `sql/upgrade/11-room-switches-default-off.sql`，幂等。
+- 新增迁移 `1.9.4.43`：`Room` 增加 `Rshowscore`（已学显分，默认 0），脚本 `sql/upgrade/12-room-showscore.sql`，幂等。
+
+### 涉及文件
+- 开关读写：`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Common/RoomSwitch.cs`（新增）、`App_Code/Common/CheckGate.cs`、`App_Code/Model/Room.cs`、`teacher/start.aspx(.cs)`
+- 学生端读取：`student/Stud.master.cs`、`student/Scm.master.cs`、`student/showmission.aspx.cs`、`student/myfinger.aspx.cs`、`student/myinfo.aspx.cs`、`student/myqf.aspx.cs`、`student/mynewexam.aspx.cs`、`student/qfshow.aspx.cs`、`student/autonomiccategory.aspx.cs`、`index.aspx.cs`
+- 迁移与文档：`App_Code/Utility/DbMigration.cs`、`sql/upgrade/10-room-global-switches.sql`、`sql/upgrade/11-room-switches-default-off.sql`、`sql/upgrade/12-room-showscore.sql`、`docs/help/teacher-start.md`、`help/teacher-start.html`
+
 ## 2026-12-05
 
 ### 新功能

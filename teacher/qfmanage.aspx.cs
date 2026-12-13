@@ -177,12 +177,27 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         ChkInMenu.Checked = FindMenu(task.Qid) != null;
         LitClientJs.Text = Html(ResolveUrl("~/js/qf-client.js"));
 
-        LitH5State.Text = LearnSite.Common.QfTemplateHelper.H5Exists(task.Qid, task.Qcid)
-            ? "已上传（" + Html(LearnSite.Common.QfTemplateHelper.H5SavedAt(task.Qid, task.Qcid)) + "）"
-            : "尚未上传：学生打开 <code>/student/qf.aspx?qid=" + task.Qid + "</code> 会看到提示页。";
-        LitTplState.Text = LearnSite.Common.QfTemplateHelper.DashExists(task.Qid, task.Qcid)
-            ? "已上传（" + Html(LearnSite.Common.QfTemplateHelper.DashSavedAt(task.Qid, task.Qcid)) + "）：大屏将渲染该模板。"
-            : "尚未上传：大屏使用内置表格视图（可直接用 AI 生成的 HTML 作为模板）。";
+        if (LearnSite.Common.QfTemplateHelper.H5Exists(task.Qid, task.Qcid))
+        {
+            string h5Path = LearnSite.Common.QfTemplateHelper.H5RelativePath(task.Qid, task.Qcid);
+            LitH5State.Text = "已上传（" + Html(LearnSite.Common.QfTemplateHelper.H5SavedAt(task.Qid, task.Qcid)) + "）"
+                + "<br/>位置：" + Html(h5Path);
+        }
+        else
+        {
+            LitH5State.Text = "尚未上传：学生打开 <code>/student/qf.aspx?qid=" + task.Qid + "</code> 会看到提示页。";
+        }
+
+        if (LearnSite.Common.QfTemplateHelper.DashExists(task.Qid, task.Qcid))
+        {
+            string tplPath = LearnSite.Common.QfTemplateHelper.DashRelativePath(task.Qid, task.Qcid);
+            LitTplState.Text = "已上传（" + Html(LearnSite.Common.QfTemplateHelper.DashSavedAt(task.Qid, task.Qcid)) + "）：大屏将渲染该模板。"
+                + "<br/>位置：" + Html(tplPath);
+        }
+        else
+        {
+            LitTplState.Text = "尚未上传：大屏使用内置表格视图（可直接用 AI 生成的 HTML 作为模板）。";
+        }
 
         BindRecentSubmits(task.Qid);
         BindAccessInfo(task);

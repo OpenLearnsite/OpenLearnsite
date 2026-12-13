@@ -8,6 +8,8 @@ using System.Web.UI.WebControls;
 public partial class pingjia_pingjia : System.Web.UI.Page
 {
     LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+    // 本班本学期最多签到天数（总分计算里签到项的除数），showstudents 时算出
+    private int _maxSignin = 1;
 
     protected void Page_Load(object sender, EventArgs e)
         {
@@ -293,6 +295,16 @@ public partial class pingjia_pingjia : System.Web.UI.Page
             DataTable dt = ds.Tables[0];
             AddCumulativeScoreColumn(dt);
             AddTypingSkillColumn(dt);
+            // 记录本班本学期最多签到天数，供「总分」悬停说明使用（与后端计算口径一致）
+            _maxSignin = 1;
+            foreach (DataRow row in dt.Rows)
+            {
+                int cnt = GetIntValue(row["Ssignin"]);
+                if (cnt > _maxSignin)
+                {
+                    _maxSignin = cnt;
+                }
+            }
             GVStudents.DataSource = dt;
         }
         else
@@ -328,8 +340,6 @@ public partial class pingjia_pingjia : System.Web.UI.Page
                 total += GetIntValue(row["Sidle"]);
                 total += GetIntValue(row["Sgame"]);
                 total += GetIntValue(row["Sdetect"]);
-                total += GetIntValue(row["Sattitude"]);
-                total += GetIntValue(row["Ssignin"]);
                 
                 row["Ssumscore"] = total;
             }
@@ -371,8 +381,9 @@ public partial class pingjia_pingjia : System.Web.UI.Page
         "Spscore",
         "Sgscore",
         "Svscore",
-        "Stxtform",
         "Squiz",
+        "Sdetect",
+        "Stxtform",
         "Slearnscore",
         "Speerevalscore",
         "Swebstudy",
@@ -382,7 +393,6 @@ public partial class pingjia_pingjia : System.Web.UI.Page
         "Sfscore",
         "Schinese",
         "Sgame",
-        "Sdetect",
         "Sattitude",
         "Ssignin",
         "Ssumscore",
@@ -414,9 +424,9 @@ public partial class pingjia_pingjia : System.Web.UI.Page
 
             string[] headerNames = new string[]
             {
-                "学号", "班级", "姓名", "作品", "讨论", "小组", "H5", "表单",
-                "测验", "阅读", "互评", "网页", "自主", "解答", "中文", "英文",
-                "拼音", "游戏", "检测", "表现", "签到", "学分", "总分", "评定",
+                "学号", "班级", "姓名", "作品", "讨论", "小组", "H5", "测验", "检测",
+                "表单", "阅读", "互评", "网页", "自主", "解答", "中文", "英文",
+                "拼音", "游戏", "表现", "签到", "学分", "总分", "评定",
             };
 
             Response.Write("<meta http-equiv=\"Content-Type\" content=\"text/html; charset=GB2312\">");
@@ -454,6 +464,13 @@ public partial class pingjia_pingjia : System.Web.UI.Page
         }
         if (e.Row.RowType == DataControlRowType.DataRow)
         {
+            // 学分、总分单元格悬停显示计算过程
+            DataRowView drv = e.Row.DataItem as DataRowView;
+            if (drv != null)
+            {
+                SetCellTip(e.Row, "Ssumscore", BuildCreditTip(drv.Row));
+                SetCellTip(e.Row, "Sallscore", BuildTotalTip(drv.Row));
+            }
             //当鼠标放上去的时候 先保存当前行的背景颜色 并给附一颜色
             e.Row.Attributes.Add("onmouseover", "currentcolor=this.style.backgroundColor;this.style.backgroundColor='#E1E8E1',this.style.fontWeight='';");
             //当鼠标离开的时候 将背景颜色还原的以前的颜色
@@ -461,6 +478,161 @@ public partial class pingjia_pingjia : System.Web.UI.Page
             //单击行改变行背景颜色
             e.Row.Attributes.Add("onclick", "this.style.backgroundColor='#D8E0D8'; this.style.color='buttontext';this.style.cursor='default';");
         }
+    }
+
+    /// <summary>
+    /// 给指定数据列（可见列）的单元格加悬停提示
+    /// </summary>
+    private void SetCellTip(GridViewRow row, string dataField, string tip)
+    {
+        int index = GetColumnIndex(dataField);
+        if (index < 0 || index >= row.Cells.Count)
+        {
+            return;
+        }
+        row.Cells[index].ToolTip = tip;
+        row.Cells[index].Attributes["style"] = "cursor:help";
+    }
+
+    /// <summary>
+    /// 按 BoundField.DataField 找该列在 Row.Cells 里的下标。
+    /// 注意：Visible=false 的列不渲染，但仍占用 Cells 下标，所以这里不能跳过隐藏列。
+    /// </summary>
+    private int GetColumnIndex(string dataField)
+    {
+        int index = 0;
+        foreach (DataControlField field in GVStudents.Columns)
+        {
+            BoundField bf = field as BoundField;
+            if (bf != null && bf.DataField == dataField)
+            {
+                return index;
+            }
+            index++;
+        }
+        return -1;
+    }
+
+    /// <summary>学分计算说明：各分项直接相加（不含表现、签到）</summary>
+    private string BuildCreditTip(DataRow row)
+    {
+        string[] names = { "作品", "讨论", "小组", "H5", "表单", "测验", "阅读", "互评", "网页", "自主", "解答", "游戏", "检测" };
+        string[] fields = { "Sscore", "Spscore", "Sgscore", "Svscore", "Stxtform", "Squiz", "Slearnscore", "Speerevalscore", "Swscore", "Sautonomic", "Sidle", "Sgame", "Sdetect" };
+        string parts = "";
+        int total = 0;
+        for (int i = 0; i < fields.Length; i++)
+        {
+            if (!row.Table.Columns.Contains(fields[i]))
+            {
+                continue;
+            }
+            int v = GetIntValue(row[fields[i]]);
+            total += v;
+            if (v != 0)
+            {
+                parts = parts.Length == 0 ? names[i] + " " + v : parts + " + " + names[i] + " " + v;
+            }
+        }
+        if (parts.Length == 0)
+        {
+            parts = "0";
+        }
+        return "学分 = " + parts + " = " + total + "\r\n（学分不含表现、签到）";
+    }
+
+    /// <summary>总分计算说明：按当前权重与勾选逐项列出贡献，最后给出取整结果</summary>
+    private string BuildTotalTip(DataRow row)
+    {
+        int perscore = Int32.Parse(DDLwork.SelectedValue);
+        int persquiz = Int32.Parse(DDLquiz.SelectedValue);
+        int persidle = Int32.Parse(DDLidle.SelectedValue);
+        int perattitude = Int32.Parse(DDLattitude.SelectedValue);
+        int perssignin = Int32.Parse(DDLsignin.SelectedValue);
+        int perstscore = Int32.Parse(DDLtyper.SelectedValue);
+        int persgame = Int32.Parse(DDLgame.SelectedValue);
+
+        string tip = "总分计算（当前权重：作品" + perscore + "% 测验" + persquiz + "% 检测" + persidle
+            + "% 表现" + perattitude + "% 签到" + perssignin + "% 打字" + perstscore + "% 游戏" + persgame + "%）";
+
+        // 作品类小计：只算已勾选项，超过 100 按 100（与后端计算口径一致）
+        string[] wnames = { "作品", "小组", "讨论", "表单", "H5", "网页", "互评", "自主", "阅读" };
+        string[] wfields = { "Sscore", "Sgscore", "Spscore", "Stxtform", "Svscore", "Swebstudy", "Speerevalscore", "Sautonomic", "Slearnscore" };
+        bool[] wchecked = { ChkWork.Checked, ChkGroup.Checked, ChkDiscuss.Checked, ChkForm.Checked, ChkSurvey.Checked, ChkWeb.Checked, ChkPeer.Checked, ChkAutonomic.Checked, ChkLearn.Checked };
+
+        int workSum = 0;
+        string wdesc = "";
+        for (int i = 0; i < wfields.Length; i++)
+        {
+            if (!wchecked[i] || !row.Table.Columns.Contains(wfields[i]))
+            {
+                continue;
+            }
+            int v = GetIntValue(row[wfields[i]]);
+            workSum += v;
+            if (v != 0)
+            {
+                wdesc = wdesc.Length == 0 ? wnames[i] + " " + v : wdesc + " + " + wnames[i] + " " + v;
+            }
+        }
+        if (wdesc.Length == 0)
+        {
+            wdesc = "0";
+        }
+        int workCapped = Math.Min(workSum, 100);
+        decimal sum = workCapped * perscore / 100m;
+        tip += "\r\n作品类：" + wdesc + " = " + workSum + (workSum > 100 ? "（按100计）" : "") + " × " + perscore + "% = " + sum.ToString("0.00");
+
+        int quiz = Math.Min(GetIntValue(row["Squiz"]), 100);
+        decimal quizPart = quiz * persquiz / 100m;
+        sum += quizPart;
+        if (persquiz > 0)
+        {
+            tip += "\r\n测验：" + quiz + " × " + persquiz + "% = " + quizPart.ToString("0.00");
+        }
+
+        int detect = Math.Min(GetIntValue(row["Sdetect"]), 100);
+        decimal detectPart = detect * persidle / 100m;
+        sum += detectPart;
+        if (persidle > 0)
+        {
+            tip += "\r\n检测：" + detect + " × " + persidle + "% = " + detectPart.ToString("0.00");
+        }
+
+        int att = Math.Min(GetIntValue(row["Sattitude"]), 100);
+        decimal attPart = att * perattitude / 100m;
+        sum += attPart;
+        if (perattitude > 0)
+        {
+            tip += "\r\n表现：" + att + " × " + perattitude + "% = " + attPart.ToString("0.00");
+        }
+
+        int days = GetIntValue(row["Ssignin"]);
+        decimal rate = days * 100m / _maxSignin;
+        decimal signPart = rate * perssignin / 100m;
+        sum += signPart;
+        if (perssignin > 0)
+        {
+            tip += "\r\n签到：" + days + "/" + _maxSignin + "天(" + rate.ToString("0.0") + "%) × " + perssignin + "% = " + signPart.ToString("0.00");
+        }
+
+        int typing = Math.Min(GetIntValue(row["Stscore"]) + GetIntValue(row["Sfscore"]) + GetIntValue(row["Schinese"]), 100);
+        decimal typPart = typing * perstscore / 100m;
+        sum += typPart;
+        if (perstscore > 0)
+        {
+            tip += "\r\n打字：" + typing + " × " + perstscore + "% = " + typPart.ToString("0.00");
+        }
+
+        int game = Math.Min(GetIntValue(row["Sgame"]), 100);
+        decimal gamePart = game * persgame / 100m;
+        sum += gamePart;
+        if (persgame > 0)
+        {
+            tip += "\r\n游戏：" + game + " × " + persgame + "% = " + gamePart.ToString("0.00");
+        }
+
+        tip += "\r\n合计 " + sum.ToString("0.00") + " → 取整 " + ((int)sum);
+        return tip;
     }
 
     private void Grade()

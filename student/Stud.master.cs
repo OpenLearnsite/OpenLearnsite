@@ -7,11 +7,11 @@ using System.Web.UI.WebControls;
 public partial class Student_Stud : System.Web.UI.MasterPage
 {
     protected string SiteTitle = "";
-    private bool PointGameEnabled = true;
-    private bool PointMineEnabled = true;
+    private bool PointGameEnabled = false;
+    private bool PointMineEnabled = false;
 
     /// <summary>
-    /// 读取本班顶栏入口开关（Room.Rpointgame / Rpointmine），无班级数据时回落到 website.xml
+    /// 读取本班顶栏入口开关（Room.Rpointgame / Rpointmine），默认关闭
     /// </summary>
     private void LoadPointEntrySwitches(LearnSite.Model.Cook cook)
     {
@@ -24,14 +24,10 @@ public partial class Student_Stud : System.Web.UI.MasterPage
                 {
                     PointGameEnabled = room.Rpointgame;
                     PointMineEnabled = room.Rpointmine;
-                    return;
                 }
             }
         }
         catch { }
-
-        PointGameEnabled = LearnSite.Common.XmlHelp.GetPointGame();
-        PointMineEnabled = LearnSite.Common.XmlHelp.GetPointMine();
     }
 
     protected void Page_Load(object sender, EventArgs e)
@@ -44,7 +40,7 @@ public partial class Student_Stud : System.Web.UI.MasterPage
             LiteralSiteTitle.Text = SiteTitle;
 
             // 课前检查门禁：开关开启且本节课未提交时，先完成检查再进入学生页
-            if (cook.IsExist() && LearnSite.Common.CheckGate.Enabled()
+            if (cook.IsExist() && LearnSite.Common.CheckGate.Enabled(cook.Sgrade, cook.Sclass)
                 && LearnSite.Common.CheckGate.NeedSubmit(cook.Sid, cook.Sgrade, cook.Sclass)
                 && LearnSite.Common.CheckGate.ShouldRedirect(Request.AppRelativeCurrentExecutionFilePath))
             {
@@ -87,65 +83,15 @@ public partial class Student_Stud : System.Web.UI.MasterPage
             }
         }
         
-        // 检查学习汇总开关状态
-        bool summaryEnabled = false;
-        if (Application["SummaryEnabled"] != null)
-        {
-            summaryEnabled = Convert.ToBoolean(Application["SummaryEnabled"]);
-        }
-        else if (Session["SummaryEnabled"] != null)
-        {
-            summaryEnabled = Convert.ToBoolean(Session["SummaryEnabled"]);
-        }
-        else
-        {
-            // 从XML配置文件读取
-            string summarySetting = LearnSite.Common.XmlHelp.GetTypeName("EnableSummary");
-            if (!string.IsNullOrEmpty(summarySetting))
-            {
-                summaryEnabled = Convert.ToBoolean(summarySetting);
-            }
-        }
+        // 学习汇总 / 荣誉榜 / 打字宝典 / 小组讨论：按本班 Room 取值
+        //（教师在任一班级切换，会同步到他所有任教班级），本班未设置（NULL）时回落 website.xml
+        bool summaryEnabled = LearnSite.Common.RoomSwitch.Summary(cook.Sgrade, cook.Sclass);
         
         // 检查荣誉榜开关状态
-        bool honorsEnabled = false;
-        if (Application["HonorsEnabled"] != null)
-        {
-            honorsEnabled = Convert.ToBoolean(Application["HonorsEnabled"]);
-        }
-        else if (Session["HonorsEnabled"] != null)
-        {
-            honorsEnabled = Convert.ToBoolean(Session["HonorsEnabled"]);
-        }
-        else
-        {
-            // 从XML配置文件读取
-            string honorsSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableHonors");
-            if (!string.IsNullOrEmpty(honorsSetting))
-            {
-                honorsEnabled = Convert.ToBoolean(honorsSetting);
-            }
-        }
+        bool honorsEnabled = LearnSite.Common.RoomSwitch.Honors(cook.Sgrade, cook.Sclass);
 
         // 检查打字宝典开关状态
-        bool typingEnabled = false;
-        if (Application["TypingEnabled"] != null)
-        {
-            typingEnabled = Convert.ToBoolean(Application["TypingEnabled"]);
-        }
-        else if (Session["TypingEnabled"] != null)
-        {
-            typingEnabled = Convert.ToBoolean(Session["TypingEnabled"]);
-        }
-        else
-        {
-            // 从XML配置文件读取
-            string typingSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableTyping");
-            if (!string.IsNullOrEmpty(typingSetting))
-            {
-                typingEnabled = Convert.ToBoolean(typingSetting);
-            }
-        }
+        bool typingEnabled = LearnSite.Common.RoomSwitch.Typing(cook.Sgrade, cook.Sclass);
         
         // 学生顶栏「游戏中心」「我的积分」入口开关
         bool pointGameEnabled = PointGameEnabled;
@@ -183,28 +129,28 @@ public partial class Student_Stud : System.Web.UI.MasterPage
         {
             hlHonorsMobile.Visible = honorsEnabled;
         }
-        // 检查小组讨论开关状态，控制悬浮聊天按钮显示
-        bool groupChatEnabled = false;
-        if (Application["GroupChatEnabled"] != null)
-        {
-            groupChatEnabled = Convert.ToBoolean(Application["GroupChatEnabled"]);
-        }
-        else if (Session["GroupChatEnabled"] != null)
-        {
-            groupChatEnabled = Convert.ToBoolean(Session["GroupChatEnabled"]);
-        }
-        else
-        {
-            // 从XML配置文件读取
-            string groupChatSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableGroupChat");
-            if (!string.IsNullOrEmpty(groupChatSetting))
-            {
-                groupChatEnabled = Convert.ToBoolean(groupChatSetting);
-            }
-        }
+        // 小组讨论开关：按本班 Room 取值，控制悬浮聊天按钮显示
+        bool groupChatEnabled = LearnSite.Common.RoomSwitch.GroupChat(cook.Sgrade, cook.Sclass);
         if (divGroupChat != null)
         {
             divGroupChat.Visible = groupChatEnabled;
+        }
+
+        // 网盘总开关：本班未勾选「网盘开关」时，学生顶栏隐藏「我的网盘」入口
+        bool shareEnabled = false;
+        try
+        {
+            shareEnabled = cook.IsExist() && cook.Sgrade > 0 && cook.Sclass > 0
+                && new LearnSite.BLL.Room().IsRshare(cook.Sgrade, cook.Sclass);
+        }
+        catch { }
+        if (hlShare != null)
+        {
+            hlShare.Visible = shareEnabled;
+        }
+        if (hlShareMobile != null)
+        {
+            hlShareMobile.Visible = shareEnabled;
         }
     }
 

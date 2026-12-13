@@ -39,6 +39,21 @@ public class typingSave : IHttpHandler
             result.Message = "提交失败：" + ex.Message;
         }
 
+        // 打字积分：完成/优秀（优秀线按题型取后台英文/拼音优秀速度线），并顺带发每日首练、结算周榜
+        if (result.Success && result.Scored)
+        {
+            try
+            {
+                LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+                int mid = ParseMid(id);
+                if (cook.Sid > 0 && mid > 0)
+                {
+                    LearnSite.Common.PointEngine.OnTypingActivity(cook.Sid, mid, config.Mode, result.Speed, result.Accuracy);
+                }
+            }
+            catch { }
+        }
+
         context.Response.Write(JsonConvert.SerializeObject(new
         {
             success = result.Success,
@@ -97,6 +112,22 @@ public class typingSave : IHttpHandler
         }
 
         return config;
+    }
+
+    /// <summary>从 "前缀-活动ID" 形式的 id 中取出活动 mid</summary>
+    private static int ParseMid(string id)
+    {
+        if (String.IsNullOrEmpty(id))
+        {
+            return 0;
+        }
+        string[] parts = id.Split('-');
+        int mid;
+        if (parts.Length < 2 || !Int32.TryParse(parts[1].Trim(), out mid))
+        {
+            return 0;
+        }
+        return mid;
     }
 
     private static int ReadInt(HttpContext context, string key)

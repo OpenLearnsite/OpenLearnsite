@@ -221,10 +221,19 @@ public partial class Student_qfshow : System.Web.UI.Page
             StringBuilder sb = new StringBuilder();
             sb.Append("<div class=\"qf-score-float\">");
             sb.Append("<span class=\"k\">本次得分</span>");
-            sb.Append("<b>").Append(mine.Dscore.Value).Append("</b>");
-            if (full > 0)
+            // 教师端「分数/等级」开关（Room.Rlevel）开启时用等第显示，否则显示原始分值
+            bool useLevel = new LearnSite.BLL.Room().GetRlevel(cook.Sgrade, cook.Sclass);
+            if (useLevel)
             {
-                sb.Append("<i>/ ").Append(full).Append("</i>");
+                sb.Append("<b>").Append(LearnSite.BLL.QfData.ScoreGradeText(mine.Dscore.Value)).Append("</b>");
+            }
+            else
+            {
+                sb.Append("<b>").Append(mine.Dscore.Value).Append("</b>");
+                if (full > 0)
+                {
+                    sb.Append("<i>/ ").Append(full).Append("</i>");
+                }
             }
             sb.Append("</div>");
             LitScore.Text = sb.ToString();

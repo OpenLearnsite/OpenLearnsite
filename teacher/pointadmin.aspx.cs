@@ -37,7 +37,6 @@ public partial class Teacher_pointadmin : System.Web.UI.Page
         {
             PanelEditGame.Visible = true;
         }
-
         // 「添加游戏」面板默认隐藏；回发时要先恢复可见，否则按钮事件不会触发
         if (string.Equals(Request.QueryString["add"], "1", StringComparison.Ordinal))
         {
@@ -348,7 +347,7 @@ public partial class Teacher_pointadmin : System.Web.UI.Page
         l.Add(Row("课件学习", "停留时长与操作次数同时达标，才算有效学习",
             Num("有效停留", "WareStudySeconds", "秒", "页面可见且持续有操作"),
             Num("有效操作", "WareStudyOps", "次", "鼠标 / 键盘 / 滚动")));
-        l.Add(Row("排行榜", "每周前三名额外奖励 5 / 3 / 1 分", Sw("周打字榜奖励", "BoardReward", "")));
+        l.Add(Row("排行榜", "每周全班排名：前 10 名 5 分，11~20 名 3 分，其余打过字的 1 分", Sw("周打字榜奖励", "BoardReward", "")));
         return l;
     }
 
@@ -668,6 +667,103 @@ public partial class Teacher_pointadmin : System.Web.UI.Page
 
     // ─────────── 游戏库 ───────────
 
+    private const string DefaultGameTypes = "动作类;益智类;射击类;休闲类;体育类;冒险类";
+    private const string DefaultGameTypeMap = "sokoban=益智类;wuziqi=益智类;ztype=休闲类;fruitninja=休闲类;typing=休闲类;chess=益智类";
+
+    /// <summary>游戏类型列表（分号分隔，去重去空）。</summary>
+    private static List<string> GameTypeList()
+    {
+        List<string> list = new List<string>();
+        string cfg = LearnSite.Common.PointConfig.Str("GameTypes", DefaultGameTypes);
+        if (cfg == null || cfg.Trim().Length == 0) { cfg = DefaultGameTypes; }
+        foreach (string part in cfg.Split(';'))
+        {
+            string v = (part == null ? "" : part).Trim().Replace("=", "");
+            if (v.Length == 0) { continue; }
+            bool dup = false;
+            for (int i = 0; i < list.Count; i++) { if (list[i] == v) { dup = true; break; } }
+            if (!dup) { list.Add(v); }
+            if (list.Count >= 20) { break; }
+        }
+        if (list.Count == 0) { list.Add("动作类"); }
+        return list;
+    }
+
+    /// <summary>读取某个游戏单独保存的类型；未设置为空串。</summary>
+    private static string RawGameType(string cfg, string key)
+    {
+        if (cfg == null || cfg.Length == 0 || key == null) { return ""; }
+        foreach (string part in cfg.Split(';'))
+        {
+            string[] kv = part.Split('=');
+            if (kv.Length < 2) { continue; }
+            if (!string.Equals(kv[0].Trim(), key.Trim(), StringComparison.OrdinalIgnoreCase)) { continue; }
+            string t = string.Join("=", kv, 1, kv.Length - 1).Trim();
+            if (t.Length > 0) { return t; }
+        }
+        return "";
+    }
+
+    /// <summary>重建 GameType 配置：移除 removeKey，必要时写入 setKey=type（type 为空表示未分类）。</summary>
+    private static string RebuildGameType(string cfg, string removeKey, string setKey, string type)
+    {
+        List<string> parts = new List<string>();
+        foreach (string part in (cfg == null ? "" : cfg).Split(';'))
+        {
+            if (part.Trim().Length == 0) { continue; }
+            string[] kv = part.Split('=');
+            string k = kv[0].Trim();
+            if (k.Length == 0) { continue; }
+            if (removeKey != null && string.Equals(k, removeKey, StringComparison.OrdinalIgnoreCase)) { continue; }
+            if (setKey != null && string.Equals(k, setKey, StringComparison.OrdinalIgnoreCase)) { continue; }
+            string v = kv.Length > 1 ? string.Join("=", kv, 1, kv.Length - 1).Trim() : "";
+            if (v.Length > 0) { parts.Add(k + "=" + v); }
+        }
+        if (setKey != null && type != null && type.Trim().Length > 0)
+        {
+            parts.Add(setKey + "=" + type.Trim());
+        }
+        return string.Join(";", parts.ToArray());
+    }
+
+    /// <summary>只保留游戏列表里仍存在的键。</summary>
+    private static string PruneTypeMapByKeys(string cfg, List<string> keys)
+    {
+        List<string> parts = new List<string>();
+        foreach (string part in (cfg == null ? "" : cfg).Split(';'))
+        {
+            string[] kv = part.Split('=');
+            if (kv.Length < 2) { continue; }
+            string k = kv[0].Trim();
+            string v = string.Join("=", kv, 1, kv.Length - 1).Trim();
+            if (k.Length == 0 || v.Length == 0) { continue; }
+            for (int i = 0; i < keys.Count; i++)
+            {
+                if (string.Equals(keys[i], k, StringComparison.OrdinalIgnoreCase)) { parts.Add(k + "=" + v); break; }
+            }
+        }
+        return string.Join(";", parts.ToArray());
+    }
+
+    /// <summary>只保留仍存在的类型（类型被删除后，对应游戏的类型回到未分类）。</summary>
+    private static string PruneTypeMapByTypes(string cfg, List<string> types)
+    {
+        List<string> parts = new List<string>();
+        foreach (string part in (cfg == null ? "" : cfg).Split(';'))
+        {
+            string[] kv = part.Split('=');
+            if (kv.Length < 2) { continue; }
+            string k = kv[0].Trim();
+            string v = string.Join("=", kv, 1, kv.Length - 1).Trim();
+            if (k.Length == 0 || v.Length == 0) { continue; }
+            for (int i = 0; i < types.Count; i++)
+            {
+                if (types[i] == v) { parts.Add(k + "=" + v); break; }
+            }
+        }
+        return string.Join(";", parts.ToArray());
+    }
+
     private void BindGame()
     {
         bool free = LearnSite.Common.PointEngine.IntCfg("GameFreeMode", 0) == 1;
@@ -684,8 +780,21 @@ public partial class Teacher_pointadmin : System.Web.UI.Page
         int minutes = LearnSite.Common.PointEngine.IntCfg("GameMinutes", 10);
         int per = LearnSite.Common.PointEngine.IntCfg("GamePerSession", 2);
         string rawModes = LearnSite.Common.PointConfig.Str("GameMode", "");
+        string rawTypes = LearnSite.Common.PointConfig.Str("GameTypeMap", DefaultGameTypeMap);
+
+        List<string> typeList = GameTypeList();
+        TxtGameTypes.Text = string.Join(";", typeList.ToArray());
+        StringBuilder typeBar = new StringBuilder();
+        typeBar.Append("<button type=\"button\" class=\"on\" data-type=\"\">全部</button>");
+        foreach (string t in typeList)
+        {
+            typeBar.Append("<button type=\"button\" data-type=\"").Append(HttpUtility.HtmlEncode(t)).Append("\">")
+                   .Append(HttpUtility.HtmlEncode(t)).Append("</button>");
+        }
+        LitTypeBar.Text = typeBar.ToString();
 
         StringBuilder sb = new StringBuilder();
+        int gameIndex = 0;
         foreach (string part in cfg.Split(';'))
         {
             if (part.Trim().Length == 0) { continue; }
@@ -700,28 +809,38 @@ public partial class Teacher_pointadmin : System.Web.UI.Page
             string mode = own.Length > 0 ? own : (free ? "free" : "points");
             string badgeCls = mode == "free" ? "" : (mode == "off" ? " off" : " sky");
             string badgeTxt = mode == "free" ? "免积分" : (mode == "off" ? "已关闭" : "需兑换");
+            string gtype = RawGameType(rawTypes, key);
+            gameIndex++;
 
-            sb.Append("<div class=\"pa-card\" style=\"margin-bottom:0;\">");
+            sb.Append("<div class=\"pa-card\" style=\"margin-bottom:0;\" data-gtype=\"").Append(HttpUtility.HtmlEncode(gtype))
+              .Append("\" data-key=\"").Append(HttpUtility.HtmlEncode(key))
+              .Append("\" data-name=\"").Append(HttpUtility.HtmlEncode(name))
+              .Append("\" data-sort=\"").Append(gameIndex.ToString())
+              .Append("\" data-mode=\"").Append(own.Length > 0 ? own : "auto")
+              .Append("\" data-type=\"").Append(HttpUtility.HtmlEncode(gtype)).Append("\">");
             sb.Append("<div class=\"pa-game\"><span class=\"ic\">").Append(icon).Append("</span><div class=\"info\"><b>")
               .Append(HttpUtility.HtmlEncode(name)).Append("</b><small>").Append(HttpUtility.HtmlEncode(path))
               .Append("</small></div><span class=\"pa-badge").Append(badgeCls).Append("\">")
               .Append(badgeTxt).Append("</span></div>");
             sb.Append("<div class=\"pa-mini\"><span>默认时长</span><b>").Append(minutes.ToString()).Append(" 分钟</b></div>");
             sb.Append("<div class=\"pa-mini\"><span>每节限次</span><b>").Append(per.ToString()).Append(" 次</b></div>");
-            sb.Append("<div class=\"mode-box cosy\">")
+            sb.Append("<div class=\"pa-type-row\">");
+            sb.Append("<span class=\"pa-type-tag").Append(gtype.Length == 0 ? " none" : "").Append("\">类型：")
+              .Append(HttpUtility.HtmlEncode(gtype.Length == 0 ? "未分类" : gtype)).Append("</span>");
+            sb.Append("<div class=\"mode-box cosy\" style=\"margin-top:0;\">")
               .Append(GameModeRadio(key, "auto", "跟随全局", own.Length == 0))
               .Append(GameModeRadio(key, "points", "积分兑换", own == "points"))
               .Append(GameModeRadio(key, "free", "免积分", own == "free"))
               .Append(GameModeRadio(key, "off", "关闭", own == "off"))
-              .Append("</div>");
+              .Append("</div></div>");
             sb.Append("<div class=\"pa-actions\" style=\"justify-content:flex-start;margin-top:10px;\">")
-              .Append("<a class=\"pa-btn sm gray\" href=\"pointadmin.aspx?tab=game&edit=")
-              .Append(HttpUtility.UrlEncode(key)).Append("\">编辑各项信息</a></div>");
+              .Append("<a class=\"pa-btn sm gray\" href=\"javascript:;\" onclick=\"openGameEdit(this);return false;\">编辑各项信息</a></div>");
             sb.Append("</div>");
         }
         LitGameCards.Text = sb.Length == 0 ? "<div class=\"pa-card\"><div class=\"pa-empty\">还没有配置游戏</div></div>" : sb.ToString();
 
         BindEditGame();
+        BindAddGameModal();
         BindAddGame();
     }
 
@@ -782,59 +901,255 @@ public partial class Teacher_pointadmin : System.Web.UI.Page
         return string.Join(";", parts.ToArray());
     }
 
-    private void BindEditGame()
-    {
-        bool show = !string.IsNullOrEmpty(Request.QueryString["edit"]);
-        PanelEditGame.Visible = show;
-        if (!show) { return; }
+    /// <summary>编辑弹窗：绑定游戏类型下拉，并按需在回发校验失败后重新打开。</summary>
+    private bool reopenEdit = false;
+    private bool reopenAdd = false;
 
-        // 保存成功后 HfEditKey 已指向新键，优先用它定位，避免改路径后找不到
-        string want = NormRel(!string.IsNullOrEmpty(HfEditKey.Value) ? HfEditKey.Value : Request.QueryString["edit"]);
-        List<string> parts = GameListParts();
-        string foundKey = "";
-        string foundName = "";
-        int foundIdx = -1;
-        for (int i = 0; i < parts.Count; i++)
+    private void BindAddGameModal()
+    {
+        PanelAddGameModal.Visible = true;
+        PanelAddGameModal.CssClass = "pa-modal-mask" + (reopenAdd ? " show" : "");
+
+        DdlAddType.Items.Clear();
+        DdlAddType.Items.Add(new ListItem("未分类", ""));
+        foreach (string t in GameTypeList())
         {
-            string[] kv = parts[i].Split('|');
-            string k = kv[0].Trim();
-            if (k.Length == 0) { continue; }
-            if (string.Equals(k, want, StringComparison.OrdinalIgnoreCase))
-            {
-                foundIdx = i;
-                foundKey = k;
-                foundName = kv.Length > 1 ? kv[1].Trim() : k;
-                break;
-            }
+            DdlAddType.Items.Add(new ListItem(t, t));
         }
 
-        if (foundIdx < 0)
+        // 未指定目录时默认从 game 目录开始，与「游戏列表」里的添加游戏一致
+        string cur = HfAddDirModal.Value == null ? "" : NormRel(HfAddDirModal.Value);
+        if (cur.Length == 0)
         {
-            LitEditHead.Text = "<div class=\"pa-msg err\" style=\"margin-bottom:10px;\">游戏列表里没有找到这个游戏，可能已被删除。</div>";
-            if (!IsPostBack)
+            cur = Directory.Exists(Server.MapPath("~/game")) ? "game" : "";
+        }
+        HfAddDirModal.Value = cur;
+        string curEntry = cur.Length == 0 ? "" : FindEntry(cur);
+
+        StringBuilder sb = new StringBuilder();
+        sb.Append("<div class=\"pa-crumb\">");
+        sb.Append(cur.Length == 0
+            ? "<b>网站根目录</b>"
+            : "<a href=\"javascript:;\" data-dir=\"\" onclick=\"paAddGotoDir(this.getAttribute('data-dir'))\">网站根目录</a>");
+        if (cur.Length > 0)
+        {
+            string[] segs = cur.Split('/');
+            string acc = "";
+            for (int i = 0; i < segs.Length; i++)
             {
-                TxtEditName.Text = "";
-                TxtEditPath.Text = want;
-                TxtEditSort.Text = "1";
-                SetDropDown(DdlEditMode, "auto", "auto");
+                acc = acc.Length == 0 ? segs[i] : acc + "/" + segs[i];
+                sb.Append(" <span>/</span> ");
+                if (i == segs.Length - 1)
+                {
+                    sb.Append("<b>").Append(HttpUtility.HtmlEncode(segs[i])).Append("</b>");
+                }
+                else
+                {
+                    sb.Append("<a href=\"javascript:;\" data-dir=\"").Append(HttpUtility.HtmlEncode(acc))
+                      .Append("\" onclick=\"paAddGotoDir(this.getAttribute('data-dir'))\">")
+                      .Append(HttpUtility.HtmlEncode(segs[i])).Append("</a>");
+                }
             }
+        }
+        sb.Append("</div>");
+
+        if (curEntry.Length > 0)
+        {
+            PanelAddFormModal.Visible = true;
+            // 切换到新目录时自动带出目录名；用户改过的名称保持不变
+            string lastName = HfAddNameDir.Value == null ? "" : HfAddNameDir.Value;
+            if (string.IsNullOrEmpty(TxtAddName.Text) || lastName != cur)
+            {
+                int pos = cur.LastIndexOf('/');
+                TxtAddName.Text = pos >= 0 ? cur.Substring(pos + 1) : (cur.Length == 0 ? "新游戏" : cur);
+                HfAddNameDir.Value = cur;
+            }
+            sb.Append("<div class=\"pa-okline\">当前目录可作为游戏：<code>/")
+              .Append(HttpUtility.HtmlEncode(cur.Length == 0 ? curEntry : cur + "/" + curEntry))
+              .Append("</code></div>");
+        }
+        else
+        {
+            PanelAddFormModal.Visible = false;
+            sb.Append("<div class=\"foot-note\">当前目录没有入口文件（index.html / index.aspx / play.ashx 等）。请进入包含入口文件的游戏目录。</div>");
+        }
+
+        List<string> dirs = new List<string>();
+        try
+        {
+            string phys = Server.MapPath("~/" + cur);
+            if (Directory.Exists(phys))
+            {
+                foreach (string d in Directory.GetDirectories(phys))
+                {
+                    string name = Path.GetFileName(d);
+                    if (name.StartsWith(".")) { continue; }
+                    if (cur.Length == 0 && IsRootSkipped(name)) { continue; }
+                    dirs.Add(name);
+                }
+            }
+        }
+        catch { }
+        dirs.Sort(StringComparer.OrdinalIgnoreCase);
+
+        sb.Append("<div class=\"pa-browse\">");
+        if (cur.Length > 0)
+        {
+            string parent = cur.Contains("/") ? cur.Substring(0, cur.LastIndexOf('/')) : "";
+            sb.Append("<a class=\"pa-dir up\" href=\"javascript:;\" data-dir=\"").Append(HttpUtility.HtmlEncode(parent))
+              .Append("\" onclick=\"paAddGotoDir(this.getAttribute('data-dir'))\">↑ 上一级</a>");
+        }
+        foreach (string name in dirs)
+        {
+            string sub = cur.Length == 0 ? name : cur + "/" + name;
+            bool ok = FindEntry(sub).Length > 0;
+            sb.Append("<a class=\"pa-dir").Append(ok ? " ok" : "").Append("\" href=\"javascript:;\" data-dir=\"")
+              .Append(HttpUtility.HtmlEncode(sub)).Append("\" onclick=\"paAddGotoDir(this.getAttribute('data-dir'))\">")
+              .Append(HttpUtility.HtmlEncode(name))
+              .Append(ok ? "<span class=\"tag\">可添加</span>" : "")
+              .Append("</a>");
+        }
+        if (dirs.Count == 0)
+        {
+            sb.Append("<div class=\"pa-empty\">没有子目录</div>");
+        }
+        sb.Append("</div>");
+
+        LitBrowseModal.Text = sb.ToString();
+    }
+
+    /// <summary>弹窗内切换游戏目录后回发，保持弹窗打开。</summary>
+    protected void BtnAddDirPost_Click(object sender, EventArgs e)
+    {
+        reopenAdd = true;
+        Render();
+    }
+
+    private void BindEditGame()
+    {
+        PanelEditGame.Visible = true;
+        PanelEditGame.CssClass = "pa-modal-mask" + (reopenEdit ? " show" : "");
+        LitEditHead.Text = "";
+
+        DdlEditType.Items.Clear();
+        DdlEditType.Items.Add(new ListItem("未分类", ""));
+        foreach (string t in GameTypeList())
+        {
+            DdlEditType.Items.Add(new ListItem(t, t));
+        }
+    }
+
+    /// <summary>保存游戏类型：支持修改名称、追加新类型；被删除的类型会从游戏上解除。</summary>
+    protected void BtnSaveGameTypes_Click(object sender, EventArgs e)
+    {
+        List<string> types = new List<string>();
+        foreach (string part in (TxtGameTypes.Text == null ? "" : TxtGameTypes.Text).Split(';'))
+        {
+            string v = part.Trim().Replace("=", "");
+            if (v.Length == 0) { continue; }
+            if (v.Length > 20) { v = v.Substring(0, 20); }
+            bool dup = false;
+            for (int i = 0; i < types.Count; i++) { if (types[i] == v) { dup = true; break; } }
+            if (!dup) { types.Add(v); }
+            if (types.Count >= 20) { break; }
+        }
+
+        if (types.Count == 0)
+        {
+            flash = "至少保留一个游戏类型（多个类型用英文分号分隔）。";
+            flashOk = false;
+            Render();
+            TxtGameTypes.Text = TxtGameTypes.Text;
             return;
         }
 
-        HfEditKey.Value = foundKey;
-        if (!IsPostBack)
+        pbll.SaveConfig("GameTypes", string.Join(";", types.ToArray()), "teacher");
+        pbll.SaveConfig("GameTypeMap",
+            PruneTypeMapByTypes(LearnSite.Common.PointConfig.Str("GameTypeMap", DefaultGameTypeMap), types), "teacher");
+
+        flash = "游戏类型已保存，共 " + types.Count.ToString() + " 个。";
+        flashOk = true;
+        Render();
+    }
+
+    /// <summary>只保存运行模式（全局模式 + 各游戏单独模式），不修改游戏列表。</summary>
+    protected void BtnSaveGameMode_Click(object sender, EventArgs e)
+    {
+        bool globalFree = Request.Form["GameFreeModeMode"] == "1";
+        pbll.SaveConfig("GameFreeMode", globalFree ? "1" : "0", "teacher");
+
+        StringBuilder gm = new StringBuilder();
+        foreach (string part in GameListParts())
         {
-            TxtEditName.Text = foundName;
-            TxtEditPath.Text = foundKey;
-            TxtEditSort.Text = (foundIdx + 1).ToString();
-            string own = RawGameMode(LearnSite.Common.PointConfig.Str("GameMode", ""), foundKey);
-            SetDropDown(DdlEditMode, own.Length > 0 ? own : "auto", "auto");
+            string key = part.Split('|')[0].Trim();
+            if (key.Length == 0) { continue; }
+            string m = Request.Form["gm_" + key];
+            if (m != "free" && m != "points" && m != "off") { continue; }
+            if (gm.Length > 0) { gm.Append(";"); }
+            gm.Append(key).Append("=").Append(m);
+        }
+        pbll.SaveConfig("GameMode", gm.ToString(), "teacher");
+
+        flash = "运行模式已保存，学生端立即生效。";
+        flashOk = true;
+        Render();
+    }
+
+    /// <summary>弹窗添加游戏：从当前浏览目录添加，名称与类型可调。</summary>
+    protected void BtnAddGameByModal_Click(object sender, EventArgs e)
+    {
+        string dir = NormRel(HfAddDirModal.Value);
+        string entry = dir.Length == 0 ? "" : FindEntry(dir);
+        string name = TxtAddName.Text == null ? "" : TxtAddName.Text.Trim();
+        string gtype = DdlAddType.SelectedValue == null ? "" : DdlAddType.SelectedValue.Trim();
+
+        string err = "";
+        if (entry.Length == 0)
+        {
+            err = "请先进入包含 index.html / index.aspx / play.ashx 等入口文件的游戏目录。";
         }
 
-        string path = ResolveGamePath(foundKey);
-        LitEditHead.Text = path.Length > 0
-            ? "<div class=\"pa-okline\" style=\"margin:0 0 10px;\">当前指向：<code>" + HttpUtility.HtmlEncode(path) + "</code></div>"
-            : "<div class=\"pa-msg err\" style=\"margin-bottom:10px;\">当前路径无法解析，请修改为有效路径。</div>";
+        List<string> parts = GameListParts();
+        if (err.Length == 0)
+        {
+            string newPath = ResolveGamePath(dir);
+            for (int i = 0; i < parts.Count; i++)
+            {
+                string k = parts[i].Split('|')[0].Trim();
+                if (k.Length == 0) { continue; }
+                if (string.Equals(ResolveGamePath(k), newPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    string otherName = parts[i].Split('|').Length > 1 ? parts[i].Split('|')[1].Trim() : k;
+                    err = "这个路径已经被「" + otherName + "」占用。";
+                    break;
+                }
+            }
+        }
+
+        if (err.Length > 0)
+        {
+            flash = err;
+            flashOk = false;
+            reopenAdd = true;
+            Render();
+            TxtAddName.Text = name;
+            SetDropDown(DdlAddType, gtype, "");
+            return;
+        }
+
+        if (name.Length == 0)
+        {
+            int pos = dir.LastIndexOf('/');
+            name = pos >= 0 ? dir.Substring(pos + 1) : dir;
+        }
+
+        parts.Add(dir + "|" + name);
+        pbll.SaveConfig("GameList", string.Join(";", parts.ToArray()), "teacher");
+        pbll.SaveConfig("GameTypeMap", RebuildGameType(LearnSite.Common.PointConfig.Str("GameTypeMap", DefaultGameTypeMap), null, dir, gtype), "teacher");
+
+        flash = "已添加游戏：" + name + "（" + ResolveGamePath(dir) + "）";
+        flashOk = true;
+        Render();
     }
 
     protected void BtnEditGame_Click(object sender, EventArgs e)
@@ -844,6 +1159,7 @@ public partial class Teacher_pointadmin : System.Web.UI.Page
         string newKey = NormRel(pathText);
         string name = TxtEditName.Text.Trim();
         string mode = DdlEditMode.SelectedValue;
+        string gtype = DdlEditType.SelectedValue == null ? "" : DdlEditType.SelectedValue.Trim();
         int sort;
         if (!int.TryParse(TxtEditSort.Text.Trim(), out sort) || sort < 1) { sort = 1; }
 
@@ -881,11 +1197,13 @@ public partial class Teacher_pointadmin : System.Web.UI.Page
         {
             flash = err;
             flashOk = false;
+            reopenEdit = true;
             Render();
             // Render 会按库里的值回填，这里恢复用户刚提交的内容，方便继续修改
             TxtEditName.Text = name;
             TxtEditPath.Text = pathText;
             SetDropDown(DdlEditMode, mode, "auto");
+            SetDropDown(DdlEditType, gtype, "");
             TxtEditSort.Text = sort.ToString();
             return;
         }
@@ -902,6 +1220,7 @@ public partial class Teacher_pointadmin : System.Web.UI.Page
 
         pbll.SaveConfig("GameList", string.Join(";", parts.ToArray()), "teacher");
         pbll.SaveConfig("GameMode", RebuildGameMode(LearnSite.Common.PointConfig.Str("GameMode", ""), oldKey, newKey, mode), "teacher");
+        pbll.SaveConfig("GameTypeMap", RebuildGameType(LearnSite.Common.PointConfig.Str("GameTypeMap", DefaultGameTypeMap), oldKey, newKey, gtype), "teacher");
 
         HfEditKey.Value = newKey;
         TxtEditPath.Text = newKey;
@@ -935,6 +1254,7 @@ public partial class Teacher_pointadmin : System.Web.UI.Page
 
         pbll.SaveConfig("GameList", string.Join(";", keep.ToArray()), "teacher");
         pbll.SaveConfig("GameMode", RebuildGameMode(LearnSite.Common.PointConfig.Str("GameMode", ""), key, null, ""), "teacher");
+        pbll.SaveConfig("GameTypeMap", RebuildGameType(LearnSite.Common.PointConfig.Str("GameTypeMap", DefaultGameTypeMap), key, null, ""), "teacher");
 
         Response.Redirect("pointadmin.aspx?tab=game", false);
         Context.ApplicationInstance.CompleteRequest();
@@ -1222,17 +1542,22 @@ public partial class Teacher_pointadmin : System.Web.UI.Page
 
         // 只有显式选择的模式才单独保存，「跟随全局」不落库
         StringBuilder gm = new StringBuilder();
+        List<string> keys = new List<string>();
         foreach (string part in TxtGameList.Text.Trim().Split(';'))
         {
             if (part.Trim().Length == 0) { continue; }
             string key = part.Split('|')[0].Trim();
             if (key.Length == 0) { continue; }
+            keys.Add(key);
             string m = Request.Form["gm_" + key];
             if (m != "free" && m != "points" && m != "off") { continue; }
             if (gm.Length > 0) { gm.Append(";"); }
             gm.Append(key).Append("=").Append(m);
         }
         pbll.SaveConfig("GameMode", gm.ToString(), "teacher");
+        // 游戏被移除后，其游戏类型设置一并清理
+        pbll.SaveConfig("GameTypeMap",
+            PruneTypeMapByKeys(LearnSite.Common.PointConfig.Str("GameTypeMap", DefaultGameTypeMap), keys), "teacher");
 
         flash = "游戏设置已保存，学生端立即按新设置生效。";
         flashOk = true;

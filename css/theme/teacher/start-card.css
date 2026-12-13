@@ -90,8 +90,10 @@ table[id*=DLonline] td { padding: 0 !important; vertical-align: top; }
 .divonline.empty .scc-r2 .num-wrap { display: none; }
 .divonline.empty .scc-r2 .st { font-size: 11px; color: #b8c2ce; margin: 0; }
 
-.divonline .lockbtn { position: absolute; right: 7px; bottom: 5px; opacity: 0; }
-.divonline:hover .lockbtn { opacity: 1; }
+/* v71：重新登录按钮移入第三行，紧贴「查看作品」得分右侧（得分在左、按钮在右），
+   hover 时淡入并始终占位，避免与得分文字重叠 */
+.divonline .scc-r3 .lockbtn { flex: 0 0 auto; margin-left: 4px; opacity: 0; transition: opacity .12s; }
+.divonline:hover .scc-r3 .lockbtn { opacity: 1; }
 
 @media (max-width: 1320px) { .scc-r2 .st { display: none; } }
 @media (max-width: 960px)  { .scc-r2 .num-wrap { display: none; } }
@@ -133,7 +135,7 @@ table[id*=DLonline] td { padding: 0 !important; vertical-align: top; }
 /* T5 / T7：批量评价工具条 */
 .scc-bar {
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    margin: 10px 4px 2px; padding: 8px 10px;
+    margin: 6px 4px 2px; padding: 8px 10px;
     background: #fff; border: 1px solid #eef2f8; border-radius: 10px;
 }
 .scc-bar-tip { font-size: 12px; color: #64748b; }
@@ -195,9 +197,10 @@ table[id*=DLonline] td { padding: 0 !important; vertical-align: top; }
 /* T9：说明行 + 未签到并入开关 */
 .scc-mini-line {
     display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-    margin: 8px 6px 0; font-size: 12px; color: #64748b;
+    margin: 4px 6px 0; font-size: 12px; color: #64748b;
 }
 .scc-mini-line .scc-mini-t { font-weight: 800; color: #334155; font-size: 12.5px; }
+.scc-mini-line .scc-mini-hint { font-size: 12px; color: #64748b; flex: 1 1 320px; min-width: 0; }
 .scc-mini-line b { color: #4f46e5; font-weight: 800; }
 .scc-mini-chk { font-size: 12px; color: #475569; }
 .scc-mini-chk input { vertical-align: middle; margin: 0 4px 0 0; }
@@ -207,8 +210,14 @@ table[id*=DLonline] td { padding: 0 !important; vertical-align: top; }
 .scc-wrap.mini .divonline { height: 46px; padding: 4px 8px 4px 11px; }
 .scc-wrap.mini .scc-r1 { height: 20px; }
 .scc-wrap.mini .scc-r1 .grp,
-.scc-wrap.mini .scc-r1 .att,
-.scc-wrap.mini .scc-r3 { display: none; }
+.scc-wrap.mini .scc-r1 .att { display: none; }
+/* v71：简洁视图卡片矮，第三行不占高度，只保留「重新登录」按钮并退回右下角悬浮 */
+.scc-wrap.mini .scc-r3 { display: block; height: 0; margin: 0; }
+.scc-wrap.mini .scc-r3 .gs,
+.scc-wrap.mini .scc-r3 .ws { display: none; }
+.scc-wrap.mini .scc-r3 .lockbtn {
+    position: absolute; right: 4px; bottom: 2px; margin: 0;
+}
 .scc-wrap.mini .scc-r2 { height: 18px; margin-top: 1px; }
 .scc-wrap.mini .scc-r2 .num-wrap { font-size: 10px; color: #94a3b8; }
 .scc-wrap.mini .scc-r2 .st { font-size: 10px; }
@@ -243,8 +252,8 @@ table[id*=DLonline] td { padding: 0 !important; vertical-align: top; }
 
 /* ═══ v69：列间距（机房视图 / 环境视图） ═══
    · 设置面板：数字输入，0–60 px
-   · 表格里插入的空单元格由服务端给 Width，这里只保留无边框/无背景
-   · 列头 grid 里对应位置插入同宽占位 div，保证列头与卡片上下对齐 */
+   · 有间距时座位表切换为 CSS Grid：所有座位 1fr 等宽，间距为固定宽度空轨道
+   · 列头使用同一套轨道，保证列头与卡片上下对齐 */
 .scc-gappanel {
     margin: 8px 4px 2px; padding: 10px 12px;
     background: #fff; border: 1px solid #eef2f8; border-radius: 10px;
