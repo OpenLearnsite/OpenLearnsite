@@ -1,5 +1,19 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-12-15
+
+### 新功能
+- **功能更新说明（Markdown + 离线 HTML 版）**：新增 `docs/updates/2026-12-13/本次更新说明.md` 与 20 张页面截图，按功能记录操作路径、界面变化与使用要点；同时生成单文件 `本次更新说明.html`，截图全部以 base64 内嵌，带粘性目录、速览卡片、图片灯箱放大与打印样式，双击即可离线浏览，不依赖图片目录或外网资源。
+
+### 问题修复
+- **未签到缺席备注弹窗保存后不关闭**：上课页未签到名单点击学生姓名弹出的 `teacher/notsign.aspx`，保存成功后原先只尝试回调 `window.parent` 的通知函数，在 `window.open` 打开的独立窗口里永远不生效，导致窗口停在原地、教师看不到结果；现改为新增或修改成功后自动关闭弹窗，并调用上课页 `myrefresh()` 刷新未签到名单与备注悬停提示。弹窗尺寸由 400×300 调整为 460×640 并居中显示，避免原因列表撑高后「确定」按钮被挤出可视区；同时补上窗口标题「缺席备注」。
+- **还原被误提交的本地开发配置**：上一次提交把 `web.config` 的本地 LocalDB 连接串、`App_Data/AspNetRuntimeTemp` 临时编译目录，以及 `website.xml` 的 `WorkIpLimit=False` 写进了仓库，标准部署会拿到本机路径而非通用连接串；本次恢复为仓库通用的 `127.0.0.1` 连接串与 `WorkIpLimit=True`，并补回被覆盖的静态资源 MIME 类型（`.glb`、`.gltf`、`.stl`、`.wasm`、`.mjs`、`.whl`）与环节评价控件注册（`GaugeSetup`、`GaugePanel`），避免 3D 作品预览和环节评价页面在标准部署下失效。
+
+### 涉及文件
+- 教师端上课页：`teacher/start.aspx`、`teacher/notsign.aspx`、`teacher/notsign.aspx.cs`
+- 配置：`web.config`、`website.xml`
+- 更新说明：`docs/updates/2026-12-13/本次更新说明.md`、`本次更新说明.html` 及 `images/` 截图（含新增图 14–20）
+
 ## 2026-12-13
 
 ### 新功能
