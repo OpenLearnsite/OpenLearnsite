@@ -13,7 +13,7 @@
     <add key="CoursePeriod" value="100" />
     <add key="WorksType" value="mxml|dps|mp4|py|docx|pptx|xlsx|ino|cpp|sb3|skp|dxf|dae|txt|mht|jpg|gif|png|bmp|psd|swf|fla|3gp|pkt|wav|gsp|pas|c|lgo|mp3|mid|pdf|glb|gltf|stl" />
     <add key="WorkDowntime" value="0" />
-    <add key="WorkIpLimit" value="False" />
+    <add key="WorkIpLimit" value="True" />
     <add key="StudentCookiesPeriod" value="1" />
     <add key="ClassMax" value="30" />
     <add key="SingleLogin" value="True" />
