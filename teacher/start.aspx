@@ -1271,7 +1271,10 @@
 
              function notsg(n, g, m) {
                 var urlsg ="../teacher/notsign.aspx?nnum=" +n + "&ngrade=" +g + "&qname=" + m;
-                window.open(urlsg, '_blank', 'width=400,height=300');
+                var w = 460, h = 640;
+                var l = Math.max(0, Math.round((screen.width - w) / 2));
+                var t = Math.max(0, Math.round((screen.height - h) / 2));
+                window.open(urlsg, 'notsignwin', 'width=' + w + ',height=' + h + ',left=' + l + ',top=' + t + ',resizable=yes,scrollbars=yes');
             }
             // attitude() 和 attitudegroup() 由 attitude-modal.js 提供
             //随机抽问
