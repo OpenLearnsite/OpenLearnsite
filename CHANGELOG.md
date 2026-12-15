@@ -4,13 +4,17 @@
 
 ### 新功能
 - **功能更新说明（Markdown + 离线 HTML 版）**：新增 `docs/updates/2026-12-13/本次更新说明.md` 与 20 张页面截图，按功能记录操作路径、界面变化与使用要点；同时生成单文件 `本次更新说明.html`，截图全部以 base64 内嵌，带粘性目录、速览卡片、图片灯箱放大与打印样式，双击即可离线浏览，不依赖图片目录或外网资源。
+- **mmake 图形化编程升级到 fix/mmake4**：整体替换 `mmake/` 站点文件（`index.html`、`css/style.css`、`js/` 与 Blockly 运行库，新增 `js/siot-config.js`、`js/ml5.js`、`js/examples-grade8.js` 与 `assets/` 板卡图），带来工具栏与右侧面板改版、掌控 IOT 接入、八年级官方示例、ML5 图像识别与模拟电路/3D 主板增强；平台定制全部保留：`host-bridge` 在线保存/查看学案/返回学案/只读遮罩、`<!--MMAKE-CFG-->` 配置注入点、只读预览不写本地缓存、串口不可用原因提示、按账号+学案隔离本地缓存、服务端讯飞凭据优先、湘科版教材示例、`mmakeThumb` 类名去冲突。`test/`、`tools/`、`docs/` 等开发目录未部署到站点。
 
 ### 问题修复
+- **作品批阅「学号排序」点击无反应**：`teacher/workcheck.aspx` 的排序切换只刷新普通作品区，`ShowDoneWorks()` 在活动为「数据收集表」时直接返回，导致收集表列表完全不重绑；现改为收集表模式重新渲染 `ShowQfWorks()`，并按排序项整理提交（时间=`Did`、学号按数值、IP、小组），「投票排序」在收集表中退化为学号排序。普通作品的学号排序同时由字符串比较改为 `TRY_CAST(Wnum AS BIGINT)` 数值比较，避免「10」排在「9」之前。
 - **未签到缺席备注弹窗保存后不关闭**：上课页未签到名单点击学生姓名弹出的 `teacher/notsign.aspx`，保存成功后原先只尝试回调 `window.parent` 的通知函数，在 `window.open` 打开的独立窗口里永远不生效，导致窗口停在原地、教师看不到结果；现改为新增或修改成功后自动关闭弹窗，并调用上课页 `myrefresh()` 刷新未签到名单与备注悬停提示。弹窗尺寸由 400×300 调整为 460×640 并居中显示，避免原因列表撑高后「确定」按钮被挤出可视区；同时补上窗口标题「缺席备注」。
 - **还原被误提交的本地开发配置**：上一次提交把 `web.config` 的本地 LocalDB 连接串、`App_Data/AspNetRuntimeTemp` 临时编译目录，以及 `website.xml` 的 `WorkIpLimit=False` 写进了仓库，标准部署会拿到本机路径而非通用连接串；本次恢复为仓库通用的 `127.0.0.1` 连接串与 `WorkIpLimit=True`，并补回被覆盖的静态资源 MIME 类型（`.glb`、`.gltf`、`.stl`、`.wasm`、`.mjs`、`.whl`）与环节评价控件注册（`GaugeSetup`、`GaugePanel`），避免 3D 作品预览和环节评价页面在标准部署下失效。
 
 ### 涉及文件
 - 教师端上课页：`teacher/start.aspx`、`teacher/notsign.aspx`、`teacher/notsign.aspx.cs`
+- 教师端作品批阅：`teacher/workcheck.aspx.cs`、`App_Code/Dal/Works.cs`
+- 图形化编程：`mmake/`（`index.html`、`css/style.css`、`js/*`、`vendor/blockly/*`、`assets/`、`host-bridge.js`、`host-bridge.css`）
 - 配置：`web.config`、`website.xml`
 - 更新说明：`docs/updates/2026-12-13/本次更新说明.md`、`本次更新说明.html` 及 `images/` 截图（含新增图 14–20）
 
