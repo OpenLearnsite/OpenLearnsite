@@ -1545,7 +1545,8 @@ namespace LearnSite.DAL
                     strSql.Append(" ORDER BY Wid ASC ");//按时间
                     break;
                 case "1":
-                    strSql.Append("  ORDER BY Wnum ASC");//按学号
+                    // 学号列是 nvarchar，直接排序会出现「10」排在「9」前面，这里按数值排
+                    strSql.Append("  ORDER BY TRY_CAST(Wnum AS BIGINT), Wnum");//按学号
                     break;
                 case "2":
                     strSql.Append("  ORDER BY Wip ASC");//按ＩＰ

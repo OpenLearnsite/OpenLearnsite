@@ -642,7 +642,12 @@ public partial class Teacher_workcheck : System.Web.UI.Page
     }
     protected void RBsort_SelectedIndexChanged(object sender, EventArgs e)
     {
-        ShowDoneWorks();
+        // 收集表走独立列表，不能只刷新作品区，否则排序点了没有任何变化
+        int qid = SelectedQfQid;
+        if (qid > 0)
+            ShowQfWorks(qid);
+        else
+            ShowDoneWorks();
     }
     protected void BtnCk_Click(object sender, EventArgs e)
     {
@@ -710,6 +715,8 @@ public partial class Teacher_workcheck : System.Web.UI.Page
             dt = new DataTable();
         }
 
+        dt = SortQfRows(dt, RBsort.SelectedValue);
+
         DataListQf.DataSource = dt;
         DataListQf.DataBind();
 
@@ -755,6 +762,65 @@ public partial class Teacher_workcheck : System.Web.UI.Page
         ImageType.Visible = false;
         gradeDistContainer.Visible = false;
         Session["ScoreDist"] = null;
+    }
+
+    /// <summary>
+    /// 按「排序」选项整理收集表提交：0 时间（Did 升序）、1 学号、2 IP、3 小组、4 投票。
+    /// 收集表没有投票字段，选「投票排序」时退化为学号排序，避免点了没有任何反应。
+    /// </summary>
+    private static DataTable SortQfRows(DataTable dt, string sort)
+    {
+        if (dt == null || dt.Rows.Count < 2)
+            return dt;
+
+        List<DataRow> rows = new List<DataRow>();
+        foreach (DataRow row in dt.Rows)
+            rows.Add(row);
+
+        rows.Sort(delegate(DataRow a, DataRow b)
+        {
+            int result;
+            switch (sort)
+            {
+                case "1":
+                case "4":
+                    result = CompareQfSnum(a, b);
+                    break;
+                case "2":
+                    result = string.Compare(Convert.ToString(a["Dip"]), Convert.ToString(b["Dip"]),
+                        StringComparison.OrdinalIgnoreCase);
+                    break;
+                case "3":
+                    result = ToQfInt(a["Dgroup"]).CompareTo(ToQfInt(b["Dgroup"]));
+                    if (result == 0)
+                        result = CompareQfSnum(a, b);
+                    break;
+                default:
+                    result = ToQfInt(a["Did"]).CompareTo(ToQfInt(b["Did"]));
+                    break;
+            }
+            return result;
+        });
+
+        DataTable sorted = dt.Clone();
+        foreach (DataRow row in rows)
+            sorted.ImportRow(row);
+        return sorted;
+    }
+
+    /// <summary>学号按数值比较，避免「10」排在「9」前面；非纯数字学号排在后面按字符串比较</summary>
+    private static int CompareQfSnum(DataRow a, DataRow b)
+    {
+        string sa = Convert.ToString(a["Dsnum"]).Trim();
+        string sb = Convert.ToString(b["Dsnum"]).Trim();
+        long na, nb;
+        bool okA = long.TryParse(sa, out na);
+        bool okB = long.TryParse(sb, out nb);
+        if (okA && okB)
+            return na.CompareTo(nb);
+        if (okA != okB)
+            return okA ? -1 : 1;
+        return string.Compare(sa, sb, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>切回普通作品批阅时恢复作品区与按钮</summary>
