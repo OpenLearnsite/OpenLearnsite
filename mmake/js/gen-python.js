@@ -7,6 +7,12 @@
   var ZKB = global.ZKB;
   var PY = Blockly.Python;
   var O = PY.ORDER_NONE;
+  /* 第九十一轮：上传到真机时是否附带状态回传（__ZKB_HW__ 串口行）。
+     仅上传 / REPL 临时运行时打开，下载的 .py 保持干净。 */
+  var hwSync = false;
+  function hw(dev, val) {
+    return hwSync ? '_zk_hw(' + JSON.stringify(dev) + ', ' + val + ')\n' : '';
+  }
 
   /* ============================================================
    * 统一缩进单位 = 4 空格
@@ -57,6 +63,10 @@
   };
   PY.forBlock['zk_print'] = function (b) {
     return 'print(' + v(b, 'V', "''") + ')\n';
+  };
+  /* 第六十八轮：真机没有弹窗，输出换成串口打印 */
+  PY.forBlock['zk_mqtt_output'] = function (b) {
+    return 'print("MQTT:", ' + v(b, 'MSG', '_mqtt_msg') + ')\n';
   };
 
   /* 永久循环（兼容无积木时） */
@@ -311,9 +321,161 @@
     var k = b.getFieldValue('BG') || 'white';
     return simComment('将舞台背景设为 ' + (CN[k] || k) + '（背景只在网页舞台生效）');
   };
+  PY.forBlock['zk_bg_image'] = function (b) {
+    var id = b.getFieldValue('IMG') || '';
+    var nm = id;
+    if (ZKB.MatLib && ZKB.MatLib.backgrounds) {
+      var hit = ZKB.MatLib.backgrounds().filter(function (x) { return x.id === id; })[0];
+      if (hit) nm = hit.name;
+    }
+    return simComment('切换舞台背景为图片 ' + nm + '（背景只在网页舞台生效）');
+  };
   /* ---- 第六十二轮：雨滴传感器（AO 接 P0） ---- */
   PY.forBlock['zk_rain_read'] = function () { return ['pin_0.read_analog()', O]; };
   PY.forBlock['zk_rain_wet'] = function () { return ['(pin_0.read_analog() >= 200)', O]; };
+
+  /* ---- 第六十八轮：水质 TDS / 溶解氧（掌控板 ADC 0~4095 / 3.3V） ----
+     TDS：信号板 0~2.3V 对应 0~1000ppm（线性教学近似；
+           DFRobot 官方用三次多项式 + 温度补偿，见设备介绍）
+     DO ：25℃ 单点校准，1600mV 对应饱和溶解氧 8.25mg/L */
+  PY.forBlock['zk_tds_read'] = function (b) {
+    var p = Number(b.getFieldValue('PIN') || 0);
+    return ['(pin_' + p + '.read_analog() * 3.3 / 4095 / 2.3 * 1000)', O];
+  };
+  PY.forBlock['zk_oxygen_read'] = function (b) {
+    var p = Number(b.getFieldValue('PIN') || 1);
+    return ['(pin_' + p + '.read_analog() * 3300 / 4095 * 8.25 / 1600)', O];
+  };
+
+  /* ---- 第七十轮：水位传感器 / 旋钮电位器 / 有源蜂鸣器 ----
+     参考程序（参考资料/参考/*.py）：
+       p0 = MPythonPin(0, PinMode.ANALOG); p0.read_analog()
+       p0 = MPythonPin(0, PinMode.OUT);  p0.write_digital(0/1)
+     本项目统一由 flags.pins 生成 pin_N = MPythonPin(N, PinMode.…)。 */
+  PY.forBlock['zk_water_read'] = function (b) {
+    return ['pin_' + (b.getFieldValue('PIN') || '0') + '.read_analog()', O];
+  };
+  PY.forBlock['zk_water_pct'] = function () {
+    return ['(pin_0.read_analog() * 100 / 4095)', O];
+  };
+  PY.forBlock['zk_knob_read'] = function (b) {
+    return ['pin_' + (b.getFieldValue('PIN') || '0') + '.read_analog()', O];
+  };
+  PY.forBlock['zk_knob_pct'] = function () {
+    return ['(pin_0.read_analog() * 100 / 4095)', O];
+  };
+  PY.forBlock['zk_active_buzzer_on'] = function (b) {
+    return 'pin_' + (b.getFieldValue('PIN') || '0') + '.write_digital(1)\n';
+  };
+  PY.forBlock['zk_active_buzzer_off'] = function (b) {
+    return 'pin_' + (b.getFieldValue('PIN') || '0') + '.write_digital(0)\n';
+  };
+  PY.forBlock['zk_active_buzzer_state'] = function (b) {
+    return ['(pin_' + (b.getFieldValue('PIN') || '0') + '.read_digital() == 1)', O];
+  };
+
+  /* ---- 第七十三轮：机器学习(ML5) ----
+     掌控板本身跑不动 ml5.js：真机侧按 Mind+ 的做法，把摄像头画面送到电脑端
+     ML5 模块，通过 UART(2, tx=Pin.P13, rx=Pin.P14) 收发指令。
+     这里生成可编译的注释 + 占位值，导出的 .py 语义清楚、能直接上机改。 */
+  var ML5_UART = 'ML5 模块经 UART(2, tx=Pin.P13, rx=Pin.P14) 通信';
+  PY.forBlock['zk_ml5_cam_show'] = function (b) {
+    return simComment('显示摄像头画面（' + (b.getFieldValue('MODE') === 'stage' ? '舞台' : '弹窗') +
+      '）：' + ML5_UART);
+  };
+  PY.forBlock['zk_ml5_cam_onoff'] = function (b) {
+    return simComment((b.getFieldValue('ONOFF') === 'off' ? '关闭' : '开启') + '摄像头：' + ML5_UART);
+  };
+  PY.forBlock['zk_ml5_cam_select'] = function (b) {
+    return simComment('切换至摄像头 ' + (Number(b.getFieldValue('CAM')) + 1) + '：' + ML5_UART);
+  };
+  PY.forBlock['zk_ml5_cam_alpha'] = function (b) {
+    return simComment('视频透明度设为 ' + v(b, 'V', '0') + '%（仅电脑端显示层有效）');
+  };
+  PY.forBlock['zk_ml5_cam_snap'] = function (b) {
+    return simComment('拍照保存到「' + (b.getFieldValue('FOLDER') || '图片文件夹') +
+      '」：' + ML5_UART);
+  };
+  PY.forBlock['zk_ml5_draw'] = function (b) {
+    return simComment((b.getFieldValue('ONOFF') === 'off' ? '关闭' : '开启') + '绘制识别结果');
+  };
+
+  PY.forBlock['zk_ml5_knn_init'] = function () {
+    return simComment('初始化 KNN 分类器：' + ML5_UART + '，指令 KNN_INIT');
+  };
+  PY.forBlock['zk_ml5_knn_tag_cam'] = function (b) {
+    return simComment('KNN 采集摄像头画面，标签「' + (b.getFieldValue('LABEL') || 'tag1') + '」');
+  };
+  PY.forBlock['zk_ml5_knn_tag_files'] = function (b) {
+    return simComment('KNN 采集「' + (b.getFieldValue('FOLDER') || '图片文件夹') +
+      '」图片，标签「' + (b.getFieldValue('LABEL') || 'tag1') + '」');
+  };
+  PY.forBlock['zk_ml5_knn_train'] = function () {
+    return simComment('KNN 开始分类训练（电脑端 mobilenet 特征提取）');
+  };
+  PY.forBlock['zk_ml5_knn_detect'] = function (b) {
+    return simComment('KNN ' + (b.getFieldValue('ONOFF') === 'off' ? '停止' : '开始') +
+      '识别摄像头画面分类');
+  };
+  PY.forBlock['zk_ml5_knn_result'] = function () { return ['""', O]; };
+  PY.forBlock['zk_ml5_knn_conf'] = function () { return ['0.0', O]; };
+  PY.forBlock['zk_ml5_knn_clear_tag'] = function (b) {
+    return simComment('KNN 清除标签「' + (b.getFieldValue('LABEL') || 'tag1') + '」的样本');
+  };
+  PY.forBlock['zk_ml5_knn_clear'] = function () {
+    return simComment('KNN 清除分类模型数据');
+  };
+  PY.forBlock['zk_ml5_knn_load'] = function (b) {
+    return simComment('KNN 从「' + (b.getFieldValue('FOLDER') || '图片文件夹') + '」加载模型');
+  };
+  PY.forBlock['zk_ml5_knn_save'] = function () {
+    return simComment('KNN 保存分类模型到电脑');
+  };
+
+  PY.forBlock['zk_ml5_face_init'] = function () {
+    return simComment('FaceAPI 初始化人脸追踪（faceMesh）');
+  };
+  PY.forBlock['zk_ml5_face_mark'] = function (b) {
+    return simComment('FaceAPI ' + (b.getFieldValue('ONOFF') === 'off' ? '停止' : '开始') +
+      '标记人脸关键点');
+  };
+  PY.forBlock['zk_ml5_face_count'] = function () { return ['0', O]; };
+  PY.forBlock['zk_ml5_face_point'] = function () { return ['0', O]; };
+
+  PY.forBlock['zk_ml5_rec_init'] = function () {
+    return simComment('FaceAPI 初始化特定人脸识别');
+  };
+  PY.forBlock['zk_ml5_rec_cam'] = function (b) {
+    return simComment('FaceAPI 采集人脸数据，标记为「' + (b.getFieldValue('LABEL') || '老师') + '」');
+  };
+  PY.forBlock['zk_ml5_rec_files'] = function (b) {
+    return simComment('FaceAPI 从「' + (b.getFieldValue('FOLDER') || '图片文件夹') +
+      '」采集人脸数据（以文件夹名标记）');
+  };
+  PY.forBlock['zk_ml5_rec_once'] = function () {
+    return simComment('FaceAPI 识别一次摄像头中的人脸');
+  };
+  PY.forBlock['zk_ml5_rec_result'] = function () { return ['""', O]; };
+  PY.forBlock['zk_ml5_rec_conf'] = function () { return ['0.0', O]; };
+
+  PY.forBlock['zk_ml5_pose_init'] = function () {
+    return simComment('PoseNet 初始化姿态追踪（bodyPose / MoveNet）');
+  };
+  PY.forBlock['zk_ml5_pose_mark'] = function (b) {
+    return simComment('PoseNet ' + (b.getFieldValue('ONOFF') === 'off' ? '停止' : '开始') +
+      '标记姿态关键点');
+  };
+  PY.forBlock['zk_ml5_pose_point'] = function () { return ['0', O]; };
+
+  PY.forBlock['zk_ml5_obj_init'] = function () {
+    return simComment('初始化物体识别图像分类器（mobileNet）');
+  };
+  PY.forBlock['zk_ml5_obj_run'] = function (b) {
+    return simComment((b.getFieldValue('ONOFF') === 'off' ? '停止' : '开始') +
+      '物体识别实时识别');
+  };
+  PY.forBlock['zk_ml5_obj_result'] = function () { return ['""', O]; };
+  PY.forBlock['zk_ml5_obj_conf'] = function () { return ['0.0', O]; };
 
   /* ============================================================
    * 拓展设备
@@ -328,25 +490,42 @@
   /* 第四十五轮：初始化超声波（官方 mxml 用） */
   PY.forBlock['zk_ultra_init'] = function () { return 'ultrasonic = Ultrasonic()\n'; };
   PY.forBlock['zk_servo'] = function (b) { return 'servo_1.write_angle(int(' + v(b, 'A', '90') + '))\n'; };
+  /* 第八十六轮：educore 官方舵机（参考 舵机积木.py / 舵机 学习活动2.py） */
+  PY.forBlock['zk_servo_init'] = function (b) {
+    var nm = (v(b, 'NAME', 'sv') || 'sv').trim();
+    var pin = (v(b, 'DIRECT', '1') || '1').trim();
+    if (!pin || !/^\d+$/.test(pin)) pin = b.getFieldValue('PIN') || '1';
+    return nm + ' = servo(' + pin + ')\n';
+  };
+  PY.forBlock['zk_servo_set'] = function (b) {
+    var nm = (v(b, 'NAME', 'sv') || 'sv').trim();
+    return nm + '.angle(int(' + v(b, 'ANGLE', '60') + '))\n';
+  };
   PY.forBlock['zk_ir'] = function () { return ['(_ir_sensor.read_digital() == 0)', O]; };
 
   PY.forBlock['zk_heat'] = function (b) { return '_heater.write_analog(' + (b.getFieldValue('V') === '1' ? '1023' : '0') + ')\n'; };
   PY.forBlock['zk_heat_power'] = function (b) {
     return '_heater.write_analog(int((' + v(b, 'V', '50') + ') / 100 * 1023))\n';
   };
-  PY.forBlock['zk_pump'] = function (b) { return '_pump.write_analog(' + (b.getFieldValue('V') === '1' ? '1023' : '0') + ')\n'; };
+  PY.forBlock['zk_pump'] = function (b) {
+    var on = b.getFieldValue('V') === '1';
+    return '_pump.write_analog(' + (on ? '1023' : '0') + ')\n' + hw('pump', on ? 100 : 0);
+  };
   PY.forBlock['zk_pump_power'] = function (b) {
-    return '_pump.write_analog(int((' + v(b, 'V', '80') + ') / 100 * 1023))\n';
+    var p = v(b, 'V', '80');
+    return '_pump.write_analog(int((' + p + ') / 100 * 1023))\n' + hw('pump', p);
   };
   PY.forBlock['zk_motor'] = function (b) {
     var d = b.getFieldValue('DIR'), s = v(b, 'S', '60');
     var vel = d === 'f' ? s : d === 'b' ? '-(' + s + ')' : '0';
-    return '_motor_drive(' + vel + ')\n';
+    return '_motor_drive(' + vel + ')\n' + hw('motor', vel);
   };
   PY.forBlock['zk_car'] = function (b) {
     var d = b.getFieldValue('DIR'), s = v(b, 'S', '60');
     var map = { f: [s, s], b: ['-( ' + s + ')', '-(' + s + ')'], l: ['-(' + s + ')', s], r: [s, '-(' + s + ')'], s: ['0', '0'] };
-    return '_car_drive(' + map[d][0] + ', ' + map[d][1] + ')\n';
+    var pair = map[d] || map.s;
+    return '_car_drive(' + pair[0] + ', ' + pair[1] + ')\n' +
+      hw('carL', pair[0]) + hw('carR', pair[1]);
   };
   PY.forBlock['zk_car_wheels'] = function (b) {
     return '_car_drive(' + v(b, 'L', '0') + ', ' + v(b, 'R', '0') + ')\n';
@@ -451,10 +630,13 @@
   PY.forBlock['zk_altitude'] = function () { return ['_baro.altitude()', O]; };
   PY.forBlock['zk_ext_btn'] = function () { return ['(_ext_btn.read_digital() == 1)', O]; };
   PY.forBlock['zk_fan'] = function (b) {
-    return '_fan.write_analog(' + (b.getFieldValue('V') === '1' ? '1023' : '0') + ')\n';
+    var on = b.getFieldValue('V') === '1';
+    return '_fan.write_analog(' + (on ? '1023' : '0') + ')\n' +
+      hw('fan', on ? 100 : 0);
   };
   PY.forBlock['zk_fan_power'] = function (b) {
-    return '_fan.write_analog(int((' + v(b, 'V', '60') + ') / 100 * 1023))\n';
+    var p = v(b, 'V', '60');
+    return '_fan.write_analog(int((' + p + ') / 100 * 1023))\n' + hw('fan', p);
   };
 
   /* ============================================================
@@ -478,6 +660,10 @@
   };
   PY.forBlock['zk_list_hide'] = function (b) {
     return '# [舞台监视器] 隐藏列表「' + fieldVarName(b) + '」\n';
+  };
+  /* 第八十六轮：官方 mpython_return_list 兼容块 */
+  PY.forBlock['zk_list_return'] = function (b) {
+    return v(b, 'LIST_NAME', 'sn_list') + ' = ' + v(b, 'LIST_ITEMS', '[]') + '\n';
   };
   PY.forBlock['zk_list_clear'] = function (b) {
     return v(b, 'LIST', '[]') + '.clear()\n';
@@ -548,6 +734,11 @@
       '    print("OSError: {}".format(err))\n';
   };
   PY.forBlock['zk_mqtt_ok'] = function () { return ['_siot_connected', O]; };
+  /* 第七十四轮：打印 MQTT 消息 */
+  PY.forBlock['zk_mqtt_print'] = function (b) {
+    var code = PY.valueToCode(b, 'MSG', PY.ORDER_NONE) || '_mqtt_msg';
+    return 'print(' + code + ')\n';
+  };
   PY.forBlock['zk_mqtt_sub'] = function (b) {
     var out = '';
     for (var i = 0; i < (b.subN_ || 1); i++) {
@@ -556,6 +747,40 @@
       out += '_siot.getsubscribe(str(' + code + ').encode())\n';
     }
     return out;
+  };
+
+  /* ---- 第八十轮：掌控IOT 平台（对齐官方 掌控IOT.py / umqtt.robust） ----
+     服务器固定 iot.mpython.cn:1883；凭据来自「设备管理」自动生成的
+     client_id / User / Password。 */
+  PY.forBlock['zk_iot_setup'] = function (b) {
+    return 'mqtt = MQTTClient(' + v(b, 'CLIENT_ID', "''") + ", 'iot.mpython.cn', 1883, " +
+      v(b, 'USER', "''") + ', ' + v(b, 'PASSWORD', "''") + ', 0)\n' +
+      'mqtt.set_callback(mqtt_iot_callback)\n';
+  };
+  PY.forBlock['zk_iot_connect'] = function () {
+    return 'try:\n' +
+      '    mqtt.connect()\n' +
+      '    mqtt_connected = True\n' +
+      '    print("Connected")\n' +
+      'except:\n' +
+      '    mqtt_connected = False\n' +
+      '    print("Disconnected")\n';
+  };
+  PY.forBlock['zk_iot_connected'] = function () { return ['mqtt_connected', O]; };
+  PY.forBlock['zk_iot_publish'] = function (b) {
+    return 'mqtt.publish(str(' + v(b, 'TOPIC', "'topic1'") + '), str(' +
+      v(b, 'MSG', "'hello'") + ').encode("utf-8"))\n';
+  };
+  PY.forBlock['zk_iot_message'] = function () { return ['_mqtt_iot_msg', O]; };
+  PY.forBlock['zk_iot_print'] = function (b) {
+    return 'print(' + (PY.valueToCode(b, 'MSG', PY.ORDER_NONE) || '_mqtt_iot_msg') + ')\n';
+  };
+  PY.forBlock['zk_iot_disconnect'] = function () {
+    return 'mqtt.disconnect()\nmqtt_connected = False\n';
+  };
+  PY.forBlock['zk_iot_last_will'] = function (b) {
+    return 'mqtt.set_last_will(str(' + v(b, 'TOPIC', "'topic1'") + '), str(' +
+      v(b, 'MSG', "''") + '))\n';
   };
 
   /* ---- 第六十轮：蓝牙 BLE HID（educore.hid） ---- */
@@ -632,6 +857,9 @@
   PY.forBlock['zk_speech_speaking'] = function () { return ['_speech_speaking()', O]; };
   PY.forBlock['zk_speech_done'] = function () { return ['_speech_done()', O]; };
   // 天气
+  PY.forBlock['zk_weather_init'] = function () {
+    return simComment('初始化心知天气服务（官方示例：seniverse weather custom init）');
+  };
   PY.forBlock['zk_weather'] = function (b) {
     return ["_weather(str(" + v(b, 'CITY', "'北京'") + "), '" + b.getFieldValue('K') + "')", O];
   };
@@ -683,9 +911,20 @@
       v(b, 'X', '0') + ', ' + v(b, 'Y', '0') + ')\n';
   };
 
-  /* 刷卡是语句积木（与官方 newrfid_scan 一致），卡号用 zk_rfid_id 取 */
-  PY.forBlock['zk_rfid_scan'] = function () {
-    return '_rfid_scan()\n';
+  /* 第八十六轮：educore.rfid 官方积木
+     init       → scan_rfid = rfid(sda=1, scl=0)
+     scanning   → scan_rfid.scanning() / scanning(wait=False)
+     scanning_time → scan_rfid.scanning(wait=1)
+     serial_number → 取最近一次卡号 */
+  PY.forBlock['zk_rfid_init'] = function (b) {
+    return 'scan_rfid = rfid(sda=' + (b.getFieldValue('SDA') || '1') +
+      ', scl=' + (b.getFieldValue('SCL') || '0') + ')\n';
+  };
+  PY.forBlock['zk_rfid_scan'] = function (b) {
+    return '_rfid_scan(' + (b.getFieldValue('TYPE') === 'noblock' ? 'noblock=True' : '') + ')\n';
+  };
+  PY.forBlock['zk_rfid_scan_wait'] = function (b) {
+    return '_rfid_scan(wait=' + v(b, 'SEC', '1') + ')\n';
   };
   PY.forBlock['zk_rfid_id'] = function () {
     return ['_rfid_last', O];
@@ -707,6 +946,35 @@
     var line = v(b, 'LINE', '1');
     var txt = v(b, 'T', "''");
     return '_line5(str(' + txt + '), int(' + line + '))\n';
+  };
+
+  /* ============================================================
+   * 第九十四轮：心率血氧模块 + 屏幕 4 行制显示 / 清除
+   * ============================================================ */
+  /* 初始化语句在头部统一注入（from bluebit import MAX30102 /
+     max30102 = MAX30102()），这里留一行注释便于和官方 .py 对照。 */
+  PY.forBlock['zk_hr_init'] = function () {
+    return '# I2C 心率血氧模块已初始化\n';
+  };
+  PY.forBlock['zk_hr_measure'] = function () {
+    return 'max30102.measurement()\n';
+  };
+  PY.forBlock['zk_hr_result'] = function (b) {
+    /* 官方 mxml 的 select 字段就是 max30102.ir_D / max30102.red_D */
+    return ['max30102.' + (b.getFieldValue('SEL') || 'ir_D'), O];
+  };
+  function line4Y(b) {
+    var n = Math.max(1, Math.min(4, parseInt(b.getFieldValue('LINE'), 10) || 1));
+    return (n - 1) * 16;   /* 128×64 屏，4 行 × 16 像素 */
+  }
+  PY.forBlock['zk_oled_text_line'] = function (b) {
+    var y = line4Y(b);
+    return 'oled.rect(0, ' + y + ', 128, 16, 0)\n' +
+      'oled.DispChar(str(' + v(b, 'T', "''") + '), 0, ' + y + ')\n' +
+      'oled.show()\n';
+  };
+  PY.forBlock['zk_oled_clear_line'] = function (b) {
+    return 'oled.rect(0, ' + line4Y(b) + ', 128, 16, 0)\noled.show()\n';
   };
 
   PY.forBlock['zk_str2num'] = function (b) {
@@ -795,6 +1063,11 @@
     L.push('#  硬件：掌控板（mpython 固件）+ 拓展设备');
     L.push('# ==========================================');
     L.push('from mpython import *');
+    if (hwSync) {
+      L.push('# 真机状态回传：浏览器串口解析 __ZKB_HW__ 行，同步舞台 / 虚拟仿真');
+      L.push('def _zk_hw(dev, val):');
+      L.push('    print("__ZKB_HW__|" + str(dev) + "|" + str(val))');
+    }
 
     if (flags.music) L.push('import music');
     /* 第六十六轮：「停止全部脚本」用 sys.exit() */
@@ -807,11 +1080,15 @@
     /* 通用 ADC（MicroPython 官方 ADC.ADC） */
     if (flags.adc) L.push('from machine import ADC');
     if (flags.servo) L.push('from servo import Servo');
+    /* 第八十六轮：educore 官方舵机（servo(1) / sv.angle()） */
+    if (flags.servoEc) L.push('from educore import servo');
     /* 第三十二轮：官方六年级示例（超声波测距.py / 坐姿监控器.py / 红灯自动停车.py）
        统一用 `from bluebit import *`，超声波与颜色传感器都从这来。
        原来按需import hcsr04 / tcs34725，与教材写法不一致、
        且 tcs34725 并非所有固件都带。 */
     if (flags.ultra || flags.color) L.push('from bluebit import *');
+    /* 第九十四轮：心率血氧模块用 bluebit 导出的 MAX30102 类（官方参考程序写法） */
+    if (flags.heartRate) L.push('from bluebit import MAX30102');
     /* 官方图形化生成的映射函数就叫这个名字（六年级 坐姿监控器.py /
        按量自动投喂器.py / 电子围栏系统.py），保持同名便于和教材代码对照。 */
     L.push('');
@@ -845,6 +1122,8 @@
          但掌控板固件实测更稳的是官方 bluebit 版，且与教材一致。 */
       L.push('ultrasonic = Ultrasonic()');
     }
+    /* 第九十四轮：与 心率血氧模块积木.py 完全一致 */
+    if (flags.heartRate) L.push('max30102 = MAX30102()');
     if (flags.heater) L.push('_heater = MPythonPin(' + DEVICE_PINS.heater + ', PinMode.PWM)');
     if (flags.pump) L.push('_pump = MPythonPin(' + DEVICE_PINS.pump + ', PinMode.PWM)');
     if (flags.mic) L.push('_mic_ext = MPythonPin(' + DEVICE_PINS.mic + ', PinMode.ANALOG)');
@@ -1115,6 +1394,22 @@
       L.push('_mqtt_msg = ""');
       L.push('_answer = ""');
     }
+    /* 第八十轮：掌控IOT 平台（官方 掌控IOT.py 的 MQTTClient 写法） */
+    if (flags.iot) {
+      L.push('# 掌控IOT 平台（iot.mpython.cn）');
+      L.push('from umqtt.robust import MQTTClient');
+      L.push('import ubinascii');
+      L.push('mqtt = None');
+      L.push('mqtt_connected = False');
+      L.push('_mqtt_iot_msg = ""');
+      L.push('_iot_subs = []');
+      L.push('def mqtt_iot_callback(topic, msg):');
+      L.push('    global _mqtt_iot_msg');
+      L.push('    _mqtt_iot_msg = msg.decode("utf-8", "ignore")');
+      L.push('    for _t, _fn in _iot_subs:');
+      L.push('        if topic.decode("utf-8", "ignore") == _t:');
+      L.push('            _fn(topic, msg)');
+    }
     if (flags.ble) {
       L.push('# 蓝牙键盘 / 鼠标（BLE HID，无线，无需接线）');
       L.push('from educore import hid, keycode');
@@ -1246,18 +1541,26 @@
     if (flags.rfid) {
       L.push('# RFID 射频卡（I2C，官方 educore.rfid）');
       L.push('try:');
+      L.push('    from educore import rfid');
       L.push('    from educore.rfid import rfid as _Rfid');
       L.push('    _rfid = _Rfid(' + DEVICE_PINS.rfid.sda + ', ' + DEVICE_PINS.rfid.scl + ')');
       L.push('except Exception:');
       L.push('    _rfid = None');
       L.push('_rfid_last = ""');
-      L.push('def _rfid_scan():');
+      L.push('def _rfid_scan(wait=None, noblock=False):');
       L.push('    global _rfid_last');
-      L.push('    if _rfid is None:');
+      L.push('    # 用了「初始化 RFID」积木时优先用 scan_rfid，否则用上面的默认实例');
+      L.push('    _dev = globals().get("scan_rfid", None) or _rfid');
+      L.push('    if _dev is None:');
       L.push('        _rfid_last = ""');
       L.push('        return ""');
       L.push('    try:');
-      L.push('        v = _rfid.scanning(wait=False)');
+      L.push('        if wait is not None:');
+      L.push('            v = _dev.scanning(wait=wait)');
+      L.push('        elif noblock:');
+      L.push('            v = _dev.scanning(wait=False)');
+      L.push('        else:');
+      L.push('            v = _dev.scanning()');
       L.push('        if v:');
       L.push('            _rfid_last = str(v[0] if isinstance(v, (list, tuple)) else v)');
       L.push('    except Exception:');
@@ -2124,7 +2427,9 @@
 
     if (type === 'zk_when_btn') {
       var btn = block.getFieldValue('BTN').toLowerCase();
-      return 'def _' + uid + '(_pin):\n' + body + '\n' +
+      var notify = hw('button' + btn.toUpperCase(), 1);
+      return 'def _' + uid + '(_pin):\n' +
+        (notify ? indent(notify) : '') + body + '\n' +
         'button_' + btn + '.event_pressed = _' + uid + '\n';
     }
     if (type === 'zk_when_touch') {
@@ -2184,6 +2489,21 @@
         '    _siot.set_callback(_' + uid + ')\n' +
         '    _siot.loop()\n';
     }
+    if (type === 'zk_iot_received') {
+      /* 掌控IOT「当从主题…接收到消息时」：DO 语句输入 + 按主题过滤的回调 */
+      var iotDoBlock = block.getInputTargetBlock('DO');
+      var iotDo = iotDoBlock ? PY.blockToCode(iotDoBlock) : '';
+      var iotBody = indent(iotDo) || '    pass';
+      var itp = JSON.stringify(block.getFieldValue('TOPIC') || 'topic1');
+      return 'def _' + uid + '(_topic, _msg):\n' +
+        '    global _mqtt_iot_msg\n' +
+        '    _mqtt_iot_msg = _msg.decode("utf-8", "ignore")\n' +
+        '    if _topic.decode("utf-8", "ignore") == ' + itp + ':\n' +
+        indent(iotBody, '    ') + '\n' +
+        'mqtt.subscribe(' + itp + ')\n' +
+        '_iot_subs.append((' + itp + ', _' + uid + '))\n' +
+        'mqtt.set_callback(mqtt_iot_callback)\n';
+    }
     if (type === 'zk_when_mqtt') {
       var topic = v(block, 'TOPIC', "''");
       return 'def _' + uid + '(_topic, _msg):\n' +
@@ -2204,17 +2524,21 @@
   /* ============================================================
    * 主入口
    * ============================================================ */
-  ZKB.genPython = function (workspace) {
+  ZKB.genPython = function (workspace, opts) {
+    hwSync = !!(opts && opts.hwSync);
     /* 初始化生成器（变量名表、函数定义收集等） */
     PY.init(workspace);
     /* 扫描全部积木，确定依赖 */
     var flags = { pins: {}, music: false, shake: false,
-      dht: false, servo: false, ir: false, ultra: false, heater: false,
+      dht: false, servo: false, servoEc: false, ir: false, ultra: false, heater: false,
       pump: false, motor: false, car: false, color: false, camera: false, vision: false,
       mic: false, lightExt: false, soil: false, pm25: false, baro: false,
       extbtn: false, fan: false,
       wifi: false, radio: false, ntp: false, mqtt: false, asr: false, weather: false,
       siot: false, ble: false,   /* 第六十轮：SIoT 物联网 / 蓝牙 HID */
+      iot: false,   /* 第八十轮：掌控IOT 平台（umqtt.robust） */
+      heartRate: false, /* 第九十四轮：心率血氧模块（bluebit MAX30102） */
+      line4: false,     /* 第九十四轮：OLED 按行显示 / 清除（4 行制） */
       stopAll: false,  /* 第六十六轮：停止全部脚本 → import sys */
       speech: false,   /* 第二十四轮：AI 语音转文字 + 语音合成 */
       /* mPython 扩展 API */
@@ -2231,6 +2555,8 @@
       rgbGet: false, dhtDew: false, servoGet: false, stripGet: false, pumpState: false };
     var pinModeMap = { zk_pin_dout: 'OUT', zk_pin_pwm: 'PWM', zk_pin_din: 'IN', zk_pin_ain: 'ANALOG' };
     var devMap = {
+      /* 第九十四轮：心率血氧模块三块积木都触发 bluebit MAX30102 初始化 */
+      zk_hr_init: 'heartRate', zk_hr_measure: 'heartRate', zk_hr_result: 'heartRate',
       zk_dht_measure: 'dht', zk_dht_val: 'dht', zk_servo: 'servo',
       zk_ir: 'ir', zk_when_ir: 'ir', zk_ultra: 'ultra',
       zk_heat: 'heater', zk_heat_power: 'heater',
@@ -2277,7 +2603,14 @@
       zk_ntp_sync: 'ntp', zk_time_now: 'ntp',
       zk_mqtt_connect: 'mqtt', zk_mqtt_pub: 'mqtt',
       zk_when_mqtt: 'mqtt', zk_mqtt_msg: 'mqtt',
+      /* 第六十八轮：弹窗输出 MQTT 消息 */
+      zk_mqtt_output: 'mqtt',
+      zk_tds_read: 'tds', zk_oxygen_read: 'oxygen',
       /* 第六十轮：SIoT / 蓝牙 */
+      /* 第八十轮：掌控IOT 平台积木 */
+      zk_iot_setup: 'iot', zk_iot_connect: 'iot', zk_iot_connected: 'iot',
+      zk_iot_publish: 'iot', zk_iot_received: 'iot', zk_iot_message: 'iot',
+      zk_iot_print: 'iot', zk_iot_disconnect: 'iot', zk_iot_last_will: 'iot',
       zk_siot_init: 'siot', zk_mqtt_do_connect: 'siot', zk_mqtt_ok: 'siot',
       zk_mqtt_sub: 'siot', zk_when_mqtt_topic: 'siot', zk_when_mqtt_msg: 'siot',
       zk_ble_hid: 'ble', zk_ble_connected: 'ble',
@@ -2294,6 +2627,9 @@
       zk_magnetic_peeling: 'magnetic', zk_magnetic_heading: 'magnetic',
       zk_gps_init: 'gps', zk_gps_parse: 'gps', zk_gps_data: 'gps', zk_gps_ready: 'gps',
       zk_rfid_scan: 'rfid', zk_rfid_id: 'rfid',
+      /* 第八十六轮：educore 官方舵机 / RFID 积木 */
+      zk_servo_init: 'servoEc', zk_servo_set: 'servoEc',
+      zk_rfid_init: 'rfid', zk_rfid_scan_wait: 'rfid',
       zk_speech2_init: 'speech2', zk_speech2_result: 'speech2',
       zk_qrcode: 'qrcode',
       /* 第三十六轮：拓展设备积木补全 */
@@ -2353,7 +2689,9 @@
       zk_servo_off: 'servoGet',
       zk_strip_get: 'stripGet',
       zk_pump_get_power: 'pumpState',
-      zk_parrot_led_bright: 'parrot'
+      zk_parrot_led_bright: 'parrot',
+      /* 第九十四轮：4 行制屏幕显示 / 清除（代码内联，不需要前置 helper） */
+      zk_oled_text_line: 'line4', zk_oled_clear_line: 'line4'
     };
 
     workspace.getAllBlocks(false).forEach(function (b) {
@@ -2376,6 +2714,23 @@
       if (t === 'zk_rain_read' || t === 'zk_rain_wet') {
         if (!flags.pins['0']) flags.pins['0'] = 'ANALOG';
       }
+      /* 第六十八轮：水质 / 溶解氧积木自带引脚下拉，按所选引脚声明 ANALOG */
+      if (t === 'zk_tds_read' || t === 'zk_oxygen_read') {
+        var ap = String(b.getFieldValue('PIN') || (t === 'zk_tds_read' ? '0' : '1'));
+        if (!flags.pins[ap]) flags.pins[ap] = 'ANALOG';
+      }
+      /* 第七十轮：水位 / 旋钮按所选引脚声明 ANALOG，百分比积木默认 P0 */
+      if (t === 'zk_water_read' || t === 'zk_water_pct' ||
+          t === 'zk_knob_read' || t === 'zk_knob_pct') {
+        var wp = String(b.getFieldValue('PIN') || '0');
+        if (!flags.pins[wp]) flags.pins[wp] = 'ANALOG';
+      }
+      /* 有源蜂鸣器：数字输出口；「正在响？」读回电平也用同一个口 */
+      if (t === 'zk_active_buzzer_on' || t === 'zk_active_buzzer_off' ||
+          t === 'zk_active_buzzer_state') {
+        var bp = String(b.getFieldValue('PIN') || '0');
+        if (!flags.pins[bp]) flags.pins[bp] = 'OUT';
+      }
     });
 
     /* 位图注册表需重置：随后先编译 body（登记用到的图片），
@@ -2397,7 +2752,8 @@
       } else if (t === 'zk_when_btn' || t === 'zk_when_touch' ||
                  t === 'zk_when_ir' || t === 'zk_when_shake' ||
                  t === 'zk_when_radio' || t === 'zk_when_radio_msg' || t === 'zk_when_mqtt' ||
-                 t === 'zk_when_mqtt_topic' || t === 'zk_when_mqtt_msg') {
+                 t === 'zk_when_mqtt_topic' || t === 'zk_when_mqtt_msg' ||
+                 t === 'zk_iot_received') {
         bodyParts.push(eventCode(top));
       } else if (t === 'zk_my_def') {
         /* 已在 myDefs 中统一处理 */
