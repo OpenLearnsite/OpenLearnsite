@@ -81,6 +81,8 @@ public partial class Student_newflowchart : System.Web.UI.Page
         string mcode = "";
         string id = "";
         int genMode = LearnSite.Common.XmlHelp.GetFlowGenMode();
+        bool loadLibs = false;
+        string pyLibs = "";
         bool isSim = false;
 
         try
@@ -116,9 +118,26 @@ public partial class Student_newflowchart : System.Web.UI.Page
                     }
                 }
 
+                // Ltype=44「Python 常用库」：库清单存在 Mission.Mback（逗号分隔），
+                // 强制双向并预加载教师勾选的库；Mflowgen 不参与。
+                if ((lmodel.Ltype ?? 0) == 44)
+                {
+                    genMode = 2;
+                    loadLibs = true;
+                    if (model != null) pyLibs = model.Mback;
+                }
+
                 // 学案级开关 / 代码实例（列不存在时 FlowTask 内部吞掉，等迁移跑完）
                 int? flow = LearnSite.Common.FlowTask.GetFlowGen(mid);
-                if (flow.HasValue) genMode = flow.Value;   // 0=都关 1=只流程图→代码 2=双向
+                if (flow.HasValue)
+                {
+                    genMode = flow.Value;   // 0=都关 1=只流程图→代码 2=双向
+                    if (genMode >= 3)       // 3=双向 + 首次运行自动加载扩展库
+                    {
+                        genMode = 2;
+                        loadLibs = true;
+                    }
+                }
                 mcode = LearnSite.Common.FlowTask.GetCode(mid);
 
                 // 学生上次保存的流程图优先
@@ -159,6 +178,8 @@ public partial class Student_newflowchart : System.Web.UI.Page
         sb.Append("xml:").Append(JsonStr(xml)).Append(",");
         sb.Append("exampleXml:").Append(JsonStr(exampleXml)).Append(",");
         sb.Append("code:").Append(JsonStr(mcode));
+        if (loadLibs)
+            sb.Append(",pyPackages:").Append(BuildPyPackages(pyLibs)).Append(",pyPreload:true");
         sb.Append("};</script>");
         return sb.ToString();
     }
@@ -188,5 +209,30 @@ public partial class Student_newflowchart : System.Web.UI.Page
             }
         }
         return "\"" + sb.ToString() + "\"";
+    }
+
+    /// <summary>
+    /// 把 Mission.Mback 里的逗号分隔库名转成 JSON 数组。
+    /// 只接受包名字符，避免把任意文本注入到页面配置；为空时回退到默认四库。
+    /// </summary>
+    private static string BuildPyPackages(string csv)
+    {
+        StringBuilder sb = new StringBuilder();
+        int count = 0;
+        if (!string.IsNullOrEmpty(csv))
+        {
+            foreach (string raw in csv.Split(','))
+            {
+                string n = (raw ?? "").Trim();
+                if (n.Length == 0) continue;
+                if (!System.Text.RegularExpressions.Regex.IsMatch(n, "^[A-Za-z0-9._-]+$")) continue;
+                if (count > 0) sb.Append(',');
+                sb.Append('"').Append(n).Append('"');
+                count++;
+            }
+        }
+        if (count == 0)
+            return "[\"numpy\",\"pandas\",\"matplotlib\",\"opencv-python\"]";
+        return "[" + sb.ToString() + "]";
     }
 }

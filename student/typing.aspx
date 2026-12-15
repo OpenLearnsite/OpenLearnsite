@@ -1,6 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/student/Stud.master" StylesheetTheme="Student" AutoEventWireup="true" CodeFile="typing.aspx.cs" Inherits="Student_typing" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Cphs" Runat="Server">
+    <link href="<%= ResolveUrl("~/student/typeraloud/vendor/vkeyboardhand/vkeyboardhand.css") %>" rel="stylesheet" type="text/css" />
     <link href="../images/fingering/finger.css" rel="stylesheet" type="text/css" />
     <link href="../js/css/tailwind-utilities-2.2.19.min.css" rel="stylesheet" />
 
@@ -25,22 +26,22 @@
         .typing-body { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 16px; align-items: start; }
         .typing-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; }
         .typing-stage { min-height: 320px; }
-        .typing-hint { color: #64748b; font-size: 13px; line-height: 1.7; margin: 0 0 10px; }
+        .typing-hint { color: #64748b; font-size: 15px; line-height: 1.7; margin: 0 0 10px; }
         /* 输入法 / 大小写 快捷键提示条 */
-        .typing-kbtip { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; padding: 11px 14px; border-radius: 12px; font-size: 14px; line-height: 1.85; }
+        .typing-kbtip { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; padding: 11px 14px; border-radius: 12px; font-size: 15px; line-height: 1.85; }
         .typing-kbtip-icon { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; background: #fff; border: 1px solid #94a3b8; border-bottom-width: 2px; }
         .typing-kbtip-body { min-width: 0; }
-        .typing-kbtip-body strong { display: block; font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+        .typing-kbtip-body strong { display: block; font-weight: 700; font-size: 16px; margin-bottom: 2px; }
         .typing-kbtip--en { background: #eef2ff; border: 1px solid #c7d2fe; border-left: 5px solid #4f46e5; color: #312e81; }
         .typing-kbtip--cn { background: #fff7ed; border: 1px solid #fed7aa; border-left: 5px solid #ea580c; color: #7c2d12; }
         .typing-kbtip--en .typing-kbtip-icon { border-color: #a5b4fc; color: #4338ca; }
         .typing-kbtip--cn .typing-kbtip-icon { border-color: #fdba74; color: #c2410c; }
-        .typing-kbtip kbd { display: inline-block; padding: 1px 7px; margin: 0 1px; border-radius: 6px; background: #fff; border: 1px solid #94a3b8; border-bottom-width: 2px; font-family: Consolas, "Courier New", monospace; font-size: 13px; font-weight: 700; color: #334155; white-space: nowrap; }
+        .typing-kbtip kbd { display: inline-block; padding: 1px 7px; margin: 0 1px; border-radius: 6px; background: #fff; border: 1px solid #94a3b8; border-bottom-width: 2px; font-family: Consolas, "Courier New", monospace; font-size: 14px; font-weight: 700; color: #334155; white-space: nowrap; }
         .typing-kbtip--en kbd { border-color: #a5b4fc; color: #4338ca; }
         .typing-kbtip--cn kbd { border-color: #fdba74; color: #c2410c; }
-        #promptNote { min-height: 30px; text-align: center; font-size: 18px; line-height: 1.5; font-weight: 600; color: #0ea5e9; margin-bottom: 6px; }
-        .typing-note-label { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 12px; font-weight: 500; vertical-align: middle; }
-        #promptText { min-height: 90px; padding: 14px 16px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 26px; line-height: 1.7; letter-spacing: 1px; word-break: break-word; }
+        #promptNote { min-height: 30px; text-align: center; font-size: 20px; line-height: 1.5; font-weight: 600; color: #0ea5e9; margin-bottom: 6px; }
+        .typing-note-label { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 13px; font-weight: 500; vertical-align: middle; }
+        #promptText { min-height: 110px; padding: 14px 16px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 34px; line-height: 1.7; letter-spacing: 1px; word-break: break-word; }
         /* 单词 / 词语题型：显示框内容居中，与上方"汉语意思 / 拼音提示"对齐；短文仍左对齐便于逐行跟读 */
         #promptText.is-centered { text-align: center; }
         .typing-ch { color: #94a3b8; }
@@ -48,18 +49,28 @@
         .typing-ch.is-right { color: #16a34a; }
         .typing-ch.is-wrong { color: #dc2626; background: #fee2e2; border-radius: 3px; }
         .typing-all-done { color: #16a34a; font-size: 20px; }
-        #typingInput { width: 100%; margin-top: 14px; padding: 12px 14px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 20px; line-height: 1.6; resize: vertical; outline: none; }
+        #typingInput { width: 100%; margin-top: 14px; padding: 12px 14px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 24px; line-height: 1.6; resize: vertical; outline: none; }
         #typingInput:focus { border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37, 99, 235, .12); }
-        .typing-msg { min-height: 22px; margin-top: 10px; font-size: 14px; color: #64748b; }
+        .typing-msg { min-height: 22px; margin-top: 10px; font-size: 15px; color: #64748b; }
         .typing-msg.is-error { color: #dc2626; font-weight: 600; }
-        .typing-input-tip { margin-top: 6px; font-size: 12px; color: #94a3b8; }
+        .typing-input-tip { margin-top: 6px; font-size: 14px; color: #94a3b8; }
         .typing-stats { position: sticky; top: 12px; }
         .typing-stats-list { list-style: none; margin: 0 0 14px; padding: 0; }
-        .typing-stats-list li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px; color: #475569; }
+        .typing-stats-list li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px dashed #e2e8f0; font-size: 15px; color: #475569; }
         .typing-stats-list li strong { color: #0f172a; }
         .typing-stats-title { font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px; }
         .typing-keypad-wrap { margin-top: 16px; overflow-x: auto; }
-        #typingKeyPad { width: 510px; overflow: hidden; margin: 0 auto; }
+        /* ── 手势键盘：移植打字宝典的 vkeyboardhand 真实手势组件 ── */
+        #typingKeyPad { max-width: 860px; margin: 16px auto 0; }
+        .typing-hand-head { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+        .typing-hand-title { font-size: 13px; color: #64748b; white-space: nowrap; }
+        .typing-hand-label { font-size: 13px; font-weight: 700; color: #185fa5; min-height: 18px; }
+        .typing-hand-toggle { margin-left: auto; flex: 0 0 auto; padding: 3px 12px; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; font-size: 12px; cursor: pointer; }
+        .typing-hand-toggle:hover { border-color: #185fa5; color: #185fa5; }
+        /* 收起手势只隐藏手型图层，保留键盘与键帽高亮（真实组件键盘/手是兄弟节点） */
+        .typing-hand-off #vk-hand-layer { display: none !important; }
+        .ui-vk { border: 0 !important; background: transparent !important; padding: 0 !important; overflow: hidden; }
+        #vkContainer { width: 100%; }
         .typing-mission { margin-top: 16px; }
         .typing-mission-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
         .typing-mission-body { font-size: 15px; line-height: 1.85; color: #334155; max-height: 420px; overflow: auto; }
@@ -72,10 +83,12 @@
         .typing-result-msg { margin: 12px 0 0; font-size: 14px; color: #166534; }
         .typing-result-actions { margin-top: 12px; display: flex; gap: 10px; }
         .typing-alert { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 15px; }
+        /* 打字页专注模式：隐藏母版页顶部导航，避免切换页面打断打字 */
+        .stud-topbar { display: none !important; }
         @media (max-width: 900px) {
             .typing-body { grid-template-columns: minmax(0, 1fr); }
             .typing-stats { position: static; }
-            #promptText { font-size: 22px; }
+            #promptText { font-size: 28px; }
         }
     </style>
 
@@ -128,40 +141,13 @@
                     oncontextmenu="return false;"></textarea>
                 <div class="typing-input-tip" id="typingInputTip">光标放入下方输入框后即可开始，禁止粘贴；打完请点右侧「完成并提交成绩」。</div>
                 <div class="typing-msg" id="typingMsg"></div>
-                <div class="typing-keypad-wrap" id="typingKeyPad">
-                    <div id="keyboard">
-                        <div class="keyCom" id="keyDHSY">~<br />`</div><div class="keyCom" id="key1">!<br />1</div>
-                        <div class="keyCom" id="key2">@<br />2</div><div class="keyCom" id="key3">#<br />3</div>
-                        <div class="keyCom" id="key4">$<br />4</div><div class="keyCom" id="key5">%<br />5</div>
-                        <div class="keyCom" id="key6">^<br />6</div><div class="keyCom" id="key7">&amp;<br />7</div>
-                        <div class="keyCom" id="key8">*<br />8</div><div class="keyCom" id="key9">(<br />9</div>
-                        <div class="keyCom" id="key0">)<br />0</div><div class="keyCom" id="keyJHSX">_<br />-</div>
-                        <div class="keyCom" id="keyDHJH">+<br />=</div><div class="keyCom" id="keyXXSX">|<br />\</div>
-                        <div class="key2 keyText">←</div>
-                        <div class="tab keyText">Tab</div><div class="keyCom" id="keyQ">Q</div>
-                        <div class="keyCom" id="keyW">W</div><div class="keyCom" id="keyE">E</div>
-                        <div class="keyCom" id="keyR">R</div><div class="keyCom" id="keyT">T</div>
-                        <div class="keyCom" id="keyY">Y</div><div class="keyCom" id="keyU">U</div>
-                        <div class="keyCom" id="keyI">I</div><div class="keyCom" id="keyO">O</div>
-                        <div class="keyCom" id="keyP">P</div><div class="keyCom" id="keyZKH">{<br />[</div>
-                        <div class="keyCom" id="keyYKH">}<br />]</div><div class="enterup1 keyText"></div>
-                        <div class="cap keyText">Caps</div><div class="keyCom" id="keyA">A</div>
-                        <div class="keyCom" id="keyS">S</div><div class="keyCom" id="keyD">D</div>
-                        <div class="keyCom" id="keyF">F</div><div class="keyCom" id="keyG">G</div>
-                        <div class="keyCom" id="keyH">H</div><div class="keyCom" id="keyJ">J</div>
-                        <div class="keyCom" id="keyK">K</div><div class="keyCom" id="keyL">L</div>
-                        <div class="keyCom" id="keyFHMH">:<br />;</div><div class="keyCom" id="keyDYSY">"<br />'</div>
-                        <div class="enterup2 keyText">Enter</div>
-                        <div class="shift keyText" id="shiftl">Shift</div><div class="keyCom" id="keyZ">Z</div>
-                        <div class="keyCom" id="keyX">X</div><div class="keyCom" id="keyC">C</div>
-                        <div class="keyCom" id="keyV">V</div><div class="keyCom" id="keyB">B</div>
-                        <div class="keyCom" id="keyN">N</div><div class="keyCom" id="keyM">M</div>
-                        <div class="keyCom" id="keyDHXY">&lt;<br />,</div><div class="keyCom" id="keyJHDY">&gt;<br />.</div>
-                        <div class="keyCom" id="keyXXWH">?<br />/</div><div class="shift keyText" id="shiftr">Shift</div>
-                        <div class="ctrl keyText">Ctrl</div><div class="keymic keyText"></div>
-                        <div class="alt keyText">Alt</div><div class="space keyText" id="keyKG"></div>
-                        <div class="alt keyText">Alt</div><div class="keymic keyText"></div><div class="ctrl keyText">Ctrl</div>
+                <div id="typingKeyPad">
+                    <div class="typing-hand-head">
+                        <span class="typing-hand-title">手势提示：</span>
+                        <span class="typing-hand-label" id="typingHandLabel">待输入</span>
+                        <button type="button" class="typing-hand-toggle" id="typingHandToggle">收起手势</button>
                     </div>
+                    <div class="ui-vk"><div id="vkContainer"></div></div>
                 </div>
             </section>
 
@@ -216,5 +202,8 @@
     </script>
     <script src="../js/jquery-1.8.2.min.js" type="text/javascript"></script>
     <% if (NeedPinyin) { %><script src="../js/pydic.js" type="text/javascript"></script><% } %>
-    <script src="../js/typing.js" type="text/javascript"></script>
+    <script src="<%= ResolveUrl("~/student/typeraloud/vendor/vkeyboardhand/vkeyboardhand.umd.js") %>?v=131" type="text/javascript"></script>
+    <script src="../js/vkreal.js?v=136" type="text/javascript"></script>
+    <script src="../js/typing-hand.js?v=20261203" type="text/javascript"></script>
+    <script src="../js/typing.js?v=20261127" type="text/javascript"></script>
 </asp:Content>

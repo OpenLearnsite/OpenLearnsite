@@ -1,6 +1,7 @@
 using System;
 using System.Data;
 using System.Collections.Generic;
+using System.Text;
 using LearnSite.Model;
 using System.Collections;
 namespace LearnSite.BLL
@@ -281,19 +282,112 @@ namespace LearnSite.BLL
         /// <summary>v62：累加表现分（批量评价 / 弹窗累加共用）</summary>
         public int AddAttitudeScoreList(List<int> qids, int delta, string addNote, int qcid)
         {
-            return dal.AddAttitudeScoreList(qids, delta, addNote, qcid);
+            // 单人弹窗默认按「个人」来源，并统一走积分联动
+            return AddAttitudeScoreList(qids, delta, addNote, qcid, "个人");
         }
 
         /// <summary>v64：同上，额外标记来源（“个人” / “批量”），写进明细表 Ssource</summary>
         public int AddAttitudeScoreList(List<int> qids, int delta, string addNote, int qcid, string source)
         {
-            return dal.AddAttitudeScoreList(qids, delta, addNote, qcid, source);
+            int r = dal.AddAttitudeScoreList(qids, delta, addNote, qcid, source);
+            HookAttitudePoints(qids, delta, addNote, source);
+            return r;
+        }
+
+        /// <summary>取某学生今天的签到记录（Qid/Qcid/Qattitude），未签到返回 null</summary>
+        public DataTable GetTodaySignin(string Qnum)
+        {
+            return dal.GetTodaySignin(Qnum);
+        }
+
+        /// <summary>
+        /// 积分联动：表现分 1:1 换算积分（加分入账、扣分扣积分）。
+        /// 加分与扣分都用当天唯一的 objId，保证同一天多次操作互不覆盖。
+        /// 积分异常不能影响表现分主流程，全部吞掉。
+        /// </summary>
+        private void HookAttitudePoints(List<int> qids, int delta, string addNote, string source)
+        {
+            if (qids == null || qids.Count == 0 || delta == 0) { return; }
+            try
+            {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < qids.Count; i++)
+                {
+                    if (i > 0) { sb.Append(","); }
+                    sb.Append(qids[i]);
+                }
+                DataSet ds = LearnSite.DBUtility.DbHelperSQL.Query("SELECT Qid,Qsid FROM Signin WHERE Qid IN (" + sb.ToString() + ")");
+                if (ds == null || ds.Tables.Count == 0) { return; }
+                string day = DateTime.Now.ToString("yyyy-MM-dd");
+                foreach (DataRow row in ds.Tables[0].Rows)
+                {
+                    int ssid = Convert.ToInt32(row["Qsid"]);
+                    // 每次操作生成唯一 objId，避免被「同一来源+对象+自然日只记一次」挡住
+                    string objId = row["Qid"].ToString() + "-" + day + "-" + System.Guid.NewGuid().ToString("N");
+                    if (delta < 0)
+                    {
+                        LearnSite.Common.PointEngine.OnAttitudeDeduct(ssid, -delta, addNote, objId, source);
+                    }
+                    else
+                    {
+                        LearnSite.Common.PointEngine.OnAttitudeAward(ssid, delta, addNote, objId, source);
+                    }
+                }
+            }
+            catch { }
         }
 
         /// <summary>v62：撤销一次累加（分值减回、评语恢复原样）</summary>
         public int UndoAttitudeScore(int Qid, int delta, string origNote)
         {
-            return dal.UndoAttitudeScore(Qid, delta, origNote);
+            int r = dal.UndoAttitudeScore(Qid, delta, origNote);
+            // 积分：撤销的是扣分（delta<0）→ 把当时扣的积分退回；撤销的是加分（delta>0）→ 把加的积分扣回
+            if (delta < 0) { RefundAttitude(Qid, -delta); }
+            else if (delta > 0) { ReverseAttitudeAward(Qid, delta, DateTime.Now); }
+            return r;
+        }
+
+        /// <summary>表现分退回积分：删掉这条签到记录当天对应的扣分流水，再重算账户</summary>
+        private static void RefundAttitude(int qid, int points)
+        {
+            if (qid <= 0 || points <= 0) { return; }
+            try
+            {
+                object o = LearnSite.DBUtility.DbHelperSQL.GetSingle(
+                    "SELECT TOP 1 Qsid FROM Signin WHERE Qid=@qid",
+                    new System.Data.SqlClient.SqlParameter("@qid", qid));
+                if (o == null || o == DBNull.Value) { return; }
+                LearnSite.Common.PointEngine.OnAttitudeRefund(Convert.ToInt32(o), points,
+                    qid.ToString() + "-" + DateTime.Now.ToString("yyyy-MM-dd"));
+            }
+            catch { }
+        }
+
+        /// <summary>撤销表现加分：只有当天的加分确实入过账，才写一条负向 attitude 流水扣回。</summary>
+        private static void ReverseAttitudeAward(int qid, int points, DateTime day)
+        {
+            if (qid <= 0 || points <= 0) { return; }
+            try
+            {
+                object o = LearnSite.DBUtility.DbHelperSQL.GetSingle(
+                    "SELECT TOP 1 Qsid FROM Signin WHERE Qid=@qid",
+                    new System.Data.SqlClient.SqlParameter("@qid", qid));
+                if (o == null || o == DBNull.Value) { return; }
+                int ssid = Convert.ToInt32(o);
+
+                // 修复前的历史表现分没有对应积分流水，不能反向扣分
+                string prefix = qid.ToString() + "-" + day.ToString("yyyy-MM-dd") + "-";
+                object hit = LearnSite.DBUtility.DbHelperSQL.GetSingle(
+                    "SELECT TOP 1 Id FROM PointLedger WHERE Ssid=@ssid AND Source='attitude' AND Delta>0 AND ObjId LIKE @p",
+                    new System.Data.SqlClient.SqlParameter("@ssid", ssid),
+                    new System.Data.SqlClient.SqlParameter("@p", prefix + "%"));
+                if (hit == null || hit == DBNull.Value) { return; }
+
+                string objId = prefix + "undo-" + System.Guid.NewGuid().ToString("N");
+                LearnSite.Common.PointEngine.OnAttitudeAwardRefund(ssid, points,
+                    "撤销表现加分", objId, "system");
+            }
+            catch { }
         }
 
         /// <summary>v64：本课加减分明细（最新在前）——单人评分页的「本课表现分」列表</summary>
@@ -305,7 +399,33 @@ namespace LearnSite.BLL
         /// <summary>v64：删除一条加减分明细（分值回落、评语去掉这一条）</summary>
         public int DeleteScoreDetail(int Scid)
         {
-            return dal.DeleteScoreDetail(Scid);
+            // 先把分值与发生日期取出来：删的是扣分（负数）就退回积分，删的是加分（正数）就扣回积分
+            int qid = 0, score = 0;
+            DateTime scdate = DateTime.Now;
+            try
+            {
+                DataSet ds = LearnSite.DBUtility.DbHelperSQL.Query(
+                    "SELECT TOP 1 Qid,Sscore,Scdate FROM SigninScore WHERE Scid=@Scid",
+                    new System.Data.SqlClient.SqlParameter("@Scid", Scid));
+                if (ds != null && ds.Tables[0].Rows.Count > 0)
+                {
+                    qid = ds.Tables[0].Rows[0]["Qid"] == DBNull.Value ? 0 : Convert.ToInt32(ds.Tables[0].Rows[0]["Qid"]);
+                    score = ds.Tables[0].Rows[0]["Sscore"] == DBNull.Value ? 0 : Convert.ToInt32(ds.Tables[0].Rows[0]["Sscore"]);
+                    if (ds.Tables[0].Rows[0]["Scdate"] != DBNull.Value)
+                    {
+                        scdate = Convert.ToDateTime(ds.Tables[0].Rows[0]["Scdate"]);
+                    }
+                }
+            }
+            catch { }
+
+            int r = dal.DeleteScoreDetail(Scid);
+            if (r > 0)
+            {
+                if (score < 0) { RefundAttitude(qid, -score); }
+                else if (score > 0) { ReverseAttitudeAward(qid, score, scdate); }
+            }
+            return r;
         }
 
         /// <summary>v62 / T6：未签到学生造行（Qmachine='手动评价'），返回 Qid</summary>
@@ -577,7 +697,13 @@ namespace LearnSite.BLL
         /// <param name="smodel"></param>
         public int SigninToday(string Qnum, DateTime Qdate, string Qip, int Qgrade, int Qterm, int Qsid, string Qname, int Qclass, int Qsyear, string Qtitle, string Qsession)
         {
-            return dal.SigninToday(Qnum, Qdate, Qip, Qgrade, Qterm, Qsid, Qname, Qclass, Qsyear, Qtitle, Qsession);
+            int r = dal.SigninToday(Qnum, Qdate, Qip, Qgrade, Qterm, Qsid, Qname, Qclass, Qsyear, Qtitle, Qsession);
+            // 2 = 本次新建签到记录；同一自然日重复签到不会重复发分（流水唯一索引兜底）
+            if (r == 2)
+            {
+                LearnSite.Common.PointEngine.OnSignin(Qsid, Qnum);
+            }
+            return r;
         }
 
         /// <summary>
@@ -709,13 +835,13 @@ namespace LearnSite.BLL
         }
 
         /// <summary>
-        /// 获取指定学生最新的表现评语
+        /// 获取指定学生最近的表现评语（含分值、日期时间），按时间倒序
         /// </summary>
         /// <param name="Snum">学号</param>
-        /// <returns>表现评语</returns>
-        public string GetLatestAttitudeNote(string Snum)
+        /// <param name="top">取最近几条</param>
+        public DataTable GetLatestAttitudeNotes(string Snum, int top)
         {
-            return dal.GetLatestAttitudeNote(Snum);
+            return dal.GetLatestAttitudeNotes(Snum, top);
         }
 
         /// <summary>

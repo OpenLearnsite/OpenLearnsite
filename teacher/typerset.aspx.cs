@@ -1,12 +1,18 @@
 using System;
-using System.Collections.Generic;
+using System.Data;
+using System.Text;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
+/// <summary>
+/// 中文打字设置：按「年级 + 上/下册」开放级别，取代原来逐篇勾选 Tid。
+/// 页面本身只负责把老师所教年级喂给前端，级别读写全部走 typersetapi.ashx。
+/// </summary>
 public partial class Teacher_typerset : System.Web.UI.Page
 {
     LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
+
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
@@ -14,85 +20,39 @@ public partial class Teacher_typerset : System.Web.UI.Page
         {
             Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "中文打字设置";
             Grade();
-            ShowSelect();
         }
     }
+
+    /// <summary>
+    /// 老师所教年级（没有班级记录时 GetGrade 会兜底给全部年级），写成 [1,2,3] 给前端
+    /// </summary>
     private void Grade()
     {
-        LearnSite.BLL.Room room = new LearnSite.BLL.Room();
-        DDLgrade.DataSource = room.GetGrade(tcook.Hid);
-        DDLgrade.DataTextField = "Rgrade";
-        DDLgrade.DataValueField = "Rgrade";
-        DDLgrade.DataBind();
-    }
-    private void ShowSelect()
-    {
-        string hid = tcook.Hid.ToString();         
-        string Rgrade = DDLgrade.SelectedValue;
-        if (Rgrade != "")
+        StringBuilder sb = new StringBuilder();
+        sb.Append("[");
+        try
         {
-            LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
-            LabelTids.Text = rbll.GetRtyper(Int32.Parse(Rgrade), Int32.Parse(hid));//要放在文章标题获取之前
-        }
-        LearnSite.BLL.Typer tbll = new LearnSite.BLL.Typer();
-        DataListTyper.DataSource = tbll.ShowAllTitle();
-        DataListTyper.DataBind();
-    }
-    protected void DataListTyper_ItemDataBound(object sender, DataListItemEventArgs e)
-    {
-        CheckBox ck = (CheckBox)e.Item.FindControl("ChkTyper");
-        string ttitle = ck.Text;
-        int maxlen = 10;
-        if (ttitle.Length > maxlen)
-        {
-            ck.ToolTip = ttitle;
-            ck.Text = ttitle.Substring(0, maxlen - 3) + "…";
-        }
-        Label lb = (Label)e.Item.FindControl("Lbtid");
-        string tidstr = lb.Text;
-        string tids = LabelTids.Text;
-        if (tids != "")
-        {
-            if (LearnSite.Common.WordProcess.StrExist(tids, tidstr, ','))
+            LearnSite.BLL.Room room = new LearnSite.BLL.Room();
+            DataTable dt = room.GetGrade(tcook.Hid);//BLL 已收口成 DataTable
+            if (dt != null)
             {
-                ck.Checked = true;
+                bool first = true;
+                foreach (DataRow row in dt.Rows)
+                {
+                    int g;
+                    if (!int.TryParse(row["Rgrade"].ToString(), out g)) continue;
+                    if (g < 1 || g > 9) continue;
+                    if (!first) sb.Append(",");
+                    sb.Append(g);
+                    first = false;
+                }
             }
         }
-    }
-    protected void BtnSelect_Click(object sender, EventArgs e)
-    {
-        string Rgrade = DDLgrade.SelectedValue;
-        string selectStr = SelectTyper();
-        if (Rgrade != "")
+        catch
         {
-            string hid = tcook.Hid.ToString(); 
-            LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
-            rbll.SetRtyper(Int32.Parse(Rgrade), selectStr, Int32.Parse(hid));
-            LearnSite.Common.WordProcess.Alert("设置成功！", this.Page);
+            // 取不到年级不影响页面打开，前端会退回 1~9 年级
         }
-    }
-    protected void BtnReturn_Click(object sender, EventArgs e)
-    {
-        Response.Redirect("~/teacher/typer.aspx", false);
-    }
-    private string SelectTyper()
-    {
-        string cstr = "";
-        int na = this.DataListTyper.Items.Count;
-        for (int i = 0; i < na; i++)
-        {
-            CheckBox ck = (CheckBox)this.DataListTyper.Items[i].FindControl("ChkTyper");
-            if (ck.Checked)
-            {
-                string tid = ((Label)this.DataListTyper.Items[i].FindControl("Lbtid")).Text;
-                cstr = cstr + tid + ",";
-            }
-        }
-        cstr = cstr.TrimEnd(',');//最除最后一个逗号字母
-        return cstr;
-    }
-    protected void DDLgrade_SelectedIndexChanged(object sender, EventArgs e)
-    {
-        ShowSelect();
+        sb.Append("]");
+        HidGrades.Value = sb.ToString();
     }
 }

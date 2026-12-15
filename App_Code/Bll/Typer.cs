@@ -197,6 +197,28 @@ namespace LearnSite.BLL
 			//return dal.GetList(PageSize,PageIndex,strWhere);
 		//}
 
+        /// <summary>
+        /// 全部打字级别
+        /// </summary>
+        public DataTable ShowAllLevels()
+        {
+            return dal.ShowAllLevels();
+        }
+        /// <summary>
+        /// 按级别取打字文章，levels 形如 "5,6,13"，空或 "*" 表示全部
+        /// </summary>
+        public DataTable ShowTidByLevels(string levels)
+        {
+            return dal.ShowTidByLevels(levels);
+        }
+        /// <summary>
+        /// 按级别随机取一篇
+        /// </summary>
+        public LearnSite.Model.Typer GetModelRndByLevels(string levels)
+        {
+            return dal.GetModelRndByLevels(levels);
+        }
+
 		#endregion  成员方法
 	}
 }

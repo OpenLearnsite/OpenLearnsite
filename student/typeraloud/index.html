@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TypeAloud — 盲打练习</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="vendor/vkeyboardhand/vkeyboardhand.css">
+</head>
+<body>
+<div class="app-layout">
+  <!-- 左侧：打字练习区 -->
+  <div class="main-col">
+    <section class="card lesson-info" id="lessonInfo">
+      <h2 id="lessonTitle">选择级别和课程，然后点击开始</h2>
+      <p id="lessonDesc"></p>
+      <div class="progress-bar"><div id="progressFill"></div></div>
+    </section>
+
+    <section class="stats" id="stats">
+      <div class="stat-chip">
+        <span class="stat-icon">🎯</span><span class="stat-label">正确率</span>
+        <b id="accuracyStat">100%</b>
+      </div>
+      <div class="stat-chip">
+        <span class="stat-icon">⚡</span><span class="stat-label">每分钟词数</span>
+        <b id="wpmStat">0</b>
+      </div>
+      <div class="stat-chip" title="全对完成的单词数 / 已完成的单词数">
+        <span class="stat-icon">✨</span><span class="stat-label">完美单词</span>
+        <b id="perfectWordsStat">0/0</b>
+      </div>
+      <div class="stat-chip">
+        <span class="stat-icon">📋</span><span class="stat-label">剩余行数</span>
+        <b id="queueStat">0</b>
+      </div>
+    </section>
+
+    <section class="card practice-area">
+      <button type="button" id="replayBtn" title="重播读音">🔊</button>
+      <div id="phRow" class="ph-row" hidden></div>
+      <div id="wordDisplay" class="word-display" aria-live="polite"></div>
+      <div id="cnRow" class="cn-row" hidden></div>
+      <div id="imeWarning" class="ime-warning" hidden>⚠ 检测到中文输入法，请按 Shift 切换到英文后再打字</div>
+      <div id="listenHint" class="listen-hint" hidden>仔细听，然后打出你听到的内容。</div>
+      <div id="advanceHint" class="advance-hint" hidden>按回车 ↵ 或空格键继续。</div>
+      <div id="capsWarning" class="caps-warning" hidden>⇪ 大写锁定已开启 —— 请关闭后继续输入。（大写锁定状态下的大小写错误不计入正确率。）</div>
+    </section>
+
+    <section class="card keyboard-card">
+      <div class="keyboard-switch">
+        <span class="keyboard-switch-label">键盘显示</span>
+        <button type="button" id="keyboardModeVk" class="kb-mode-btn active" data-mode="vk">🖐 手势键盘</button>
+        <button type="button" id="keyboardModeClassic" class="kb-mode-btn" data-mode="classic">⌨️ 经典键盘</button>
+      </div>
+
+      <section class="keyboard-wrap vk-mode" id="vkWrap">
+        <div id="vkContainer" class="vk-container"></div>
+        <p class="vk-tip">高亮的键 = 下一个要打的键，伸出的手指 = 该用哪根手指。打完会自动指向下一个键。</p>
+      </section>
+
+      <section class="keyboard-wrap classic-mode" id="keyboardWrap" hidden>
+        <div class="keyboard" id="keyboard" aria-hidden="true"></div>
+        <div class="hands" id="hands" aria-hidden="true">
+          <div class="palm" id="palmLeft"></div>
+          <div class="palm" id="palmRight"></div>
+          <div class="finger-limb f-l-pinky" data-finger="l-pinky" title="左手小指"></div>
+          <div class="finger-limb f-l-ring" data-finger="l-ring" title="左手无名指"></div>
+          <div class="finger-limb f-l-middle" data-finger="l-middle" title="左手中指"></div>
+          <div class="finger-limb f-l-index" data-finger="l-index" title="左手食指"></div>
+          <div class="finger-limb thumb f-thumb" data-finger="thumb" data-side="left" title="左手拇指"></div>
+          <div class="finger-limb thumb f-thumb" data-finger="thumb" data-side="right" title="右手拇指"></div>
+          <div class="finger-limb f-r-index" data-finger="r-index" title="右手食指"></div>
+          <div class="finger-limb f-r-middle" data-finger="r-middle" title="右手中指"></div>
+          <div class="finger-limb f-r-ring" data-finger="r-ring" title="右手无名指"></div>
+          <div class="finger-limb f-r-pinky" data-finger="r-pinky" title="右手小指"></div>
+        </div>
+      </section>
+      <section class="finger-legend" id="fingerLegend"></section>
+    </section>
+
+    <section class="card dashboard" id="dashboard">
+      <div class="dash-head">
+        <h2 class="dashboard-title" style="margin:0">📈 学习进度</h2>
+        <div class="tro-tabs" id="scopeSeg">
+          <button type="button" class="active" data-scope="day">今日</button>
+          <button type="button" data-scope="lifetime">累计</button>
+        </div>
+      </div>
+      <p class="muted" id="lifetimeSummary"></p>
+      <div id="dashboardTable" class="level-grid"></div>
+      <div class="insights-grid">
+        <div class="insight">
+          <h3 class="trouble-keys-title">🎯 易错键 <span class="insight-sub" id="troubleSub">今日失误</span><span class="scope-tag" id="tagTrouble">今日</span></h3>
+          <div id="troubleKeys" class="trouble-keys"></div>
+        </div>
+        <div class="insight">
+          <h3 class="trouble-keys-title">🖐️ 各手指正确率<span class="scope-tag" id="tagFinger">今日</span></h3>
+          <div id="fingerAccuracy" class="finger-acc"></div>
+        </div>
+        <div class="insight insight-wide">
+          <h3 class="trouble-keys-title">🔍 错误类型<span class="scope-tag" id="tagMistake">今日</span></h3>
+          <div id="mistakeTypes" class="mistake-types"></div>
+        </div>
+      </div>
+
+      <!-- 进步分析：最近 N 次趋势 + 今日 vs 累计 -->
+      <div class="insight insight-wide pa-card">
+        <div class="pa-head">
+          <h3 class="trouble-keys-title" style="margin:0">📊 进步分析 <span class="insight-sub">最近 3 次 vs 之前 3 次</span></h3>
+          <span class="scope-tag acc">历史趋势</span>
+        </div>
+        <p class="pa-sub">每次都和之前的自己比，不看排名，只看有没有进步。</p>
+        <div class="pa-grid">
+          <div class="pa-kpis" id="paKpis"></div>
+          <div class="pa-trend">
+            <h4>最近练习</h4>
+            <div class="legend">
+              <span><i style="background:#2e9e5b"></i>正确率</span>
+              <span><i style="background:#3a6ff7"></i>速度（词/分）</span>
+            </div>
+            <svg id="trendSvg" viewBox="0 0 560 176" role="img" aria-label="最近练习的正确率与速度趋势"></svg>
+          </div>
+        </div>
+        <p class="pa-say" id="paSay"></p>
+        <div class="pa-fingers">
+          <h4>各手指：今日 vs 累计</h4>
+          <div class="legend">
+            <span><i style="background:#3a6ff7"></i>今日（原始比例，不打折）</span>
+            <span><i style="background:#c7d6f8"></i>累计（95% 收缩后的稳定值）</span>
+          </div>
+          <div id="fingerCompare"></div>
+        </div>
+      </div>
+      <button type="button" id="resetProgressBtn">清除所有进度</button>
+    </section>
+  </div>
+
+  <!-- 右侧：控制栏（单独 div，便于集成到 ls2.0 右侧区域） -->
+  <aside class="side-col">
+    <div class="side-panel" id="sidePanel">
+      <h2 class="side-title">⌨️ 盲打练习</h2>
+
+      <label class="side-field">选择级别
+        <select id="levelSelect"></select>
+      </label>
+      <label class="side-field">选择课程
+        <select id="lessonSelect"></select>
+      </label>
+
+      <button type="button" id="startBtn" class="btn-primary btn-block">▶ 开始</button>
+      <button type="button" id="modeToggle" class="btn-block">👁️ 看词打字</button>
+      <button type="button" id="contrastToggle" class="btn-block">◑ 高对比度</button>
+
+      <div class="lesson-words">
+        <h4>📖 本课单词 <small id="lessonWordCnt"></small></h4>
+        <div id="lessonWordList" class="word-list"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- 隐藏输入捕获框：固定在视口顶部，中文输入法激活时不会把页面滚到底部 -->
+<input id="typeCapture" class="sr-only" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-hidden="true" tabindex="-1">
+
+<script src="vendor/vkeyboardhand/vkeyboardhand.umd.js"></script>
+<script src="keyboard.js"></script>
+<script src="curriculum-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

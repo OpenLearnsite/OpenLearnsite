@@ -66,6 +66,71 @@
    *   stdin()     返回 input() 的输入内容
    *   loadPyodide / loadScript  测试注入用，正常不传
    */
+  /* 白名单外站经站内 PyProxy 抓取，绕开浏览器 CORS；与 api/PyProxy.ashx 保持一致 */
+  var PROXY_HOSTS = ['baidu.com', 'bing.com', 'qq.com', '163.com', 'sina.com.cn', 'sohu.com', 'w3school.com.cn', 'example.com', 'python.org'];
+  var proxyInstalled = false;
+
+  function isProxyHost(host) {
+    host = String(host || '').toLowerCase();
+    for (var i = 0; i < PROXY_HOSTS.length; i++) {
+      var d = PROXY_HOSTS[i];
+      if (host === d || host.slice(-(d.length + 1)) === '.' + d) return true;
+    }
+    return false;
+  }
+
+  function proxyUrlFor(abs) {
+    return new global.URL('../api/PyProxy.ashx?url=' + encodeURIComponent(abs.href), global.location.href).href;
+  }
+
+  function shouldProxy(method, abs) {
+    return String(method || 'GET').toUpperCase() === 'GET' &&
+      (abs.protocol === 'http:' || abs.protocol === 'https:') &&
+      abs.origin !== global.location.origin &&
+      isProxyHost(abs.hostname);
+  }
+
+  function installProxyRewrite() {
+    if (proxyInstalled || !global.location) return;
+    proxyInstalled = true;
+
+    /* 新版 Pyodide 的 requests 走 urllib3 的 fetch 传输 */
+    if (global.fetch) {
+      var origFetch = global.fetch;
+      global.fetch = function (input, init) {
+        try {
+          var isReq = (typeof global.Request !== 'undefined') && (input instanceof global.Request);
+          var url = isReq ? input.url : String(input);
+          var method = (init && init.method) || (isReq ? input.method : 'GET');
+          var abs = new global.URL(url, global.location.href);
+          if (shouldProxy(method, abs)) {
+            var proxy = proxyUrlFor(abs);
+            if (isReq) return origFetch.call(this, new global.Request(proxy, input));
+            return origFetch.call(this, proxy, init);
+          }
+        } catch (e) { }
+        return origFetch.apply(this, arguments);
+      };
+    }
+
+    /* 兼容 pyodide-http 的同步 XMLHttpRequest 传输 */
+    if (global.XMLHttpRequest) {
+      var proto = global.XMLHttpRequest.prototype;
+      var origOpen = proto.open;
+      proto.open = function (method, url) {
+        try {
+          var abs = new global.URL(url, global.location.href);
+          if (shouldProxy(method, abs)) {
+            var args = Array.prototype.slice.call(arguments);
+            args[1] = proxyUrlFor(abs);
+            return origOpen.apply(this, args);
+          }
+        } catch (e) { }
+        return origOpen.apply(this, arguments);
+      };
+    }
+  }
+
   function createPythonRuntime(options) {
     var opts = options || {};
     var log = opts.log || function () {};
@@ -131,6 +196,25 @@
       }
     }
 
+    /* requests 在浏览器里要通过 pyodide-http 把请求转成 fetch，否则没有 socket 权限 */
+    var HTTP_HELPER = 'pyodide-http';
+    function withHttpSupport(list) {
+      var arr = (list || []).filter(Boolean);
+      if (arr.indexOf('requests') >= 0 && arr.indexOf(HTTP_HELPER) < 0) arr.push(HTTP_HELPER);
+      return arr;
+    }
+    function activateHttpSupport(py) {
+      if (packages.indexOf('requests') < 0 || packages.indexOf(HTTP_HELPER) < 0) return;
+      if (!py || typeof py.runPython !== 'function') return;
+      try {
+        installProxyRewrite();
+        py.runPython('import pyodide_http; pyodide_http.patch_all()');
+        log('✓ requests 已接入浏览器网络（pyodide-http）');
+      } catch (e) {
+        log('⚠ requests 网络补丁未启用：' + ((e && e.message) || e));
+      }
+    }
+
     /* 只初始化一次，之后复用；并发调用共用同一次加载 */
     function ensure() {
       if (runtime.loaded) return Promise.resolve(runtime.loaded);
@@ -163,13 +247,16 @@
         runtime.loaded = py;
         installStreams(py);
         log('✓ Python ' + (py.version || '') + ' 就绪（完整语法 + 标准库）');
-        if (packages.length) {
-          log('⏳ 正在加载扩展库：' + packages.join('、') + ' …');
-          await py.loadPackage(packages.slice(), {
+        var loadList = withHttpSupport(packages);
+        if (loadList.length) {
+          log('⏳ 正在加载扩展库：' + loadList.join('、') + ' …');
+          await py.loadPackage(loadList, {
             messageCallback: function (m) { log(String(m)); }
           });
+          loadList.forEach(function (n) { if (packages.indexOf(n) < 0) packages.push(n); });
           log('✓ 扩展库就绪');
         }
+        activateHttpSupport(py);
         return py;
       })().catch(function (e) {
         runtime.promise = null;
@@ -181,13 +268,17 @@
     /* 后续功能可直接调用：FCPython.loadPackages(['numpy', 'matplotlib']) */
     function loadPackages(names) {
       return ensure().then(function (py) {
-        var arr = (names || []).filter(Boolean);
+        var arr = withHttpSupport((names || []).filter(Boolean));
         var miss = arr.filter(function (n) { return packages.indexOf(n) < 0; });
-        if (!miss.length) return py;
+        if (!miss.length) {
+          activateHttpSupport(py);
+          return py;
+        }
         log('⏳ 正在加载扩展库：' + miss.join('、') + ' …');
         return py.loadPackage(miss).then(function () {
           Array.prototype.push.apply(packages, miss);
           log('✓ 扩展库就绪：' + miss.join('、'));
+          activateHttpSupport(py);
           return py;
         });
       });
@@ -203,10 +294,12 @@
       "import sys",
       "_budget = {'n': 2000000}",
       "def _tracer(frame, event, arg):",
-      "    _budget['n'] -= 1",
-      "    if _budget['n'] <= 0:",
-      "        raise RuntimeError('运行步数超限（疑似死循环），已自动停止')",
-      "    return _tracer",
+      "    if frame.f_code.co_filename == '<程序>':",
+      "        _budget['n'] -= 1",
+      "        if _budget['n'] <= 0:",
+      "            raise RuntimeError('运行步数超限（疑似死循环），已自动停止')",
+      "        return _tracer",
+      "    return None",
       "sys.settrace(_tracer)",
       "try:",
       "    exec(compile(" + v + ", '<程序>', 'exec'), globals())",
@@ -229,13 +322,14 @@
         if (i + 1 < lines.length) {
           var N = lines[i + 1];
           if (/^\s/.test(N) && N.indexOf('File ') === -1 && N.indexOf('_tracer') === -1) {
-            keep.push(N);
+            if (!/^[\s~^]+$/.test(N)) keep.push(N);
             i++;
           }
         }
         continue;
       }
       if (/^\s*\^+\s*$/.test(L)) continue;
+      if (/^[\s~^]+$/.test(L)) continue;
       if (/\.\.\.<\d+ lines>\.\.\./.test(L)) { skipNext = true; continue; }
       if (L.indexOf('/lib/python') >= 0 || L.indexOf('_pyodide') >= 0 ||
           L.indexOf('eval_code_async') >= 0 || L.indexOf('run_async') >= 0 ||
@@ -252,6 +346,12 @@
   function cleanTrace(s) {
     var t = String(s == null ? '' : s);
     var rules = [
+      [/NetworkError:\s*Failed to execute 'send' on 'XMLHttpRequest'\s*:\s*Failed to load '`?([^'`\n]+)`?'[^\n]*/gi, '无法访问 $1：该网站不允许网页跨域读取（CORS 限制）'],
+      [/Failed to execute 'send' on 'XMLHttpRequest'[^\n]*/gi, '网络请求被浏览器拦截（CORS 跨域限制）：网页不能直接读取其他网站'],
+      [/Failed to load '`?([^'`\n]+)`?'/gi, '无法访问 $1：该网站不允许网页跨域读取（CORS 限制）'],
+      [/NetworkError[^\n]*/gi, '网络请求被浏览器拦截（CORS 跨域限制）'],
+      [/Failed to fetch[^\n]*/gi, '网络请求被浏览器拦截（CORS 跨域限制）'],
+      [/pyodide\.ffi\.JsException:\s*/gi, ''],
       [/bad token T_OP[^\n]*/i, '有中文符号，请切换到英文输入法输入标点符号'],
       [/bad token T_[A-Za-z_]+[^\n]*/i, '有中文符号，请切换到英文输入法输入标点符号'],
       [/bad token\s*$/i, '有中文符号，请切换到英文输入法输入标点符号'],

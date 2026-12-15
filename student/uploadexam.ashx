@@ -72,6 +72,30 @@ public class uploadexam : IHttpHandler
             LearnSite.BLL.MenuWorks kbll = new LearnSite.BLL.MenuWorks();
             kbll.Add(kmodel);
 
+            // 积分：计分测验按得分折算（最高 4 分），不计分调查发环节分
+            try
+            {
+                bool pointOn = false;
+                int full = 0;
+                System.Data.DataSet vds = DbHelperSQL.Query(
+                    "SELECT TOP 1 Vpoint,Vscore FROM Survey WHERE Vid=@vid",
+                    new System.Data.SqlClient.SqlParameter("@vid", vid));
+                if (vds != null && vds.Tables[0].Rows.Count > 0)
+                {
+                    pointOn = Convert.ToBoolean(vds.Tables[0].Rows[0]["Vpoint"]);
+                    full = Convert.ToInt32(vds.Tables[0].Rows[0]["Vscore"]);
+                }
+                if (pointOn && full <= 0)
+                {
+                    object sum = DbHelperSQL.GetSingle(
+                        "SELECT ISNULL(SUM(Mscore),0) FROM SurveyItem WHERE Mvid=@vid",
+                        new System.Data.SqlClient.SqlParameter("@vid", vid));
+                    full = sum == null || sum == DBNull.Value ? 0 : Convert.ToInt32(sum);
+                }
+                LearnSite.Common.PointEngine.OnSurveySubmitted(cook.Sid, vid, pointOn, Int32.Parse(score), full);
+            }
+            catch { }
+
             LearnSite.BLL.AIStudentExamGenerator generator = new LearnSite.BLL.AIStudentExamGenerator();
             LearnSite.BLL.StudentExamAssessmentContext assessContext = new LearnSite.BLL.StudentExamAssessmentContext();
             assessContext.Fid = fid;

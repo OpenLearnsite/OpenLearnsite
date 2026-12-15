@@ -536,6 +536,32 @@ namespace LearnSite.DAL
             return null;
         }
 
+        /// <summary>
+        /// 学生端「学分/总分」：学分 = 13 项原始分之和（与 pingjia/pingjia.aspx 口径一致，不含表现、签到）；
+        /// 总分 = Students.Sallscore（按教师权重折算的百分制）。
+        /// 返回列：Credit、Total。
+        /// </summary>
+        public DataTable GetCreditTotal(int Sid)
+        {
+            string slearn = DbHelperSQL.ColumnExists("Students", "Slearnscore") ? "ISNULL(Slearnscore,0)" : "0";
+            string speer = DbHelperSQL.ColumnExists("Students", "Speerevalscore") ? "ISNULL(Speerevalscore,0)" : "0";
+            string saut = DbHelperSQL.ColumnExists("Students", "Sautonomic") ? "ISNULL(Sautonomic,0)" : "0";
+            string sgame = DbHelperSQL.ColumnExists("Students", "Sgame") ? "ISNULL(Sgame,0)" : "0";
+            string sdetect = DbHelperSQL.ColumnExists("Students", "Sdetect") ? "ISNULL(Sdetect,0)" : "0";
+
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("select ");
+            strSql.Append("ISNULL(Sscore,0)+ISNULL(Spscore,0)+ISNULL(Sgscore,0)+ISNULL(Svscore,0)+ISNULL(Stxtform,0)+ISNULL(Squiz,0)+");
+            strSql.Append(slearn + "+" + speer + "+ISNULL(Swscore,0)+" + saut + "+ISNULL(Sidle,0)+" + sgame + "+" + sdetect);
+            strSql.Append(" as Credit,ISNULL(Sallscore,0) as Total from Students where Sid=@Sid");
+            SqlParameter[] parameters = {
+                new SqlParameter("@Sid", SqlDbType.Int,4)
+            };
+            parameters[0].Value = Sid;
+
+            return DbHelperSQL.Query(strSql.ToString(), parameters).Tables[0];
+        }
+
         public DataSet GetListTerm(int Sgrade, int Sclass)
         {
             string currentTerm = LearnSite.Common.XmlHelp.GetTerm();

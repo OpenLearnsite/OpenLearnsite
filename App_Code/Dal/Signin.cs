@@ -1489,6 +1489,34 @@ namespace LearnSite.DAL
         }
 
         /// <summary>
+        /// 获取指定学生当天的签到记录（Qid/Qcid/Qattitude），未签到返回 null
+        /// </summary>
+        public DataTable GetTodaySignin(string Qnum)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("SELECT TOP 1 Qid,Qcid,Qattitude FROM Signin ");
+            strSql.Append("WHERE Qnum = @Qnum ");
+            strSql.Append("AND Qdate >= @today AND Qdate < @tomorrow ");
+            strSql.Append("ORDER BY Qid DESC");
+
+            SqlParameter[] parameters = {
+                new SqlParameter("@Qnum", SqlDbType.NVarChar, 50),
+                new SqlParameter("@today", SqlDbType.DateTime),
+                new SqlParameter("@tomorrow", SqlDbType.DateTime)
+            };
+            parameters[0].Value = Qnum ?? "";
+            parameters[1].Value = DateTime.Today;
+            parameters[2].Value = DateTime.Today.AddDays(1);
+
+            DataSet ds = DbHelperSQL.Query(strSql.ToString(), parameters);
+            if (ds.Tables[0].Rows.Count == 0)
+            {
+                return null;
+            }
+            return ds.Tables[0];
+        }
+
+        /// <summary>
         /// 获取指定学生当天的表现分
         /// </summary>
         /// <param name="Snum">学号</param>
@@ -1519,29 +1547,43 @@ namespace LearnSite.DAL
         }
 
         /// <summary>
-        /// 获取指定学生最新的表现评语
+        /// 获取指定学生最近的表现评语明细（每条一个评语单项，含该项分值、来源、日期时间），按时间倒序
+        /// 优先读逐条明细表 SigninScore；未建表或无明细时回退签到表的合并评语
         /// </summary>
         /// <param name="Snum">学号</param>
-        /// <returns>表现评语</returns>
-        public string GetLatestAttitudeNote(string Snum)
+        /// <param name="top">取最近几条</param>
+        public DataTable GetLatestAttitudeNotes(string Snum, int top)
         {
-            StringBuilder strSql = new StringBuilder();
-            strSql.Append("SELECT TOP 1 Qnote FROM Signin ");
-            strSql.Append("WHERE Qnum = @Snum ");
-            strSql.Append("AND (Qnote IS NOT NULL AND Qnote != '') ");
-            strSql.Append("ORDER BY Qdate DESC");
-
+            if (top <= 0)
+            {
+                top = 5;
+            }
             SqlParameter[] parameters = {
                 new SqlParameter("@Snum", SqlDbType.NVarChar, 50)
             };
             parameters[0].Value = Snum;
 
-            DataSet ds = DbHelperSQL.Query(strSql.ToString(), parameters);
-            if (ds.Tables[0].Rows.Count > 0)
+            if (DbHelperSQL.TabExists("SigninScore"))
             {
-                return ds.Tables[0].Rows[0]["Qnote"].ToString();
+                StringBuilder itemSql = new StringBuilder();
+                itemSql.Append("SELECT TOP " + top + " Snote AS Note,Sscore AS Score,Ssource AS Source,Scdate AS NoteDate FROM SigninScore ");
+                itemSql.Append("WHERE Qnum = @Snum ");
+                itemSql.Append("AND (Snote IS NOT NULL AND Snote != '') ");
+                itemSql.Append("ORDER BY Scdate DESC,Scid DESC");
+                DataTable itemTable = DbHelperSQL.Query(itemSql.ToString(), parameters).Tables[0];
+                if (itemTable.Rows.Count > 0)
+                {
+                    return itemTable;
+                }
             }
-            return "暂无评语";
+
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("SELECT TOP " + top + " Qnote AS Note,Qattitude AS Score,'签到' AS Source,Qdate AS NoteDate FROM Signin ");
+            strSql.Append("WHERE Qnum = @Snum ");
+            strSql.Append("AND (Qnote IS NOT NULL AND Qnote != '') ");
+            strSql.Append("ORDER BY Qdate DESC");
+
+            return DbHelperSQL.Query(strSql.ToString(), parameters).Tables[0];
         }
 
         /// <summary>

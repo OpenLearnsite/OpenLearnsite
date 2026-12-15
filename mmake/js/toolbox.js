@@ -11,6 +11,18 @@
   function cat(name, colour, blocksXml, extra) {
     return '<category name="' + name + '" colour="' + colour + '" ' + (extra || '') + '>' + blocksXml + '</category>';
   }
+  /* 第六十五轮：分组类别标题（掌控板 / 控制模块共用）。
+     web-class 会被 Blockly 挂到 flyout 的 label 元素上，样式见 css/style.css。 */
+  function grp(text) {
+    return '<label text="' + text + '" web-class="zk-board-group"></label>';
+  }
+  /* 第六十六轮：预置下拉值的积木（如「跳出循环」「继续下一轮循环」各一块） */
+  function bf(type, fields) {
+    var inner = Object.keys(fields).map(function (k) {
+      return '<field name="' + k + '">' + fields[k] + '</field>';
+    }).join('');
+    return '<block type="' + type + '">' + inner + '</block>';
+  }
 
   /* ============================================================
    * 预置数值默认值的积木（影子块写在工具箱 XML 里）
@@ -41,6 +53,8 @@
     zk_parrot_led_bright: [['B', '50']],
     /* 第三十六轮：补充官方 API 能力的数值输入 */
     zk_music_pitch: [['P', '0']],
+    /* 第六十六轮：官方 radio.config(channel) 是 1~13，默认给 13（广播示例用的频道） */
+    zk_radio_group: [['G', '13']],
     /* 第三十七轮：LED 模块的亮度输入。
        zk_led_brightness / zk_led_bright_set 的 V 口是 input_value，
        但工具箱没带影子块，拖出来是个空口，学生没法直接填 0~100 的亮度，
@@ -120,8 +134,8 @@
       ['IOT_USER', 'siot', 'text'], ['IOT_PWD', 'zhangkong', 'text']
     ],
     zk_mqtt_connect: [['HOST', 'mqtt.example.cn', 'text'], ['PORT', '1883']],
-    zk_mqtt_pub: [['TOPIC', '/classroom/light', 'text'], ['MSG', 'on', 'text']],
-    zk_when_mqtt: [['TOPIC', '/classroom/light', 'text']],
+    zk_mqtt_pub: [['TOPIC', 'classroom/light', 'text'], ['MSG', 'on', 'text']],
+    zk_when_mqtt: [['TOPIC', 'classroom/light', 'text']],
     zk_mqtt_sub: [['ADD0', '求助/1', 'text']],
     zk_when_mqtt_msg: [['MSG', '危害发生', 'text']],
 
@@ -130,9 +144,131 @@
     zk_ask: [['V', '本次消费多少元？', 'text']],
 
     /* 第六十轮：等待直到（条件口由学生自己接判断积木，不带影子块） */
-    zk_wait_until: []
+    zk_wait_until: [],
+    /* 第九十四轮：屏幕按行显示，文字口自带「你好」影子块 */
+    zk_oled_text_line: [['T', '你好', 'text']]
   };
+  /* 第七十二轮：工具箱里插入用户可配置的文本（SIoT 主题 / 服务器地址）时转义 */
+  function escapeAttr(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
   function b(type) {
+    /* 第六十八轮：参考图里「输出」积木的口里默认就是「MQTT 收到的消息内容」，
+       拖出来即可运行，不用再去别处找值块。 */
+    if (type === 'zk_mqtt_output') {
+      return '<block type="zk_mqtt_output"><value name="MSG">' +
+        '<block type="zk_mqtt_msg"></block></value></block>';
+    }
+    /* 第七十二轮：MQTT 积木的默认参数 / 主题从顶栏「☁ SIoT」设置读取。
+       设置里可以新建多个 Topic，这里取第一个作为拖出即用的默认值。 */
+    var siot = (ZKB.SIoTConfig && ZKB.SIoTConfig.get) ? ZKB.SIoTConfig.get() : null;
+    /* 第七十三轮：主题由「项目列表 / 设备列表」推导（项目ID/设备名） */
+    var topic0 = 'my_topic';
+    try {
+      if (ZKB.SIoTConfig && ZKB.SIoTConfig.topics) topic0 = ZKB.SIoTConfig.topics()[0] || topic0;
+    } catch (e) { }
+    var textShadow = function (name, val) {
+      return '<value name="' + name + '"><shadow type="text"><field name="TEXT">' +
+        escapeAttr(val) + '</field></shadow></value>';
+    };
+    if (type === 'zk_siot_init') {
+      return '<block type="zk_siot_init">' +
+        textShadow('CLIENT_ID', siot ? siot.clientId : 'zkb_class_01') +
+        textShadow('SERVER', siot ? siot.server : '127.0.0.1') +
+        textShadow('IOT_USER', siot ? siot.user : 'siot') +
+        textShadow('IOT_PWD', siot ? siot.pwd : 'dfrobot') + '</block>';
+    }
+    if (type === 'zk_when_mqtt_topic') {
+      return bf('zk_when_mqtt_topic', { TOPIC: topic0 });
+    }
+    if (type === 'zk_when_mqtt_msg') {
+      return '<block type="zk_when_mqtt_msg"><field name="TOPIC">' + escapeAttr(topic0) +
+        '</field>' + textShadow('MSG', 'on') + '</block>';
+    }
+    if (type === 'zk_mqtt_pub') {
+      return '<block type="zk_mqtt_pub">' + textShadow('TOPIC', topic0) +
+        textShadow('MSG', 'on') + '</block>';
+    }
+    if (type === 'zk_mqtt_sub') {
+      return '<block type="zk_mqtt_sub"><mutation items="1"/>' +
+        textShadow('ADD0', topic0) + '</block>';
+    }
+    if (type === 'zk_mqtt_print') {
+      return '<block type="zk_mqtt_print"><value name="MSG">' +
+        '<block type="zk_mqtt_msg"></block></value></block>';
+    }
+    /* 第八十六轮：舵机初始化 / 设置角度默认接变量 sv，和官方示例一致 */
+    if (type === 'zk_servo_init' || type === 'zk_servo_set') {
+      var nameVal = '<block type="variables_get"><field name="VAR">sv</field></block>';
+      if (type === 'zk_servo_init') {
+        return '<block type="zk_servo_init"><field name="PIN">1</field>' +
+          '<value name="NAME">' + nameVal + '</value></block>';
+      }
+      return '<block type="zk_servo_set"><value name="NAME">' + nameVal + '</value></block>';
+    }
+    /* 第八十轮：掌控IOT 平台积木
+       · CLIENT_ID / USER / PASSWORD 自动带入「设备管理」生成的凭据
+       · 主题默认取掌控IOT 窗口里复制出来的第一个主题 */
+    if (type === 'zk_iot_setup') {
+      var cred = { clientId: '', user: '', password: '' };
+      try {
+        var ps = (siot && siot.projects) || [];
+        for (var ci = 0; ci < ps.length; ci++) {
+          var d0 = ps[ci].devices && ps[ci].devices[0];
+          if (!d0) continue;
+          cred.clientId = d0.clientId || '';
+          cred.user = d0.user || '';
+          cred.password = d0.password || '';
+          break;
+        }
+      } catch (e) { }
+      return '<block type="zk_iot_setup">' +
+        textShadow('CLIENT_ID', cred.clientId) +
+        textShadow('USER', cred.user) +
+        textShadow('PASSWORD', cred.password) + '</block>';
+    }
+    if (type === 'zk_iot_publish') {
+      return '<block type="zk_iot_publish">' + textShadow('MSG', 'hello') +
+        textShadow('TOPIC', topic0) + '</block>';
+    }
+    if (type === 'zk_iot_received') {
+      return bf('zk_iot_received', { TOPIC: escapeAttr(topic0) });
+    }
+    if (type === 'zk_iot_print') {
+      return '<block type="zk_iot_print"><value name="MSG">' +
+        '<block type="zk_iot_message"></block></value></block>';
+    }
+    if (type === 'zk_iot_last_will') {
+      return '<block type="zk_iot_last_will">' + textShadow('TOPIC', topic0) +
+        textShadow('MSG', 'set it before connected') + '</block>';
+    }
+    /* 第七十轮：逻辑模块的「文本判断」预置组合。
+       内置 logic_compare 的两个口本身不限类型，但工具箱里拖出来是「0 = 0」，
+       学生要判断 MQTT 消息 / 文本得先删掉两块数字、再去别处找文本块，
+       课堂上很容易卡住。这里直接给出参考图里的成品组合。 */
+    if (type === 'logic_compare_text') {
+      return '<block type="logic_compare"><field name="OP">EQ</field>' +
+        '<value name="A"><block type="zk_mqtt_msg"></block></value>' +
+        '<value name="B"><shadow type="text"><field name="TEXT">on</field></shadow></value>' +
+        '</block>';
+    }
+    /* 第七十九轮：原来预置「abc = abc」像两句废话，学生不知道怎么用。
+       改成左口留空（提示把「MQTT 收到的消息内容」或其它文本块接进来），
+       右口给一个常用值；同时补一块「不等于」，两个运算符一步拖出。 */
+    if (type === 'logic_compare_text2') {
+      return '<block type="logic_compare"><field name="OP">EQ</field>' +
+        '<value name="A"><shadow type="text"><field name="TEXT"></field></shadow></value>' +
+        '<value name="B"><shadow type="text"><field name="TEXT">on</field></shadow></value>' +
+        '</block>';
+    }
+    if (type === 'logic_compare_text_ne') {
+      return '<block type="logic_compare"><field name="OP">NEQ</field>' +
+        '<value name="A"><shadow type="text"><field name="TEXT"></field></shadow></value>' +
+        '<value name="B"><shadow type="text"><field name="TEXT">off</field></shadow></value>' +
+        '</block>';
+    }
+    if (type === 'text') return bf('text', { TEXT: 'on' });
     var sh = SHADOW_XML[type];
     if (!sh) return '<block type="' + type + '"></block>';
     var inner = sh.map(function (p) {
@@ -149,61 +285,75 @@
 
   /* ============================================================
  * 分类结构（顺序即左侧显示顺序）：
- *   1. 控制     —— 事件 / 循环 / 等待 / 打印
- *   2. 逻辑     —— 条件 / 比较 / 运算 + 数学运算
+ *   1. 控制     —— 运行入口 / 条件判断 / 等待 / 循环 / 循环控制 / 停止 / 打印
+ *   2. 逻辑     —— 比较 / 文本判断 / 文本 / 数学运算
  *   3. 屏幕显示 —— OLED 绘图 + 屏幕图片/表情
- *   4. 变量     —— 变量 + 列表（动态飞出）
- *   5. 掌控板   —— 板载资源 + 引脚IO + 扩展板(电机/灯/NeoPixel) + 已添加的传感/执行设备
- *   6. 高级     —— 文本 / 数据集合 / 文件串口 / 自制积木（默认折叠，点击展开）
+ *   4. 运动     —— 舞台元素位移 / 方向（Scratch motion）
+ *   5. 外观     —— 舞台背景 + 元素显示 / 大小 / 特效 / 层级
+ *   6. 变量     —— 变量 + 列表（动态飞出）
+ *   7. 掌控板   —— 事件 / 彩灯 / 板载传感器 / 声音与音乐 / 语音 / 引脚
+ *   8. 高级     —— 数据集合 / 文件串口 / 自制积木（默认折叠，点击展开）
+ *
+ *   第七十一轮：文本从高级移入逻辑；MQTT 消息块退回 MQTT 设备分类；
+ *   「如果…否则」移到控制；掌控板事件类积木全部回到掌控板分类；
+ *   控制分类新增「当点击运行按钮时」入口。
+ *
+ *   第六十三轮：按用户指定的完整顺序重排为
+ *     控制 → 逻辑 → 屏幕显示 → 运动 → 外观 → 变量 → 掌控板 → 高级
+ *   第六十五轮：掌控板不再拆成 6 个折叠子分类，改回单分类 + 分组标签。
  * ============================================================ */
 
   /* 通用分类（常驻） */
   function commonCategories() {
     return '' +
-      /* ---- 1. 控制 ---- */
+      /* ---- 1. 控制 ----
+         第六十六轮：按类别给每组积木上方加标题（与掌控板同一套 grp()），
+         并把掌控板里重复的「事件程序」隐藏、把「按键被按下 / 按键被触摸」迁到这里。
+         第六十七轮：无线广播积木从控制模块移回拓展设备分类 ——
+         只有先在拓展库添加「无线广播」设备，积木区才出现那 7 块积木。
+         第七十一轮：掌控板事件类积木迁回掌控板分类，这里改为网页运行入口
+         「当点击运行按钮时」；「如果…否则」也从逻辑模块移到这里。 */
       cat('控制', C.control,
-        b('zk_when_start') + b('zk_when_btn') + b('zk_when_touch') + b('zk_when_shake') +
-        b('zk_wait_sec') + b('zk_wait_ms') +
-        b('controls_repeat_ext') + b('controls_forever') +
-        b('controls_whileUntil') + b('controls_for') +
-        b('controls_flow_statements') + b('zk_print') +
-        b('zk_time_tick')) +
-
-      /* ---- 1-5. 运动（第三十轮，对齐 Scratch motion） ----
-         方向 0°正上 / 90°正右 / 180°正下 / 270°正左，坐标以舞台中心为原点 */
-      cat('运动', C.stage_motion,
-        /* 位移（第三十五轮：前进 / 后退两块已删除，用「移动步数」+「方向设为」组合） */
-        b('zk_mv_steps') +
-        b('zk_mv_goto') + b('zk_mv_random') + b('zk_mv_glide') +
-        /* 坐标读写 */
-        b('zk_mv_changex') + b('zk_mv_changey') +
-        b('zk_mv_setx') + b('zk_mv_sety') +
-        b('zk_mv_x') + b('zk_mv_y') +
-        /* 转向（第三十五轮：带方向盘的 zk_mv_face 已删除） */
-        b('zk_mv_turnright') + b('zk_mv_turnleft') +
-        b('zk_mv_pointdir') + b('zk_mv_pointto') + b('zk_mv_dir') +
-        b('zk_mv_bounce')) +
-
-      /* ---- 1-6. 外观（第三十轮，对齐 Scratch looks） ---- */
-      cat('外观', C.stage_looks,
-        b('zk_look_show') + b('zk_look_hide') + b('zk_look_visible') +
-        b('zk_look_setsize') + b('zk_look_chsize') + b('zk_look_size') +
-        b('zk_look_opacity') + b('zk_look_ghost') +
-        b('zk_look_colorfx') + b('zk_look_cleareffects') +
-        /* 叠放层级（第三十二轮从控制模块迁来，第三十五轮四块融合为一块下拉） */
-        b('zk_look_layerop') + b('zk_look_layern') +
-        b('zk_look_layer') + b('zk_look_layercount')) +
-
-      /* ---- 2. 逻辑（含数学运算） ---- */
-      cat('逻辑', C.logic,
-        /* 第四十四轮：在「如果（）执行（）」下面加一块
-           「如果（）执行（）否则（）」，
-           用 Blockly 内置的 controls_ifelse（自带 else 分支）。
-           原来只有 controls_if，学生想写「否则」还得拖 mutator 加分支，
-           门槛太高。 */
+        /* 第七十一轮：掌控板的四个事件帽子与「按键/触摸被按下？」都移到掌控板分类。
+           这里只留网页运行入口「当点击运行按钮时」——点右上角 ▶ 即执行它下面的程序。 */
+        grp('事件程序') +
+        b('zk_when_run') +
+        /* 「如果…否则」从逻辑模块移来，和循环 / 等待等控制流放在一起更好找 */
+        grp('条件判断') +
         b('controls_if') + b('controls_ifelse') +
+        grp('等待') +
+        b('zk_wait_sec') + b('zk_wait_ms') + b('zk_wait_until') +
+        grp('循环') +
+        b('controls_repeat_ext') + b('controls_forever') +
+        /* 第八十七轮：默认「重复直到条件满足」，仍可在积木里下拉切换 */
+        bf('controls_whileUntil', { MODE: 'UNTIL' }) + b('controls_for') +
+        grp('循环控制') +
+        /* 原来只放一块默认「跳出循环」，学生不知道下拉里还有「继续下一轮循环」；
+           现在两块都预置好，直接拖即可。 */
+        bf('controls_flow_statements', { FLOW: 'BREAK' }) +
+        bf('controls_flow_statements', { FLOW: 'CONTINUE' }) +
+        grp('停止') +
+        b('zk_stop_all') +
+        grp('输出与计时') +
+        b('zk_print') + b('zk_time_tick')) +
+
+      /* ---- 2. 逻辑（含文本与数学运算） ----
+         第七十一轮：文本积木从「高级 → 文本」整体搬到这里；
+         MQTT 消息相关积木（zk_mqtt_msg 与嵌套它的成品组合）退回 MQTT 设备分类；
+         controls_if / controls_ifelse 移到控制模块。 */
+      cat('逻辑', C.logic,
+        grp('条件与判断') +
         b('logic_compare') + b('logic_operation') +
         b('logic_negate') + b('logic_boolean') + b('logic_null') + b('logic_ternary') +
+        /* 第七十轮：比较积木也能比文本。保留纯文本比较组合，
+           下拉里的 = ≠ < ≤ > ≥ 来自内置 logic_compare。 */
+        grp('文本判断') +
+        b('logic_compare_text2') + b('logic_compare_text_ne') +
+        /* 第七十一轮：原高级分类「文本」里的 7 块整体移入逻辑模块 */
+        grp('文本') +
+        b('text') + b('text_join') + b('text_append') + b('text_length') +
+        b('text_isEmpty') + b('text_charAt') + b('text_indexOf') +
+        grp('数学运算') +
         b('math_number') + b('math_arithmetic') + b('math_random_int') +
         /* 第四十六轮：「把（）限制在最低（）到最高（）之间」改用自建的
            zk_constrain —— 第一个口是**变量下拉**（不是数字口），
@@ -224,6 +374,8 @@
            只是不再显示在工具箱。 */
         b('zk_oled_screen') +
         b('zk_oled_text') +
+        /* 第九十四轮：按行显示 / 按行清除（最多 4 行） */
+        b('zk_oled_text_line') + b('zk_oled_clear_line') +
         b('zk_oled_pixel') + b('zk_oled_line') + b('zk_oled_rect') +
         b('zk_oled_circle') + b('zk_oled_invert') + b('zk_oled_show') +
         b('zk_oled_text_color') + b('zk_oled_text_color_do') +
@@ -232,56 +384,71 @@
         /* 图片 / 表情（原「屏幕图片」分类，已合并） */
         b('zk_oled_image') + b('zk_oled_face')) +
 
-      /* ---- 4. 变量（含列表，动态飞出） ---- */
+      /* ---- 4. 运动（第三十轮，对齐 Scratch motion） ----
+         方向 0°正上 / 90°正右 / 180°正下 / 270°正左，坐标以舞台中心为原点 */
+      cat('运动', C.stage_motion,
+        /* 位移（第三十五轮：前进 / 后退两块已删除，用「移动步数」+「方向设为」组合） */
+        b('zk_mv_steps') +
+        b('zk_mv_goto') + b('zk_mv_random') + b('zk_mv_glide') +
+        /* 坐标读写 */
+        b('zk_mv_changex') + b('zk_mv_changey') +
+        b('zk_mv_setx') + b('zk_mv_sety') +
+        b('zk_mv_x') + b('zk_mv_y') +
+        /* 转向（第三十五轮：带方向盘的 zk_mv_face 已删除） */
+        b('zk_mv_turnright') + b('zk_mv_turnleft') +
+        b('zk_mv_pointdir') + b('zk_mv_pointto') + b('zk_mv_dir') +
+        b('zk_mv_bounce')) +
+
+      /* ---- 5. 外观（第三十轮，对齐 Scratch looks） ---- */
+      cat('外观', C.stage_looks,
+        /* 第六十二轮：舞台背景（纯白等），放在外观最前面 ——
+           画几何图形 / 做白底课件第一步就是先把背景刷白 */
+        b('zk_bg_color') + b('zk_bg_preset') + b('zk_bg_image') +
+        b('zk_look_show') + b('zk_look_hide') + b('zk_look_visible') +
+        b('zk_look_setsize') + b('zk_look_chsize') + b('zk_look_size') +
+        b('zk_look_opacity') + b('zk_look_ghost') +
+        b('zk_look_colorfx') + b('zk_look_cleareffects') +
+        /* 叠放层级（第三十二轮从控制模块迁来，第三十五轮四块融合为一块下拉） */
+        b('zk_look_layerop') + b('zk_look_layern') +
+        b('zk_look_layer') + b('zk_look_layercount')) +
+
+      /* ---- 6. 变量（含列表，动态飞出） ---- */
       '<category name="变量" colour="' + C.variable + '" custom="ZKB_VARIABLE"></category>' +
 
-      /* ---- 5. 掌控板（板载资源 + 引脚IO + 音乐 + 已添加设备） ---- */
+      /* ---- 7. 掌控板（单分类，积木上方显示类别）----
+         第六十五轮：不再折叠显示，所有积木放回**同一个分类**平铺，
+         每组上方用 <label> 标出类别；第七十一轮按用户要求把
+         「当启动时 / 当按键按下 / 当触摸 / 当摇晃 / 按键被按下？/ 触摸被触摸？」
+         六块全部迁回这里，现为 事件程序 / 彩灯 / 板载传感器 / 声音与音乐 /
+         语音识别与朗读 / 引脚与 ADC 共 6 组。
+         顺序仍是 控制→逻辑→屏幕显示→运动→外观→变量→掌控板→高级。 */
       cat('掌控板', C.rgb,
-        /* 第四十四轮：彩灯积木去重。
-           原来有 6 块，实际只有 3 种能力：
-             设置彩灯①为色  /  所有彩灯设为色      ← 重复
-             彩灯①红绿蓝    /  所有彩灯设为红绿蓝  ← 重复
-             关闭彩灯①      /  关闭全部彩灯        ← 重复
-           现在统一成 3 块，靠下拉框里的「全部」选项区分单颗 / 全部：
-             zk_rgb_one   彩灯[0号/1号/2号/全部] 设为 颜色
-             zk_rgb_rgb   彩灯[0号/1号/2号/全部] 红R 绿G 蓝B
-             zk_rgb_off_one  关闭彩灯[0号/1号/2号/全部]
-           代码生成器本来就支持 'ALL'（走 rgb.fill / S.rgb.fill），
-           所以不用改生成逻辑。旧积木定义保留在 blocks-defs / device-blocks
-           里以兼容老工程，只是不再出现在工具箱。 */
-        b('zk_rgb_one') + b('zk_rgb_rgb') + b('zk_rgb_off_one') +
-        b('zk_rgb_brightness') +
-        /* 第三十六轮：读取灯珠颜色 / 亮度 */
-        b('zk_rgb_get') + b('zk_rgb_get_brightness') +
+        /* 第七十一轮：按用户要求，掌控板专属的事件帽子与「按键 / 触摸被按下？」
+           全部回到掌控板分类；控制模块只留网页运行入口。 */
+        grp('事件程序') +
+        b('zk_when_start') + b('zk_when_btn') + b('zk_when_touch') + b('zk_when_shake') +
         b('zk_is_btn') + b('zk_is_touch') +
+        grp('彩灯') +
+        b('zk_rgb_one') + b('zk_rgb_rgb') + b('zk_rgb_off_one') +
+        b('zk_rgb_brightness') + b('zk_rgb_get') + b('zk_rgb_get_brightness') +
+        grp('板载传感器') +
         b('zk_light') + b('zk_sound') + b('zk_accel') + b('zk_tilt') +
-        /* 音乐：发声 / 音调 / 速度 / 内置与上传曲目播放
-           第四十四轮：音调与「重置音乐播放状态」原本排在分类最末尾，
-           离其它音乐积木很远，这里归拢到一起。 */
+        b('zk_is_shake') +
+        grp('声音与音乐') +
         b('zk_note') + b('zk_tone') + b('zk_music_stop') +
         b('zk_music_tempo') + b('zk_music_get_tempo') +
         b('zk_music_pitch') + b('zk_music_reset') + b('zk_music_play') +
-        /* 第四十九轮：掌控板内置乐曲（music.BIRTHDAY 等，教材六年级示例用的） */
         b('zk_music_melody') +
-        /* 第二十四轮：AI 语音转文字 + AI 语音合成（板载能力，无需拓展设备） */
+        grp('语音识别与朗读') +
         b('zk_speech_recognize') + b('zk_speech_text') +
         b('zk_speech_conf') + b('zk_speech_is') +
         b('zk_speech_speak') + b('zk_speech_stop') +
         b('zk_speech_speaking') + b('zk_speech_done') +
-        /* 引脚：数字输入输出 / 模拟（PWM）输出 / 模拟输入 */
+        grp('引脚与 ADC') +
         b('zk_pin_dout') + b('zk_pin_pwm') + b('zk_pin_din') + b('zk_pin_ain') +
-        /* 第三十六轮：通用 ADC 读取
-           第四十四轮：去掉了 zk_touchpad_read（「触摸板 P 是否被触摸」）。
-           它和上面的 zk_is_touch（「触摸 P 被触摸？」）生成的代码完全一样
-           （都是 touchVar(PAD).is_pressed()），是同一块积木的两种说法。
-           保留更简洁的 zk_is_touch；
-           积木定义仍留在 device-blocks.js 里以兼容老工程。 */
-        b('zk_adc_read')
-        /* 第二十六轮：已去掉「扩展板电机 / 扩展板灯 / NeoPixel」积木
-           （积木定义仍保留在 blocks-defs 里以兼容旧工程，只是不再显示；
-           第三十六轮按「完善电机/马达积木」需求，把扩展板 parrot 官方积木
-           放到了「直流电机」设备分类里） */) +
-      /* ---- 6. 高级（文本 / 数据集合 / 文件串口 / 自制积木）----
+        b('zk_adc_read')) +
+
+      /* ---- 8. 高级（文本 / 数据集合 / 文件串口 / 自制积木）----
          子分类始终存在于工具箱 XML 中（Blockly 不支持运行时动态插入分类），
          由 app.js 通过 zk-adv-child 标记 + CSS 控制显示/隐藏，
          这样展开/折叠都是纯样式切换，稳定可靠。 */
@@ -292,7 +459,7 @@
   /* 高级分组展开后显示的子分类 */
   function advancedChildren() {
     return '' +
-      '<category name="文本" colour="' + C.text + '" custom="ZKB_TEXT" zk-adv-child="1"></category>' +
+      /* 第七十一轮：文本积木已整体移入「逻辑」分类，高级里不再重复出现 */
       '<category name="数据集合" colour="' + C.data + '" custom="ZKB_DATA" zk-adv-child="1"></category>' +
       '<category name="文件串口" colour="' + C.file + '" custom="ZKB_FILE" zk-adv-child="1"></category>' +
       '<category name="自制积木" colour="' + C.procedure + '" custom="ZKB_PROC" zk-adv-child="1"></category>';
@@ -306,7 +473,9 @@
       'zk_ds18_temp', 'zk_ds18_ok'] },
     ultrasonic: { name: '超声波', colour: C.ultra, types: ['zk_ultra', 'zk_ultra_cm',
       'zk_ultra_mm', 'zk_ultra_near'] },
-    servo: { name: '舵机', colour: C.servo, types: ['zk_servo', 'zk_servo_get', 'zk_servo_off'] },
+    /* 第八十六轮：educore 官方舵机三件套（初始化 / 设置角度 / 读角度 / 停止） */
+    servo: { name: '舵机', colour: C.servo, types: ['zk_servo_init', 'zk_servo_set',
+      'zk_servo', 'zk_servo_get', 'zk_servo_off'] },
     ir: { name: '红外', colour: C.ir, types: ['zk_ir', 'zk_when_ir'] },
     /* 第三十六轮：人体红外传感器（PIR） */
     pir: { name: '人体红外', colour: C.ir, types: ['zk_pir', 'zk_pir_count', 'zk_pir_reset'] },
@@ -408,16 +577,33 @@
       'zk_mp3_volume', 'zk_mp3_playing', 'zk_mp3_folder'] },
     remote: { name: '红外遥控器', colour: C.ir, types: ['zk_remote_key', 'zk_remote_dir', 'zk_buzzer'] },
     /* —— 通讯网络 —— */
-    radio: { name: '无线广播', colour: C.net, types: ['zk_radio_on', 'zk_radio_group', 'zk_radio_send', 'zk_when_radio', 'zk_radio_msg'] },
+    /* 第六十七轮：无线广播积木回到设备分类 —— 在拓展库添加「无线广播」后，
+       左侧才出现该分类及其 7 块积木（控制模块不再常驻，避免重复）。 */
+    radio: {
+      name: '无线广播', colour: C.net,
+      types: ['zk_radio_on', 'zk_radio_group', 'zk_radio_send',
+        'zk_when_radio', 'zk_when_radio_msg', 'zk_radio_msg', 'zk_radio_receive']
+    },
     wifi: { name: 'WiFi', colour: C.net, types: ['zk_wifi_connect', 'zk_wifi_ok'] },
     ntp: { name: 'NTP 网络时间', colour: C.net, types: ['zk_ntp_sync', 'zk_time_now'] },
+    /* 第七十三轮：按参考图收敛为 7 块常用积木 + 1 个「MQTT 消息」值块。
+       直连写法 zk_mqtt_connect、旧版 zk_when_mqtt（值口版主题）、
+       语句版 zk_mqtt_msg_do、弹窗版 zk_mqtt_output 都不再出现在积木区，
+       但定义仍保留 —— 老工程打开时积木不会变成「未定义」。 */
     mqtt: {
       name: 'MQTT', colour: C.net,
       types: ['zk_siot_init', 'zk_mqtt_do_connect', 'zk_mqtt_ok',
         'zk_mqtt_sub', 'zk_mqtt_pub', 'zk_when_mqtt_topic', 'zk_when_mqtt_msg',
-        'zk_when_mqtt', 'zk_mqtt_msg',
-        /* 通用 MQTT（不走 SIoT 平台）的直连写法 */
-        'zk_mqtt_connect']
+        'zk_mqtt_msg',
+        /* 第七十四轮：打印 MQTT 消息（参考图「打印 [MQTT消息]」） */
+        'zk_mqtt_print']
+    },
+    /* 第八十轮：掌控IOT 平台（拓展库「通讯网络 → 掌控IOT」） */
+    iot: {
+      name: '掌控IOT', colour: C.iot,
+      types: ['zk_iot_setup', 'zk_iot_connect', 'zk_iot_connected',
+        'zk_iot_publish', 'zk_iot_received', 'zk_iot_message',
+        'zk_iot_print', 'zk_iot_disconnect', 'zk_iot_last_will']
     },
     /* 第六十轮：蓝牙（BLE HID 键盘/鼠标，无线，不需要接线） */
     ble: {
@@ -425,7 +611,7 @@
       types: ['zk_ble_hid', 'zk_ble_connected', 'zk_ble_key', 'zk_ble_mouse']
     },
     asr: { name: 'WiFi语音识别', colour: C.net, types: ['zk_asr_text'] },
-    weather: { name: '天气', colour: C.net, types: ['zk_weather'] },
+    weather: { name: '天气', colour: C.net, types: ['zk_weather_init', 'zk_weather'] },
     /* —— 第二十九轮：八年级新增硬件 —— */
     magnetic: {
       name: '磁场传感器', colour: C.onboard,
@@ -436,10 +622,76 @@
       types: ['zk_gps_init', 'zk_gps_parse', 'zk_gps_data', 'zk_gps_ready']
     },
     qrcode: { name: '二维码', colour: C.oled, types: ['zk_qrcode'] },
-    rfid: { name: 'RFID 射频卡', colour: C.color, types: ['zk_rfid_scan', 'zk_rfid_id'] },
+    /* 第八十六轮：初始化 / 阻塞·非阻塞读取 / 等待秒数读取 / 取序列号 */
+    rfid: { name: 'RFID 射频卡', colour: C.color, types: ['zk_rfid_init', 'zk_rfid_scan',
+      'zk_rfid_scan_wait', 'zk_rfid_id'] },
+    /* 第九十四轮：心率血氧模块（MAX30102 / bluebit） */
+    heartRate: {
+      name: '心率血氧模块', colour: C.heart,
+      types: ['zk_hr_init', 'zk_hr_measure', 'zk_hr_result']
+    },
     speech2: { name: '离线语音识别', colour: C.mic, types: ['zk_speech2_init', 'zk_speech2_result'] },
     /* 第六十轮：画笔（拓展库「其他」类别里的设备，非硬件）。
        分类名用「画笔」，与 Scratch 一致；积木只作用于舞台。 */
+    /* 第六十八轮：水质监测两件套（模拟量，接到 P0 / P1 后由引脚积木读值） */
+    tds: {
+      name: 'TDS 水质传感器', colour: C.analog,
+      types: ['zk_pin_ain', 'zk_tds_read']
+    },
+    oxygen: {
+      name: '溶解氧传感器', colour: C.analog,
+      types: ['zk_pin_ain', 'zk_oxygen_read']
+    },
+    /* 第六十二轮：雨滴传感器（AO 模拟量接 P0，用引脚积木读雨量） */
+    rain: {
+      name: '雨滴传感器', colour: C.analog,
+      types: ['zk_pin_ain', 'zk_rain_read', 'zk_rain_wet']
+    },
+    /* 第七十轮：水位传感器 / 旋钮电位器 / 有源蜂鸣器 */
+    water: {
+      name: '水位传感器', colour: C.analog,
+      types: ['zk_pin_ain', 'zk_water_read', 'zk_water_pct']
+    },
+    knob: {
+      name: '旋钮电位器', colour: C.analog,
+      types: ['zk_pin_ain', 'zk_knob_read', 'zk_knob_pct']
+    },
+    activeBuzzer: {
+      name: '有源蜂鸣器', colour: C.key,
+      types: ['zk_pin_dout', 'zk_active_buzzer_on',
+        'zk_active_buzzer_off', 'zk_active_buzzer_state']
+    },
+    /* 第七十三轮：机器学习(ML5) —— 摄像头 + 五类视觉能力（按 Mind+ 分组） */
+    ml5: {
+      name: '机器学习(ML5)', colour: C.ml5, types: [],
+      children: [
+        { name: '摄像头', colour: '#d81b60', types: [
+          'zk_ml5_cam_show', 'zk_ml5_cam_onoff', 'zk_ml5_cam_select',
+          'zk_ml5_cam_alpha', 'zk_ml5_cam_snap', 'zk_ml5_draw'
+        ] },
+        { name: 'KNN物体分类', colour: '#c2185b', types: [
+          'zk_ml5_knn_init', 'zk_ml5_knn_tag_cam', 'zk_ml5_knn_tag_files',
+          'zk_ml5_knn_train', 'zk_ml5_knn_detect', 'zk_ml5_knn_result',
+          'zk_ml5_knn_clear_tag', 'zk_ml5_knn_clear',
+          'zk_ml5_knn_load', 'zk_ml5_knn_save'
+        ] },
+        { name: 'FaceAPI人脸追踪', colour: '#e6357a', types: [
+          'zk_ml5_face_init', 'zk_ml5_face_mark', 'zk_ml5_face_count',
+          'zk_ml5_face_point'
+        ] },
+        { name: 'FaceAPI人脸识别', colour: '#ad1457', types: [
+          'zk_ml5_rec_init', 'zk_ml5_rec_cam', 'zk_ml5_rec_files',
+          'zk_ml5_rec_once', 'zk_ml5_rec_result', 'zk_ml5_rec_conf'
+        ] },
+        { name: 'PoseNet姿态追踪', colour: '#8e24aa', types: [
+          'zk_ml5_pose_init', 'zk_ml5_pose_mark', 'zk_ml5_pose_point'
+        ] },
+        { name: 'mobileNet物体识别', colour: '#6a1b9a', types: [
+          'zk_ml5_obj_init', 'zk_ml5_obj_run', 'zk_ml5_obj_result',
+          'zk_ml5_obj_conf'
+        ] }
+      ]
+    },
     pen: {
       name: '画笔', colour: C.pen,
       types: ['zk_when_run', 'zk_pen_clear', 'zk_pen_stamp',
@@ -454,6 +706,8 @@
     var info = DEVICE_CAT[base];
     if (!info) return '';
     /* 第十四轮：每类设备只允许添加 1 个，分类名与积木均不再带序号 */
+    /* 第六十六轮：types 为空表示积木已常驻通用分类，不再生成空设备分类 */
+    if (!info.types.length && !(info.children && info.children.length)) return '';
     var blocks = info.types.map(b).join('');
     /* 第二十三轮：有子分类的设备（如 AI 摄像头）展开为飞出层 */
     if (info.children && info.children.length) {

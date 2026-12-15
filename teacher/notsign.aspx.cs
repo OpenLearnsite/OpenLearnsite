@@ -127,12 +127,15 @@ public partial class Teacher_notsign : System.Web.UI.Page
                         Labelmsg.Text = "✅ 添加缺席备注成功！";
                         Labelmsg.ForeColor = System.Drawing.Color.Green;
                     }
+                    saved = true;
                 }
                 System.Threading.Thread.Sleep(500);
             }
             if (saved)
             {
-                Page.ClientScript.RegisterStartupScript(this.GetType(), "closemodal", "(function(){var parentWindow=window.parent;if(typeof parentWindow.notifyTeacherLessonModalSuccess==='function'){parentWindow.notifyTeacherLessonModalSuccess(true);}else if(typeof parentWindow['notifyLessonModalSuccess']==='function'){parentWindow['notifyLessonModalSuccess'](true);}})();", true);
+                // 保存成功后关闭弹窗，同时让上课页刷新未签到名单与备注提示
+                string script = "(function(){try{if(window.opener&&!window.opener.closed&&typeof window.opener.myrefresh==='function'){window.opener.myrefresh();}}catch(e){}window.close();})();";
+                Page.ClientScript.RegisterStartupScript(this.GetType(), "closenotify", script, true);
             }
         }
     }

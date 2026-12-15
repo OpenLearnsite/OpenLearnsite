@@ -14,7 +14,8 @@ public partial class Student_showmission : System.Web.UI.Page
     protected void Page_Load(object sender, EventArgs e)
     {
         //操作面板中的三个渲染开关（交互式内容渲染/Markdown渲染/Reveal演示文稿）仅由教师端“学生面板”开关控制，默认隐藏
-        PanelRenderToggles.Visible = LearnSite.Common.XmlHelp.GetStudentPanel();
+        //开关按本班 Room 取值（教师在任一班级切换会同步到他所有任教班级），未设置时回落 website.xml
+        PanelRenderToggles.Visible = LearnSite.Common.RoomSwitch.StudentPanel(cook.Sgrade, cook.Sclass);
         if (LearnSite.Common.CookieHelp.IsStudentLogin())
         {
             if (Request.QueryString["lid"] != null)

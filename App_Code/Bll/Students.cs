@@ -609,6 +609,15 @@ namespace LearnSite.BLL
             return dal.GetListTerm(Sgrade, Sclass);
         }
 
+        /// <summary>
+        /// 学生端「学分/总分」：学分口径与 pingjia/pingjia.aspx 一致（13 项之和，不含表现、签到），
+        /// 总分取 Sallscore。返回列：Credit、Total。
+        /// </summary>
+        public DataTable GetCreditTotal(int Sid)
+        {
+            return dal.GetCreditTotal(Sid);
+        }
+
 		/// <summary>
 		/// 获得数据列表
 		/// </summary>

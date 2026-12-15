@@ -1,9 +1,207 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-12-15
+
+### 新功能
+- **功能更新说明（Markdown + 离线 HTML 版）**：新增 `docs/updates/2026-12-13/本次更新说明.md` 与 20 张页面截图，按功能记录操作路径、界面变化与使用要点；同时生成单文件 `本次更新说明.html`，截图全部以 base64 内嵌，带粘性目录、速览卡片、图片灯箱放大与打印样式，双击即可离线浏览，不依赖图片目录或外网资源。
+- **mmake 图形化编程升级到 fix/mmake4**：整体替换 `mmake/` 站点文件（`index.html`、`css/style.css`、`js/` 与 Blockly 运行库，新增 `js/siot-config.js`、`js/ml5.js`、`js/examples-grade8.js` 与 `assets/` 板卡图），带来工具栏与右侧面板改版、掌控 IOT 接入、八年级官方示例、ML5 图像识别与模拟电路/3D 主板增强；平台定制全部保留：`host-bridge` 在线保存/查看学案/返回学案/只读遮罩、`<!--MMAKE-CFG-->` 配置注入点、只读预览不写本地缓存、串口不可用原因提示、按账号+学案隔离本地缓存、服务端讯飞凭据优先、湘科版教材示例、`mmakeThumb` 类名去冲突。`test/`、`tools/`、`docs/` 等开发目录未部署到站点。
+
+### 问题修复
+- **作品批阅「学号排序」点击无反应**：`teacher/workcheck.aspx` 的排序切换只刷新普通作品区，`ShowDoneWorks()` 在活动为「数据收集表」时直接返回，导致收集表列表完全不重绑；现改为收集表模式重新渲染 `ShowQfWorks()`，并按排序项整理提交（时间=`Did`、学号按数值、IP、小组），「投票排序」在收集表中退化为学号排序。普通作品的学号排序同时由字符串比较改为 `TRY_CAST(Wnum AS BIGINT)` 数值比较，避免「10」排在「9」之前。
+- **未签到缺席备注弹窗保存后不关闭**：上课页未签到名单点击学生姓名弹出的 `teacher/notsign.aspx`，保存成功后原先只尝试回调 `window.parent` 的通知函数，在 `window.open` 打开的独立窗口里永远不生效，导致窗口停在原地、教师看不到结果；现改为新增或修改成功后自动关闭弹窗，并调用上课页 `myrefresh()` 刷新未签到名单与备注悬停提示。弹窗尺寸由 400×300 调整为 460×640 并居中显示，避免原因列表撑高后「确定」按钮被挤出可视区；同时补上窗口标题「缺席备注」。
+- **还原被误提交的本地开发配置**：上一次提交把 `web.config` 的本地 LocalDB 连接串、`App_Data/AspNetRuntimeTemp` 临时编译目录，以及 `website.xml` 的 `WorkIpLimit=False` 写进了仓库，标准部署会拿到本机路径而非通用连接串；本次恢复为仓库通用的 `127.0.0.1` 连接串与 `WorkIpLimit=True`，并补回被覆盖的静态资源 MIME 类型（`.glb`、`.gltf`、`.stl`、`.wasm`、`.mjs`、`.whl`）与环节评价控件注册（`GaugeSetup`、`GaugePanel`），避免 3D 作品预览和环节评价页面在标准部署下失效。
+
+### 涉及文件
+- 教师端上课页：`teacher/start.aspx`、`teacher/notsign.aspx`、`teacher/notsign.aspx.cs`
+- 教师端作品批阅：`teacher/workcheck.aspx.cs`、`App_Code/Dal/Works.cs`
+- 图形化编程：`mmake/`（`index.html`、`css/style.css`、`js/*`、`vendor/blockly/*`、`assets/`、`host-bridge.js`、`host-bridge.css`）
+- 配置：`web.config`、`website.xml`
+- 更新说明：`docs/updates/2026-12-13/本次更新说明.md`、`本次更新说明.html` 及 `images/` 截图（含新增图 14–20）
+
+## 2026-12-13
+
+### 新功能
+- **学生导航改名 + 新增「已学学案」页**：学生顶栏与移动菜单的「我的学案」改为「学习首页」；新增 `student/mylesson.aspx`，按课堂活动逐行列出本学期已完成学案（学案名称按学案合并单元格 / 课堂内容 / 查看 / 学分），「查看」直达对应活动页（按 `Ltype` 映射，数据收集走 `qfshow.aspx`），「学分」用色块显示（灰=未提交、绿=已提交未评分、蓝=已评分、紫=收藏或数据收集满分，与「学习首页」学习进度同口径）；新增 `Dal/Bll.Courses.GetActivities`。
+- **「最新表现评语」改为最近五条单项明细**：`student/myinfo.aspx` 右下角改为按时间倒序显示最近 5 条**评语单项**（数据源 `SigninScore`，每条一行：评语单项、该项分值、日期 MM-dd、时间 HH:mm）；`SigninScore` 无数据时回退签到表合并评语。`Dal/Bll.Signin.GetLatestAttitudeNotes` 同步调整。导入类评语（来源=导入）只显示导入表的评语名称，无名称时统一显示「老师统一评价」。
+- **学习通知（教师发布 / 学生自动弹窗 / 已读统计 / 撤回）**：上课页「列间距」旁新增「发布通知」按钮，勾选学生后可弹窗输入通知内容（500 字以内）发给对应学生；发送结果与「通知记录」可查看每人已读情况、展开未读名单，并支持**无条件撤回**（已读的也可撤回，学生端不再显示）。学生顶栏与移动菜单新增「学习通知」入口（`student/mynotice.aspx`），有未读时显示右上角实心红点，每 30 秒轮询一次；**学生停留在任意学生页面时，新通知会自动弹窗显示教师姓名、日期、时间与完整内容，必须点击「知道了」才能关闭并标记已读**；通知页每 30 秒自动刷新，同样自动弹出未读通知并逐条确认。涉及 `App_Code/Model/Notice.cs`、`NoticeTarget.cs`、`App_Code/Dal/Notice.cs`、`App_Code/Bll/Notice.cs`、`teacher/NoticeHandler.ashx`、`api/NoticePoll.ashx`、`teacher/start.aspx(.cs)`、`student/mynotice.aspx(.cs)`、`student/Stud.master`。
+- **活动计时（教师发起 / 学生跨页面倒计时 / 暂停继续）**：上课页「通知记录」右侧新增「活动计时」按钮，弹窗提供 1/2/3/5 分钟预设、自定义分秒与计时标题，开始后显示运行面板，可暂停、继续、停止、重新计时。学生端通过 `js/lesson-timer.js` 在 `Stud.master` 与 `Scm.master` 全局显示非阻塞悬浮倒计时，按班级生效、任意页面可见。服务器只下发**绝对结束时间 + 服务器当前时间**，学生端用时间偏移本地计算剩余秒数，因此不同学生、不同页面先后打开显示一致，切换页面计时持续；暂停时下发冻结的剩余秒数，归零保留「时间到」直到教师停止或重新计时。涉及 `sql/upgrade/14-activitytimer.sql`、`App_Code/Model/ActivityTimer.cs`、`Dal/ActivityTimer.cs`、`Bll/ActivityTimer.cs`、`teacher/TimerHandler.ashx`、`api/TimerPoll.ashx`、`js/lesson-timer.js`、`teacher/start.aspx(.cs)`、`student/Stud.master`、`student/Scm.master`。
+- **网盘开关 / 小组网盘改为按教师同步**：`teacher/start.aspx` 的两个开关改走 `Room.UpdateSwitchByTeacher`，切换后同步到该教师所有任教班级（此前只影响当前年级班级）；关闭网盘总开关时会同时关闭本人所有班级的小组网盘。`UpdateSwitchByTeacher` 白名单补充 `Rshare`、`Rgroupshare`，并清理不再使用的 `UpdateRshare` / `UpdateRgroupshare` 方法。
+- **上课页纵向压缩**：`teacher/start.aspx` 右侧内容区减少卡片内边距与间距；周末课表提示、星期下拉框、确定按钮、「平台简要说明」「使用帮助」合并到同一行；隐藏的“本节课学生提问”不再渲染空白卡片，活动推送区域去除多余换行；压缩“今天已签到情况”“今天未签到情况”上下留白；移除作品统计标签的固定 290px 宽度，避免“今天已签到情况”在词语中间换行；在“按学号排 · 简洁视图”右侧增加操作提示。
+- **列间距改为等宽网格**：`teacher/start.aspx` 的列间距不再用单个 `td` 的 `padding-right` 挤压左侧座位，改为把座位表切换为 CSS Grid：每个座位一条 `minmax(0,1fr)` 轨道，列间距作为额外的固定宽度空轨道。所有座位始终等宽，间距只占空轨道；机房视图的列头「全选」使用同一套轨道，保持上下对齐。
+- **已学学案增加类型列与类型筛选**：`student/mylesson.aspx` 在“课堂内容”右侧新增“类型”列，数据收集（Ltype=40）显示为“交互学习”，其他活动按形态归类（调查、讨论、表单、阅读、编程、在线测验等）。列表右上角增加类型筛选下拉，选项只来自当前已学学案中实际出现的类型；为保持下拉与表格一致，列表改为一次展示全部已学学案。
+- **我的资料按钮精简**：`student/myinfo.aspx` 移除“最新作品评语”上方的「我的资料」「平台退出」按钮，页面顶部导航仍保留退出入口。
+- **学生顶栏精简**：`student/Stud.master` 桌面导航与移动菜单移除「交互学习」「课堂测验」「学习评价」三个入口（页面本身仍可通过地址访问）。
+- **「我的网盘」入口跟随网盘开关**：`student/Stud.master(.cs)` 读取本班 `Room.Rshare`（`Room.IsRshare`），教师在上课页未勾选「网盘开关」时，学生顶栏与移动菜单都不显示「我的网盘」入口。
+- **学习通知支持标题与悬浮显示**：`teacher/start.aspx` 的「发布通知」弹窗新增「通知标题（选填）」与「是否悬浮学生页面」勾选框；勾选后可选择「顶部中间 / 底部中间」（默认底部中间）。勾选悬浮时，弹窗「发布通知」右侧出现红色「停止」按钮（工具栏不再单独放置「停止悬浮」）；发布后弹窗保留标题、内容与悬浮设置，再次点「发布通知」会回显本班正在悬浮的通知内容，直到点击红色「停止」才结束并清空。学生端在任意学生页面顶部或底部中间显示对应配色的横幅（与活动计时一样常驻，无关闭按钮），位置由教师在发布时选择（默认底部），须教师点「停止」才消失。涉及 `sql/upgrade/15-notice-float.sql`、`Notice` 表新增 `Ntitle/Nfloat/Nfpos/Nstop`、`App_Code/Model|Dal|Bll/Notice.cs`、`teacher/NoticeHandler.ashx`（`send` 支持标题/悬浮参数，新增 `stopfloat` / `currentfloat`）、`api/NoticePoll.ashx`（`pending` 返回 `float`）、`js/lesson-notice.js`、`student/mynotice.aspx`（悬浮通知显示标题与「悬浮」标记，且不自动弹窗）。
+- **学习通知页提示精简**：`student/mynotice.aspx` 头部说明只保留「老师发布的学习提醒」。
+- **通知级别（必选）与学生端配色**：`teacher/start.aspx` 发布弹窗在标题上方新增「通知级别」单选开关——绿色任务 / 黄色提醒 / 红色警告，必选（未选时提示「请选择通知级别」并阻止发布）。级别存入 `Notice.Ntype`（1/2/3），学生端弹窗头部与「知道了」按钮、悬浮横幅均按级别显示绿 / 黄 / 红配色；历史数据 `Ntype=0` 保持原蓝色。接口 `send` 校验 `level`，`currentfloat` 与 `NoticePoll` 返回 `level`，`student/mynotice.aspx` 详情弹窗同样按级别配色。
+- **游戏库增加游戏类型**：`teacher/pointadmin.aspx?tab=game` 在「运行模式」下方新增「游戏类型」卡片，默认类型为动作类、益智类、射击类、休闲类、体育类、冒险类，可直接修改或用英文分号追加新类型并保存（存 `GameTypes`，游戏归属存 `GameTypeMap`）。类型以按钮形式展示，点击即筛选下方游戏，「全部」显示所有游戏；每个游戏卡片在兑换模式左侧新增「类型：xxx」标签；「编辑各项信息」改为弹窗，新增「游戏类型」下拉并支持保存，保存后卡片标签与筛选同步更新。删除游戏或从列表移除游戏时会同步清理其类型设置。
+- **教师导航改名与积分商店入口调整**：`teacher/Teach.master` 左侧导航更名为「上课监管 / 课程备课 / 评价量规 / 自评设置 / 作品评分 / 名单分组 / 管理中心 / 题库检测 / 资源拓展 / AI设置 / 知识文库 / 打字练习 / 学期信息 / 帮助中心 / 运行状态」，并在「打字练习」下方新增「积分商店」直达 `teacher/pointadmin.aspx`（含菜单高亮映射）；`teacher/teachermanage.aspx` 移除「积分与商店」入口。
+- **添加游戏弹窗、模式保存与学生端类型筛选**：`teacher/pointadmin.aspx?tab=game` 的「游戏类型」卡片新增「添加游戏」按钮（位于「保存游戏类型」右侧），弹窗沿用游戏列表的目录浏览方式（面包屑 / 上一级 / 可添加目录），选定目录后可填写游戏名称并通过「选择类型」指定类型后加入游戏列表，目录被占用或缺少入口文件时给出提示并保持弹窗；「运行模式」卡片右下新增「模式保存」，只保存全局模式与各游戏模式、不改游戏列表。`student/pointgame.aspx` 的游戏区新增类型选择条（全部 + 当前游戏实际使用的类型），点击类型只显示该类型游戏并自动切换到第一个可见游戏，「全部」恢复显示；未分类游戏仅在「全部」中显示。「运行模式」卡片在「学生入口」说明下增加红色提示，说明网页游戏文件夹的放置与手动添加方式。
+- **倒计时窗口可停靠四角**：`js/lesson-timer.js` 在计时窗口左下角增加「左上 / 左下 / 右下 / 右上」四个按钮，点击直接停靠到对应角落（默认左下）；所选位置保存在 `localStorage`，学生切换页面后保持。
+
+### 升级增强
+- 新增迁移 `1.9.4.44`：新增 `Notice`（通知主表）与 `NoticeTarget`（接收学生与已读状态）两张表及索引，脚本 `sql/upgrade/13-notice.sql`，幂等。
+- 新增迁移 `1.9.4.45`：新增 `ActivityTimer`（活动计时）表及班级索引，脚本 `sql/upgrade/14-activitytimer.sql`，幂等。
+- 新增迁移 `1.9.4.46`：`Notice` 增加 `Ntitle`（标题）、`Nfloat`（是否悬浮）、`Nfpos`（悬浮位置）、`Nstop`（是否停止）四个字段，脚本 `sql/upgrade/15-notice-float.sql`，幂等。
+
+### 涉及文件
+- 教师端：`teacher/start.aspx(.cs)`、`teacher/NoticeHandler.ashx`、`teacher/TimerHandler.ashx`、`teacher/Teach.master`、`teacher/pointadmin.aspx(.cs)`、`teacher/teachermanage.aspx`
+- 学生端：`student/Stud.master(.cs)`、`student/Scm.master(.cs)`、`student/myinfo.aspx(.cs)`、`student/mylesson.aspx(.cs)`、`student/mynotice.aspx(.cs)`、`student/pointgame.aspx(.cs)`
+- 通知与计时：`App_Code/Model|Dal|Bll/Notice.cs`、`NoticeTarget.cs`、`ActivityTimer.cs`、`api/NoticePoll.ashx`、`api/TimerPoll.ashx`、`js/lesson-notice.js`、`js/lesson-timer.js`
+- 数据库：`sql/upgrade/13-notice.sql`、`14-activitytimer.sql`、`15-notice-float.sql`、`App_Code/Utility/DbMigration.cs`
+- 文档：`CHANGELOG.md`、`docs/updates/2026-12-13/本次更新说明.md` 及截图目录
+
+## 2026-12-12
+
+### 新功能
+- **上课页新增「已学显分」开关**：控制 `student/myinfo.aspx`「已学学案」的「学习进度」列显示作品分值（未完成为「—」）还是原来的彩色进度块；按班级保存到 `Room.Rshowscore`（默认关闭），与其它开关一样按教师同步。
+- **8 个「全局类」开关改为按教师同步**：上课页的「课前检查 / 游戏开关 / 小组讨论 / AI助手 / 学生面板 / 打字宝典 / 学习汇总 / 荣誉榜」从 `website.xml` 全站配置下沉到 `Room` 表，教师在任一班级切换会同步写入他所有任教班级（`Rhid` 范围），其它教师的班级互不影响。
+- **20 个上课页开关默认全部关闭**：`Room` 表相关列（8 个新列 + 作品互评/班级密码/问题提问/游戏中心/我的积分）默认值统一为 0，新建班级行也是关闭；某班无房间记录或列为空时一律按关闭处理，`website.xml` 不再参与判定。
+
+### 问题修复
+- **已学学案进度漏掉数据收集**：`student/myinfo.aspx` 学习进度改为按活动类型取分——数据收集（`Ltype=40`）取 `QfData.Dscore`、其它活动取 `Works.Wscore`（新增 `Dal/Bll.Courses.WorkrecordDetail`）；同时修正色块口径：灰=未提交、绿=已提交未评分、蓝=已评分/优秀、紫=收藏或数据收集满分，显分模式下列内直接显示分值。
+- **学习汇总漏掉数据收集**：`teacher/coursetotal.aspx` 的课堂内容列补上数据收集活动（`Ltype=40`），逐生分值取 `QfData.Dscore`（未判分按 0），新增 `Dal/Bll.QfData.GetClassScore`。
+- **学生评价页列序与学分口径调整**：`pingjia/pingjia.aspx` 把「检测」列移到「测验」后、「表单」列移到「阅读」前（页面与 Excel 导出一致）；「学分」不再累加「表现」和「签到」两列；鼠标悬停「学分」「总分」单元格会列出逐项计算过程（总分按当前权重与勾选，签到按 本人天数/本班最多天数）。
+- **学生端学分/总分与评价页对齐**：`student/myinfo.aspx` 的「学分」改为 13 项原始分之和（与 `pingjia` 同口径，不含表现、签到），「总分」改为 `Sallscore`（教师权重折算）；新增 `Dal/Bll.Students.GetCreditTotal`。
+- **分数/等级开关覆盖学生端学分显示**：`Room.Rlevel` 开启时，`student/myqf.aspx` 学分列、`student/mynewexam.aspx` 学分列（`Acredit`）、`student/qfshow.aspx` 的数据收集得分以及 `student/myinfo.aspx` 已学学案的显分块改为显示等第；新增 `QfData.ScoreGradeText`（非 10/8/6/4/2/0 的分值向下归档）与 `QfData.ToGradeColumn`（整列转等第，未评显示「未评」）；已学学案的作品分沿用 `mywork` 口径（12=G、10=A、8=B…）。
+
+### 升级增强
+- 新增迁移 `1.9.4.41`：`Room` 增加 `Rpreclasscheck`/`Rgames`/`Rgroupchat`/`Raichat`/`Rstudentpanel`/`Rtyping`/`Rsummary`/`Rhonors`（可空 bit），脚本 `sql/upgrade/10-room-global-switches.sql`，幂等。
+- 新增迁移 `1.9.4.42`：把 NULL 列补齐 0，5 个「出厂默认为开」的列（`Rgauge`/`Rpwdsee`/`Rstuask`/`Rpointgame`/`Rpointmine`）历史值归零，13 列默认约束改为 0，脚本 `sql/upgrade/11-room-switches-default-off.sql`，幂等。
+- 新增迁移 `1.9.4.43`：`Room` 增加 `Rshowscore`（已学显分，默认 0），脚本 `sql/upgrade/12-room-showscore.sql`，幂等。
+
+### 涉及文件
+- 开关读写：`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Common/RoomSwitch.cs`（新增）、`App_Code/Common/CheckGate.cs`、`App_Code/Model/Room.cs`、`teacher/start.aspx(.cs)`
+- 学生端读取：`student/Stud.master.cs`、`student/Scm.master.cs`、`student/showmission.aspx.cs`、`student/myfinger.aspx.cs`、`student/myinfo.aspx.cs`、`student/myqf.aspx.cs`、`student/mynewexam.aspx.cs`、`student/qfshow.aspx.cs`、`student/autonomiccategory.aspx.cs`、`index.aspx.cs`
+- 迁移与文档：`App_Code/Utility/DbMigration.cs`、`sql/upgrade/10-room-global-switches.sql`、`sql/upgrade/11-room-switches-default-off.sql`、`sql/upgrade/12-room-showscore.sql`、`docs/help/teacher-start.md`、`help/teacher-start.html`
+
+## 2026-12-05
+
+### 新功能
+- **Python 常用库课堂活动（Ltype=44）**：教师端新增 `pylibadd.aspx`、`pylibedit.aspx`、`pylibshow.aspx`，可勾选 numpy、pandas、matplotlib、opencv-python、requests、beautifulsoup4 等库并维护起始代码与量规；学生端 `student/pythonlib.aspx` 使用 Pyodide 在浏览器内真实运行，按教师勾选的库自动预加载，支持保存作品、图表输出与返回学案。
+- **一键加载扩展库**：`flowchart/index.html` 新增「一键加载扩展库」，学生流程图页（Mflowgen=3）首次运行静默预加载；requests 通过 pyodide-http 接入浏览器网络。
+- **作品循环展播支持新互动作品**：`teacher/circleshow.aspx` 对 Python 常用库作品内嵌 `pyworkrun.aspx` 真实运行；流程图作品改从作品 XML 只读渲染（`flowview.aspx`），缩略图文件缺失也能展示，新流程图按学生界面显示图形库、画布与代码三栏。
+- **作品评分批量操作与未提交名单**：`teacher/workcheck.aspx`、`teacher/workshow.aspx` 增加「一键已评 / 一键未评」「个人展播」「未提交作品学生列表」，收集表同样支持批量标记。
+- **「加载库的流程图」选项**：学案新建/编辑的「代码 ⇄ 流程图」下拉新增第 3 项，学生端首次运行自动加载扩展库。
+- **打字活动手势键盘改用真实手型组件**：`student/typing.aspx` 键位区由手绘 SVG 换成与打字宝典同款的 `vkeyboardhand`，展示真实左右手并随目标字符提示按键；新增 `js/typing-hand.js` 负责字符到键名映射、Shift 与符号键判断、组件异步挂载后的重放及收起手势。
+- **上课页座位卡得分直达作品**：教师点击学生卡片右下角的作业得分，新标签页打开对应作品（`teacher/circleshow.aspx?…&wid=`）；数据收集活动改为打开该生提交记录（`teacher/qfdetail.aspx?qid=&did=`），座位布局页不跳走。
+- **展播与数据收集支持排序和盲评**：`teacher/circleshow.aspx` 姓名行、`teacher/qfdetail.aspx` 显示姓名旁新增排序下拉（时间/学号/IP/小组/投票/机号）与「显示姓名」「显示学号」开关；关闭姓名后列表改用「作品1、作品2…」，已评作品带 ✔。
+- **上课页新增「问题提问」开关**：位于「小组讨论」开关之前，按班级保存到 `Room.Rstuask`，关闭后学案页右下角「我有问题」浮窗隐藏。
+
+### 问题修复
+- **学生 Python 作品保存后显示为编码串**：恢复作品时按 `Base64 + UrlEncode` 解码，已保存作品无需迁移即可正常显示代码。
+- **首次运行误报「运行步数超限」**：步数统计只计算用户代码行，不再把库导入计入，matplotlib 首次导入不再被误判为死循环。
+- **Python 运行界面遮挡与缺少返回入口**：输出面板改为分栏不再覆盖代码，工具栏固定在右上角，新增「关闭图表」直接回到编辑区。
+- **外站抓取被 CORS 拦截**：新增 `api/PyProxy.ashx` 白名单代理，requests 抓取百度等教学站点可正常返回，非白名单站点给出明确提示。
+- **学习页学案小方块溢出**：`.newkc` 尺寸与行高统一为 30×25；同时修复母版重复引入 CSS 导致旧缓存覆盖的问题。`.startdiv` 增加清除浮动，未学学案的复选框与图标回到白色卡片内。
+- **中文文章打字榜速度虚高**：同步 `Ptyper` 时误传百分制得分，改传真实速度（字/分），无速度数据时跳过同步。
+- **座位卡得分跳到其他课程作品**：按当前所选课程与活动定位学生作品，不再使用全平台最近一次得分记录。
+- **未签到区域学号溢出卡片**：10 位学号改为 13px 单行居中显示，卡片内不再超出。
+- **手势键盘大写键帽**：`js/vkreal.js` 大写字母键帽按实际大写加粗显示（26px），三个手势键盘打字页更新至 `v=136`。
+
+### 升级增强
+- `web.config` 增加 `.whl` 静态 MIME 映射，IIS 下 Pyodide 库文件可直接访问；`pyodide/` 补充 matplotlib、requests、beautifulsoup4 及依赖 wheel，全部支持离线加载。
+- 新增迁移 `1.9.4.40`：`Room.Rstuask`（按班级控制学案页「我有问题」浮窗，默认 1），脚本 `sql/upgrade/09-room-stuask.sql`，可在 `upgrade.aspx` 一键执行，幂等。
+
+### 涉及文件
+- Python 常用库：`teacher/pylibadd.aspx(.cs)`、`teacher/pylibedit.aspx(.cs)`、`teacher/pylibshow.aspx(.cs)`、`student/pythonlib.aspx(.cs)`、`student/program.aspx.cs`、`student/Scm.master.cs`、`teacher/courseshow.aspx(.cs)`、`teacher/helper.aspx`
+- Pyodide 运行时：`flowchart/pyodide-loader.js`、`flowchart/index.html`、`api/PyProxy.ashx`、`pyodide/*.whl`、`web.config`
+- 展播与预览：`teacher/circleshow.aspx.cs`、`teacher/pyworkrun.aspx(.cs)`、`teacher/flowview.aspx(.cs)`
+- 流程图入口：`teacher/newgraphadd.aspx(.cs)`、`teacher/newgraphedit.aspx(.cs)`、`student/newflowchart.aspx.cs`
+- 评分与名单：`teacher/workcheck.aspx(.cs)`、`teacher/workshow.aspx(.cs)`
+- 样式与母版：`css/theme/teacher/StyleSheet.css`、`teacher/start.aspx`、`teacher/Teach.master(.cs)`
+- 打字活动手势键盘：`student/typing.aspx`、`js/typing.js`、`js/typing-hand.js`、`js/vkreal.js`、`student/mychinese.aspx`、`student/myfinger.aspx`、`student/mytype.aspx`、`App_Code/Bll/TypingActivity.cs`
+- 座位卡与展播：`teacher/start.aspx(.cs)`、`teacher/circleshow.aspx(.cs)`、`css/theme/teacher/circleshow.css`、`css/theme/teacher/start-card.css`、`App_Code/Dal/Works.cs`、`App_Code/Bll/Works.cs`
+- 数据收集详情：`teacher/qfdetail.aspx(.cs)`
+- 问题提问开关：`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Utility/DbMigration.cs`、`sql/upgrade/09-room-stuask.sql`、`student/Scm.master.cs`
+
+## 2026-11-27
+
+### 新功能
+- **中文打字提前提示下一个按键**：`student/mychinese.aspx` 在经典键盘与手势键盘上提前点亮下一个字母，随拼音逐字母推进；当前字拼音输完即提前指向下一个字的第一个字母，跨字连续输入也能正确对位。
+- **手势键盘提示保持 5 秒**：页面主动点亮的提示键不再被 1.2 秒卡键清扫提前复位，无新按键时至少保留 5 秒，学生有足够时间找到键位。
+- **打字页专注模式**：`student/typing.aspx` 隐藏母版页顶部导航，避免学生打字时误点跳转打断练习。
+
+### 问题修复
+- **中文短文当前字拼音慢一个字**：拼音提示改为按输入框当前已上屏内容实时定位，不再沿用上一轮统计的光标，未输入时显示第一个字的拼音。
+- **中文词语打字显示题库标题**：中文词语模式改为读取题库 `Ncontent` 并按标点拆成词语，不再把 `Ntitle`（词表标题）当成要打的字。
+- **拼音第二个字提示不显示**：输入法组词时不再用拼音字母个数与汉字个数比较；选字动作覆盖高亮后，提示会在下一次刷新重新点亮。
+- **荣誉榜导航图标不显示**：导航引用的 `images/honors.png` 不存在，改为与荣誉榜页标题一致的奖杯内联图标。
+- **卡通流程图判断语义被“循环”覆盖**：两条出口都带「是/否」标签时始终按标签走，即使该线绕回前面也不改判成“是否跳出循环”；只有无标签回路才使用循环判断。学生端 `student/newflowchart.aspx` 为薄壳页，随画板文件自动生效。
+
+### 涉及文件
+- 打字练习：`js/typing.js`、`student/typing.aspx`、`js/vkreal.js`、`student/myfinger.aspx`、`student/mychinese.aspx`
+- 题库解析：`App_Code/Common/TypingActivityContent.cs`
+- 学生导航：`student/Scm.master.cs`
+- 流程图画板：`flowchart/cartoon.html`
+
+## 2026-11-26
+
+### 新功能
+- **学生提问与教师回复**：学案页右下角新增「我有问题」浮窗，学生可针对当前学案提交问题；教师上课页新增「学生提问」面板与独立回复页 `teacher/answer.aspx`，支持按班级查看、未回复优先与手动刷新。数据结构 `StuAsk` 随升级创建。
+- **课堂表现申请**：学生个人中心新增「申请表现」入口，按快捷评语提交加分申请；教师签到评价页新增待确认列表，可同意加分或忽略，同意后按表现分 1:1 计入积分。数据结构 `AttitudeApply` 随升级创建。
+- **游戏库支持添加与编辑游戏**：教师积分后台「游戏」页新增「添加游戏」，可浏览服务器目录、自动识别 `index.html / index.aspx / play.ashx` 等入口并注册；每个游戏可编辑名称、路径、模式（跟随全局 / 积分兑换 / 免积分 / 关闭）、排序或删除，路径与重名均做校验。学生端游戏路径解析同步支持自定义目录与文件；接入象棋并修正页面编码。
+- **积木编程与流程图交互增强**：积木端放大吸附半径、加高空语句槽，支持 C 形积木拖入后自动包裹后续积木，并同步完善仿真、舞台、工具箱与设备介绍；流程图画布支持拖拽平移，连线自动避让图形至少 40 像素。
+
+### 问题修复
+- **敏感词管理点击无响应**：页面未输出 `__doPostBack`，删除/添加/清空/禁言确认后请求不提交。改为隐藏字段 `chatAction` / `chatArg` 提交，服务端兼容原有 `__EVENTTARGET`；输入框回车添加同时兼容中文输入法提交候选词的回车。
+- **课堂表现积分未计入**：单人评分弹窗调用的 4 参数重载未走积分钩子，且钩子只处理扣分。现在加分 1:1 入账，同一天多次加分互不覆盖；删除明细或撤销加分时反向扣回，并跳过修复前的历史表现分，避免误扣。
+- **作品分未计入**：`WorkG/WorkA/WorkB/WorkC/WorkD` 未配置时一律按 0 分发放。现在未配置时使用默认档位 5/4/3/2/1，并写入默认参数，规则参数页与实际发放一致。
+- **数据分未计入**：教师手工打分/取消打分只更新 `QfData.Dscore`，不写积分流水。现在打分与取消都会同步作品积分（≥90%→4、≥70%→3、≥50%→2、≥30%→1）。
+- **象棋页中文乱码**：`game/chess/index.html` 的 `charset` 由 `gb2312` 改为 `utf-8`。
+- **数字校验空值保护**：`WordProcess` 的整数/数字判断补充空字符串保护，避免母版页解析参数时空引用。
+
+### 升级增强
+- 新增迁移 1.9.4.38 / 1.9.4.39，可在 `upgrade.aspx` 一键执行，脚本幂等：
+  - `StuAsk`：学案学生提问与教师回复，含按学案+班级、学案+学生的索引。
+  - `AttitudeApply`：学生表现申请与教师确认状态（0 待确认 / 1 已加分 / 2 已忽略）。
+- `PointConfig` 补充作品档位默认值 `WorkG=5`、`WorkA=4`、`WorkB=3`、`WorkC=2`、`WorkD=1`，老库升级后作品评分即可正常发放积分。
+
+### 涉及文件
+- 学生提问与表现申请：`App_Code/Bll/StuAsk.cs`、`App_Code/Dal/StuAsk.cs`、`App_Code/Model/StuAsk.cs`、`App_Code/Bll/AttitudeApply.cs`、`App_Code/Dal/AttitudeApply.cs`、`App_Code/Model/AttitudeApply.cs`、`student/myquestion.aspx(.cs)`、`student/applyattitude.aspx(.cs)`、`student/Scm.master(.cs)`、`student/myinfo.aspx`、`student/showcourse.aspx.cs`、`teacher/answer.aspx(.cs)`、`teacher/signinmanage.aspx(.cs)`、`teacher/start.aspx(.cs)`、`css/theme/student/StyleSheet.css`、`App_Code/Common/WordProcessCore.cs`
+- 积分与游戏：`App_Code/Common/PointEngine.cs`、`App_Code/Bll/Signin.cs`、`App_Code/Dal/Signin.cs`、`App_Code/Bll/Point.cs`、`teacher/pointadmin.aspx(.cs)`、`teacher/qfdetail.aspx.cs`、`student/point.aspx(.cs)`、`student/pointgame.aspx.cs`、`game/chess/index.html`
+- 聊天敏感词：`teacher/chatmanage.aspx(.cs)`、`websocket/sensitive_words.txt`
+- 积木与流程图：`mmake/index.html`、`mmake/css/style.css`、`mmake/js/*`、`flowchart/cartoon.html`
+- 升级与配置：`App_Code/Utility/UpdateGrade.cs`、`App_Code/Utility/DbMigration.cs`、`website.xml`
+
+## 2026-11-23
+
+### 新功能
+- **学生顶栏新增「游戏中心」「我的积分」并按班级控制**：桌面顶栏与移动菜单新增两个入口，积分胶囊显示余额；教师端「开始上课」页新增两个开关，写入 `Room.Rpointgame` / `Room.Rpointmine`，切换班级即加载本班设置，同班老师共享、不同班级互不影响。
+- **英文打字界面与拼音模块统一**：`student/myfinger.aspx` 改为与 `mychinese.aspx` 一致的统计卡片、练习卡片与键盘区，右侧导航补齐「入门 / 英文 / 拼音 / 中文」；默认手势键盘、可切经典键盘，手势键盘支持点击演示；单词按「未打淡灰 / 当前黄底黑字 / 打对绿色 / 打错红字粉底」四态着色，当前字母在词中与键盘上同步高亮，输入框直接显示输入内容。
+- **积分商店补齐默认商品**：写入 7 件可兑换商品（游戏时长券、免作业卡、换座位卡、优先选课卡、荣誉徽章、个性头像框、精美文具礼包），按商品名判重，老师可在积分后台改价或下架。
+- **资料修改权限新增「密码」**：`Room.Rpwdedit` 控制本班学生能否自行改密码，教师端「资料修改权限」新增复选框；个人密码模式且本班允许时才可修改，班级密码模式仍统一禁用。
+
+### 问题修复
+- **积分商店显示「该分类下暂时没有商品」**：页面代码与参考包一致，空白原因是 `PointShopItem` 无数据；随升级写入默认商品后恢复展示。
+- **游戏中心打开后没有游戏 / 打字游戏入口编译失败**：补齐 `CookieHelp.HasGameTicket` 重载，游戏库与免积分模式按配置展示；水果忍者接入免积分游戏列表。
+- **英文打字看不到输入内容**：输入框文字颜色恢复为深色，单词区四态着色独立呈现，不再互相遮挡。
+- **收集表新建失败提示不明确**：`teacher/qfmanage.aspx` 新建失败时改为提示「要在学案编辑中添加收集表」。
+
+### 升级增强
+- 新增迁移 1.9.4.35–1.9.4.37，可在 `upgrade.aspx` 一键执行：
+  - `06-points-shop-items.sql`：写入 7 件默认商品，按名称判重。
+  - `07-room-point-switches.sql`：`Room` 增加 `Rpointgame`、`Rpointmine`，默认 1。
+  - `08-room-pwdedit.sql`：`Room` 增加 `Rpwdedit`，默认 1（保持原有可改密码行为）。
+- 学生端读取本班 `Room` 设置；无班级记录时回落到 `website.xml` 的 `EnablePointGame` / `EnablePointMine`，老库升级后行为不变。
+
+### 涉及文件
+- 学生端入口：`student/Stud.master(.cs)`、`teacher/start.aspx(.cs)`、`App_Code/Model/Room.cs`、`App_Code/Dal/Room.cs`、`App_Code/Bll/Room.cs`、`App_Code/Common/XmlHelp.cs`
+- 英文打字：`student/myfinger.aspx`、`student/mychinese.aspx`、`student/mytype.aspx`、`student/typeraloud/vendor/vkeyboardhand/keyboard.svg`、`student/typeraloud/vendor/vkeyboardhand/hand.svg`、`student/typeraloud/app.js`
+- 密码权限：`teacher/teachermanage.aspx(.cs)`、`profile/mypwd.aspx.cs`
+- 游戏与商店：`App_Code/Common/CookieHelp.cs`、`ztype/play.ashx`、`fruitninja/`
+- 升级脚本：`sql/upgrade/06-points-shop-items.sql`、`sql/upgrade/07-room-point-switches.sql`、`sql/upgrade/08-room-pwdedit.sql`、`App_Code/Utility/DbMigration.cs`
+- 其他：`teacher/qfmanage.aspx.cs`
+
 ## 2026-11-22
 
 ### 新功能
+- **课前检查闭环**：学生课前按节次提交 8 项机房检查，正常记录也入库并防止本节重复提交；学生页与学案页在开关启用后先进入检查，提交后安全返回原页。组长可用本人账号完成本组课后检查，下一节课自动比对双方记录；教师端新增独立逐项审核与设备台账页，保留原检查记录的筛选、编辑、导出和批量删除功能，学生端与上课页补充组长检查、审核入口。
+- **打字题库改为「级别 / 册」模型**：新增 `TypeTyperLevel`、`TypeChineseLevel`、`TypeGradeLevel` 等级别表，`Typer` / `Chinese` 补充 `Tlevel`、`Nlevel`、`Tlesson`、`Nlesson`、`Tstatus`、`Nstatus`、`Tcustom`、`Ncustom` 等字段。教师端 `typer.aspx`、`typechinese.aspx` 从逐篇列表改为「级别页签 + 课程卡片」，支持新增课、新增级别、就地编辑正文与勾选启用；`typerset.aspx` 改为按年级开放册次，点击即保存，并支持恢复默认与全部开放。学生端 `mychinese.aspx`、`mytype.aspx` 按级别拉取课文与进度，保留虚拟键盘、随机一篇与进度页签，并恢复「拼音打字 / 中文文章」两模块英雄榜，支持班级 / 年级 / 校级与指标切换；入门盲打榜依赖尚未合入的 TypeAloud，暂不提供。7-9 年级默认映射到六年级上册、六年级下册与经典短文，解决初中班级无对应册次的问题。
+- **积分系统**：新增积分账户、流水、参数、商品、兑换与游戏券六张表，配套 `PointEngine` 统一入账。签到、课堂扣分、作品批改与撤销、收集表提交、课件有效学习、学案环节完成均接入积分钩子；课堂扣分按 1:1 扣积分，撤销或删除扣分明细时自动退回。学生端新增「我的积分」与游戏中心，教师端新增积分配置、商品管理、兑换审核与游戏券补发，并在教师管理首页增加入口。课件学习要求停留时长与鼠标/键盘操作次数同时达标，服务端还会校验会话真实经过时间，防止前端伪造。
 - **打字活动（Ltype=99）**：教师端课程内容新增「打字活动」卡片，题型可选英文单词 / 英文短文 / 中文词语 / 中文短文，内容来自题库或本课自拟；学生端按范文逐条练习，点完成后由服务端重算完成率、正确率、速度与学分（0~10）并写入作品，可选同步平台原有打字排行榜，教师批阅后成绩锁定。活动配置存 `Mission.Mcase`，复用 Works / MenuWorks 与现有成绩单、总分统计，不新增业务表。
+- **打字宝典新增「入门」**：顶部「打字宝典」统一进入 `student/typeraloud.aspx`，右侧入口保留「入门 / 英文 / 拼音 / 中文」四个模块；入门模块提供 240 课分级盲打、断点续学、我的进度与盲打榜，进度与练习流水写入 `TypeAloudProgress` / `TypeAloudSession`，原有的英文 `myfinger.aspx`、拼音 `mychinese.aspx`、中文 `mytype.aspx` 均保留。
 - **座位管理与机房布置联动**：教师管理首页新增「座位管理」入口，支持从签到记录导入固定座位、按学号批量分配、单人指定数字座位号、临时换机（本节课有效）与解除绑定；每行新增「改机位名」弹窗直达 `studentseatedit.aspx`。上课页机房视图在 HouseMode 下按后台机房布置（House + Ip）落位，座位表与上课页共用同一套数据。
 
 ### 问题修复
@@ -13,16 +211,25 @@
 - **座位表底部行被裁切**：座位表按最低电脑底边动态撑高容器，恢复布置坐标后底部一两行不再被 `overflow:hidden` 裁掉。
 - **讯飞 AI 设置页无法编译**：修正 Panel 误用 `Text` 属性与 JSON 空条件索引写法，页面可正常编译加载。
 - **硬件模拟作品只读预览页编译失败**：作品关联的 Mission 编号为空时按「未开放互看」处理，消除可空类型传给整型参数的编译错误。
+- **积分参数保存会把未配置项写成 0**：积分后台「保存参数」原先会把页面上兜底显示的 0 全部落库，导致课堂表现、作品档位、环节分等未手动填写的项目一并被清零。现在未配置过的数值项在提交 0 时跳过写入，开关按真实默认值展示并只在被改动时保存，首次保存不会再改变默认行为。
 
 ### 升级增强
-- 打字活动复用既有 Mission / Works 表，座位相关 `TempSeat` 表为上游已有，本次**不需要执行数据库迁移**。
+- 打字活动复用既有 Mission / Works 表，座位相关 `TempSeat` 表为上游已有，这两部分**不需要执行数据库迁移**。
+- 以上数据库更新已纳入 `upgrade.aspx` 一键升级，不再需要手动逐条执行 SQL：升级脚本外置在 `sql/upgrade/`，由新增的 `SqlScriptRunner` 读取并按批次执行，迁移版本 1.9.4.30–1.9.4.33 依次覆盖打字级别结构、课前检查结构、积分结构与打字字库数据。执行前仍建议先备份数据库；脚本均为幂等判断，可重复执行。
+- 打字入门结构由迁移 1.9.4.34 执行 `05-typealoud-structure.sql`：补齐 `TypeAloudSession`、`TypeAloudKeyStat`、`TypeAloudDayStat`、`TypeAloudLevel` 及唯一索引，同样可在 `upgrade.aspx` 一键执行。
+- 四个脚本分别对应：`01-typing-structure.sql`（新建 7 张级别 / 进度表并补充字段）、`02-precheck-structure.sql`（补齐 `CheckRecords` 并新建 `ComputerLedger`、`ComputerPhoto`）、`03-points-structure.sql`（新建 `PointAccount`、`PointLedger`、`PointConfig`、`PointShopItem`、`PointExchange`、`PointGameTicket` 六张表）、`04-typing-content.sql`（写入 312 篇打字课文与 141 条拼音词语，按「级别 + 课号」判断，已存在则跳过）。
 
 ### 涉及文件
+- 课前检查：`App_Code/Model/CheckRecord.cs`、`App_Code/Common/CheckGate.cs`、`App_Code/Common/CheckSession.cs`、`App_Code/Dal/Check.cs`、`App_Code/Bll/Check.cs`、`sub.aspx(.cs)`、`student/leadercheck.aspx(.cs)`、`student/checkphoto.ashx`、`teacher/checkaudit.aspx(.cs)`、`student/Stud.master(.cs)`、`student/Scm.master.cs`、`teacher/start.aspx`、`teacher/check.aspx`
+- 打字级别：`App_Code/Common/TypeLevels.cs`、`App_Code/Bll/TypeGradeLevel.cs`、`App_Code/Dal/TypeGradeLevel.cs`、`App_Code/Bll/Typer.cs`、`App_Code/Dal/Typer.cs`、`App_Code/Bll/Chinese.cs`、`App_Code/Dal/Chinese.cs`、`teacher/typer.aspx(.cs)`、`teacher/typechinese.aspx(.cs)`、`teacher/typerset.aspx(.cs)`、`teacher/typercourse.ashx`、`teacher/typechineseapi.ashx`、`teacher/typersetapi.ashx`、`student/mychinese.aspx(.cs)`、`student/mytype.aspx(.cs)`、`student/typecourse.ashx`、`student/typeboard.ashx`、`js/typeboard.js`、`js/typecourse.js`、`js/vkreal.js`、`js/Chinese.js`、`css/theme/teacher/typing-course.css`
+- 积分系统：`App_Code/Model/PointModels.cs`、`App_Code/Common/PointEngine.cs`、`App_Code/Common/PointConfig.cs`、`App_Code/Bll/Point.cs`、`App_Code/Dal/Point.cs`、`student/point.aspx(.cs)`、`student/pointgame.aspx(.cs)`、`teacher/pointadmin.aspx(.cs)`、`student/qfc.ashx`、`student/uploadexam.ashx`、`student/learnstatus.ashx`、`student/ware.aspx(.cs)`、`App_Code/Bll/Signin.cs`、`App_Code/Bll/Works.cs`、`teacher/teachermanage.aspx`
 - 打字活动：`App_Code/Bll/TypingActivity.cs`、`App_Code/Common/TypingActivityConfig.cs`、`App_Code/Common/TypingActivityContent.cs`、`App_Code/Common/TypingBankHelper.cs`、`teacher/typingadd.aspx(.cs)`、`teacher/typingedit.aspx(.cs)`、`teacher/typingshow.aspx(.cs)`、`student/typing.aspx(.cs)`、`student/typingSave.ashx`、`js/typing*.js`、`teacher/courseshow.aspx(.cs)`、`student/program.aspx.cs`、`student/Scm.master.cs`、`App_Code/Dal/Mission.cs`、`App_Code/Bll/Courses.cs`
 - 座位管理：`teacher/seatmanage.aspx(.cs)`、`teacher/teachermanage.aspx`、`teacher/start.aspx(.cs)`、`Seat/seatshow.aspx`、`App_Code/Dal/Students.cs`、`App_Code/Bll/Students.cs`、`App_Code/Bll/Computers.cs`、`App_Code/Bll/Signin.cs`
 - 学习汇总：`App_Code/Dal/Signin.cs`
 - 数据收集表：`student/qf.aspx.cs`
 - 编译修复：`teacher/xfyun.aspx.cs`、`student/mmakeview.aspx.cs`
+- 打字入门：`student/typeraloud.aspx(.cs)`、`student/typeraloud.ashx`、`student/typeraloud/`（index.html、app.js、curriculum-data.js、keyboard.js、style.css、wordbank.js、vendor）、`App_Code/Bll/TypeAloud.cs`、`App_Code/Dal/TypeAloud.cs`、`App_Code/Model/TypeAloudProgress.cs`、`App_Code/Model/TypeAloudSession.cs`、`student/Stud.master`
+- 升级脚本：`sql/upgrade/01-typing-structure.sql`、`02-precheck-structure.sql`、`03-points-structure.sql`、`04-typing-content.sql`、`05-typealoud-structure.sql`、`App_Code/Utility/SqlScriptRunner.cs`、`App_Code/Utility/DbMigration.cs`
 
 ## 2026-11-15
 

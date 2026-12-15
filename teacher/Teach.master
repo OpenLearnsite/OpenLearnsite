@@ -6,7 +6,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>信息科技教师网站</title>
-    <link href="~/css/theme/teacher/StyleSheet.css" runat="server" rel="stylesheet" type="text/css" />
+    <link href="~/css/theme/teacher/StyleSheet.css?v=20261201" runat="server" rel="stylesheet" type="text/css" />
     <link href="~/css/theme/shared/shadcn-b38ovusq4-baseline.css" runat="server" rel="stylesheet" type="text/css" />
     <asp:Literal ID="css1" runat="server" />
     <asp:Literal ID="css2" runat="server" />
@@ -215,55 +215,60 @@
             </div>
         </header>
 
-        <div class="min-h-[calc(100vh-4rem)] flex overflow-hidden relative">
+        <!-- 布局高度用内联样式：本项目 Tailwind 为 v2.2.19 静态构建，不支持 h-[calc(...)] 这类任意值 -->
+        <div class="flex overflow-hidden relative" style="height: calc(100vh - 4rem);">
 
             <!-- Main Layout: Sidebar + Content -->
-            <div class="flex flex-1 overflow-hidden relative">
+            <div class="flex flex-1 overflow-hidden relative" style="height: 100%; min-height: 0;">
 
                 <!-- Modern Sidebar -->
-                <aside id="MenuDiv" class="w-48 lg:w-52 flex-shrink-0 bg-slate-50 border-r border-slate-200/80 flex flex-col z-10 transition-all duration-300" style="background: var(--shell-sidebar-surface); border-right-color: var(--ui-border);">
-                    <nav class="flex-1 overflow-y-auto py-3 custom-scrollbar">
+                <aside id="MenuDiv" class="w-48 lg:w-52 flex-shrink-0 bg-slate-50 border-r border-slate-200/80 flex flex-col z-10 transition-all duration-300" style="background: var(--shell-sidebar-surface); border-right-color: var(--ui-border); height: 100%; min-height: 0;">
+                    <nav class="flex-1 overflow-y-auto py-3 custom-scrollbar" style="min-height: 0;">
                         <ul class="flex flex-col space-y-1.5 px-3.5">
                             <li><a href="~/teacher/start.aspx" runat="server" data-section="start" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5v4m8-4v4"></path><rect x="4" y="7" width="16" height="12" rx="2"></rect><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">上课</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">上课监管</span>
                             </a></li>
                             <li><a href="~/teacher/course.aspx" runat="server" data-section="course" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h7a3 3 0 0 1 3 3v11H7a3 3 0 0 0-3 3z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 5h-7a3 3 0 0 0-3 3v11h7a3 3 0 0 1 3 3z"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">备课</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">课程备课</span>
                             </a></li>
                             <li><a href="~/teacher/gauge.aspx" runat="server" data-section="gauge" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5h14v14H5z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9h6M9 12h6M9 15h4"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">量规</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">评价量规</span>
                             </a></li>
                             <li><a href="~/teacher/gaugeshow.aspx" runat="server" data-section="gaugeshow" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 12 2 2 4-5"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">自评</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">自评设置</span>
                             </a></li>
                             <li><a href="~/teacher/works.aspx" runat="server" data-section="works" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m8 14 3-3 2 2 3-4"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">作品</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">作品评分</span>
+                            </a></li>
+                            <li><a href="~/teacher/student.aspx" runat="server" data-section="roster" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 0 0-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 0 1 5.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 0 1 9.288 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">名单分组</span>
                             </a></li>
                             <li><a href="~/teacher/teachermanage.aspx" runat="server" data-section="manage" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M12 16v4"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">管理</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">管理中心</span>
                             </a></li>
                             <li><a href="~/exam/examdashboard.aspx" runat="server" data-section="exam" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2zm0 0V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10m-6 0a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2m0 0V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">检测</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">题库检测</span>
                             </a></li>
                             <li><a href="~/teacher/soft.aspx" runat="server" data-section="soft" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16"></path><rect x="4" y="7" width="16" height="12" rx="2"></rect><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 11h6M9 15h4"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">资源</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">资源拓展</span>
                             </a></li>
                             <li><a href="~/teacher/aiconfig.aspx" runat="server" data-section="ai" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="6" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h4m2.5-4.5-3 3m3 3-3-3"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">AI</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">AI设置</span>
                             </a></li>
 
                             <li><a href="~/teacher/kbmanage.aspx" runat="server" data-section="kb" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 5v14c0 1.66-4 3-9 3s-9-1.34-9-3V5"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">知识库</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">知识文库</span>
                             </a></li>
 
                             <li><a href="~/teacher/qfmanage.aspx" runat="server" data-section="qf" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
@@ -278,21 +283,26 @@
 
                             <li><a href="~/teacher/typer.aspx" runat="server" data-section="typing" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M6 11h2m2 0h2m2 0h2m2 0h2M5 17h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">打字</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">打字练习</span>
+                            </a></li>
+
+                            <li><a href="~/teacher/pointadmin.aspx" runat="server" data-section="point" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
+                                <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12l1 13H5L6 7z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7a3 3 0 0 1 6 0"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 12v4m-2-2h4"></path></svg>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">积分商店</span>
                             </a></li>
 
                             <li><a href="~/teacher/infomation.aspx" runat="server" data-section="info" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 3v5h5"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6M9 17h4"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">信息</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">学期信息</span>
                             </a></li>
 
                             <li><a href="~/teacher/helper.aspx" runat="server" data-section="helper" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.1 9a3 3 0 1 1 5.8 1c-.6 1.1-1.9 1.7-2.4 2.4-.3.4-.5.8-.5 1.6"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 17h.01"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">帮助</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">帮助中心</span>
                             </a></li>
                             <li><a href="~/teacher/systeminfo.aspx" runat="server" data-section="systeminfo" class="nav-item group flex items-center gap-2.5 py-2.5 px-3 rounded-xl text-slate-500 hover:bg-indigo-50 hover:text-indigo-600 transition-all duration-200">
                                 <svg class="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 2"></path></svg>
-                                <span class="text-[13px] font-semibold tracking-wide leading-none">状态</span>
+                                <span class="text-[13px] font-semibold tracking-wide leading-none">运行状态</span>
                             </a></li>
                             <li class="menu-version-item px-4 pt-3 mt-1">
                                 <div class="menu-version border-t border-slate-200 pt-3">
@@ -314,9 +324,9 @@
                 <!-- Content Area — padding 由 p-4/p-6/p-8 收敛到 p-3/p-4/p-5：
                      页面根容器自身已有约 20px padding，两层叠加原本上下各留 60px 空白。
                      卡片 min-height 同步由 8rem 改为 6.5rem（头部 64px + main padding 20px×2）。 -->
-                <main class="flex-1 overflow-y-auto bg-slate-50/50 p-3 md:p-4 lg:p-5 relative custom-scrollbar" style="background: var(--shell-surface);">
-                    <div class="mx-auto min-h-full w-full max-w-full">
-                        <div class="bg-white shadow-sm ring-1 ring-slate-200/50 rounded-2xl min-h-[calc(100vh-6.5rem)] overflow-hidden" style="background: var(--ui-surface); box-shadow: var(--shell-card-shadow); border-radius: var(--shell-card-radius);">
+                <main class="flex-1 overflow-y-auto bg-slate-50/50 p-3 md:p-4 lg:p-5 relative custom-scrollbar" style="background: var(--shell-surface); min-height: 0;">
+                    <div class="mx-auto w-full max-w-full" style="height: 100%;">
+                        <div class="bg-white shadow-sm ring-1 ring-slate-200/50 rounded-2xl overflow-hidden" style="background: var(--ui-surface); box-shadow: var(--shell-card-shadow); border-radius: var(--shell-card-radius); min-height: 100%;">
                             <asp:ContentPlaceHolder id="Content" runat="server">
                             </asp:ContentPlaceHolder>
                         </div>
@@ -587,10 +597,12 @@
                 'gaugesum':   ['gaugesum'],
                 'gaugeterm':  ['gaugeterm'],
                 'works':      ['works', 'workcheck', 'worklist'],
-                'manage':     ['teachermanage', 'student', 'studentstats', 'signinmanage', 'postclasscheck', 'check', 'seatmanage', 'studentnumedit', 'honorboardmanage', 'skdjshow', 'chatmanage'],
+                'roster':     ['student'],
+                'manage':     ['teachermanage', 'studentstats', 'signinmanage', 'postclasscheck', 'check', 'seatmanage', 'studentnumedit', 'honorboardmanage', 'skdjshow', 'chatmanage'],
                 'exam':       ['examlist', 'exam'],
                 'soft':       ['soft', 'softlist'],
                 'typing':     ['typer', 'type', 'typechinese', 'printtyper'],
+                'point':      ['pointadmin', 'pointshop', 'pointproduct'],
                 'ai':         ['aiprovider', 'aiconfig'],
                 'qf':         ['qfmanage', 'qfdash'],
                 'info':       ['infomation'],
@@ -634,7 +646,9 @@
                     'gaugeshow': 'gaugeshow',
                     'gaugesum': 'gaugesum',
                     'gaugeterm': 'gaugeterm',
-                    'gaugeitem': 'gauge'
+                    'gaugeitem': 'gauge',
+                    // studentstats 属于「管理」，避免被「学生」的前缀误判
+                    'studentstats': 'manage'
                 };
                 if (exactSection[file]) {
                     isActive = (section === exactSection[file]);

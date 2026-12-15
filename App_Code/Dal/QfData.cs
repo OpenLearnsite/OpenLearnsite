@@ -228,6 +228,51 @@ namespace LearnSite.DAL
         }
 
         /// <summary>
+        /// 某张收集表在本班的逐生得分（teacher/coursetotal 学习汇总用）。
+        /// 返回列：Snum（学号）、Score（Dscore，未判分按 0）。
+        /// </summary>
+        public DataTable GetClassScore(int Qid, int grade, int classNum)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("select d.Dsnum as Snum, isnull(d.Dscore,0) as Score from QfData d");
+            strSql.Append(" where d.Qid=@Qid");
+            if (grade > 0 && classNum > 0)
+            {
+                strSql.Append("   and d.Dsnum in (select Snum from Students where Sgrade=")
+                      .Append(grade.ToString()).Append(" and Sclass=").Append(classNum.ToString()).Append(")");
+            }
+            strSql.Append(" order by d.Did asc");
+            SqlParameter[] parameters = {
+                    new SqlParameter("@Qid", SqlDbType.Int, 4)
+            };
+            parameters[0].Value = Qid;
+
+            return DbHelperSQL.Query(strSql.ToString(), parameters).Tables[0];
+        }
+
+        /// <summary>
+        /// 学生端「交互学习」：某学生提交过的收集数据，带收集表名称、所属学案、年级与学期
+        /// </summary>
+        /// <param name="snum">学号</param>
+        public DataTable GetListByStudent(string snum)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("select d.Did, d.Qid, isnull(t.Qtitle,'') as Qtitle, isnull(c.Ctitle,'') as Ctitle,");
+            strSql.Append("       d.Dscore, isnull(c.Cobj,0) as Cobj, isnull(c.Cterm,0) as Cterm, d.Dtime");
+            strSql.Append("  from QfData d");
+            strSql.Append("  left join QfTask t on t.Qid = d.Qid");
+            strSql.Append("  left join Courses c on c.Cid = t.Qcid");
+            strSql.Append(" where d.Dsnum = @Dsnum");
+            strSql.Append(" order by isnull(c.Cobj,0) desc, isnull(c.Cterm,0) desc, d.Dtime desc");
+            SqlParameter[] parameters = {
+                    new SqlParameter("@Dsnum", SqlDbType.NVarChar, 50)
+            };
+            parameters[0].Value = snum;
+
+            return DbHelperSQL.Query(strSql.ToString(), parameters).Tables[0];
+        }
+
+        /// <summary>
         /// 老师改了某张表的满分后，把该表尚未记满分的（Dfull 为空或 0）历史行的 Dfull 补上。
         /// 已经有 Dfull 的行不动 —— 保证「改了满分不追改历史成绩」。
         /// </summary>

@@ -250,7 +250,7 @@ body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-se
 </style>
 <script src="../code/build/src/ace.js" type="text/javascript"></script>
 <script src="../code/build/src/ext-language_tools.js" type="text/javascript"></script>
-<script src="../flowchart/pyodide-loader.js?v=20261106" type="text/javascript"></script>
+<script src="../flowchart/pyodide-loader.js?v=20261202" type="text/javascript"></script>
 <script src="../flowchart/python-examples.js?v=20261106" type="text/javascript"></script>
 </head>
 <body>
@@ -284,6 +284,7 @@ body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-se
       <button class="btn" id="btn-redo" disabled><span class="ic">↷</span><span class="label">重做</span></button>
       <button class="btn" id="btn-xml" style="display:none" title="把流程图导出成 XML 文件（教师工具）"><span class="ic">🧾</span><span class="label">导出 XML</span></button>
       <button class="btn" id="btn-import" style="display:none" title="导入 mxGraph 格式的流程图（教师/模拟学生）"><span class="ic">📥</span><span class="label">导入 XML</span></button>
+      <button class="btn" id="btn-pylibs" style="display:none" title="按需加载 numpy / pandas / matplotlib / opencv / requests / BeautifulSoup（首次较慢，约几十秒；仅教师端显示）"><span class="ic">📦</span><span class="label">一键加载扩展库</span></button>
       <button class="btn on" id="btn-code"><span class="ic">🐍</span><span class="label">Python 代码</span></button>
       <button class="btn danger" id="btn-clear"><span class="ic">🗑</span><span class="label">清空</span></button>
     </div>
@@ -3342,6 +3343,41 @@ var pyRT=pyEnv.runtime,pyEnsure=pyEnv.ensure,pyLoadPackages=pyEnv.loadPackages;
 var pyRunnerSrc=FCPythonLoader.pyRunnerSrc,pyPruneTrace=FCPythonLoader.pruneTrace,pyCleanTrace=FCPythonLoader.cleanTrace;
 window.FCPython=pyEnv;
 
+/* 教师端手动加载扩展库（学生端不显示该按钮）：点一下才下载/编译，避免拖慢普通使用 */
+(function(){
+  var btn=document.getElementById('btn-pylibs');
+  if(!btn)return;
+  btn.onclick=function(){
+    if(btn.disabled)return;
+    var lb=btn.querySelector('.label');
+    var names=['numpy','pandas','matplotlib','opencv-python','requests','beautifulsoup4'];
+    btn.disabled=true;
+    lb.textContent='加载中…';
+    outConsoleLine('sys','⏳ 正在加载扩展库：'+names.join('、')+'（首次较慢，请稍候）');
+    pyLoadPackages(names).then(function(py){
+      var code="import importlib\nres=[]\nfor m in ['numpy','pandas','matplotlib','cv2','requests','bs4']:\n    try:\n        mod=importlib.import_module(m)\n        res.append(m+' '+str(getattr(mod,'__version__','?')))\n    except Exception as e:\n        res.append(m+' FAIL '+repr(e))\n', '.join(res)";
+      return py.runPython(code);
+    }).then(function(out){
+      outConsoleLine('sys','✓ 扩展库已加载：'+String(out).split('\n').join('；'));
+      lb.textContent='扩展库已加载';
+    }).catch(function(e){
+      outConsoleLine('err','✗ 扩展库加载失败：'+((e&&e.message)||e));
+      lb.textContent='重试加载';
+      btn.disabled=false;
+    });
+  };
+})();
+
+/* 学生端「加载库的流程图」（Mflowgen=3）在配置里带 pyPreload:true：
+   页面打开后静默预加载，学生第一次点「运行」时不必再等下载/编译 */
+if(window.__FC_CFG && window.__FC_CFG.pyPreload){
+  setTimeout(function(){
+    pyEnsure().catch(function(e){
+      if(window.console&&console.warn)console.warn('扩展库预加载失败',e);
+    });
+  },800);
+}
+
 /* 输出：逐字节收，攒够一行就显示；input() 的提示语没有换行也能马上出现 */
 function outWriteRaw(s,cls){
   if(outPending&&cls&&cls!==outPendingCls){outConsoleLine(outPendingCls,outPending);outPending='';}
@@ -5044,6 +5080,12 @@ if(HOST){
   /* 没有宿主配置（例如从教师「静态链接」单独打开）：显示导入/导出 XML 按钮 */
   document.getElementById('btn-import').style.display='inline-flex';
   document.getElementById('btn-xml').style.display='inline-flex';
+  var bp=document.getElementById('btn-pylibs');
+  if(bp)bp.style.display='inline-flex';
+  /* 教师工具页的「一键加载扩展库」入口会带上 ?loadlibs=1：打开画板后自动加载 */
+  if(bp && /[?&]loadlibs=1/.test(location.search)){
+    setTimeout(function(){ if(!bp.disabled)bp.click(); },300);
+  }
 }
 
 /* ---------- 初始化 ---------- */

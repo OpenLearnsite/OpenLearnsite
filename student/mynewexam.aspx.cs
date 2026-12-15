@@ -26,7 +26,10 @@ public partial class Student_mynewexam : System.Web.UI.Page
     {
         string mysnum = cook.Snum;
         LearnSite.BLL.Answers abll = new LearnSite.BLL.Answers();
-        GridViewExams.DataSource = abll.ShowMyExams(mysnum);
+        DataTable dt = abll.ShowMyExams(mysnum);
+        // 教师端「分数/等级」开关（Room.Rlevel）开启时，学分列用等第显示（Acredit 为 0~10 学分）
+        bool useLevel = new LearnSite.BLL.Room().GetRlevel(cook.Sgrade, cook.Sclass);
+        GridViewExams.DataSource = useLevel ? LearnSite.BLL.QfData.ToGradeColumn(dt, "Acredit") : dt;
         GridViewExams.DataBind();
     }
 

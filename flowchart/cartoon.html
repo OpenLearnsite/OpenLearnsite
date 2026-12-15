@@ -151,7 +151,8 @@
     flex:1;position:relative;min-width:0;background:#fff;overflow:hidden;
     touch-action:none;
   }
-  #canvas{display:block;width:100%;height:100%;}
+  #canvas{display:block;width:100%;height:100%;cursor:grab;}
+  .canvas-wrap.panning, .canvas-wrap.panning #canvas{cursor:grabbing;}
   .empty-hint{
     position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;
     align-items:center;justify-content:center;
@@ -967,6 +968,7 @@
   var guides = [];
 
   var view = { scale: 1, tx: 0, ty: 0 };
+  var panDrag = null;
 
   var runState = {
     active: false, playing: false, finished: false,
@@ -1216,9 +1218,69 @@
     return out;
   }
 
+  /* 流程线避让图形：与图形边缘至少保持 40 的距离 */
+  var NODE_CLEAR = 40;
+  function clearRectOf(n) {
+    return { x0: n.x - NODE_CLEAR, y0: n.y - NODE_CLEAR,
+             x1: n.x + n.w + NODE_CLEAR, y1: n.y + n.h + NODE_CLEAR };
+  }
+  function isObstacleNode(n) {
+    return !!n && n.type !== 'text';
+  }
+  /* 把一条线段的垂直 / 水平坐标推到图形的 40 距离之外。
+     coord0 有值时保持它原来所在的一侧，避免拖动时来回跳。 */
+  function avoidNodeCoord(coord, axis, s0, s1, excludeIds, coord0) {
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (!isObstacleNode(n)) continue;
+      if (excludeIds && excludeIds[n.id]) continue;
+      var r = clearRectOf(n);
+      var o0, o1, p0, p1;
+      if (axis === 'x') { o0 = r.x0; o1 = r.x1; p0 = r.y0; p1 = r.y1; }
+      else { o0 = r.y0; o1 = r.y1; p0 = r.x0; p1 = r.x1; }
+      if (s1 <= p0 || s0 >= p1) continue;         // 线段的投影和图形不重叠
+      if (coord > o0 && coord < o1) {
+        if (coord0 === undefined || coord0 === null) {
+          coord = (coord - o0 <= o1 - coord) ? o0 : o1;
+        } else if (coord0 <= o0) {
+          coord = Math.min(coord, o0);
+        } else if (coord0 >= o1) {
+          coord = Math.max(coord, o1);
+        }
+        /* 拖动起点本来就在范围内时不再约束，避免一拖就跳 */
+      }
+    }
+    return coord;
+  }
+  /* 自动布线后：中间段若压到其它图形，把整条中间段推到 40 距离外 */
+  function avoidNodesOnRoute(pts, srcNode, dstNode) {
+    if (!pts || pts.length !== 4) return pts;
+    var exclude = {};
+    if (srcNode) exclude[srcNode.id] = 1;
+    if (dstNode) exclude[dstNode.id] = 1;
+    var a = pts[1], b = pts[2];
+    var horiz = Math.abs(a.y - b.y) < 0.5;
+    var vert = Math.abs(a.x - b.x) < 0.5;
+    if (!horiz && !vert) return pts;
+    var axis = vert ? 'x' : 'y';
+    var coord = vert ? a.x : a.y;
+    var s0 = vert ? Math.min(a.y, b.y) : Math.min(a.x, b.x);
+    var s1 = vert ? Math.max(a.y, b.y) : Math.max(a.x, b.x);
+    var nc = coord;
+    for (var pass = 0; pass < 3; pass++) {
+      var t = avoidNodeCoord(nc, axis, s0, s1, exclude);
+      if (Math.abs(t - nc) < 0.5) break;
+      nc = t;
+    }
+    if (Math.abs(nc - coord) < 0.5) return pts;
+    if (horiz) { pts[1].y = nc; pts[2].y = nc; }
+    else { pts[1].x = nc; pts[2].x = nc; }
+    return cleanPoints(pts);
+  }
+
   /* 折线路由：返回折线点，并为每条内部线段生成一个可拖动的中点
      segOff 按「线段序号」记录偏移：水平段上下移动，垂直段左右移动 */
-  function orthRoute(p1, d1, p2, d2, segOff, srcNode) {
+  function orthRoute(p1, d1, p2, d2, segOff, srcNode, dstNode) {
     var lead = 30;
     var startH = (d1.x !== 0), endH = (d2.x !== 0);
     var pts = [{ x: p1.x, y: p1.y }];
@@ -1290,6 +1352,7 @@
       }
     }
     pts.push({ x: p2.x, y: p2.y });
+    pts = avoidNodesOnRoute(cleanPoints(pts), srcNode, dstNode);
     return applySegOff(pts, segOff);
   }
 
@@ -1368,15 +1431,130 @@
         hv = { u: u, v: v, axis: axis, seg: k };
       }
       if (!hv || !hv.axis) continue;
-      if (Math.abs(hv.u.x - hv.v.x) < 0.5 && Math.abs(hv.u.y - hv.v.y) < 0.5) continue;
+      /* 线段太短（<= 40）时不生成中点拖动柄，避免和两端端口抢位置。
+         首 / 末段拖动后会补折点，端点坐标要等最终折线算好再判断长度 */
+      if (hv !== firstMove && hv !== lastMove) {
+        var segLen = Math.abs(hv.u.x - hv.v.x) + Math.abs(hv.u.y - hv.v.y);
+        if (segLen <= 40) continue;
+      }
       handles.push({
         x: (hv.u.x + hv.v.x) / 2,
         y: (hv.u.y + hv.v.y) / 2,
         axis: hv.axis,
-        seg: k
+        seg: k,
+        u: hv.u,
+        v: hv.v
       });
     }
-    return { pts: cleanPoints(out), handles: handles };
+    /* 4) 接头段逐级折叠：端口保持不动，每拖动一次就在端口补一小段。
+       首端偏移记在 -1、-3、-5…，末端记在 -2、-4、-6…；
+       补出来的接头折线也能继续拖动，保证每一段都有圆点。 */
+    function pushJointHandle(port, free, seg) {
+      if (!port || !free) return;
+      var vertical = Math.abs(port.x - free.x) < 0.5;
+      var len = Math.abs(port.x - free.x) + Math.abs(port.y - free.y);
+      if (len <= 40) return;
+      handles.push({
+        x: (port.x + free.x) / 2,
+        y: (port.y + free.y) / 2,
+        axis: vertical ? 'x' : 'y',
+        seg: seg,
+        u: port,
+        v: free
+      });
+    }
+    /* 首端：当前首段就是贴在端口上的接头段 */
+    if (firstMove && out.length >= 2) {
+      var fkeys = [-1, -3, -5, -7, -9];
+      for (var fi = 0; fi < fkeys.length; fi++) {
+        var fk = fkeys[fi];
+        var fj = +segOff[fk] || 0;
+        if (!fj) { pushJointHandle(out[0], out[1], fk); break; }
+        var sp0 = out[0], sc0 = out[1];
+        var sVert = Math.abs(sp0.x - sc0.x) < 0.5;
+        var sdx = sVert ? fj : 0, sdy = sVert ? 0 : fj;
+        out.splice(0, 2, sp0, { x: sp0.x + sdx, y: sp0.y + sdy },
+                   { x: sc0.x + sdx, y: sc0.y + sdy }, sc0);
+        pushJointHandle(out[1], out[2], fk);
+      }
+    }
+    /* 末端：当前末段就是贴住图形 / 汇合线的接头段 */
+    if ((lastMove || (nSeg === 1 && firstOff)) && out.length >= 2) {
+      var ekeys = [-2, -4, -6, -8, -10];
+      for (var ei = 0; ei < ekeys.length; ei++) {
+        var ek = ekeys[ei];
+        var ej = +segOff[ek] || 0;
+        var ep0 = out[out.length - 1], ec0 = out[out.length - 2];
+        if (!ej) { pushJointHandle(ec0, ep0, ek); break; }
+        var eVert = Math.abs(ep0.x - ec0.x) < 0.5;
+        var edx = eVert ? ej : 0, edy = eVert ? 0 : ej;
+        out.splice(out.length - 2, 2, ec0, { x: ec0.x + edx, y: ec0.y + edy },
+                   { x: ep0.x + edx, y: ep0.y + edy }, ep0);
+        pushJointHandle(out[out.length - 3], out[out.length - 2], ek);
+      }
+    }
+
+    /* 5) 按最终折线校正圆点：每条 > 40 的垂直段 / 水平段都在中点有一个圆点。
+       拖动端点段后会补出短折点，旧坐标可能不再落在折线上，这里统一重新贴合 */
+    var finalPts = cleanPoints(out);
+    var finalHandles = [], usedSeg = {};
+    function axisOf(a, b) {
+      return Math.abs(a.y - b.y) < 0.5 ? 'y' :
+             (Math.abs(a.x - b.x) < 0.5 ? 'x' : null);
+    }
+    handles.forEach(function (h) {
+      var hit = -1, hitD = 1e9;
+      for (var j = 0; j < finalPts.length - 1; j++) {
+        var a = finalPts[j], b = finalPts[j + 1];
+        if (axisOf(a, b) !== h.axis) continue;
+        var lo, hi, at;
+        if (h.axis === 'y') {
+          if (Math.abs(h.y - a.y) > 1.2) continue;
+          lo = Math.min(a.x, b.x); hi = Math.max(a.x, b.x); at = h.x;
+        } else {
+          if (Math.abs(h.x - a.x) > 1.2) continue;
+          lo = Math.min(a.y, b.y); hi = Math.max(a.y, b.y); at = h.y;
+        }
+        if (at < lo - 1 || at > hi + 1) continue;
+        var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        var dd = Math.abs(mx - h.x) + Math.abs(my - h.y);
+        if (dd < hitD) { hitD = dd; hit = j; }
+      }
+      /* 端点段拖动后折点可能被合并，旧中点会落到线段外；
+         再按它原来所在的线找最终段 */
+      if (hit < 0 && h.u && h.v) {
+        var u0 = h.axis === 'y' ? Math.min(h.u.x, h.v.x) : Math.min(h.u.y, h.v.y);
+        var u1 = h.axis === 'y' ? Math.max(h.u.x, h.v.x) : Math.max(h.u.y, h.v.y);
+        var bestOv = -1e9, bestDd = 1e9;
+        for (var j2 = 0; j2 < finalPts.length - 1; j2++) {
+          var a2 = finalPts[j2], b2 = finalPts[j2 + 1];
+          if (axisOf(a2, b2) !== h.axis) continue;
+          if (h.axis === 'y') {
+            if (Math.abs(h.u.y - a2.y) > 1.2) continue;
+          } else {
+            if (Math.abs(h.u.x - a2.x) > 1.2) continue;
+          }
+          var l2 = h.axis === 'y' ? Math.min(a2.x, b2.x) : Math.min(a2.y, b2.y);
+          var r2v = h.axis === 'y' ? Math.max(a2.x, b2.x) : Math.max(a2.y, b2.y);
+          var ov = Math.min(u1, r2v) - Math.max(u0, l2);
+          var dd2 = Math.abs((a2.x + b2.x) / 2 - h.x) + Math.abs((a2.y + b2.y) / 2 - h.y);
+          if (ov > bestOv + 0.5 || (Math.abs(ov - bestOv) <= 0.5 && dd2 < bestDd)) {
+            bestOv = ov; bestDd = dd2; hit = j2;
+          }
+        }
+      }
+      if (hit < 0 || usedSeg[hit]) return;
+      var fa = finalPts[hit], fb = finalPts[hit + 1];
+      if (Math.abs(fa.x - fb.x) + Math.abs(fa.y - fb.y) <= 40) return;
+      usedSeg[hit] = 1;
+      finalHandles.push({
+        x: (fa.x + fb.x) / 2,
+        y: (fa.y + fb.y) / 2,
+        axis: h.axis,
+        seg: h.seg
+      });
+    });
+    return { pts: finalPts, handles: finalHandles };
   }
 
   /* =======================================================
@@ -1397,31 +1575,60 @@
     return out;
   }
 
-  /* 在主干线上按高度找最近的竖直段，返回汇合点 */
-  function mergeJunctionOn(te, wy) {
+  function horizontalSegsOf(pts) {
+    var out = [];
+    if (!pts) return out;
+    for (var i = 0; i < pts.length - 1; i++) {
+      var a = pts[i], b = pts[i + 1];
+      if (Math.abs(a.y - b.y) < 0.5 && Math.abs(a.x - b.x) > 1) {
+        out.push({ y: a.y, x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x) });
+      }
+    }
+    return out;
+  }
+
+  /* 在主干线上找最近的汇合段：axis='v' 竖直段，axis='h' 水平段 */
+  function mergeJunctionOn(te, mx, my, axis) {
     if (!te || mergeGuard > 6) return null;
     mergeGuard++;
     var g = null;
     try { g = edgeGeometry(te); } catch (err) { g = null; }
     mergeGuard--;
     if (!g || !g.pts) return null;
-    var segs = verticalSegsOf(g.pts);
     var best = null, bestD = 1e9;
-    for (var i = 0; i < segs.length; i++) {
-      var s = segs[i];
-      var cy = (s.y1 - s.y0 > 12) ? clamp(wy, s.y0 + 6, s.y1 - 6) : (s.y0 + s.y1) / 2;
-      var dd = Math.abs(cy - wy);
-      if (dd < bestD) { bestD = dd; best = { x: s.x, y: cy }; }
+    if (axis !== 'h') {
+      var vs = verticalSegsOf(g.pts);
+      for (var i = 0; i < vs.length; i++) {
+        var s = vs[i];
+        var cy = (s.y1 - s.y0 > 12) ? clamp(my, s.y0 + 6, s.y1 - 6) : (s.y0 + s.y1) / 2;
+        var dd = Math.abs(cy - my);
+        if (dd < bestD) { bestD = dd; best = { x: s.x, y: cy, axis: 'v' }; }
+      }
+    }
+    if (axis !== 'v') {
+      var hs = horizontalSegsOf(g.pts);
+      for (var j = 0; j < hs.length; j++) {
+        var h = hs[j];
+        var cx = (h.x1 - h.x0 > 12) ? clamp(mx, h.x0 + 6, h.x1 - 6) : (h.x0 + h.x1) / 2;
+        var hd = Math.abs(cx - mx) + Math.abs(h.y - my);
+        if (hd < bestD) { bestD = hd; best = { x: cx, y: h.y, axis: 'h' }; }
+      }
     }
     return best;
   }
 
   /* 从起点端口绕到汇合点的折线：不经过目标图形的端口 */
-  function mergePoints(a, fp, mj) {
+  function mergePoints(a, fp, mj, mjAxis) {
     var p1 = attachPoint(a, fp);
     var d = PORT_DIR[fp];
     var lead = 30;
     var pts;
+    if (mjAxis === 'h') {
+      /* 主干是水平线：从上方/下方垂直切入汇合点，箭头落在流程线上 */
+      var down = p1.y <= mj.y;
+      var orr = orthRoute(p1, d, mj, { x: 0, y: down ? 1 : -1 }, {}, a);
+      return orr.pts;
+    }
     if (d.x !== 0) {
       /* 左右端口：先水平出线，再竖直转到汇合高度，最后水平接到汇合点 */
       var ox = p1.x + d.x * lead;
@@ -1448,18 +1655,33 @@
       var g = null;
       try { g = edgeGeometry(te); } catch (err) { g = null; }
       if (!g || !g.pts) continue;
-      var segs = verticalSegsOf(g.pts);
-      for (var j = 0; j < segs.length; j++) {
-        var s = segs[j];
+      var vs = verticalSegsOf(g.pts);
+      for (var j = 0; j < vs.length; j++) {
+        var s = vs[j];
         if (x < s.x - 14 || x > s.x + 14) continue;
         if (y < s.y0 || y > s.y1) continue;
         var dd = Math.abs(x - s.x);
         if (dd < bestD) {
           bestD = dd;
           best = {
-            edge: te,
+            edge: te, axis: 'v',
             x: s.x,
             y: (s.y1 - s.y0 > 12) ? clamp(y, s.y0 + 6, s.y1 - 6) : (s.y0 + s.y1) / 2
+          };
+        }
+      }
+      var hs = horizontalSegsOf(g.pts);
+      for (var k = 0; k < hs.length; k++) {
+        var h = hs[k];
+        if (y < h.y - 14 || y > h.y + 14) continue;
+        if (x < h.x0 || x > h.x1) continue;
+        var hd = Math.abs(y - h.y);
+        if (hd < bestD) {
+          bestD = hd;
+          best = {
+            edge: te, axis: 'h',
+            x: (h.x1 - h.x0 > 12) ? clamp(x, h.x0 + 6, h.x1 - 6) : (h.x0 + h.x1) / 2,
+            y: h.y
           };
         }
       }
@@ -1552,11 +1774,13 @@
     if (ed.mergeId) {
       var te = findEdge(ed.mergeId);
       if (te && te.id !== ed.id && te.from !== ed.from) {
-        var mj = mergeJunctionOn(te, +ed.mergeY || p2.y);
+        var mjx = (ed.mergeAxis === 'h') ? (+ed.mergeX || p2.x) : p2.x;
+        var mjy = (+ed.mergeY || p2.y);
+        var mj = mergeJunctionOn(te, mjx, mjy, ed.mergeAxis || 'v');
         if (mj) {
-          var mr = applySegOff(mergePoints(a, s.fp, mj), ed.segOff || {});
-          /* 末段（贴着汇合点的水平段）单独标记：拖动时直接改汇合高度 */
-          if (mr.handles.length) mr.handles[mr.handles.length - 1].mergeLast = true;
+          /* 汇合线的每一段都按普通线段处理：拖动某段只平移该段，
+             汇合点固定在这条流程线上，其他段的位置保持不变。 */
+          var mr = applySegOff(mergePoints(a, s.fp, mj, mj.axis), ed.segOff || {});
           pts = mr.pts; handles = mr.handles;
           d = roundedPath(pts, 0);
           mid = polylineMid(pts);
@@ -1576,7 +1800,7 @@
         var cr = curveRoute(p1, d1, p2, d2);
         d = cr.d; mid = cr.mid; pts = [p1, mid, p2];
       } else {
-        var or = orthRoute(p1, d1, p2, d2, ed.segOff || {}, a);
+        var or = orthRoute(p1, d1, p2, d2, ed.segOff || {}, a, b);
         pts = or.pts; handles = or.handles;
         d = roundedPath(pts, 0);
         mid = polylineMid(pts);
@@ -2139,15 +2363,15 @@
       if (target) {
         // 起点用你拉出的那个圆点；终点：指到哪个圆点就用哪个，否则自动挑一个
         var tp = connect.targetPort || autoPorts(from, target)[1];
-        var or = orthRoute(p1, d1, portPos(target, tp), PORT_DIR[tp], 0, from);
+        var or = orthRoute(p1, d1, portPos(target, tp), PORT_DIR[tp], 0, from, target);
         d = roundedPath(or.pts, 0);
         targetHit = true;
       }
     }
 
     if (!targetHit && connect.mergeId && connect.mergeX != null) {
-      /* 预览：直接连到已有流程线的竖直段中段 */
-      var mp = mergePoints(from, connect.fromPort, { x: connect.mergeX, y: connect.mergeY });
+      /* 预览：直接连到已有流程线的竖直/水平段中段 */
+      var mp = mergePoints(from, connect.fromPort, { x: connect.mergeX, y: connect.mergeY }, connect.mergeAxis);
       d = roundedPath(mp, 0);
       targetHit = true;
     }
@@ -3073,7 +3297,7 @@
       fromId: nodeId, fromPort: port,
       sx: p.x, sy: p.y, x: p.x, y: p.y,
       targetNodeId: null, targetPort: null,
-      mergeId: null, mergeY: null, mergeX: null
+      mergeId: null, mergeY: null, mergeX: null, mergeAxis: null
     };
     selected = { type: 'node', id: nodeId };
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
@@ -3107,6 +3331,34 @@
     var ln = bpts.length ? bpts[bpts.length - 1] : { x: 0, y: 0 };
     var lp = bpts.length > 1 ? bpts[bpts.length - 2] : ln;
     var p = toCanvas(e);
+    /* 找到这条圆点所在线段，记录它的坐标和跨度，拖动时用来避开图形 */
+    var axisKey = axis === 'x' ? 'x' : 'y';
+    var coord0 = null, span0 = 0, span1 = 0;
+    var hd = null;
+    if (g && g.handles) {
+      for (var hi = 0; hi < g.handles.length; hi++) {
+        if (g.handles[hi].seg === seg) { hd = g.handles[hi]; break; }
+      }
+    }
+    if (hd && bpts.length > 1) {
+      for (var qi = 0; qi < bpts.length - 1; qi++) {
+        var qa = bpts[qi], qb = bpts[qi + 1];
+        if (axisKey === 'y' && Math.abs(qa.y - qb.y) < 0.5 &&
+            Math.abs(hd.y - qa.y) < 1 &&
+            hd.x >= Math.min(qa.x, qb.x) - 1 && hd.x <= Math.max(qa.x, qb.x) + 1) {
+          coord0 = hd.y;
+          span0 = Math.min(qa.x, qb.x); span1 = Math.max(qa.x, qb.x);
+          break;
+        }
+        if (axisKey === 'x' && Math.abs(qa.x - qb.x) < 0.5 &&
+            Math.abs(hd.x - qa.x) < 1 &&
+            hd.y >= Math.min(qa.y, qb.y) - 1 && hd.y <= Math.max(qa.y, qb.y) + 1) {
+          coord0 = hd.x;
+          span0 = Math.min(qa.y, qb.y); span1 = Math.max(qa.y, qb.y);
+          break;
+        }
+      }
+    }
     bendDrag = {
       edgeId: edgeId,
       seg: seg,
@@ -3117,6 +3369,7 @@
       segY: ln.y,
       segX0: Math.min(lp.x, ln.x),
       segX1: Math.max(lp.x, ln.x),
+      coord0: coord0, span0: span0, span1: span1,
       moved: false
     };
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
@@ -3143,7 +3396,7 @@
       fromId: fromId, fromPort: fromPort,
       sx: p.x, sy: p.y, x: p.x, y: p.y,
       targetNodeId: null, targetPort: null,
-      mergeId: null, mergeY: null, mergeX: null,
+      mergeId: null, mergeY: null, mergeX: null, mergeAxis: null,
       rewire: { edgeId: edgeId, end: end }
     };
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
@@ -3278,11 +3531,22 @@
       return;
     }
 
-    // 8) 空白
+    // 8) 空白：按住拖动整体平移画布
     if (selected) { selected = null; render(); }
+    panDrag = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty };
+    canvasWrap.classList.add('panning');
+    try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
   });
 
   svg.addEventListener('pointermove', function (e) {
+    if (panDrag) {
+      var pdx = e.clientX - panDrag.x, pdy = e.clientY - panDrag.y;
+      view.tx = panDrag.tx + pdx;
+      view.ty = panDrag.ty + pdy;
+      scheduleRender();
+      return;
+    }
     if (labelDrag) {
       var p = toCanvas(e);
       var ed = findEdge(labelDrag.edgeId);
@@ -3332,6 +3596,14 @@
             return;
           }
         }
+        if (bendDrag.coord0 !== null && bendDrag.coord0 !== undefined) {
+          var exIds = {};
+          exIds[ed0.from] = 1;
+          exIds[ed0.to] = 1;
+          var nc = avoidNodeCoord(bendDrag.coord0 + delta, bendDrag.axis,
+                                  bendDrag.span0, bendDrag.span1, exIds, bendDrag.coord0);
+          delta = nc - bendDrag.coord0;
+        }
         ed0.segOff[bendDrag.seg] = bendDrag.startOff + delta;
         bendDrag.moved = true;
         scheduleRender();
@@ -3379,21 +3651,22 @@
       if (over) {
         connect.targetNodeId = over.node.id;
         connect.targetPort = over.port;
-        connect.mergeId = null; connect.mergeY = null; connect.mergeX = null;
+        connect.mergeId = null; connect.mergeY = null; connect.mergeX = null; connect.mergeAxis = null;
       } else if (mhit) {
         connect.targetNodeId = null;
         connect.targetPort = null;
         connect.mergeId = mhit.edge.id;
         connect.mergeY = mhit.y;
         connect.mergeX = mhit.x;
+        connect.mergeAxis = mhit.axis;
       } else if (target) {
         connect.targetNodeId = target.id;
         connect.targetPort = findPortAt(q.x, q.y, target);
-        connect.mergeId = null; connect.mergeY = null; connect.mergeX = null;
+        connect.mergeId = null; connect.mergeY = null; connect.mergeX = null; connect.mergeAxis = null;
       } else {
         connect.targetNodeId = null;
         connect.targetPort = null;
-        connect.mergeId = null; connect.mergeY = null; connect.mergeX = null;
+        connect.mergeId = null; connect.mergeY = null; connect.mergeX = null; connect.mergeAxis = null;
       }
       scheduleRender();
     }
@@ -3452,6 +3725,12 @@
   }
 
   svg.addEventListener('pointerup', function (e) {
+    if (panDrag) {
+      panDrag = null;
+      canvasWrap.classList.remove('panning');
+      try { svg.releasePointerCapture(e.pointerId); } catch (err) {}
+      return;
+    }
     if (labelDrag) {
       if (labelDrag.moved) pushHistory();
       labelDrag = null;
@@ -3507,6 +3786,8 @@
               // 改接回图形后不再走汇合
               delete red.mergeId;
               delete red.mergeY;
+              delete red.mergeX;
+              delete red.mergeAxis;
               red.segOff = {};
               pushHistory();
             }
@@ -3520,6 +3801,8 @@
             red.toMode = 'fixed';
             red.mergeId = rme.id;
             red.mergeY = connect.mergeY;
+            red.mergeX = connect.mergeX;
+            red.mergeAxis = connect.mergeAxis;
             red.segOff = {};
             pushHistory();
           }
@@ -3538,7 +3821,7 @@
           }
         }
       } else if (connect.mergeId) {
-        // 拖到已有流程线的竖直段上 → 建立汇合线（不经过目标图形端口）
+        // 拖到已有流程线的竖直/水平段上 → 建立汇合线（不经过目标图形端口）
         var mte = findEdge(connect.mergeId);
         var mFrom = findNode(connect.fromId);
         if (mte && mFrom && mte.to !== mFrom.id) {
@@ -3549,6 +3832,8 @@
             med.mode = 'orth';
             med.mergeId = mte.id;
             med.mergeY = connect.mergeY;
+            med.mergeX = connect.mergeX;
+            med.mergeAxis = connect.mergeAxis;
             med.segOff = {};
             pushHistory();
           }
@@ -3581,6 +3866,7 @@
   svg.addEventListener('pointercancel', function () {
     drag = null; connect = null; labelDrag = null; bendDrag = null;
     resize = null; guides = [];
+    if (panDrag) { panDrag = null; canvasWrap.classList.remove('panning'); }
     render();
   });
 
@@ -4232,9 +4518,14 @@
         moveAlong(outs[0]);
         return;
       }
-      if (runState.mode === 'auto' && autoDecide(cur, outs, hasBack)) return;
+      /* 两条出口都写了「是/否」时，标签就是条件语义：始终按标签走，
+         即使这条线绕回前面，也不改判成“是否跳出循环”。 */
+      var labelYes = edgeByLabel(cur.id, '是');
+      var labelNo = edgeByLabel(cur.id, '否');
+      var byLabel = !!(labelYes && labelNo);
+      if (runState.mode === 'auto' && autoDecide(cur, outs, hasBack && !byLabel)) return;
       runState.playing = false;
-      if (hasBack) askLoop(cur, outs);
+      if (hasBack && !byLabel) askLoop(cur, outs);
       else askBranch(cur, outs);
       updateRunPanel();
       return;
@@ -4741,6 +5032,7 @@
              ' dash="' + (ed.dash ? 1 : 0) + '" color="' + thumbEsc(ed.color || '#94a3b8') + '"' +
              ' bend="' + ((ed.segOff && ed.segOff[1]) || 0) + '" segs="' + thumbEsc(segs) +
              '" merge="' + thumbEsc(ed.mergeId || '') + '" mergeY="' + r2(+ed.mergeY || 0) +
+             '" mergeX="' + r2(+ed.mergeX || 0) + '" mergeAxis="' + thumbEsc(ed.mergeAxis || '') +
              '" fromMode="' + thumbEsc(ed.fromMode || 'auto') +
              '" toMode="' + thumbEsc(ed.toMode || 'auto') +
              '" lock="' + (ed.lock ? 1 : 0) +
@@ -4766,7 +5058,8 @@
     s.split(',').forEach(function (pair) {
       var mm = pair.split(':');
       var k = parseInt(mm[0], 10), v = parseFloat(mm[1]);
-      if (k >= 1 && isFinite(v) && v) out[k] = v;
+      /* 0 是首段；负数 -1 首段接头平移、-2 末段接头平移 */
+      if (isFinite(k) && isFinite(v) && v) out[k] = v;
     });
     return out;
   }
@@ -4828,6 +5121,8 @@
         segOff: segOff,
         mergeId: b.getAttribute('merge') || null,
         mergeY: fcNum(b.getAttribute('mergeY')),
+        mergeX: b.hasAttribute('mergeX') ? fcNum(b.getAttribute('mergeX')) : null,
+        mergeAxis: b.getAttribute('mergeAxis') || '',
         fromMode: b.getAttribute('fromMode') || 'auto', toMode: b.getAttribute('toMode') || 'auto',
         lock: b.getAttribute('lock') === '1',
         frozen: parseFrozenText(b.getAttribute('frozen'),

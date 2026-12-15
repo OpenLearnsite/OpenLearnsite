@@ -48,7 +48,7 @@
                             <asp:Label ID="Label1" runat="server" Text='<%# Bind("Sname") %>'></asp:Label>
                           </span>
                       </ItemTemplate>
-                      <ItemStyle Width="110px" HorizontalAlign="Left" />
+                      <ItemStyle Width="170px" HorizontalAlign="Left" />
                   </asp:TemplateField>
                   <asp:TemplateField HeaderText="成员">
                       <ItemTemplate>
@@ -58,12 +58,14 @@
                   </asp:TemplateField>
                   <asp:TemplateField HeaderText="操作" ShowHeader="False">
                       <ItemTemplate>
-                          <asp:LinkButton ID="LinkButton1" runat="server" CausesValidation="false"
-                              CommandArgument='<%# Eval("Sid") %>' CommandName="AddGroup" Text="参加"></asp:LinkButton>
-                          <asp:LinkButton ID="LinkButton2" runat="server" CausesValidation="false"
-                              CommandArgument='<%# Eval("Sid") %>' CommandName="outGroup" Text="退组"></asp:LinkButton>
+                          <span class="pf-op-actions" style="white-space:nowrap; display:inline-flex; align-items:center; gap:10px;">
+                              <asp:LinkButton ID="LinkButton1" runat="server" CausesValidation="false"
+                                  CommandArgument='<%# Eval("Sid") %>' CommandName="AddGroup" Text="申请加入"></asp:LinkButton>
+                              <asp:LinkButton ID="LinkButton2" runat="server" CausesValidation="false"
+                                  CommandArgument='<%# Eval("Sid") %>' CommandName="outGroup" Text="退组"></asp:LinkButton>
+                          </span>
                       </ItemTemplate>
-                      <ItemStyle Width="110px" />
+                      <ItemStyle Width="190px" CssClass="pf-op-cell" />
                   </asp:TemplateField>
               </Columns>
               <RowStyle Height="44px" />

@@ -35,6 +35,9 @@ namespace LearnSite.Model
         private bool _rlogin;
         private bool _rpass;
         private bool _rlevel;
+        private bool _rpointgame;
+        private bool _rpointmine;
+        private bool _rpwdedit = true;
 
 		/// <summary>
 		/// </summary>
@@ -239,6 +242,30 @@ namespace LearnSite.Model
         {
             set { _rlevel = value; }
             get { return _rlevel; }
+        }
+        /// <summary>
+        /// 学生顶栏「游戏中心」入口开关
+        /// </summary>
+        public bool Rpointgame
+        {
+            set { _rpointgame = value; }
+            get { return _rpointgame; }
+        }
+        /// <summary>
+        /// 学生顶栏「我的积分」入口开关
+        /// </summary>
+        public bool Rpointmine
+        {
+            set { _rpointmine = value; }
+            get { return _rpointmine; }
+        }
+        /// <summary>
+        /// 本班学生是否允许自行修改密码
+        /// </summary>
+        public bool Rpwdedit
+        {
+            set { _rpwdedit = value; }
+            get { return _rpwdedit; }
         }
 		#endregion Model
 

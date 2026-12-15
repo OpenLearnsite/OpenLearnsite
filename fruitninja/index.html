@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>键盘水果忍者 · 打水果练键盘</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@600;800&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* ===== 基础与配色 ===== */
+:root{
+  --bg:#171009;
+  --bg-stage:#241A11;
+  --bg-stage-lite:#2D2015;
+  --panel:#2A1D12;
+  --line:rgba(255,222,175,.10);
+  --line-soft:rgba(255,222,175,.16);
+  --cream:#F5E9D7;
+  --cream-dim:#C9B79E;
+  --muted:#A08C72;
+  --green:#8CE06A;
+  --green-soft:#5FB44A;
+  --red:#FF5A4E;
+  --red-soft:#E0483C;
+  --amber:#FFC857;
+  --gold:#FFD54A;
+  --r:18px;
+  --font-display:'ZCOOL KuaiLe','Noto Sans SC',sans-serif;
+  --font-num:'Baloo 2','Noto Sans SC',sans-serif;
+  --font-body:'Noto Sans SC',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  height:100dvh;
+  overflow:hidden;
+  font-family:var(--font-body);
+  color:var(--cream);
+  background:
+    radial-gradient(120% 90% at 50% 0%, #2B1D10 0%, var(--bg) 62%);
+  user-select:none;
+  -webkit-user-select:none;
+}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button{font-family:inherit;touch-action:manipulation}
+
+/* ===== 整体布局 ===== */
+#app{
+  height:100%;
+  max-width:1060px;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+  padding:10px 16px 12px;
+  gap:10px;
+}
+
+/* ===== 顶栏 HUD ===== */
+#hud{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:6px 14px;
+  background:linear-gradient(180deg, rgba(255,222,175,.07), rgba(255,222,175,.02));
+  border:1px solid var(--line);
+  border-radius:14px;
+}
+.hud-group{display:flex;align-items:center;gap:14px}
+.hud-item{display:flex;flex-direction:column;line-height:1.1}
+.hud-label{font-size:11px;color:var(--muted);letter-spacing:.14em}
+.hud-value{font-family:var(--font-num);font-size:24px;font-weight:800;color:var(--cream);font-variant-numeric:tabular-nums}
+#hud .lvl .hud-value{color:var(--amber);font-size:21px}
+#hud-title{
+  font-family:var(--font-display);
+  font-size:22px;
+  color:var(--amber);
+  letter-spacing:.06em;
+  white-space:nowrap;
+}
+#hud-title b{color:var(--green);font-weight:400}
+.hud-actions{display:flex;align-items:center;gap:8px}
+#lives{display:flex;gap:5px;margin-right:6px}
+#lives svg{width:22px;height:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));transition:transform .2s}
+#lives svg.lost{transform:scale(.86);opacity:.28;filter:grayscale(1) drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.icon-btn{
+  width:38px;height:38px;
+  display:grid;place-items:center;
+  border-radius:11px;
+  background:rgba(255,222,175,.07);
+  border:1px solid var(--line);
+  color:var(--cream-dim);
+  cursor:pointer;
+  transition:background .15s, transform .1s, border-color .15s;
+}
+.icon-btn:hover{background:rgba(255,222,175,.14);color:var(--cream);border-color:var(--line-soft)}
+.icon-btn:active{transform:scale(.93)}
+.icon-btn svg{width:19px;height:19px;fill:currentColor}
+
+/* ===== 游戏舞台 ===== */
+#stage{
+  position:relative;
+  flex:1;
+  min-height:0;
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  overflow:hidden;
+  background:
+    radial-gradient(130% 100% at 50% 0%, var(--bg-stage-lite) 0%, var(--bg-stage) 66%);
+  box-shadow:inset 0 2px 18px rgba(0,0,0,.55);
+}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hint{
+  position:absolute;
+  top:14px;left:50%;transform:translateX(-50%);
+  padding:8px 18px;
+  border-radius:999px;
+  background:rgba(20,12,6,.78);
+  border:1px solid var(--line-soft);
+  color:var(--cream);
+  font-size:14px;
+  letter-spacing:.04em;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .4s;
+  z-index:5;
+  white-space:nowrap;
+}
+#hint.show{opacity:1;animation:hintFade 4.6s ease forwards}
+@keyframes hintFade{0%,70%{opacity:1}100%{opacity:0}}
+
+/* ===== 浮层 ===== */
+.overlay{
+  position:absolute;inset:0;
+  display:grid;place-items:center;
+  background:rgba(14,9,4,.62);
+  z-index:10;
+}
+.overlay.hidden{display:none}
+.panel{
+  width:min(600px,92%);
+  max-height:94%;
+  overflow:auto;
+  padding:30px 34px 26px;
+  border-radius:22px;
+  background:linear-gradient(180deg,#302116,#261A0E);
+  border:1px solid var(--line-soft);
+  box-shadow:0 18px 50px rgba(0,0,0,.55);
+  text-align:center;
+}
+.panel h1{
+  font-family:var(--font-display);
+  font-size:44px;
+  color:var(--amber);
+  letter-spacing:.05em;
+  line-height:1.1;
+  text-shadow:0 2px 0 rgba(0,0,0,.35);
+}
+.panel h1 .grn{color:var(--green)}
+.panel .sub{color:var(--cream-dim);font-size:14px;margin-top:4px;letter-spacing:.12em}
+.panel .divider{height:1px;background:linear-gradient(90deg,transparent,var(--line-soft),transparent);margin:20px 0 18px}
+.rules{text-align:left;display:flex;flex-direction:column;gap:11px;margin:0 auto;max-width:470px}
+.rule{display:flex;gap:11px;align-items:flex-start;font-size:14.5px;line-height:1.55;color:var(--cream)}
+.rule .dot{flex:none;width:15px;height:15px;border-radius:50%;margin-top:4px;box-shadow:0 0 8px rgba(0,0,0,.4)}
+.rule .dot.g{background:radial-gradient(circle at 35% 30%,#A9F28B,var(--green-soft));box-shadow:0 0 9px rgba(140,224,106,.5)}
+.rule .dot.r{background:radial-gradient(circle at 35% 30%,#FF8D83,var(--red-soft));box-shadow:0 0 9px rgba(255,90,78,.55)}
+.rule .dot.o{background:radial-gradient(circle at 35% 30%,#FFDE9E,var(--amber));box-shadow:0 0 9px rgba(255,200,87,.45)}
+.rule b{color:var(--cream)}
+.rule .grn{color:var(--green)}
+.rule .red{color:var(--red)}
+.tips{
+  margin:18px auto 0;max-width:470px;text-align:left;
+  padding:12px 16px;
+  background:rgba(255,222,175,.05);
+  border:1px dashed var(--line-soft);
+  border-radius:12px;
+  font-size:13px;color:var(--cream-dim);line-height:1.7;
+}
+.tips b{color:var(--cream)}
+.stage-pick{margin-top:22px}
+.stage-label{font-size:12px;color:var(--muted);letter-spacing:.16em;margin-bottom:10px}
+.stage-cards{display:flex;gap:10px;justify-content:center}
+.stage-card{
+  flex:1;max-width:158px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:12px 10px 10px;
+  border-radius:14px;
+  background:rgba(255,222,175,.05);
+  border:1px solid var(--line);
+  color:var(--cream-dim);
+  cursor:pointer;
+  transition:background .18s, border-color .18s, box-shadow .18s, transform .1s, color .18s;
+}
+.stage-card:hover{background:rgba(255,222,175,.1);border-color:var(--line-soft)}
+.stage-card:active{transform:scale(.96)}
+.stage-card .sc-name{font-family:var(--font-display);font-size:17px;letter-spacing:.04em}
+.stage-card .sc-sub{font-size:11px;color:var(--muted);letter-spacing:.06em}
+.stage-card.sel{
+  background:linear-gradient(180deg,#33522A,#28401E);
+  border-color:#6BC24B;
+  color:#D9F7C8;
+  box-shadow:0 0 14px rgba(140,224,106,.35), inset 0 1px 0 rgba(140,224,106,.25);
+}
+.stage-card.sel .sc-sub{color:#A8D98F}
+#hud .stage .hud-value{color:var(--green);font-size:21px}
+.big-btn{
+  margin-top:24px;
+  padding:15px 52px;
+  border:none;border-radius:999px;
+  font-family:var(--font-display);
+  font-size:22px;letter-spacing:.12em;
+  color:#2A1606;
+  background:linear-gradient(180deg,#FFD972,#F5A623);
+  box-shadow:0 6px 0 #A86914,0 12px 26px rgba(245,166,35,.28);
+  cursor:pointer;
+  transition:transform .12s, box-shadow .12s, filter .15s;
+}
+.big-btn:hover{filter:brightness(1.05)}
+.big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #A86914,0 6px 14px rgba(245,166,35,.25)}
+.big-btn.ghost{
+  background:rgba(255,222,175,.08);
+  color:var(--cream);
+  box-shadow:none;
+  border:1px solid var(--line-soft);
+  font-size:16px;padding:12px 30px;margin-top:0;
+  font-family:var(--font-body);letter-spacing:.08em;
+}
+.big-btn.ghost:hover{background:rgba(255,222,175,.14)}
+.big-btn.ghost:active{transform:translateY(2px);box-shadow:none}
+.btn-row{display:flex;justify-content:center;gap:14px;margin-top:22px;flex-wrap:wrap}
+.key-hint-line{font-size:12px;color:var(--muted);margin-top:16px;letter-spacing:.06em}
+.touch-note{display:none;font-size:12px;color:var(--amber);margin-top:10px;letter-spacing:.05em}
+@media (pointer:coarse){.touch-note{display:block}}
+.key-hint-line kbd{
+  font-family:var(--font-num);
+  background:rgba(255,222,175,.08);
+  border:1px solid var(--line);
+  border-bottom-width:2px;
+  border-radius:6px;
+  padding:1px 7px;
+  font-size:11.5px;
+  color:var(--cream-dim);
+}
+#record-badge{
+  display:none;
+  margin:0 auto 14px;
+  width:fit-content;
+  padding:5px 16px;
+  border-radius:999px;
+  background:linear-gradient(90deg,#FFD972,#F5A623);
+  color:#2A1606;
+  font-family:var(--font-display);
+  font-size:15px;letter-spacing:.1em;
+  box-shadow:0 4px 16px rgba(245,166,35,.4);
+}
+#record-badge.show{display:block;animation:recPop .5s cubic-bezier(.22,1.6,.36,1)}
+@keyframes recPop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+.stats{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:12px;margin-top:6px;
+}
+.stat{
+  background:rgba(255,222,175,.05);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:14px 8px 12px;
+}
+.stat .v{font-family:var(--font-num);font-size:30px;font-weight:800;color:var(--amber);font-variant-numeric:tabular-nums}
+.stat .l{font-size:12px;color:var(--muted);margin-top:2px;letter-spacing:.1em}
+.stat.hl .v{color:var(--green)}
+
+/* ===== 键盘提示区 ===== */
+#kbd-wrap{
+  padding:8px 10px 4px;
+  background:linear-gradient(180deg, rgba(255,222,175,.05), rgba(255,222,175,.015));
+  border:1px solid var(--line);
+  border-radius:14px;
+}
+#kbd-info{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11.5px;color:var(--muted);
+  padding:0 6px 6px;
+  letter-spacing:.05em;
+}
+#kbd-info .kbd-legend{display:flex;gap:14px;align-items:center}
+.legend-dot{display:inline-flex;align-items:center;gap:5px}
+.legend-dot i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.legend-dot i.g{background:var(--green);box-shadow:0 0 6px rgba(140,224,106,.6)}
+.legend-dot i.r{background:var(--red);box-shadow:0 0 6px rgba(255,90,78,.6)}
+#kbd{
+  display:flex;flex-direction:column;gap:6px;
+  align-items:center;
+  padding-bottom:4px;
+}
+.kbd-row{display:flex;gap:6px}
+.kbd-row.r2{margin-left:20px}
+.kbd-row.r3{margin-left:38px}
+.key{
+  width:clamp(24px,3.8vw,42px);
+  height:clamp(27px,4.1vw,46px);
+  border-radius:8px;
+  display:grid;place-items:center;
+  font-family:var(--font-num);
+  font-weight:800;
+  font-size:clamp(12px,1.7vw,17px);
+  color:#C4B092;
+  background:linear-gradient(180deg,#3A2A1A,#2A1C0F);
+  border:1px solid rgba(255,222,175,.14);
+  border-bottom:3px solid rgba(0,0,0,.5);
+  box-shadow:inset 0 1px 0 rgba(255,222,175,.10);
+  position:relative;
+  transition:background .18s, border-color .18s, box-shadow .18s, color .18s, transform .1s;
+}
+.key[data-k="f"]::after,.key[data-k="j"]::after{
+  content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+  width:5px;height:3px;border-radius:2px;background:rgba(196,176,146,.55);
+}
+.key.active{
+  color:#B7F5A0;
+  background:linear-gradient(180deg,#2E5226,#203D1B);
+  border-color:#6BC24B;
+  box-shadow:0 0 12px rgba(140,224,106,.5), inset 0 1px 0 rgba(140,224,106,.3);
+}
+.key.bomb{
+  color:#FFB3A8;
+  background:linear-gradient(180deg,#4A1714,#2E0D0B);
+  border-color:#E0483C;
+  box-shadow:0 0 12px rgba(255,90,78,.55), inset 0 1px 0 rgba(255,90,78,.25);
+  animation:bombPulse 1s ease-in-out infinite;
+}
+@keyframes bombPulse{0%,100%{box-shadow:0 0 7px rgba(255,90,78,.4), inset 0 1px 0 rgba(255,90,78,.2)}50%{box-shadow:0 0 16px rgba(255,90,78,.75), inset 0 1px 0 rgba(255,90,78,.3)}}
+.key.flash{
+  color:#fff;
+  background:linear-gradient(180deg,#8C2A1E,#5E1810);
+  border-color:#FF7A6B;
+  box-shadow:0 0 16px rgba(255,90,78,.85);
+  transform:translateY(2px);
+}
+.key.pressed{
+  color:#FFE9B0;
+  background:linear-gradient(180deg,#7A5C1C,#57400F);
+  border-color:#FFC857;
+  box-shadow:0 0 14px rgba(255,200,87,.65);
+  transform:translateY(2px);
+}
+
+/* ===== 响应式 ===== */
+@media (max-width:760px){
+  #app{padding:8px 10px 10px;gap:8px}
+  #hud-title{font-size:17px}
+  .hud-value{font-size:20px}
+  #hud .lvl .hud-value{font-size:18px}
+  .kbd-row.r2{margin-left:12px}
+  .kbd-row.r3{margin-left:24px}
+  .panel{padding:22px 20px 18px}
+  .panel h1{font-size:34px}
+  .big-btn{padding:13px 38px;font-size:19px;margin-top:20px}
+}
+@media (max-width:460px){
+  #hud-title{display:none}
+  .key{width:clamp(21px,5.4vw,30px);height:clamp(24px,6vw,34px);font-size:clamp(10px,2.4vw,13px)}
+  .kbd-row{gap:4px}
+  #kbd-wrap{padding:6px 6px 3px}
+  .kbd-row.r2{margin-left:8px}
+  .kbd-row.r3{margin-left:16px}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== 顶栏 ===== -->
+  <header id="hud">
+    <div class="hud-group">
+      <div class="hud-item">
+        <span class="hud-label">分数</span>
+        <span class="hud-value" id="score">0</span>
+      </div>
+      <div class="hud-item stage">
+        <span class="hud-label">关卡</span>
+        <span class="hud-value" id="stage-shown">1</span>
+      </div>
+      <div class="hud-item lvl">
+        <span class="hud-label">等级</span>
+        <span class="hud-value" id="level">1</span>
+      </div>
+    </div>
+    <div id="hud-title">键盘<b>水果</b>忍者</div>
+    <div class="hud-actions">
+      <div id="lives" aria-label="剩余生命"></div>
+      <button class="icon-btn" id="btn-pause" aria-label="暂停">
+        <svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.6"/><rect x="14" y="4" width="5" height="16" rx="1.6"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-mute" aria-label="静音" aria-pressed="false">
+        <svg viewBox="0 0 24 24" id="mute-icon"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="mute-wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="mute-wave" d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== 舞台 ===== -->
+  <main id="stage">
+    <canvas id="game"></canvas>
+    <div id="hint">按水果身上的字母键，把它切开！</div>
+
+    <!-- 开始 -->
+    <div class="overlay" id="screen-start">
+      <div class="panel">
+        <h1>键盘<b class="grn">水果</b>忍者</h1>
+        <p class="sub">切开水果 · 记住键位 · 越切越快</p>
+        <div class="divider"></div>
+        <div class="rules">
+          <div class="rule"><span class="dot g"></span><div>水果落下来，按下它身上<b>字母</b>对应的<b class="grn">键盘键</b>，把它一刀切开；连切有连击加分。</div></div>
+          <div class="rule"><span class="dot r"></span><div>黑色<b>炸弹</b>也带字母——千万别按！按到它的键会爆炸，<b class="red">失去 1 条命</b>。</div></div>
+          <div class="rule"><span class="dot o"></span><div>漏掉水果或按错键都会扣命；共 <b>3 条命</b>，等级越高水果掉得越快。</div></div>
+          <div class="rule"><span class="dot g"></span><div>下方键盘图实时提示：<b class="grn">绿色=该按</b>，<b class="red">红色=别按</b>。看键盘找键，越玩越熟。</div></div>
+        </div>
+        <div class="tips">
+          <b>键盘小贴士：</b>F 和 J 键上有凸点，是双手食指的定位点；打完一下，手指回到基准键位 <b>A S D F · J K L ;</b>，眼睛不用看键盘也能飞。
+        </div>
+        <div class="stage-pick">
+          <p class="stage-label">选择关卡 · 下降速度不同</p>
+          <div class="stage-cards" id="stage-cards">
+            <button class="stage-card" data-stage="1"><span class="sc-name">第 1 关</span><span class="sc-sub">入门 · 慢慢来</span></button>
+            <button class="stage-card" data-stage="2"><span class="sc-name">第 2 关</span><span class="sc-sub">进阶 · 标准</span></button>
+            <button class="stage-card" data-stage="3"><span class="sc-name">第 3 关</span><span class="sc-sub">高手 · 手速</span></button>
+          </div>
+        </div>
+        <button class="big-btn" id="btn-start">开始游戏</button>
+        <p class="key-hint-line">按 <kbd>Enter</kbd> 开始 · <kbd>Esc</kbd> 暂停</p>
+        <p class="touch-note">本游戏需要实体键盘，建议在电脑上游玩</p>
+      </div>
+    </div>
+
+    <!-- 暂停 -->
+    <div class="overlay hidden" id="screen-pause">
+      <div class="panel">
+        <h1>已暂停</h1>
+        <p class="sub" style="margin-top:8px">休息一下，手指回到基准键位</p>
+        <div class="btn-row">
+          <button class="big-btn" id="btn-resume">继续</button>
+          <button class="big-btn ghost" id="btn-restart-pause">重新开始</button>
+          <button class="big-btn ghost" id="btn-menu-pause">返回菜单</button>
+        </div>
+        <p class="key-hint-line">按 <kbd>Esc</kbd> 也可继续</p>
+      </div>
+    </div>
+
+    <!-- 结束 -->
+    <div class="overlay hidden" id="screen-over">
+      <div class="panel">
+        <h1>游戏结束</h1>
+        <div id="record-badge">新纪录！</div>
+        <div class="stats">
+          <div class="stat"><div class="v" id="st-score">0</div><div class="l">本局得分</div></div>
+          <div class="stat hl"><div class="v" id="st-best">0</div><div class="l">最高纪录</div></div>
+          <div class="stat"><div class="v" id="st-slashed">0</div><div class="l">切开水果</div></div>
+          <div class="stat"><div class="v" id="st-combo">0</div><div class="l">最高连击</div></div>
+          <div class="stat"><div class="v" id="st-acc">0%</div><div class="l">按键命中率</div></div>
+          <div class="stat"><div class="v" id="st-level">1</div><div class="l">到达等级</div></div>
+        </div>
+        <div class="btn-row">
+          <button class="big-btn" id="btn-again">再来一局</button>
+          <button class="big-btn ghost" id="btn-menu-over">返回菜单</button>
+        </div>
+        <p class="key-hint-line">按 <kbd>Enter</kbd> 再来一局</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== 键盘提示区 ===== -->
+  <footer id="kbd-wrap">
+    <div id="kbd-info">
+      <span>实时键位提示</span>
+      <span class="kbd-legend">
+        <span class="legend-dot"><i class="g"></i>该按</span>
+        <span class="legend-dot"><i class="r"></i>炸弹别按</span>
+      </span>
+    </div>
+    <div id="kbd"></div>
+  </footer>
+
+</div>
+
+<script>
+'use strict';
+/* ============================================================
+   键盘水果忍者 —— 打水果 · 练键盘
+   ============================================================ */
+
+/* ---------- 工具 ---------- */
+const $ = id => document.getElementById(id);
+const rand = (a,b)=>a+Math.random()*(b-a);
+const randInt = (a,b)=>Math.floor(rand(a,b+1));
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const easeOutBack = t=>{const c=1.70158;return 1+ (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2);};
+
+/* ---------- 画布 ---------- */
+const canvas=$('game'), ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){
+  const rect=canvas.getBoundingClientRect();
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=rect.width; H=rect.height;
+  canvas.width=Math.round(W*DPR);
+  canvas.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize',resize);
+
+/* ---------- 音频（Web Audio，需用户手势触发） ---------- */
+let AC=null, master=null, muted=(localStorage.getItem('fnMuted')==='1');
+function ensureAudio(){
+  if(!AC){
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain();
+    master.gain.value=0.4;
+    master.connect(AC.destination);
+  }
+  if(AC.state==='suspended') AC.resume();
+}
+function tone(freq,dur,o={},delay=0){
+  if(muted||!AC) return;
+  const t=AC.currentTime+delay;
+  const osc=AC.createOscillator(), g=AC.createGain();
+  osc.type=o.type||'sine';
+  osc.frequency.setValueAtTime(freq,t);
+  if(o.fEnd) osc.frequency.exponentialRampToValueAtTime(Math.max(o.fEnd,1),t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(o.vol??0.32,t+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  osc.connect(g); g.connect(master);
+  osc.start(t); osc.stop(t+dur+0.03);
+}
+function noiseBurst(dur,freq,o={},delay=0){
+  if(muted||!AC) return;
+  const t=AC.currentTime+delay;
+  const len=Math.max(1,Math.floor(AC.sampleRate*dur));
+  const buf=AC.createBuffer(1,len,AC.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=AC.createBufferSource(); src.buffer=buf;
+  const f=AC.createBiquadFilter();
+  f.type=o.filter||'bandpass';
+  f.frequency.setValueAtTime(freq,t);
+  if(o.fEnd) f.frequency.exponentialRampToValueAtTime(Math.max(o.fEnd,20),t+dur);
+  f.Q.value=o.q??1.1;
+  const g=AC.createGain();
+  g.gain.setValueAtTime(o.vol??0.28,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start(t); src.stop(t+dur+0.03);
+}
+const SFX={
+  slash(){ noiseBurst(0.14,900,{fEnd:240,vol:0.22}); tone(460,0.07,{fEnd:740,type:'triangle',vol:0.26}); },
+  gold(){ tone(660,0.09,{type:'triangle',vol:0.3}); tone(990,0.11,{type:'triangle',vol:0.3},0.07); },
+  bomb(){ noiseBurst(0.45,170,{filter:'lowpass',fEnd:55,vol:0.5}); tone(120,0.4,{type:'sine',fEnd:45,vol:0.4}); },
+  miss(){ tone(170,0.28,{type:'triangle',fEnd:85,vol:0.32}); },
+  wrong(){ tone(210,0.08,{type:'square',vol:0.09}); },
+  level(){ tone(660,0.1,{type:'triangle',vol:0.3}); tone(880,0.13,{type:'triangle',vol:0.3},0.1); },
+  over(){ tone(520,0.14,{type:'triangle',vol:0.28}); tone(392,0.14,{type:'triangle',vol:0.26},0.16); tone(262,0.34,{type:'triangle',vol:0.26},0.32); },
+  ui(){ tone(560,0.05,{type:'triangle',vol:0.14}); }
+};
+function setMuted(m){
+  muted=m;
+  localStorage.setItem('fnMuted',m?'1':'0');
+  const b=$('btn-mute');
+  b.setAttribute('aria-pressed',m?'true':'false');
+  document.querySelectorAll('.mute-wave').forEach(p=>p.style.display=m?'none':'');
+}
+$('btn-mute').addEventListener('click',()=>{ ensureAudio(); setMuted(!muted); SFX.ui(); });
+
+/* ---------- 数据与状态 ---------- */
+const FRUITS={
+  watermelon:{name:'西瓜',rind:'#3E9B4F',rindDark:'#2C7A3A',flesh:'#F0505E',fleshDark:'#D93A4A',seed:'#2B2B2B'},
+  orange:{name:'橙子',skin:'#F59B3A',skinDark:'#DF7F1F',flesh:'#FFB85C',leaf:'#4CAF50'},
+  lemon:{name:'柠檬',skin:'#F7D94C',skinDark:'#E0BC2B',flesh:'#FBE98A',leaf:'#66BB6A'},
+  apple:{name:'苹果',skin:'#E84A4A',skinDark:'#C23434',flesh:'#F5E6C8',stem:'#6D4C2F',leaf:'#4CAF50'},
+  kiwi:{name:'猕猴桃',skin:'#8D6E4A',flesh:'#8BC34A',center:'#F1F8E9',seed:'#2F2F2F'},
+  strawberry:{name:'草莓',skin:'#F2424B',skinDark:'#D92F38',flesh:'#FF7A80',leaf:'#43A047',seed:'#FFE082'},
+  grape:{name:'葡萄',skin:'#8E5BD8',skinDark:'#7346BF',flesh:'#B58FE8',leaf:'#4CAF50'},
+  peach:{name:'桃子',skin:'#FFB08A',skinDark:'#F0976C',flesh:'#FFD9C0',leaf:'#5CB85C'}
+};
+const TYPES=Object.keys(FRUITS);
+const BOMB={body:'#3A3A40',bodyDark:'#1E1E24',fuse:'#C9A063',spike:'#52525C'};
+const GOLD={skin:'#FFD54A',skinDark:'#F2B705'};
+
+// 三档关卡：下降速度 / 等级加速 / 炸弹概率 / 生成节奏各不相同
+const STAGES=[
+  {key:1,name:'第 1 关',vy:[52,70],acc:0.10,bomb:0.10,spawn:1.45},
+  {key:2,name:'第 2 关',vy:[72,92],acc:0.17,bomb:0.15,spawn:1.25},
+  {key:3,name:'第 3 关',vy:[95,120],acc:0.24,bomb:0.20,spawn:1.05}
+];
+let stageKey=+(localStorage.getItem('fnStage')||1);
+if(!STAGES.some(s=>s.key===stageKey)) stageKey=1;
+function getStage(){ return STAGES.find(s=>s.key===stageKey); }
+
+const G={ // 游戏状态
+  mode:'menu',           // menu | play | pause | over
+  score:0, level:1, lives:3,
+  combo:0, comboTimer:0, maxCombo:0,
+  slashed:0, presses:0,
+  best:+(localStorage.getItem('fnBest')||0),
+  time:0, spawnTimer:1.0,
+  redFlash:0, shake:0
+};
+const fruits=[], particles=[], halves=[], floaters=[], usedLetters=new Set();
+const KB=[]; // 键盘键 DOM
+let lastKbSig='';
+const kbFlashTimers={};
+
+/* ---------- 生命图标 ---------- */
+const HEART_SVG='<svg viewBox="0 0 24 24" fill="#FF5A4E"><path d="M12 21s-7.5-4.7-9.6-9.1C.6 8 2.6 4.6 6 4.6c2.3 0 3.8 1.4 6 3.4 2.2-2 3.7-3.4 6-3.4 3.4 0 5.4 3.4 3.6 7.3C19.5 16.3 12 21 12 21z"/></svg>';
+function renderLives(){
+  const el=$('lives');
+  el.innerHTML='';
+  for(let i=0;i<3;i++){
+    const d=document.createElement('span');
+    d.innerHTML=HEART_SVG;
+    if(i>=G.lives) d.classList.add('lost');
+    el.appendChild(d);
+  }
+}
+
+/* ---------- 键盘提示图 ---------- */
+function buildKeyboard(){
+  const rows=['qwertyuiop','asdfghjkl','zxcvbnm'];
+  const el=$('kbd');
+  el.innerHTML='';
+  rows.forEach((row,ri)=>{
+    const r=document.createElement('div');
+    r.className='kbd-row r'+(ri+1);
+    [...row].forEach(ch=>{
+      const k=document.createElement('div');
+      k.className='key';
+      k.dataset.k=ch;
+      k.textContent=ch.toUpperCase();
+      r.appendChild(k);
+      KB.push(k);
+    });
+    el.appendChild(r);
+  });
+}
+function syncKeyboard(){
+  const map={};
+  for(const f of fruits){
+    const st=(f.kind==='bomb')?'bomb':'active';
+    map[f.letter]=st;
+  }
+  let sig='';
+  const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for(const ch of letters) sig+=(map[ch]?map[ch][0]:'.');
+  if(sig===lastKbSig) return;
+  lastKbSig=sig;
+  for(const k of KB){
+    const ch=k.dataset.k.toUpperCase();
+    k.classList.remove('active','bomb');
+    if(map[ch]) k.classList.add(map[ch]);
+  }
+}
+function flashKey(ch,cls){
+  const k=KB.find(x=>x.dataset.k===ch.toLowerCase());
+  if(!k) return;
+  k.classList.remove('flash','pressed');
+  void k.offsetWidth;
+  k.classList.add(cls);
+  if(kbFlashTimers[ch]) clearTimeout(kbFlashTimers[ch]);
+  kbFlashTimers[ch]=setTimeout(()=>k.classList.remove('flash','pressed'),200);
+}
+
+/* ---------- 水果绘制 ---------- */
+function drawLetter(ch,r,color,offY,scale){
+  if(!ch) return;
+  const size=Math.round(r*0.92*(scale||1));
+  const y=(offY||0)+r*0.03;
+  ctx.save();
+  ctx.font=`800 ${size}px 'Baloo 2','Noto Sans SC',sans-serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(26,16,8,0.85)';
+  ctx.lineWidth=size*0.24;
+  ctx.strokeText(ch,0,y);
+  ctx.fillStyle=color||'#FFF8EC';
+  ctx.fillText(ch,0,y);
+  ctx.restore();
+}
+function shadeGlow(rad,inner,outer,alpha){
+  const g=ctx.createRadialGradient(-rad*0.35,-rad*0.35,rad*0.1,0,0,rad*1.15);
+  g.addColorStop(0,inner);
+  g.addColorStop(1,outer);
+  ctx.fillStyle=g;
+  ctx.globalAlpha=alpha;
+}
+function drawFruitShape(f){
+  const r=f.r;
+  ctx.save();
+  ctx.translate(f.x,f.y);
+  ctx.rotate(f.rot);
+  const pop=Math.min(1,(G.time-f.spawnT)*3.5);
+  const sc=easeOutBack(pop);
+  ctx.scale(sc,sc);
+  switch(f.type){
+    case 'watermelon':{
+      // 半圆西瓜，切口朝下
+      ctx.beginPath(); ctx.arc(0,0,r,-Math.PI,0); ctx.closePath();
+      const g=ctx.createLinearGradient(0,-r,0,r);
+      g.addColorStop(0,FRUITS.watermelon.flesh); g.addColorStop(1,FRUITS.watermelon.fleshDark);
+      ctx.fillStyle=g; ctx.fill();
+      ctx.beginPath(); ctx.arc(0,0,r,-Math.PI,0);
+      ctx.strokeStyle=FRUITS.watermelon.rind; ctx.lineWidth=r*0.3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,0,r*0.66,-Math.PI,0);
+      ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=r*0.07; ctx.stroke();
+      ctx.fillStyle=FRUITS.watermelon.fleshDark;
+      ctx.fillRect(-r,-r*0.10,2*r,r*0.16);
+      ctx.fillStyle='#FDE7E8';
+      ctx.fillRect(-r,-r*0.03,2*r,r*0.07);
+      ctx.fillStyle=FRUITS.watermelon.seed;
+      [[-0.45,0.42,0.5],[0,0.5,1],[0.45,0.42,0.5]].forEach(s=>{
+        ctx.save(); ctx.translate(s[0]*r,s[1]*r); ctx.rotate(s[2]);
+        ctx.beginPath(); ctx.ellipse(0,0,r*0.09,r*0.15,0,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+      });
+      break;
+    }
+    case 'orange':{
+      const g=ctx.createRadialGradient(-r*0.35,-r*0.4,r*0.1,0,0,r*1.05);
+      g.addColorStop(0,'#FFC566'); g.addColorStop(1,FRUITS.orange.skinDark);
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(150,80,10,0.35)'; ctx.lineWidth=r*0.05; ctx.stroke();
+      ctx.fillStyle='rgba(150,80,10,0.28)';
+      [[-0.3,0.25,0.08],[0.32,-0.1,0.06],[-0.05,0.5,0.05]].forEach(d=>{
+        ctx.beginPath(); ctx.arc(d[0]*r,d[1]*r,d[2]*r,0,Math.PI*2); ctx.fill();
+      });
+      ctx.fillStyle=FRUITS.orange.leaf;
+      ctx.beginPath(); ctx.ellipse(0,-r*1.02,r*0.34,r*0.16,-0.5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.32)';
+      ctx.beginPath(); ctx.ellipse(-r*0.34,-r*0.42,r*0.3,r*0.16,-0.6,0,Math.PI*2); ctx.fill();
+      break;
+    }
+    case 'lemon':{
+      ctx.save(); ctx.scale(1.18,0.94);
+      const g=ctx.createRadialGradient(-r*0.3,-r*0.35,r*0.1,0,0,r);
+      g.addColorStop(0,'#FCF08F'); g.addColorStop(1,FRUITS.lemon.skinDark);
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(160,120,10,0.3)'; ctx.lineWidth=r*0.05; ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle=FRUITS.lemon.skinDark;
+      ctx.beginPath(); ctx.arc(-r*1.06,0,r*0.14,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(r*1.06,0,r*0.14,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=FRUITS.lemon.leaf;
+      ctx.beginPath(); ctx.ellipse(0,-r*0.98,r*0.3,r*0.14,-0.4,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.3)';
+      ctx.beginPath(); ctx.ellipse(-r*0.3,-r*0.38,r*0.26,r*0.13,-0.5,0,Math.PI*2); ctx.fill();
+      break;
+    }
+    case 'apple':{
+      const g=ctx.createRadialGradient(-r*0.35,-r*0.42,r*0.1,0,0,r*1.05);
+      g.addColorStop(0,'#FF6A6A'); g.addColorStop(0.7,FRUITS.apple.skin); g.addColorStop(1,FRUITS.apple.skinDark);
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0,r*0.45,r*0.72,0.15,Math.PI-0.15);
+      ctx.strokeStyle='rgba(120,20,20,0.35)'; ctx.lineWidth=r*0.12; ctx.stroke();
+      ctx.strokeStyle=FRUITS.apple.stem; ctx.lineWidth=r*0.11; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(-r*0.04,-r*0.85); ctx.lineTo(-r*0.18,-r*1.22); ctx.stroke();
+      ctx.fillStyle=FRUITS.apple.leaf;
+      ctx.beginPath(); ctx.ellipse(r*0.05,-r*1.24,r*0.34,r*0.15,0.7,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.34)';
+      ctx.beginPath(); ctx.ellipse(-r*0.36,-r*0.44,r*0.28,r*0.15,-0.55,0,Math.PI*2); ctx.fill();
+      break;
+    }
+    case 'kiwi':{
+      ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2);
+      ctx.fillStyle=FRUITS.kiwi.skin; ctx.fill();
+      ctx.strokeStyle='rgba(60,40,20,0.4)'; ctx.lineWidth=r*0.05; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,0,r*0.72,0,Math.PI*2);
+      ctx.fillStyle=FRUITS.kiwi.flesh; ctx.fill();
+      ctx.beginPath(); ctx.arc(0,0,r*0.26,0,Math.PI*2);
+      ctx.fillStyle=FRUITS.kiwi.center; ctx.fill();
+      ctx.fillStyle=FRUITS.kiwi.seed;
+      for(let i=0;i<10;i++){
+        const a=i/10*Math.PI*2+0.35;
+        ctx.beginPath(); ctx.arc(Math.cos(a)*r*0.5,Math.sin(a)*r*0.5,r*0.05,0,Math.PI*2); ctx.fill();
+      }
+      ctx.strokeStyle='rgba(120,180,60,0.8)'; ctx.lineWidth=r*0.03;
+      ctx.beginPath(); ctx.arc(0,0,r*0.72,0,Math.PI*2); ctx.stroke();
+      break;
+    }
+    case 'strawberry':{
+      ctx.beginPath();
+      ctx.moveTo(0,-r*0.98);
+      ctx.bezierCurveTo(r*1.18,-r*0.72,r*1.28,r*0.42,0,r);
+      ctx.bezierCurveTo(-r*1.28,r*0.42,-r*1.18,-r*0.72,0,-r*0.98);
+      ctx.closePath();
+      const g=ctx.createLinearGradient(0,-r,0,r);
+      g.addColorStop(0,FRUITS.strawberry.skin); g.addColorStop(1,FRUITS.strawberry.skinDark);
+      ctx.fillStyle=g; ctx.fill();
+      ctx.fillStyle=FRUITS.strawberry.seed;
+      [[-0.5,0.15],[0.5,0.15],[0,0.38],[-0.6,0.5],[0.6,0.5],[-0.25,0.66],[0.25,0.66],[0,0.85]].forEach(s=>{
+        ctx.save(); ctx.translate(s[0]*r*0.85,s[1]*r*0.85);
+        ctx.rotate(0.5); ctx.beginPath(); ctx.ellipse(0,0,r*0.06,r*0.1,0,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+      });
+      ctx.fillStyle=FRUITS.strawberry.leaf;
+      for(let i=0;i<5;i++){
+        const a=-Math.PI/2+i/4*Math.PI*0.9;
+        ctx.save(); ctx.translate(Math.cos(a)*r*0.5,-r*0.9+Math.sin(a)*r*0.34); ctx.rotate(a+Math.PI/2);
+        ctx.beginPath(); ctx.ellipse(0,0,r*0.3,r*0.12,0,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle='rgba(255,255,255,0.3)';
+      ctx.beginPath(); ctx.ellipse(-r*0.4,-r*0.35,r*0.24,r*0.13,-0.5,0,Math.PI*2); ctx.fill();
+      break;
+    }
+    case 'grape':{
+      const g=ctx.createRadialGradient(-r*0.35,-r*0.4,r*0.1,0,0,r);
+      g.addColorStop(0,'#A97BE8'); g.addColorStop(1,FRUITS.grape.skinDark);
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(50,20,90,0.4)'; ctx.lineWidth=r*0.05; ctx.stroke();
+      ctx.strokeStyle=FRUITS.grape.leaf? '#5B8C3C':'#5B8C3C'; ctx.lineWidth=r*0.1; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(0,-r*0.9); ctx.lineTo(r*0.08,-r*1.22); ctx.stroke();
+      ctx.fillStyle=FRUITS.grape.leaf;
+      ctx.beginPath(); ctx.ellipse(r*0.1,-r*1.24,r*0.3,r*0.13,0.6,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.35)';
+      ctx.beginPath(); ctx.ellipse(-r*0.34,-r*0.4,r*0.26,r*0.14,-0.55,0,Math.PI*2); ctx.fill();
+      break;
+    }
+    case 'peach':{
+      ctx.fillStyle=FRUITS.peach.skinDark;
+      ctx.beginPath(); ctx.arc(r*0.13,0,r,0,Math.PI*2); ctx.fill();
+      const g=ctx.createRadialGradient(-r*0.42,-r*0.4,r*0.1,0,0,r*1.02);
+      g.addColorStop(0,'#FFCDA8'); g.addColorStop(1,FRUITS.peach.skinDark);
+      ctx.fillStyle=g;
+      ctx.beginPath(); ctx.arc(-r*0.13,0,r,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(180,90,50,0.35)'; ctx.lineWidth=r*0.05;
+      ctx.beginPath(); ctx.moveTo(-r*0.05,-r*0.9); ctx.quadraticCurveTo(r*0.1,-r*0.1,r*0.05,r*0.95); ctx.stroke();
+      ctx.strokeStyle='#6D4C2F'; ctx.lineWidth=r*0.1; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(-r*0.15,-r*0.9); ctx.lineTo(-r*0.3,-r*1.2); ctx.stroke();
+      ctx.fillStyle=FRUITS.peach.leaf;
+      ctx.beginPath(); ctx.ellipse(-r*0.28,-r*1.22,r*0.32,r*0.14,0.7,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.32)';
+      ctx.beginPath(); ctx.ellipse(-r*0.44,-r*0.36,r*0.26,r*0.13,-0.55,0,Math.PI*2); ctx.fill();
+      break;
+    }
+    case 'star':{
+      const outer=r, inner=r*0.44;
+      ctx.beginPath();
+      for(let i=0;i<10;i++){
+        const rr=i%2===0?outer:inner;
+        const a=-Math.PI/2+i*Math.PI/5;
+        const px=Math.cos(a)*rr, py=Math.sin(a)*rr;
+        i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+      }
+      ctx.closePath();
+      const g=ctx.createRadialGradient(-r*0.3,-r*0.3,r*0.1,0,0,r);
+      g.addColorStop(0,'#FFF0A0'); g.addColorStop(1,GOLD.skinDark);
+      ctx.fillStyle=g; ctx.fill();
+      ctx.strokeStyle='rgba(150,105,10,0.5)'; ctx.lineWidth=r*0.07; ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.4)';
+      ctx.beginPath(); ctx.ellipse(-r*0.3,-r*0.36,r*0.22,r*0.11,-0.5,0,Math.PI*2); ctx.fill();
+      break;
+    }
+    case 'bomb':{
+      ctx.save();
+      const pulse=0.12+0.08*Math.sin(G.time*9);
+      ctx.beginPath(); ctx.arc(0,0,r*1.04,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(255,90,78,${pulse+0.3})`; ctx.lineWidth=r*0.07; ctx.stroke();
+      // 刺
+      ctx.fillStyle=BOMB.spike;
+      for(let i=0;i<6;i++){
+        const a=i/6*Math.PI*2+Math.PI/6;
+        ctx.save(); ctx.translate(Math.cos(a)*r*0.78,Math.sin(a)*r*0.78); ctx.rotate(a);
+        ctx.beginPath(); ctx.moveTo(-r*0.12,-r*0.26); ctx.lineTo(r*0.12,-r*0.26); ctx.lineTo(0,r*0.18); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      const g=ctx.createRadialGradient(-r*0.3,-r*0.35,r*0.1,0,0,r*1.05);
+      g.addColorStop(0,BOMB.body); g.addColorStop(1,BOMB.bodyDark);
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=r*0.05; ctx.stroke();
+      ctx.strokeStyle=BOMB.fuse; ctx.lineWidth=r*0.1; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(0,-r*0.92); ctx.quadraticCurveTo(r*0.25,-r*1.18,r*0.12,-r*1.34); ctx.stroke();
+      const sg=ctx.createRadialGradient(r*0.12,-r*1.38,r*0.04,r*0.12,-r*1.38,r*0.22);
+      sg.addColorStop(0,'#FFF3C4'); sg.addColorStop(0.4,'#FFC857'); sg.addColorStop(1,'rgba(255,200,87,0)');
+      ctx.fillStyle=sg;
+      ctx.beginPath(); ctx.arc(r*0.12,-r*1.38,r*0.22*(0.8+0.4*Math.sin(G.time*18)),0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      break;
+    }
+  }
+  // 字母画在水果身上：抵消水果自身旋转保持正立，方便一眼读键位
+  if(f.letter){
+    ctx.save();
+    ctx.rotate(-f.rot);
+    const isMelon=(f.type==='watermelon');
+    drawLetter(f.letter,r,f.kind==='bomb'?'#FFD9D2':null,isMelon?-r*0.40:0,isMelon?0.76:1);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function drawFruit(f){
+  ctx.save();
+  const bob=Math.sin(G.time*f.swayFreq+f.swayPhase)*f.swayAmp;
+  f.x=f.baseX+bob;
+  drawFruitShape(f);
+  ctx.restore();
+  if(f.kind==='gold'){
+    ctx.save();
+    ctx.globalAlpha=0.25+0.15*Math.sin(G.time*6);
+    const glow=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r*1.6);
+    glow.addColorStop(0,'rgba(255,213,74,0.9)'); glow.addColorStop(1,'rgba(255,213,74,0)');
+    ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(f.x,f.y,f.r*1.6,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* ---------- 生成 / 切割 / 特效 ---------- */
+function pickLetter(){
+  const used=new Set(usedLetters);
+  const pool=[];
+  for(let i=0;i<26;i++){
+    const ch=String.fromCharCode(65+i);
+    if(!used.has(ch)) pool.push(ch);
+  }
+  if(pool.length===0) return String.fromCharCode(65+randInt(0,25));
+  return pool[randInt(0,pool.length-1)];
+}
+function spawnFruit(){
+  if(fruits.length>=10) return;
+  const stg=getStage();
+  const roll=Math.random();
+  let kind='fruit';
+  const bombChance=Math.min(stg.bomb+G.level*0.012,0.26);
+  if(roll<bombChance) kind='bomb';
+  else if(roll<bombChance+0.045) kind='gold';
+  const letter=pickLetter();
+  usedLetters.add(letter);
+  const speedFactor=clamp(1+(G.level-1)*stg.acc,1,2.7);
+  const baseR=clamp(34+G.level*0.5,34,44);
+  let type='watermelon';
+  if(kind==='bomb') type='bomb';
+  else if(kind==='gold') type='star';
+  else type=TYPES[randInt(0,TYPES.length-1)];
+  fruits.push({
+    kind, type, letter,
+    baseX:rand(W*0.12,W*0.88),
+    x:0, y:-60,
+    vy:rand(stg.vy[0],stg.vy[1])*speedFactor*rand(0.88,1.12),
+    r:baseR*rand(0.9,1.1),
+    rot:rand(-0.14,0.14),
+    swayAmp:rand(18,46), swayFreq:rand(0.7,1.5), swayPhase:rand(0,Math.PI*2),
+    spawnT:G.time
+  });
+}
+function spawnAt(x,y){
+  // 供菜单氛围使用：无字母要求的装饰水果
+  if(fruits.length>=8) return;
+  const type=TYPES[randInt(0,TYPES.length-1)];
+  fruits.push({
+    kind:'fruit', type, letter:null,
+    baseX:x, x:x, y:y||-60,
+    vy:rand(40,62),
+    r:rand(30,44),
+    rot:rand(-0.2,0.2),
+    swayAmp:rand(14,40), swayFreq:rand(0.5,1.1), swayPhase:rand(0,Math.PI*2),
+    spawnT:G.time, decor:true
+  });
+}
+function addParticles(x,y,color,n,opt={}){
+  for(let i=0;i<n;i++){
+    const a=opt.dir!==undefined?opt.dir+rand(-0.7,0.7):rand(0,Math.PI*2);
+    const sp=opt.speed?rand(opt.speed[0],opt.speed[1]):rand(60,240);
+    particles.push({
+      x,y,
+      vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-(opt.up?opt.up:40),
+      life:rand(0.4,0.85), t:0,
+      size:rand(3,7)*(opt.size?opt.size:1),
+      color, grav:opt.grav!==undefined?opt.grav:520
+    });
+  }
+}
+function addFloater(x,y,text,color,size){
+  floaters.push({x,y,text,color,t:0,life:1,size:size||20,vy:-46});
+}
+function addHalves(f){
+  const pal=FRUITS[f.type]||FRUITS.watermelon;
+  for(const dir of [-1,1]){
+    halves.push({
+      x:f.x, y:f.y,
+      vx:dir*rand(120,220), vy:rand(-320,-200),
+      rot:f.rot, vrot:dir*rand(3,6),
+      r:f.r, dir,
+      rind:pal.rind||pal.skin||'#7A5A3A',
+      flesh:pal.flesh||pal.skin||'#F0505E'
+    });
+  }
+}
+function slashFruit(f){
+  const idx=fruits.indexOf(f);
+  if(idx<0) return;
+  fruits.splice(idx,1);
+  usedLetters.delete(f.letter);
+  G.combo++; G.comboTimer=2.2;
+  G.maxCombo=Math.max(G.maxCombo,G.combo);
+  const mult=Math.min(G.combo,9);
+  const gain=(f.kind==='gold'?50:10)*mult;
+  G.score+=gain;
+  $('score').textContent=G.score;
+  G.slashed++;
+  G.presses++;
+  addHalves(f);
+  const pal=FRUITS[f.type]||FRUITS.watermelon;
+  addParticles(f.x,f.y,pal.flesh||pal.skin||'#F0505E',12);
+  addFloater(f.x,f.y-10,'+'+gain,f.kind==='gold'?'#FFD54A':'#9BE97A',f.kind==='gold'?26:19);
+  if(mult>=2) addFloater(f.x,f.y+26,'连击 x'+mult,'#FFC857',14);
+  flashKey(f.letter,'pressed');
+  if(f.kind==='gold') SFX.gold(); else SFX.slash();
+  checkLevelUp();
+}
+function hitBomb(f){
+  const idx=fruits.indexOf(f);
+  if(idx<0) return;
+  fruits.splice(idx,1);
+  usedLetters.delete(f.letter);
+  G.presses++;
+  G.combo=0; G.comboTimer=0;
+  G.shake=Math.max(G.shake,14);
+  addParticles(f.x,f.y,'#FFC857',18,{speed:[120,360],grav:300,size:1.3});
+  addParticles(f.x,f.y,'#6B6B76',10,{speed:[60,180],grav:-40,size:1.2});
+  addParticles(f.x,f.y,'#FF6B3D',10,{speed:[180,420],grav:200,size:1});
+  addFloater(f.x,f.y-10,'-1 生命','#FF6B5E',22);
+  flashKey(f.letter,'flash');
+  loseLife();
+  SFX.bomb();
+}
+function wrongKey(letter){
+  G.presses++;
+  flashKey(letter,'flash');
+  SFX.wrong();
+}
+function missFruit(f){
+  const idx=fruits.indexOf(f);
+  if(idx<0) return;
+  fruits.splice(idx,1);
+  usedLetters.delete(f.letter);
+  G.combo=0; G.comboTimer=0;
+  if(f.kind==='bomb'){
+    // 炸弹落地爆炸：只有视觉惩罚
+    G.shake=Math.max(G.shake,8);
+    addParticles(f.x,H-8,'#FFC857',14,{speed:[100,300],grav:200,size:1.1});
+    addParticles(f.x,H-8,'#6B6B76',8,{speed:[50,160],grav:-40});
+    addFloater(f.x,H-70,'躲过炸弹！','#C9B79E',14);
+    SFX.miss();
+    return;
+  }
+  const pal=FRUITS[f.type]||FRUITS.watermelon;
+  addParticles(f.x,H-10,pal.flesh||pal.skin||'#F0505E',8,{speed:[40,120],grav:300});
+  G.redFlash=1;
+  G.shake=Math.max(G.shake,6);
+  addFloater(f.x,H-80,'漏了 -1 生命','#FF6B5E',18);
+  loseLife();
+  SFX.miss();
+}
+function loseLife(){
+  G.lives--;
+  renderLives();
+  if(G.lives<=0){
+    setTimeout(()=>gameOver(),450);
+  }
+}
+function checkLevelUp(){
+  if(G.slashed>=G.level*15){
+    G.level++;
+    addFloater(W/2,H*0.32,'LEVEL '+G.level,'#FFC857',34);
+    G.shake=Math.max(G.shake,5);
+    SFX.level();
+    $('level').textContent=G.level;
+  }
+}
+function gameOver(){
+  G.mode='over';
+  SFX.over();
+  if(G.score>G.best){
+    G.best=G.score;
+    localStorage.setItem('fnBest',G.best);
+    $('record-badge').classList.add('show');
+  }else{
+    $('record-badge').classList.remove('show');
+  }
+  $('st-score').textContent=G.score;
+  $('st-best').textContent=G.best;
+  $('st-slashed').textContent=G.slashed;
+  $('st-combo').textContent=G.maxCombo;
+  $('st-acc').textContent=Math.round(G.presses?G.slashed/G.presses*100:0)+'%';
+  $('st-level').textContent=G.level;
+  $('screen-over').classList.remove('hidden');
+  lastKbSig='';
+  syncKeyboard();
+}
+
+/* ---------- 更新 ---------- */
+function update(dt){
+  G.time+=dt;
+  // 减速闪光与震动
+  G.redFlash=Math.max(0,G.redFlash-dt*1.6);
+  G.shake=Math.max(0,G.shake-dt*26);
+  // 连击计时
+  if(G.comboTimer>0){
+    G.comboTimer-=dt;
+    if(G.comboTimer<=0) G.combo=0;
+  }
+  if(G.mode==='menu'){
+    if(fruits.length<6 && Math.random()<dt*0.5) spawnAt(rand(W*0.12,W*0.88));
+  }else if(G.mode==='play'){
+    G.spawnTimer-=dt;
+    if(G.spawnTimer<=0){
+      spawnFruit();
+      if(G.level>=5 && Math.random()<0.3) spawnFruit();
+      const stg=getStage();
+      G.spawnTimer=clamp(stg.spawn-(G.level-1)*0.08,0.5,stg.spawn)*rand(0.75,1.25);
+    }
+  }
+  // 水果移动
+  for(let i=fruits.length-1;i>=0;i--){
+    const f=fruits[i];
+    f.y+=f.vy*dt;
+    f.rot+=Math.sin(G.time*1.3+f.swayPhase)*0.5*dt;
+    if(G.mode==='menu'){
+      if(f.y>H+f.r*2){ fruits.splice(i,1); usedLetters.delete(f.letter); }
+    }else if(G.mode==='play'){
+      if(f.y>H+f.r*1.2){
+        missFruit(f);
+      }
+    }
+  }
+  // 粒子
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.t+=dt;
+    if(p.t>=p.life){ particles.splice(i,1); continue; }
+    p.vy+=p.grav*dt;
+    p.x+=p.vx*dt; p.y+=p.vy*dt;
+  }
+  // 两半
+  for(let i=halves.length-1;i>=0;i--){
+    const h=halves[i];
+    h.t=(h.t||0)+dt;
+    if(h.t>1.1){ halves.splice(i,1); continue; }
+    h.vy+=760*dt;
+    h.x+=h.vx*dt; h.y+=h.vy*dt;
+    h.rot+=h.vrot*dt;
+  }
+  // 飘字
+  for(let i=floaters.length-1;i>=0;i--){
+    const fl=floaters[i];
+    fl.t+=dt;
+    if(fl.t>=fl.life){ floaters.splice(i,1); continue; }
+    fl.y+=fl.vy*dt;
+  }
+}
+
+/* ---------- 渲染 ---------- */
+function drawBackground(){
+  const g=ctx.createRadialGradient(W/2,H*0.2,20,W/2,H*0.6,H*1.05);
+  g.addColorStop(0,'#2E2013');
+  g.addColorStop(1,'#221810');
+  ctx.fillStyle=g;
+  ctx.fillRect(0,0,W,H);
+  // 地板线
+  ctx.strokeStyle='rgba(255,222,175,0.10)';
+  ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0,H-1); ctx.lineTo(W,H-1); ctx.stroke();
+}
+function drawHalves(){
+  for(const h of halves){
+    const a=1-h.t/1.1;
+    ctx.save();
+    ctx.translate(h.x,h.y);
+    ctx.rotate(h.rot);
+    ctx.globalAlpha=Math.max(0,a);
+    ctx.fillStyle=h.flesh;
+    ctx.beginPath();
+    if(h.dir>0) ctx.arc(0,0,h.r,-Math.PI/2,Math.PI/2);
+    else ctx.arc(0,0,h.r,Math.PI/2,Math.PI*1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle=h.rind; ctx.lineWidth=h.r*0.18;
+    if(h.dir>0) ctx.beginPath(),ctx.arc(0,0,h.r,-Math.PI/2,Math.PI/2),ctx.stroke();
+    else ctx.beginPath(),ctx.arc(0,0,h.r,Math.PI/2,Math.PI*1.5),ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,0.75)'; ctx.lineWidth=2;
+    ctx.beginPath();
+    if(h.dir>0){ ctx.moveTo(0,-h.r); ctx.lineTo(0,h.r); }else{ ctx.moveTo(0,h.r); ctx.lineTo(0,-h.r); }
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+function drawParticles(){
+  for(const p of particles){
+    const a=1-p.t/p.life;
+    ctx.globalAlpha=Math.max(0,a);
+    ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.size*a,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function drawFloaters(){
+  for(const fl of floaters){
+    const k=Math.min(1,fl.t/0.25);
+    const scale=easeOutBack(k);
+    const a=fl.t>fl.life-0.35?(fl.life-fl.t)/0.35:1;
+    ctx.save();
+    ctx.translate(fl.x,fl.y);
+    ctx.scale(scale,scale);
+    ctx.globalAlpha=Math.max(0,a);
+    ctx.font=`800 ${fl.size}px 'Baloo 2','Noto Sans SC',sans-serif`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.lineJoin='round';
+    ctx.strokeStyle='rgba(26,16,8,0.7)'; ctx.lineWidth=fl.size*0.16;
+    ctx.strokeText(fl.text,0,0);
+    ctx.fillStyle=fl.color;
+    ctx.fillText(fl.text,0,0);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+}
+function drawComboBar(){
+  if(G.combo<2||G.mode!=='play') return;
+  const bw=170,bh=6;
+  const x=W/2-bw/2,y=18;
+  ctx.save();
+  ctx.fillStyle='rgba(20,12,6,0.6)';
+  ctx.beginPath(); ctx.roundRect(x,y,bw,bh,3); ctx.fill();
+  ctx.fillStyle='#FFC857';
+  ctx.beginPath(); ctx.roundRect(x,y,bw*clamp(G.comboTimer/2.2,0,1),bh,3); ctx.fill();
+  ctx.font=`800 17px 'Baloo 2',sans-serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#FFC857';
+  ctx.strokeStyle='rgba(26,16,8,0.7)'; ctx.lineWidth=4;
+  ctx.strokeText('COMBO x'+Math.min(G.combo,9),W/2,y-12);
+  ctx.fillText('COMBO x'+Math.min(G.combo,9),W/2,y-12);
+  ctx.restore();
+}
+function drawRedFlash(){
+  if(G.redFlash<=0) return;
+  const g=ctx.createRadialGradient(W/2,H/2,H*0.2,W/2,H/2,H*0.8);
+  g.addColorStop(0,'rgba(255,60,50,0)');
+  g.addColorStop(1,`rgba(255,60,50,${G.redFlash*0.4})`);
+  ctx.fillStyle=g;
+  ctx.fillRect(0,0,W,H);
+}
+function render(){
+  ctx.save();
+  if(G.shake>0){
+    ctx.translate(rand(-G.shake,G.shake)*0.5,rand(-G.shake,G.shake)*0.5);
+  }
+  drawBackground();
+  // 菜单时也绘制水果（装饰）
+  for(const f of fruits){
+    if(f.decor || G.mode==='play' || G.mode==='pause') drawFruit(f);
+  }
+  drawHalves();
+  drawParticles();
+  if(G.mode==='play'||G.mode==='pause') drawComboBar();
+  drawFloaters();
+  drawRedFlash();
+  ctx.restore();
+}
+
+/* ---------- 主循环 ---------- */
+let last=0;
+function loop(ts){
+  const dt=Math.min(0.05,(ts-last)/1000||0.016);
+  last=ts;
+  update(dt);
+  if(G.mode==='play'||G.mode==='menu'||G.mode==='pause') syncKeyboard();
+  render();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- 输入 ---------- */
+window.addEventListener('keydown',e=>{
+  if(e.code==='Escape'){
+    if(G.mode==='play'){ pauseGame(); }
+    else if(G.mode==='pause'){ resumeGame(); }
+    return;
+  }
+  if(G.mode==='menu' && (e.code==='Enter'||e.code==='NumpadEnter')){ startGame(); return; }
+  if(G.mode==='over' && (e.code==='Enter'||e.code==='NumpadEnter')){ startGame(); return; }
+  if(G.mode!=='play') return;
+  if(e.code.startsWith('Key')){
+    e.preventDefault();
+    if(e.repeat) return;
+    const letter=e.code.slice(3);
+    let target=null;
+    for(const f of fruits){
+      if(f.letter===letter){ target=f; break; }
+    }
+    if(target){
+      if(target.kind==='bomb') hitBomb(target);
+      else slashFruit(target);
+    }else{
+      wrongKey(letter);
+    }
+  }
+});
+
+/* ---------- 流程控制 ---------- */
+function resetGame(){
+  G.score=0; G.level=1; G.lives=3;
+  G.combo=0; G.comboTimer=0; G.maxCombo=0;
+  G.slashed=0; G.presses=0;
+  G.spawnTimer=1.0; G.redFlash=0; G.shake=0;
+  fruits.length=0; particles.length=0; halves.length=0; floaters.length=0;
+  usedLetters.clear();
+  lastKbSig='';
+  $('score').textContent=0;
+  $('level').textContent=1;
+  $('stage-shown').textContent=stageKey;
+  renderLives();
+}
+function startGame(){
+  ensureAudio();
+  resetGame();
+  G.mode='play';
+  $('screen-start').classList.add('hidden');
+  $('screen-over').classList.add('hidden');
+  $('screen-pause').classList.add('hidden');
+  const hint=$('hint');
+  hint.classList.remove('show');
+  void hint.offsetWidth;
+  hint.classList.add('show');
+  SFX.ui();
+}
+function pauseGame(){
+  G.mode='pause';
+  $('screen-pause').classList.remove('hidden');
+}
+function resumeGame(){
+  G.mode='play';
+  $('screen-pause').classList.add('hidden');
+  SFX.ui();
+}
+function goMenu(){
+  G.mode='menu';
+  fruits.length=0; particles.length=0; halves.length=0; floaters.length=0;
+  usedLetters.clear();
+  lastKbSig='';
+  $('screen-pause').classList.add('hidden');
+  $('screen-over').classList.add('hidden');
+  $('screen-start').classList.remove('hidden');
+}
+
+/* ---------- 按钮绑定 ---------- */
+function setStage(k){
+  stageKey=k;
+  localStorage.setItem('fnStage',k);
+  document.querySelectorAll('.stage-card').forEach(c=>c.classList.toggle('sel',+c.dataset.stage===k));
+  ensureAudio();
+  SFX.ui();
+}
+document.querySelectorAll('.stage-card').forEach(c=>{
+  c.addEventListener('click',()=>setStage(+c.dataset.stage));
+});
+$('btn-start').addEventListener('click',startGame);
+$('btn-again').addEventListener('click',startGame);
+$('btn-resume').addEventListener('click',resumeGame);
+$('btn-pause').addEventListener('click',()=>{ if(G.mode==='play') pauseGame(); });
+$('btn-restart-pause').addEventListener('click',startGame);
+$('btn-menu-pause').addEventListener('click',goMenu);
+$('btn-menu-over').addEventListener('click',goMenu);
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && G.mode==='play') pauseGame();
+});
+
+/* ---------- 启动 ---------- */
+buildKeyboard();
+resize();
+renderLives();
+setMuted(muted);
+setStage(stageKey);
+for(let i=0;i<5;i++) spawnAt(rand(W*0.12,W*0.88),rand(-H*0.4,0));
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

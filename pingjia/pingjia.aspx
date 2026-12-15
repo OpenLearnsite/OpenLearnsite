@@ -83,6 +83,7 @@ Inherits="pingjia_pingjia" %>
       />
       <br />
       <br />
+      <span style="color: red">总分计算：按「总分折算」按钮，评定计算：按「期末总评」按钮</span><br />
       <span style="font-size: 14px; font-weight: bold">总分折算设置</span
       >(各项权重,总和应为100%)<asp:Label
         ID="LabelWeightSum"
@@ -90,6 +91,9 @@ Inherits="pingjia_pingjia" %>
         ForeColor="Blue"
         Font-Bold="true"
       ></asp:Label
+      ><br />
+      <span style="color: #475569; font-size: 12px"
+        >说明：鼠标移到具体学生的「学分」或「总分」的单元格上，会显示该生的计算明细（鼠标变问号样式）。</span
       ><br />
       <table border="0" cellpadding="2" cellspacing="0" style="font-size: 9pt">
         <tr>
@@ -230,7 +234,7 @@ Inherits="pingjia_pingjia" %>
               Checked="true"
               AutoPostBack="True"
               OnCheckedChanged="Chk_CheckedChanged"
-            />&nbsp;&nbsp;
+            /><span style="display: inline-block; width: 36px"></span>
             <asp:DropDownList
               ID="DDLidle"
               runat="server"
@@ -257,7 +261,7 @@ Inherits="pingjia_pingjia" %>
               Checked="false"
               AutoPostBack="True"
               OnCheckedChanged="Chk_CheckedChanged"
-            />&nbsp;&nbsp;
+            /><span style="display: inline-block; width: 36px"></span>
             <asp:DropDownList
               ID="DDLattitude"
               runat="server"
@@ -284,7 +288,7 @@ Inherits="pingjia_pingjia" %>
               Checked="true"
               AutoPostBack="True"
               OnCheckedChanged="Chk_CheckedChanged"
-            />&nbsp;&nbsp;
+            /><span style="display: inline-block; width: 36px"></span>
             <asp:DropDownList
               ID="DDLsignin"
               runat="server"
@@ -311,7 +315,7 @@ Inherits="pingjia_pingjia" %>
               Checked="true"
               AutoPostBack="True"
               OnCheckedChanged="Chk_CheckedChanged"
-            />&nbsp;&nbsp;
+            /><span style="display: inline-block; width: 36px"></span>
             <asp:DropDownList
               ID="DDLtyper"
               runat="server"
@@ -338,7 +342,7 @@ Inherits="pingjia_pingjia" %>
               Checked="false"
               AutoPostBack="True"
               OnCheckedChanged="Chk_CheckedChanged"
-            />&nbsp;&nbsp;
+            /><span style="display: inline-block; width: 36px"></span>
             <asp:DropDownList
               ID="DDLgame"
               runat="server"
@@ -400,8 +404,9 @@ Inherits="pingjia_pingjia" %>
         <asp:BoundField DataField="Spscore" HeaderText="讨论" />
         <asp:BoundField DataField="Sgscore" HeaderText="小组" />
         <asp:BoundField DataField="Svscore" HeaderText="H5" />
-        <asp:BoundField DataField="Stxtform" HeaderText="表单" />
         <asp:BoundField DataField="Squiz" HeaderText="测验" />
+        <asp:BoundField DataField="Sdetect" HeaderText="检测" />
+        <asp:BoundField DataField="Stxtform" HeaderText="表单" />
         <asp:BoundField DataField="Slearnscore" HeaderText="阅读" />
         <asp:BoundField DataField="Speerevalscore" HeaderText="互评" />
         <asp:BoundField DataField="Swebstudy" HeaderText="网页" />
@@ -411,7 +416,6 @@ Inherits="pingjia_pingjia" %>
         <asp:BoundField DataField="Sfscore" HeaderText="英文" />
         <asp:BoundField DataField="Schinese" HeaderText="拼音" />
         <asp:BoundField DataField="Sgame" HeaderText="游戏" />
-        <asp:BoundField DataField="Sdetect" HeaderText="检测" />
         <asp:BoundField DataField="Sattitude" HeaderText="表现" />
         <asp:BoundField DataField="Ssignin" HeaderText="签到" />
         <asp:BoundField

@@ -1,0 +1,54 @@
+/* 打字中心三个管理页共用的表格模板（与 typeraloudcourse.aspx 一致） */
+.troc-wrap { padding: 18px 22px 40px; max-width: 1200px; margin: 0 auto; }
+.troc-head h1 { font-size: 20px; margin: 0 0 4px; color: #0f172a; }
+.troc-head p { margin: 0 0 14px; color: #64748b; font-size: 13px; line-height: 1.7; }
+.troc-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.troc-btn { display: inline-block; box-sizing: border-box; padding: 8px 16px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; font-size: 13px; font-weight: 600; line-height: 1.25; color: #334155; text-align: center; text-decoration: none; cursor: pointer; }
+.troc-btn:hover { background: #f8fafc; text-decoration: none; }
+.troc-btn.primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+.troc-btn.primary:hover { background: #4338ca; }
+.troc-btn:disabled { opacity: .5; cursor: not-allowed; }
+.troc-stat { font-size: 13px; color: #475569; font-weight: 600; }
+.troc-msg { font-size: 12.5px; color: #059669; }
+.troc-msg.err { color: #dc2626; }
+.troc-groups { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; padding: 8px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
+.troc-group { padding: 6px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; font-size: 12.5px; color: #64748b; cursor: pointer; }
+.troc-group:hover { background: #fff; border-color: #cbd5e1; }
+.troc-group.active { background: #4f46e5; border-color: #4f46e5; color: #fff; font-weight: 700; }
+.troc-levels { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.troc-level { padding: 7px 13px; border: 1px solid #e2e8f0; border-radius: 9px; background: #fff; font-size: 12.5px; color: #475569; cursor: pointer; }
+.troc-level.active { background: #eef2ff; border-color: #a5b4fc; color: #3730a3; font-weight: 700; }
+.troc-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 6px 14px 14px; overflow-x: auto; }
+.troc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.troc-table th { text-align: left; background: #f8fafc; color: #64748b; font-size: 12px; font-weight: 600; padding: 9px 8px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+.troc-table td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; color: #334155; vertical-align: middle; }
+.troc-table tr:hover td { background: #f8fafc; }
+.troc-table tr.dirty td { background: #fffbeb; }
+.troc-table a { color: #4338ca; text-decoration: none; }
+.troc-table a:hover { text-decoration: underline; }
+.troc-card .pagediv { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 12px 4px 2px; font-size: 12.5px; color: #64748b; }
+.troc-card .pagediv a { display: inline-block; padding: 4px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #475569; text-decoration: none; }
+.troc-card .pagediv a:hover { background: #eef2ff; border-color: #a5b4fc; color: #3730a3; }
+.troc-off td { color: #94a3b8; }
+.troc-chk { width: 15px; height: 15px; cursor: pointer; }
+.troc-no { font-family: Consolas, monospace; color: #64748b; white-space: nowrap; }
+.troc-title { width: 200px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 12.5px; color: #0f172a; }
+.troc-words-btn { display: inline-block; border: none; background: #eef2ff; color: #4338ca; border-radius: 7px; padding: 4px 10px; font-size: 12px; line-height: 1.2; text-decoration: none; cursor: pointer; font-weight: 600; }
+.troc-words-btn:hover { background: #e0e7ff; text-decoration: none; }
+.troc-mini { display: inline-block; border: none; background: transparent; color: #64748b; font-size: 12px; line-height: 1.2; text-decoration: none; cursor: pointer; padding: 3px 6px; }
+.troc-mini:hover { color: #dc2626; }
+.troc-words-row td { background: #f8fafc; padding: 8px; }
+.troc-words-box { width: 100%; min-width: 680px; min-height: 110px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; font-family: Consolas, monospace; color: #0f172a; box-sizing: border-box; resize: vertical; }
+.troc-words-ta { width: 100%; min-width: 680px; min-height: 110px; padding: 7px 9px; border: 1px solid #93c5fd; border-radius: 8px; font-size: 12.5px; font-family: Consolas, monospace; color: #0f172a; box-sizing: border-box; resize: vertical; background: #fff; }
+.troc-add { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; margin-top: 14px; }
+.troc-add h3 { margin: 0 0 10px; font-size: 14px; color: #0f172a; }
+.troc-add-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.troc-add-row label { font-size: 12.5px; color: #475569; font-weight: 600; }
+.troc-in { padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; color: #0f172a; }
+.troc-note { margin-top: 12px; font-size: 12px; color: #94a3b8; line-height: 1.8; }
+
+/* 打字模块顶部导航（各管理页共用，方便互相切换） */
+.troc-nav { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 14px; padding: 4px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; }
+.troc-nav a { padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; line-height: 1.25; color: #475569; text-decoration: none; white-space: nowrap; }
+.troc-nav a:hover { background: #fff; color: #1e293b; text-decoration: none; }
+.troc-nav a.active { background: #fff; color: #4338ca; box-shadow: 0 1px 2px rgba(15, 23, 42, .08); }

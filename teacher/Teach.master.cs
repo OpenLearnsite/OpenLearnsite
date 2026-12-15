@@ -27,8 +27,7 @@ public partial class Teach : System.Web.UI.MasterPage
         }
         LogoutBtn.Visible = (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null);
         
-        // 设置CSS和JS路径
-        css1.Text = string.Format("<link rel='stylesheet' type='text/css' href='{0}' />", ResolveUrl("~/css/theme/teacher/StyleSheet.css"));
+        // 设置CSS和JS路径（StyleSheet.css 已由母版页带版本号引入，这里不再重复）
         css2.Text = string.Format("<link rel='stylesheet' type='text/css' href='{0}' />", ResolveUrl("~/css/theme/teacher/course-workspace.css"));
         css3.Text = string.Format("<link rel='stylesheet' type='text/css' href='{0}' />", ResolveUrl("~/css/theme/teacher/course-content-add.css"));
         css4.Text = string.Format("<link rel='stylesheet' type='text/css' href='{0}' />", ResolveUrl("~/js/css/tailwind-utilities-2.2.19.min.css"));

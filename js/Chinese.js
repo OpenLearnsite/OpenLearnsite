@@ -17,9 +17,15 @@ var keycount = 0; //获取词语拼音时的击键次数，根据击键次数跟
 var pendingAdvance = false; // 输入正确但keycount不足时，允许回车补救
 
 $(document).ready(function () {
-    var nid = $('#ctl00_Cphs_Lbnid').text();
+    // ⚠️ 不能写死 #ctl00_Cphs_Lbnid：母版嵌套层级变了就取空，
+    // 会退化成 ChineseHandler 的「随机一条」，词库下拉形同虚设。按后缀取才稳。
+    var elNid = document.querySelector ? document.querySelector('[id$="Lbnid"]') : null;
+    var nid = elNid ? (elNid.textContent || elNid.innerText || '') : $('#ctl00_Cphs_Lbnid').text();
+    nid = $.trim(nid);
     GetWords(nid); //读取拼音词语
     $('#InputWord').focus();
+    $('#InputWord').on('compositionstart', function () { mirComposing = true; renderMirror(true); });
+    $('#InputWord').on('compositionend', function () { mirComposing = false; typingwords(); });
     $('#InputWord').keyup(function (e) {
         if (e.keyCode == 13) {
             var iword = $.trim($('#InputWord').val());
@@ -94,18 +100,56 @@ function GetWords(nid) {
                     $('#totalapples').html("");
                     currentwords = wordslist[pos];
                     showwords();
+                    // 恢复到上次打到的词（cookie 续打）时，本课进度条同步到该位置
+                    if (window.TC && window.TC.lesson) {
+                        try { window.TC.lesson(pos, wordscount); } catch (e) { }
+                    }
+                    // 服务端进度（换机器来的）优先：词表就绪后再接一次
+                    if (window.TC && window.TC.pendingSeek) {
+                        try { window.TC.pendingSeek(); } catch (e) { }
+                    }
                 }
             }
         }
     });
 }
 
+// 跳到本课的第 n 个词（服务端记的进度，用于跨机器续打；typecourse.js 调用）
+function seekWord(n) {
+    n = parseInt(n, 10);
+    if (isNaN(n) || n < 0 || n >= wordscount) { return; }
+    pos = n;
+    $('#InputWord').val('');
+    $('#InputMirror').html('');
+    currentwords = wordslist[pos];
+    showwords();
+    if (window.TC && window.TC.lesson) {
+        try { window.TC.lesson(pos, wordscount); } catch (e) { }
+    }
+}
+
 // 跳到下一个词语
 function advanceWord() {
+    if (mirAdvanceTimer) { clearTimeout(mirAdvanceTimer); mirAdvanceTimer = null; }
+    var doneword = currentwords;
     chinaright = parseInt(chinaright) + parseInt(currentwords.length);
     pos++;
+    // 本课逐词记账（typecourse.js：本课进度条 + 「我的进度」）
+    if (window.TC && window.TC.wordDone) {
+        try { window.TC.wordDone(doneword, pos, wordscount); } catch (e) { }
+    }
     $('#InputWord').val('');
+    $('#InputMirror').html('');
     if (pos >= wordscount) {
+        // 整课打完 → 本课通过、自动进下一课；没有下一课时照旧在本课循环
+        if (window.TC && window.TC.courseEnd) {
+            var moved = false;
+            try { moved = window.TC.courseEnd(); } catch (e) { moved = false; }
+            if (moved) {
+                try { $.cookie('reliveType' + nidsave + 'Cn', null); } catch (e) { } // 清掉续打位置
+                return;
+            }
+        }
         pos = 0;
     }
     currentwords = wordslist[pos];
@@ -118,7 +162,28 @@ function advanceWord() {
 }
 
 //输入词语响应
+var mirComposing = false; // 输入法组词中（拼音未上屏）
+var mirAdvanceTimer = null; // 输对后延时切词的定时器（0.5 秒，让学生看清结果）
+function renderMirror(pinyinMode) {
+    var iword = $.trim($('#InputWord').val());
+    var html = '';
+    for (var j = 0; j < iword.length; j++) {
+        var ch = iword.substr(j, 1);
+        if (pinyinMode || !/[\u4e00-\u9fff]/.test(ch)) {
+            // 拼音字母（未上屏）：灰色
+            html += '<span style="color:#94a3b8">' + ch + '</span>';
+        } else if (ch == currentwords.substr(j, 1)) {
+            html += '<span style="color:#16a34a">' + ch + '</span>';   // 对：绿
+        } else {
+            html += '<span style="color:#dc2626">' + ch + '</span>';   // 错：红
+        }
+    }
+    $('#InputMirror').html(html);
+}
+
+//输入词语响应
 function typingwords() {
+    if (mirComposing) { renderMirror(true); return; }   // 组词中不打断，只渲染
     var iword = $.trim($('#InputWord').val());
     var ln = iword.length;
     var crln = currentwords.length;
@@ -131,18 +196,26 @@ function typingwords() {
             if (chword == crword)
                 right++;
         }
+        // 输入与词语完全一致 → 先渲染结果（对绿错红），等 0.5 秒让学生看清再切下一个词。
+        // 原 keycount>right 门槛（防未用输入法）在真实输入法下统计不准（组词按键不触发
+        // 输入框 keyup），经常拦住已输对的词；粘贴/拖入已被页面禁用，故移除该门槛。
+        // mirAdvanceTimer 防止 keyup/compositionend 连续触发导致重复调度。
         if (right == crln) {
-            if (keycount > right) {
-                advanceWord();
-            }
-            else {
-                $('#InputWord').val("");
-                $('#msg').html("请重新输入词语！");
-                pendingAdvance = true;
-            }
             keycount = 0;
+            renderMirror(false);
+            showapple(); //显示苹果
+            if (!mirAdvanceTimer) {
+                mirAdvanceTimer = setTimeout(function () {
+                    mirAdvanceTimer = null;
+                    advanceWord();
+                }, 200);
+            }
+            return;
         }
+        renderMirror(false);
         showapple(); //显示苹果
+    } else {
+        renderMirror(false);
     }
 }
 

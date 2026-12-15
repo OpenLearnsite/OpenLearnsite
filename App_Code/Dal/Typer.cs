@@ -304,6 +304,58 @@ namespace LearnSite.DAL
 			return DbHelperSQL.RunProcedure("UP_GetRecordByPage",parameters,"ds");
 		}*/
 
+        /// <summary>
+        /// 全部打字级别
+        /// </summary>
+        public DataTable ShowAllLevels()
+        {
+            string mysql = "select Tllevel,Tltitle from TypeTyperLevel order by Tllevel";
+            return DbHelperSQL.Query(mysql).Tables[0];
+        }
+
+        /// <summary>
+        /// 按级别取打字文章：levels 形如 "5,6,13"，空或 "*" 表示全部
+        /// 排序按 级别 → 课号，页面可直接据此分组
+        /// </summary>
+        public DataTable ShowTidByLevels(string levels)
+        {
+            string mysql = "SELECT Tid,Ttitle,Tlevel,Tlesson FROM Typer";
+            levels = (levels == null ? "" : levels.Trim().Trim(','));
+            if (levels != "" && levels != "*")
+                mysql += " WHERE Tlevel in (" + levels + ")";
+            mysql += " ORDER BY Tlevel,Tlesson,Tid";
+            return DbHelperSQL.Query(mysql).Tables[0];
+        }
+
+        /// <summary>
+        /// 按级别随机取一篇（随机范文用）
+        /// </summary>
+        public LearnSite.Model.Typer GetModelRndByLevels(string levels)
+        {
+            StringBuilder strSql = new StringBuilder();
+            strSql.Append("SELECT  TOP 1 Tid,Ttype,Tuse,Ttitle,Tcontent FROM Typer ");
+            levels = (levels == null ? "" : levels.Trim().Trim(','));
+            if (levels != "" && levels != "*")
+                strSql.Append(" WHERE Tlevel in (" + levels + ")");
+            strSql.Append(" ORDER  BY NewID() ");
+
+            LearnSite.Model.Typer model = new LearnSite.Model.Typer();
+            DataSet ds = DbHelperSQL.Query(strSql.ToString());
+            if (ds.Tables[0].Rows.Count > 0)
+            {
+                DataRow row = ds.Tables[0].Rows[0];
+                if (row["Tid"].ToString() != "")
+                    model.Tid = int.Parse(row["Tid"].ToString());
+                if (row["Ttype"].ToString() != "")
+                    model.Ttype = int.Parse(row["Ttype"].ToString());
+                if (row["Tuse"].ToString() != "")
+                    model.Tuse = int.Parse(row["Tuse"].ToString());
+                model.Ttitle = row["Ttitle"].ToString();
+                model.Tcontent = row["Tcontent"].ToString();
+            }
+            return model;
+        }
+
 		#endregion  成员方法
 	}
 }

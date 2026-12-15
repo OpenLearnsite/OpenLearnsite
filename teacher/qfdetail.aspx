@@ -62,12 +62,27 @@
                 <asp:CheckBox ID="ChkShowName" runat="server" CssClass="qfd-missing-chk" Checked="true"
                     Text="显示姓名" AutoPostBack="true" OnCheckedChanged="ChkShowName_CheckedChanged"
                     ToolTip="勾选＝姓名下拉显示学生姓名；不勾选＝用作品1、作品2…代替，便于盲评" />
+                <span class="qfd-pick">
+                    <asp:CheckBox ID="ChkShowSnum" runat="server" CssClass="qfd-missing-chk" Checked="true"
+                        Text="显示学号" AutoPostBack="true" OnCheckedChanged="ChkShowSnum_CheckedChanged"
+                        ToolTip="勾选＝显示学号下拉；不勾选＝隐藏学号下拉，便于盲评" />
+                </span>
+                <span class="qfd-pick">排序
+                    <asp:DropDownList ID="DDLSort" runat="server" CssClass="qfd-select qfd-select--sm" AutoPostBack="true"
+                        OnSelectedIndexChanged="DDLSort_SelectedIndexChanged" ToolTip="决定学号 / 姓名下拉里学生的排列顺序">
+                        <asp:ListItem Value="0" Text="时间排序" />
+                        <asp:ListItem Value="1" Text="学号排序" Selected="true" />
+                        <asp:ListItem Value="2" Text="IP排序" />
+                        <asp:ListItem Value="3" Text="小组排序" />
+                        <asp:ListItem Value="4" Text="机号排序" />
+                    </asp:DropDownList>
+                </span>
                 <span class="qfd-br"></span>
                 <span class="qfd-sp"></span>
                 <span class="qfd-pick">班级
                     <asp:DropDownList ID="DDLClass" runat="server" CssClass="qfd-select qfd-select--sm" AutoPostBack="true" />
                 </span>
-                <span class="qfd-pick">学号
+                <span id="SpanSnum" runat="server" class="qfd-pick">学号
                     <asp:DropDownList ID="DDLSnum" runat="server" CssClass="qfd-select qfd-select--sm" AutoPostBack="true" />
                 </span>
                 <span class="qfd-pick">姓名

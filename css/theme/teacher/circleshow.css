@@ -54,6 +54,24 @@ body.circle-page {
             justify-content: space-between;
         }
 
+        /* 评分等级 G/A/B/C/D/E/O：强制排在同一行，不随筛选栏换行 */
+        .circle-scorelist {
+            display: inline-flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            width: auto;
+            white-space: nowrap;
+        }
+
+        .circle-scorelist input[type="radio"] {
+            margin: 0 0.2rem 0 0;
+        }
+
+        .circle-scorelist label {
+            margin-right: 0.85rem;
+            cursor: pointer;
+        }
+
         .circle-btn {
             display: inline-flex;
             align-items: center;
@@ -106,6 +124,32 @@ body.circle-page {
 
         .circle-input {
             min-width: 220px;
+        }
+
+        .circle-toolbar-right {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+            margin-left: auto;
+        }
+
+        .circle-sort {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.9rem;
+            color: #334155;
+            white-space: nowrap;
+        }
+
+        .circle-show-name {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.9rem;
+            color: #334155;
+            white-space: nowrap;
         }
 
         .circle-student-name {

@@ -30,8 +30,26 @@
                     <asp:Button ID="ImgBtnright" runat="server" Text="下一项" OnClick="ImgBtnright_Click" CssClass="circle-btn circle-btn--ghost" />
                     <asp:Label ID="Labelnum" runat="server" Font-Names="Arial" Font-Size="9pt"></asp:Label>
                 </div>
-                <div id="stuname" class="circle-student-name">
-                    <asp:Label ID="Labelname" runat="server"></asp:Label>
+                <div class="circle-toolbar-right">
+                    <div id="stuname" class="circle-student-name">
+                        <asp:Label ID="Labelname" runat="server"></asp:Label>
+                    </div>
+                    <div class="circle-show-name">
+                        <asp:CheckBox ID="ChkShowName" runat="server" Checked="true" Text="显示姓名" AutoPostBack="True"
+                            oncheckedchanged="ChkShowName_CheckedChanged"
+                            ToolTip="勾选＝姓名下拉显示学生姓名；不勾选＝用作品1、作品2…代替，便于盲评" />
+                    </div>
+                    <div class="circle-sort">
+                        <span>姓名排序：</span>
+                        <asp:DropDownList ID="DDLsort" runat="server" AutoPostBack="True" CssClass="circle-select" onselectedindexchanged="DDLsort_SelectedIndexChanged">
+                            <asp:ListItem Value="0" Selected="True">时间排序</asp:ListItem>
+                            <asp:ListItem Value="1">学号排序</asp:ListItem>
+                            <asp:ListItem Value="2">IP 排序</asp:ListItem>
+                            <asp:ListItem Value="3">小组排序</asp:ListItem>
+                            <asp:ListItem Value="4">投票排序</asp:ListItem>
+                            <asp:ListItem Value="5">机号排序</asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
                 </div>
             </div>
             <asp:Label ID="lbcurindex" runat="server" Text="0" Visible="False"></asp:Label>
@@ -45,7 +63,7 @@
                 <asp:Image ID="Image2" runat="server" ImageUrl="~/images/token.png" />
                 <span>加分：</span>
                 <asp:TextBox ID="TextBoxWdsocre" runat="server" MaxLength="2" Width="40px" BackColor="#FDF5E3" Height="19px" CssClass="circle-select">0</asp:TextBox>
-                <asp:RadioButtonList ID="RBLselect" runat="server" RepeatDirection="Horizontal" Visible="True" Font-Size="16pt" AutoPostBack="True" onselectedindexchanged="RBLselect_SelectedIndexChanged" RepeatLayout="Flow" CellPadding="0" CellSpacing="18" Width="240px">
+                <asp:RadioButtonList ID="RBLselect" runat="server" RepeatDirection="Horizontal" Visible="True" Font-Size="16pt" AutoPostBack="True" onselectedindexchanged="RBLselect_SelectedIndexChanged" RepeatLayout="Flow" CellPadding="0" CellSpacing="0" CssClass="circle-scorelist">
                     <Items>
                         <asp:ListItem>G</asp:ListItem>
                         <asp:ListItem>A</asp:ListItem>

@@ -135,6 +135,16 @@ public class qfc : IHttpHandler
             return;
         }
 
+        // 积分：计分表（Qaswork=1）按得分折作品分（10 分制，最高 4 分）；不计分表发学案环节分
+        try
+        {
+            int qfGot = 0, qfFull = 0;
+            bool hasQfScore = LearnSite.Common.QfScore.TryParse(obj.ToString(Formatting.None), out qfGot, out qfFull);
+            LearnSite.Common.PointEngine.OnQfSubmitted(sid, task.Qcid, task.Qid, task.Qaswork == 1,
+                hasQfScore ? qfGot : -1, qfFull > 0 ? qfFull : task.Qfull);
+        }
+        catch { }
+
         // 补登课堂活动完成记录（含停留秒数），供 teacher/learnrate.aspx 统计
         try
         {
@@ -156,11 +166,20 @@ public class qfc : IHttpHandler
             // 计数失败不影响提交结果
         }
 
+        // 回显用（落库由 Bll 完成）：让支架能立刻显示"你得了 7 / 18"，
+        // 认不出分时不回带 score 字段，支架据此不显示即可。
+        int got = 0, full = 0;
+        bool hasScore = LearnSite.Common.QfScore.TryParse(obj.ToString(Formatting.None), out got, out full);
+        int showFull = full > 0 ? full : (task.Qfull > 0 ? task.Qfull : 0);
+
         WriteJson(context, new
         {
             success = true,
             did = did,
             updated = updated,
+            graded = hasScore,
+            score = hasScore ? (int?)got : null,
+            full = showFull,
             time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
         });
     }
@@ -249,6 +268,9 @@ public class qfc : IHttpHandler
             mineObj = new
             {
                 did = mine.Did,
+                // 支架回填时能顺手显示"上次得分"：score 为 null 表示这张表没判分
+                score = mine.Dscore,
+                full = mine.Dfull,
                 time = mine.Dtime.ToString("yyyy-MM-dd HH:mm:ss"),
                 data = LearnSite.BLL.QfData.UnwrapData(mine.Ddata)
             };
@@ -380,6 +402,9 @@ public class qfc : IHttpHandler
                     grade = ToInt(row["Dgrade"]),
                     cls = ToInt(row["Dclass"]),
                     group = ToInt(row["Dgroup"]),
+                    // score = 服务端从 data 里解析的得分（null = 没判分），full = 本人快照/表级满分
+                    score = (row["Dscore"] == DBNull.Value ? (int?)null : Convert.ToInt32(row["Dscore"])),
+                    full = ToInt(row["Dfull"]),
                     time = Str(row["Dtime"]),
                     data = LearnSite.BLL.QfData.UnwrapData(Str(row["Ddata"]))
                 });

@@ -31,6 +31,11 @@ public partial class Teacher_start : System.Web.UI.Page
         {
             string Hid = tcook.Hid.ToString();
 
+            // 学习通知防重复提交令牌：每次页面加载（含回发）都换新，
+            // 保证隐藏域与 Session 始终一致（AJAX 发送成功后由前端同步新令牌）
+            HFnoticeToken.Value = Guid.NewGuid().ToString("N");
+            Session[Hid + "noticeToken"] = HFnoticeToken.Value;
+
             if (!IsPostBack)
             {
                 // 批量评价防重复提交令牌（F5 会重放上一次 POST，同一令牌只认一次）
@@ -54,13 +59,6 @@ public partial class Teacher_start : System.Web.UI.Page
                 RestoreSortView();
 
                 GradeClass();
-
-                // 初始化打字宝典开关状态
-                LoadTypingEnabledStatus();
-                // 初始化学习汇总开关状态
-                LoadSummaryEnabledStatus();
-                // 初始化荣誉榜开关状态
-                LoadHonorsEnabledStatus();
 
                 // 自动执行智能选择
                 bool smartSelectionSuccess = TrySmartSelection();
@@ -192,54 +190,22 @@ public partial class Teacher_start : System.Web.UI.Page
         CheckBoxScratch.Checked = rmodel.Rscratch;
         CheckBoxLogin.Checked = rmodel.Rlogin;
         CheckBoxPass.Checked = rmodel.Rpass;
+        // 学生顶栏入口：按班级保存（Room.Rpointgame / Rpointmine）
+        CheckBoxPointGame.Checked = rmodel.Rpointgame;
+        CheckBoxPointMine.Checked = rmodel.Rpointmine;
+        // 已学显分：myinfo「已学学案」的学习进度列显示分值（按班级，默认关闭）
+        CheckBoxShowScore.Checked = rm.IsRshowscore(Rgrade, Rclass);
+        // 学案页右下角「我有问题」浮窗：按班级保存（Room.Rstuask）
+        CheckBoxStuAsk.Checked = rm.IsRstuask(Rgrade, Rclass);
         // 学生导航栏目位置：1=左侧悬浮，0=顶部（列不存在时按 0 处理）
         CheckBoxNavPos.Checked = (rm.GetRnavpos(Rgrade, Rclass) == 1);
 
-        // 初始化课前检查开关状态
-        string preClassCheckSetting = LearnSite.Common.XmlHelp.GetTypeName("EnablePreClassCheck");
-        if (!string.IsNullOrEmpty(preClassCheckSetting))
-        {
-            bool preClassCheck;
-            if (bool.TryParse(preClassCheckSetting, out preClassCheck))
-            {
-                CheckBoxPreClassCheck.Checked = preClassCheck;
-            }
-            else
-            {
-                // 默认不启用课前检查
-                CheckBoxPreClassCheck.Checked = false;
-            }
-        }
-        else
-        {
-            // 默认不启用课前检查
-            CheckBoxPreClassCheck.Checked = false;
-        }
-
-        // 初始化游戏开关状态
-        string gamesSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableGames");
-        if (!string.IsNullOrEmpty(gamesSetting))
-        {
-            bool gamesEnabled;
-            if (bool.TryParse(gamesSetting, out gamesEnabled))
-            {
-                CheckBoxGames.Checked = gamesEnabled;
-            }
-        }
-
-        // 初始化小组讨论开关状态
-        string groupChatSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableGroupChat");
-        if (!string.IsNullOrEmpty(groupChatSetting))
-        {
-            bool groupChatEnabled;
-            if (bool.TryParse(groupChatSetting, out groupChatEnabled))
-            {
-                CheckBoxGroupChat.Checked = groupChatEnabled;
-            }
-        }
-
-        // 初始化学生端 AI 助手开关状态（默认为开，保持旧版本行为）
-        CheckBoxAIChat.Checked = LearnSite.Common.XmlHelp.GetAIChat();
+        // ── 8 个「全局类」开关：先取本班 Room 值（教师在任一班级切换会同步到自己所有任教班级），
+        //    本班未设置（NULL，历史数据）时回落 website.xml 的原全局设置 ──
+        CheckBoxPreClassCheck.Checked = LearnSite.Common.RoomSwitch.PreClassCheck(Rgrade, Rclass);
+        CheckBoxGames.Checked = LearnSite.Common.RoomSwitch.Games(Rgrade, Rclass);
+        CheckBoxGroupChat.Checked = LearnSite.Common.RoomSwitch.GroupChat(Rgrade, Rclass);
+        CheckBoxAIChat.Checked = LearnSite.Common.RoomSwitch.AIChat(Rgrade, Rclass);
 
         // 初始化登记开关状态
         string registerSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableRegister");
@@ -263,7 +229,11 @@ public partial class Teacher_start : System.Web.UI.Page
         }
 
         // 初始化学生面板(操作面板)开关状态
-        CheckBoxStudentPanel.Checked = LearnSite.Common.XmlHelp.GetStudentPanel();
+        CheckBoxStudentPanel.Checked = LearnSite.Common.RoomSwitch.StudentPanel(Rgrade, Rclass);
+        // 打字宝典 / 学习汇总 / 荣誉榜：同样本班 Room 值优先，未设置时回落 website.xml
+        chkTypingEnabled.Checked = LearnSite.Common.RoomSwitch.Typing(Rgrade, Rclass);
+        chkSummaryEnabled.Checked = LearnSite.Common.RoomSwitch.Summary(Rgrade, Rclass);
+        chkHonorsEnabled.Checked = LearnSite.Common.RoomSwitch.Honors(Rgrade, Rclass);
 
         string reat = rmodel.Rseat.Value.ToString();
         TBpwd.Text = rmodel.Rpwd;
@@ -823,7 +793,7 @@ public partial class Teacher_start : System.Web.UI.Page
 
             // v64：机房视图 → 每列上方生成一个「全选」复选框（列数 = sctm.Column，与表格同宽对齐）
             //      没有卡片时（未上课 / 没人签到）不显示，避免出现一排空的全选框
-            BuildColPick((SignSort.Equals("3") && hasCards) ? DLonline.RepeatColumns : 0);
+            BuildColPick((SignSort.Equals("3") && hasCards) ? DLonline.RepeatColumns : 0, _colGaps);
 
             // v62 / T11：必须在 DataBind 之前算出「疑似换位置」，ItemDataBound 才有得高亮
             // 2026-11-05：判据改为「签到机位 vs 固定座位」，需要班级号才能取座位表
@@ -1028,6 +998,7 @@ public partial class Teacher_start : System.Web.UI.Page
             HLtotal.NavigateUrl = "~/teacher/coursetotal.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLgauge.NavigateUrl = "~/teacher/gaugesum.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLrate.NavigateUrl = "~/teacher/learnrate.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
+            HLStuAsk.NavigateUrl = "~/teacher/answer.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
 
 
             if (Houseid != "")
@@ -1213,6 +1184,43 @@ public partial class Teacher_start : System.Web.UI.Page
         Labelcount.Text = "已经提交作品共" + i.ToString() + "位";
     }
 
+    // 座位卡「作业得分」的定位范围：当前选中课程 + 当前活动（ListMenu.Lxid），每次请求只解析一次
+    private int _seatScopeCid = -1;
+    private int _seatScopeMid = -1;
+    private int _seatScopeLtype = -1;
+
+    private void ResolveSeatScope()
+    {
+        if (_seatScopeCid >= 0)
+        {
+            return;
+        }
+        _seatScopeCid = 0;
+        _seatScopeMid = 0;
+        _seatScopeLtype = 0;
+        Int32.TryParse(DDLCid.SelectedValue, out _seatScopeCid);
+        if (DDLWorkActivity != null && !string.IsNullOrEmpty(DDLWorkActivity.SelectedValue))
+        {
+            int lidSel;
+            if (Int32.TryParse(DDLWorkActivity.SelectedValue, out lidSel) && lidSel > 0)
+            {
+                DataTable dtScope = LearnSite.DBUtility.DbHelperSQL.Query(
+                    "SELECT TOP 1 Lxid,Ltype FROM ListMenu WHERE Lid=" + lidSel).Tables[0];
+                if (dtScope.Rows.Count > 0)
+                {
+                    if (!DBNull.Value.Equals(dtScope.Rows[0]["Lxid"]))
+                    {
+                        _seatScopeMid = Convert.ToInt32(dtScope.Rows[0]["Lxid"]);
+                    }
+                    if (!DBNull.Value.Equals(dtScope.Rows[0]["Ltype"]))
+                    {
+                        _seatScopeLtype = Convert.ToInt32(dtScope.Rows[0]["Ltype"]);
+                    }
+                }
+            }
+        }
+    }
+
     protected void DLonline_ItemDataBound(object sender, DataListItemEventArgs e)
     {
         Color cr = Color.Silver;
@@ -1230,9 +1238,63 @@ public partial class Teacher_start : System.Web.UI.Page
             Label lbqnum = (Label)e.Item.FindControl("Labelqnum");
             string myqnum = lbqnum.Text;
             
-            // 查询学生作业得分（直接从Utility获取）
-            string sql = "SELECT TOP 1 Wscore FROM Works WHERE Wnum = '" + myqnum + "' AND Wscore > 0 ORDER BY Wid DESC";
-            int Wscore = LearnSite.DBUtility.DbHelperSQL.FindNum(sql);
+            // 查询作业得分：按当前选中的学案（课程）与活动定位，
+            // 保证座位卡显示的分数和点击跳转的页面都属于教师当前正在上的这节课
+            ResolveSeatScope();
+            int Wscore = 0;
+            string scoreJumpUrl = "";
+            if (_seatScopeLtype == 40 && _seatScopeMid > 0)
+            {
+                // 数据收集环节（Ltype=40）：提交记录在 QfData，点击打开该生的详细收集页
+                string qfSql = "SELECT TOP 1 Did,Dscore FROM QfData WHERE Qid=" + _seatScopeMid
+                    + " AND Dsnum='" + myqnum + "' ORDER BY Did DESC";
+                DataTable dtQf = LearnSite.DBUtility.DbHelperSQL.Query(qfSql).Tables[0];
+                if (dtQf.Rows.Count > 0)
+                {
+                    DataRow rowQf = dtQf.Rows[0];
+                    if (!DBNull.Value.Equals(rowQf["Dscore"]) && Convert.ToInt32(rowQf["Dscore"]) > 0)
+                    {
+                        Wscore = Convert.ToInt32(rowQf["Dscore"]);
+                    }
+                    scoreJumpUrl = ResolveUrl("~/teacher/qfdetail.aspx")
+                        + "?qid=" + _seatScopeMid + "&did=" + Convert.ToInt32(rowQf["Did"]);
+                }
+            }
+            else
+            {
+                string sql;
+                if (_seatScopeCid > 0 && _seatScopeMid > 0)
+                {
+                    sql = "SELECT TOP 1 Wid,Wscore,Wcid,Wmid,Wtype FROM Works WHERE Wnum = '" + myqnum
+                        + "' AND Wcid = " + _seatScopeCid + " AND Wmid = " + _seatScopeMid + " ORDER BY Wid DESC";
+                }
+                else if (_seatScopeCid > 0)
+                {
+                    sql = "SELECT TOP 1 Wid,Wscore,Wcid,Wmid,Wtype FROM Works WHERE Wnum = '" + myqnum
+                        + "' AND Wcid = " + _seatScopeCid + " ORDER BY Wid DESC";
+                }
+                else
+                {
+                    sql = "SELECT TOP 1 Wid,Wscore,Wcid,Wmid,Wtype FROM Works WHERE Wnum = '" + myqnum
+                        + "' ORDER BY Wid DESC";
+                }
+                DataTable dtScore = LearnSite.DBUtility.DbHelperSQL.Query(sql).Tables[0];
+                if (dtScore.Rows.Count > 0)
+                {
+                    DataRow rowScore = dtScore.Rows[0];
+                    Wscore = Convert.ToInt32(rowScore["Wscore"]);
+                    int jWcid = DBNull.Value.Equals(rowScore["Wcid"]) ? 0 : Convert.ToInt32(rowScore["Wcid"]);
+                    int jWmid = DBNull.Value.Equals(rowScore["Wmid"]) ? 0 : Convert.ToInt32(rowScore["Wmid"]);
+                    int jWgrade;
+                    int jWclass;
+                    if (!Int32.TryParse(DDLgrade.SelectedValue, out jWgrade)) { jWgrade = 0; }
+                    if (!Int32.TryParse(DDLclass.SelectedValue, out jWclass)) { jWclass = 0; }
+                    scoreJumpUrl = ResolveUrl("~/teacher/circleshow.aspx")
+                        + "?sg=" + jWgrade + "&sc=" + jWclass + "&ci=" + jWcid + "&mi=" + jWmid
+                        + "&ty=" + Server.UrlEncode(Convert.ToString(rowScore["Wtype"]))
+                        + "&wid=" + Convert.ToString(rowScore["Wid"]);
+                }
+            }
             
             // 设置作业得分显示
             Label lbwscore = (Label)e.Item.FindControl("LabelWscore");
@@ -1242,6 +1304,17 @@ public partial class Teacher_start : System.Web.UI.Page
                 // 颜色交给 css/theme/teacher/start-card.css：>0 深红(.ws) / 0 与未评 淡灰(.ws.z)
                 lbwscore.Text = "\U0001F58A" + Wscore.ToString();
                 lbwscore.CssClass = (Wscore > 0) ? "ws" : "ws z";
+                // 当前课程/活动下有作品时，点击得分直接打开该生这篇作品的展播页
+                if (scoreJumpUrl != "")
+                {
+                    lbwscore.CssClass = (Wscore > 0) ? "ws jump" : "ws z jump";
+                    lbwscore.ToolTip = (_seatScopeLtype == 40)
+                        ? "数据收集得分 " + Wscore + " 分，点击查看收集内容"
+                        : "作业得分 " + Wscore + " 分，点击查看这篇作品";
+                    // 另开新页面查看作品，保留当前座位布局页面不跳走
+                    lbwscore.Attributes["onclick"] = "event.stopPropagation();window.open('"
+                        + scoreJumpUrl + "','_blank');";
+                }
             }
             
             // 查询当前选中学案的最新作品评价状态
@@ -1685,7 +1758,8 @@ public partial class Teacher_start : System.Web.UI.Page
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
         LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
         bool rlock = CheckBoxip.Checked;
-        rm.UpdateLock(Rgrade, Rclass, rlock);
+        // 同一教师名下所有班级一起同步（固定IP登录）
+        rm.UpdateSwitchByTeacher("Rlock", tcook.Hid, Rgrade, Rclass, rlock);
     }
     protected void CheckBoxFace_CheckedChanged(object sender, EventArgs e)
     {
@@ -1711,7 +1785,8 @@ public partial class Teacher_start : System.Web.UI.Page
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
         LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
         bool ropen = CheckBoxOpen.Checked;
-        rm.UpdateRopen(Rgrade, Rclass, ropen);
+        // 同一教师名下所有班级一起同步（快速模式）
+        rm.UpdateSwitchByTeacher("Ropen", tcook.Hid, Rgrade, Rclass, ropen);
 
         // 勾选快速模式时，同步固化"当前所选学案"到 Rcid。
         // 否则 Rcid 只由"开始上课"写入：从未上课的班级 Rcid 为空，学生登录后只会进入
@@ -1739,7 +1814,8 @@ public partial class Teacher_start : System.Web.UI.Page
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
         LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
-        rm.UpdateRnavpos(Rgrade, Rclass, CheckBoxNavPos.Checked ? 1 : 0);
+        // 同一教师名下所有班级一起同步（导航栏目位置）
+        rm.UpdateSwitchByTeacher("Rnavpos", tcook.Hid, Rgrade, Rclass, CheckBoxNavPos.Checked);
     }
     protected void Btnrefresh_Click(object sender, ImageClickEventArgs e)
     {
@@ -1786,7 +1862,7 @@ public partial class Teacher_start : System.Web.UI.Page
         bool isgauge = CheckBoxRgauge.Checked;
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
-        rbll.UpdateMyRgauge(Rgrade, Rclass, isgauge);//选择班级上课时，默认将互评自动设置为关，方便适当使用
+        rbll.UpdateSwitchByTeacher("Rgauge", tcook.Hid, Rgrade, Rclass, isgauge);//同一教师名下所有班级一起同步
     }
     protected void CheckBoxRlevel_CheckedChanged(object sender, EventArgs e)
     {
@@ -1794,7 +1870,7 @@ public partial class Teacher_start : System.Web.UI.Page
         bool islevel = CheckBoxRlevel.Checked;
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
-        rbll.UpdateMyRlevel(Rgrade, Rclass, islevel);
+        rbll.UpdateSwitchByTeacher("Rlevel", tcook.Hid, Rgrade, Rclass, islevel);
     }
     protected void CheckBoxPwd_CheckedChanged(object sender, EventArgs e)
     {
@@ -1802,7 +1878,7 @@ public partial class Teacher_start : System.Web.UI.Page
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
         bool ispwdsee = CheckBoxPwd.Checked;
-        rbll.UpdateRpwdsee(Rgrade, Rclass, ispwdsee);
+        rbll.UpdateSwitchByTeacher("Rpwdsee", tcook.Hid, Rgrade, Rclass, ispwdsee);
     }
     protected void DDLCid_SelectedIndexChanged(object sender, EventArgs e)
     {
@@ -1815,6 +1891,7 @@ public partial class Teacher_start : System.Web.UI.Page
             HLtotal.NavigateUrl = "~/teacher/coursetotal.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLgauge.NavigateUrl = "~/teacher/gaugesum.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             HLrate.NavigateUrl = "~/teacher/learnrate.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
+            HLStuAsk.NavigateUrl = "~/teacher/answer.aspx?wgrade=" + Rgrade + "&wclass=" + Rclass + "&wcid=" + Rcid;
             showWorkActivity();//换学案后重新绑定活动筛选下拉，重置为"全部活动"
             ShowSigin();
             showMenu();
@@ -1853,14 +1930,12 @@ public partial class Teacher_start : System.Web.UI.Page
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
         bool isshare = CheckBoxShare.Checked;
-        rbll.UpdateRshare(Rgrade, Rclass, isshare);
+        rbll.UpdateSwitchByTeacher("Rshare", tcook.Hid, Rgrade, Rclass, isshare);//同一教师名下所有班级一起同步
         if (!isshare)
         {
-            if (CheckBoxGroupShare.Checked)
-            {
-                CheckBoxGroupShare.Checked = false;
-                rbll.UpdateRgroupshare(Rgrade, Rclass, isshare);//网盘总开关，同步一下小组网盘
-            }
+            // 网盘总开关关闭时，小组网盘一并关闭（同步到本人所有任教班级）
+            CheckBoxGroupShare.Checked = false;
+            rbll.UpdateSwitchByTeacher("Rgroupshare", tcook.Hid, Rgrade, Rclass, false);
         }
     }
     protected void CheckBoxGroupShare_CheckedChanged(object sender, EventArgs e)
@@ -1872,7 +1947,7 @@ public partial class Teacher_start : System.Web.UI.Page
             LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
             int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
             int Rclass = Int32.Parse(DDLclass.SelectedValue);
-            rbll.UpdateRgroupshare(Rgrade, Rclass, isgroupshare);
+            rbll.UpdateSwitchByTeacher("Rgroupshare", tcook.Hid, Rgrade, Rclass, isgroupshare);//同一教师名下所有班级一起同步
         }
         else
         {
@@ -1886,7 +1961,7 @@ public partial class Teacher_start : System.Web.UI.Page
         bool isScratch = CheckBoxScratch.Checked;
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
-        rbll.UpdateMyRscratch(Rgrade, Rclass, isScratch);//可以在上课页面控制编程开始或暂停，不用进入模拟学生
+        rbll.UpdateSwitchByTeacher("Rscratch", tcook.Hid, Rgrade, Rclass, isScratch);//同一教师名下所有班级一起同步
     }
     protected void CheckBoxLogin_CheckedChanged(object sender, EventArgs e)
     {
@@ -1894,7 +1969,7 @@ public partial class Teacher_start : System.Web.UI.Page
         bool isLogin = CheckBoxLogin.Checked;
         int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
-        rbll.UpdateMyRlogin(Rgrade, Rclass, isLogin);//可以在上课页面控制编程开始或暂停，不用进入模拟学生
+        rbll.UpdateSwitchByTeacher("Rlogin", tcook.Hid, Rgrade, Rclass, isLogin);//同一教师名下所有班级一起同步
 
     }
 
@@ -2183,8 +2258,91 @@ public partial class Teacher_start : System.Web.UI.Page
         int Rclass = Int32.Parse(DDLclass.SelectedValue);
         LearnSite.BLL.Room rm = new LearnSite.BLL.Room();
         bool rpass = CheckBoxPass.Checked;
-        rm.UpdateRpass(Rgrade, Rclass, rpass);
+        // 同一教师名下所有班级一起同步（闯关模式）
+        rm.UpdateSwitchByTeacher("Rpass", tcook.Hid, Rgrade, Rclass, rpass);
     }
+    /// <summary>
+    /// 展开/收起「学生提问」面板
+    /// </summary>
+    protected void BtnStuAsk_Click(object sender, EventArgs e)
+    {
+        PanelStuAsk.Visible = !PanelStuAsk.Visible;
+        LabelStuAskMsg.Text = "";
+        if (PanelStuAsk.Visible)
+        {
+            BindStuAsk();
+        }
+    }
+
+    /// <summary>
+    /// 手动刷新「学生提问」列表（不参与页面 120 秒自动刷新，避免打断老师正在输入的回复）
+    /// </summary>
+    protected void LnkStuAskRefresh_Click(object sender, EventArgs e)
+    {
+        LabelStuAskMsg.Text = "";
+        BindStuAsk();
+    }
+
+    /// <summary>
+    /// 绑定当前学案 + 当前班级的学生提问（未回复优先）
+    /// </summary>
+    private void BindStuAsk()
+    {
+        int cid = 0, grade = 0, cls = 0;
+        int.TryParse(DDLCid.SelectedValue, out cid);
+        int.TryParse(DDLgrade.SelectedValue, out grade);
+        int.TryParse(DDLclass.SelectedValue, out cls);
+
+        if (cid <= 0 || grade <= 0 || cls <= 0)
+        {
+            RptStuAsk.DataSource = null;
+            RptStuAsk.DataBind();
+            LabelStuAskCount.Text = "共 0 条，待回复 0 条";
+            LabelStuAskEmpty.Visible = true;
+            return;
+        }
+
+        LearnSite.BLL.StuAsk bll = new LearnSite.BLL.StuAsk();
+        DataSet ds = bll.GetListByClass(cid, grade, cls);
+        RptStuAsk.DataSource = ds;
+        RptStuAsk.DataBind();
+
+        int total = (ds != null && ds.Tables.Count > 0) ? ds.Tables[0].Rows.Count : 0;
+        int pending = bll.CountUnanswered(cid, grade, cls);
+        LabelStuAskCount.Text = "共 " + total + " 条，待回复 " + pending + " 条";
+        LabelStuAskEmpty.Visible = total == 0;
+    }
+
+    /// <summary>
+    /// 老师回复某条学生提问
+    /// </summary>
+    protected void RptStuAsk_ItemCommand(object source, RepeaterCommandEventArgs e)
+    {
+        if (e.CommandName != "Reply")
+        {
+            return;
+        }
+
+        int sqid = 0;
+        if (!int.TryParse(Convert.ToString(e.CommandArgument), out sqid) || sqid <= 0)
+        {
+            return;
+        }
+
+        TextBox tb = e.Item.FindControl("TBReply") as TextBox;
+        string reply = tb == null ? "" : (tb.Text ?? "").Trim();
+        if (reply.Length == 0)
+        {
+            BindStuAsk();
+            LabelStuAskMsg.Text = "回复内容不能为空。";
+            return;
+        }
+
+        new LearnSite.BLL.StuAsk().Reply(sqid, tcook.Hid, tcook.Hname, reply);
+        BindStuAsk();
+        LabelStuAskMsg.Text = "回复已保存。";
+    }
+
     protected void Button1_Click(object sender, EventArgs e)
     {
         if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
@@ -2367,7 +2525,7 @@ public partial class Teacher_start : System.Web.UI.Page
 
                 // 使用JavaScript显示周末选择框
                 ClientScript.RegisterStartupScript(this.GetType(), "ShowWeekendSelector",
-                    @"<script type='text/javascript'>document.getElementById('weekendSelector').style.display = 'block';</script>", false);
+                    @"<script type='text/javascript'>document.getElementById('weekendSelector').style.display = 'inline-flex';</script>", false);
 
                 return false;
             }
@@ -2738,9 +2896,8 @@ public partial class Teacher_start : System.Web.UI.Page
     /// </summary>
     protected void CheckBoxPreClassCheck_CheckedChanged(object sender, EventArgs e)
     {
-        // 更新website.xml中的课前检查开关状态
-        bool isPreClassCheck = CheckBoxPreClassCheck.Checked;
-        LearnSite.Common.XmlHelp.SetPreClassCheck(isPreClassCheck.ToString().ToLower());
+        // 课前检查：写入本教师所有任教班级（Room.Rpreclasscheck），website.xml 仅作未设置时的兜底
+        UpdateHostSwitch(LearnSite.Common.RoomSwitch.ColPreClassCheck, CheckBoxPreClassCheck.Checked);
     }
 
     /// <summary>
@@ -2748,9 +2905,18 @@ public partial class Teacher_start : System.Web.UI.Page
     /// </summary>
     protected void CheckBoxGames_CheckedChanged(object sender, EventArgs e)
     {
-        // 更新website.xml中的游戏功能开关状态
-        bool isGamesEnabled = CheckBoxGames.Checked;
-        LearnSite.Common.XmlHelp.SetGames(isGamesEnabled.ToString().ToLower());
+        // 游戏中心：写入本教师所有任教班级（Room.Rgames）
+        UpdateHostSwitch(LearnSite.Common.RoomSwitch.ColGames, CheckBoxGames.Checked);
+    }
+
+    /// <summary>
+    /// 学生提问开关状态改变事件
+    /// </summary>
+    protected void CheckBoxStuAsk_CheckedChanged(object sender, EventArgs e)
+    {
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        new LearnSite.BLL.Room().UpdateSwitchByTeacher("Rstuask", tcook.Hid, Rgrade, Rclass, CheckBoxStuAsk.Checked);
     }
 
     /// <summary>
@@ -2758,12 +2924,8 @@ public partial class Teacher_start : System.Web.UI.Page
     /// </summary>
     protected void CheckBoxGroupChat_CheckedChanged(object sender, EventArgs e)
     {
-        // 保存小组讨论启用状态到Application和Session，以便所有学生页面实时获取
-        Application["GroupChatEnabled"] = CheckBoxGroupChat.Checked;
-        Session["GroupChatEnabled"] = CheckBoxGroupChat.Checked;
-        // 更新website.xml中的小组讨论开关状态
-        bool isGroupChatEnabled = CheckBoxGroupChat.Checked;
-        LearnSite.Common.XmlHelp.SetGroupChat(isGroupChatEnabled.ToString().ToLower());
+        // 小组讨论：写入本教师所有任教班级（Room.Rgroupchat），学生端按自己班级读取
+        UpdateHostSwitch(LearnSite.Common.RoomSwitch.ColGroupChat, CheckBoxGroupChat.Checked);
     }
 
     /// <summary>
@@ -2771,12 +2933,8 @@ public partial class Teacher_start : System.Web.UI.Page
     /// </summary>
     protected void CheckBoxAIChat_CheckedChanged(object sender, EventArgs e)
     {
-        // 保存 AI 助手启用状态到Application和Session，以便所有学生页面实时获取
-        Application["AIChatEnabled"] = CheckBoxAIChat.Checked;
-        Session["AIChatEnabled"] = CheckBoxAIChat.Checked;
-        // 更新website.xml中的 AI 助手开关状态
-        bool isAIChatEnabled = CheckBoxAIChat.Checked;
-        LearnSite.Common.XmlHelp.SetAIChat(isAIChatEnabled.ToString().ToLower());
+        // 学生端 AI 助手：写入本教师所有任教班级（Room.Raichat）
+        UpdateHostSwitch(LearnSite.Common.RoomSwitch.ColAIChat, CheckBoxAIChat.Checked);
     }
 
     /// <summary>
@@ -2794,90 +2952,36 @@ public partial class Teacher_start : System.Web.UI.Page
     /// </summary>
     protected void CheckBoxStudentPanel_CheckedChanged(object sender, EventArgs e)
     {
-        // 更新website.xml中的学生面板开关状态，供学生操作页面使用
-        bool isStudentPanelEnabled = CheckBoxStudentPanel.Checked;
-        LearnSite.Common.XmlHelp.SetStudentPanel(isStudentPanelEnabled.ToString().ToLower());
+        // 学生操作面板：写入本教师所有任教班级（Room.Rstudentpanel）
+        UpdateHostSwitch(LearnSite.Common.RoomSwitch.ColStudentPanel, CheckBoxStudentPanel.Checked);
     }
 
     /// <summary>
-    /// 加载打字宝典启用状态
+    /// 学生顶栏「游戏中心」入口开关
     /// </summary>
-    private void LoadTypingEnabledStatus()
+    protected void CheckBoxPointGame_CheckedChanged(object sender, EventArgs e)
     {
-        try
-        {
-            // 从website.xml中获取打字宝典启用状态
-            string typingSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableTyping");
-            if (!string.IsNullOrEmpty(typingSetting))
-            {
-                chkTypingEnabled.Checked = bool.Parse(typingSetting);
-            }
-            else
-            {
-                // 默认关闭打字宝典
-                chkTypingEnabled.Checked = false;
-                LearnSite.Common.XmlHelp.SetTyping("false");
-            }
-        }
-        catch (Exception ex)
-        {
-            // 出错时默认关闭
-            chkTypingEnabled.Checked = false;
-        }
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        new LearnSite.BLL.Room().UpdateSwitchByTeacher("Rpointgame", tcook.Hid, Rgrade, Rclass, CheckBoxPointGame.Checked);
     }
 
     /// <summary>
-    /// 加载学习汇总启用状态
+    /// 学生顶栏「我的积分」入口开关
     /// </summary>
-    private void LoadSummaryEnabledStatus()
+    protected void CheckBoxPointMine_CheckedChanged(object sender, EventArgs e)
     {
-        try
-        {
-            // 从website.xml中获取学习汇总启用状态
-            string summarySetting = LearnSite.Common.XmlHelp.GetTypeName("EnableSummary");
-            if (!string.IsNullOrEmpty(summarySetting))
-            {
-                chkSummaryEnabled.Checked = bool.Parse(summarySetting);
-            }
-            else
-            {
-                // 默认关闭学习汇总
-                chkSummaryEnabled.Checked = false;
-                LearnSite.Common.XmlHelp.SetSummary("false");
-            }
-        }
-        catch (Exception ex)
-        {
-            // 出错时默认关闭
-            chkSummaryEnabled.Checked = false;
-        }
+        int Rgrade = Int32.Parse(DDLgrade.SelectedValue);
+        int Rclass = Int32.Parse(DDLclass.SelectedValue);
+        new LearnSite.BLL.Room().UpdateSwitchByTeacher("Rpointmine", tcook.Hid, Rgrade, Rclass, CheckBoxPointMine.Checked);
     }
 
     /// <summary>
-    /// 加载荣誉榜启用状态
+    /// 「已学显分」开关：学生「我的信息」页已学学案的学习进度显示分值
     /// </summary>
-    private void LoadHonorsEnabledStatus()
+    protected void CheckBoxShowScore_CheckedChanged(object sender, EventArgs e)
     {
-        try
-        {
-            // 从website.xml中获取荣誉榜启用状态
-            string honorsSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableHonors");
-            if (!string.IsNullOrEmpty(honorsSetting))
-            {
-                chkHonorsEnabled.Checked = bool.Parse(honorsSetting);
-            }
-            else
-            {
-                // 默认关闭荣誉榜
-                chkHonorsEnabled.Checked = false;
-                LearnSite.Common.XmlHelp.SetHonors("false");
-            }
-        }
-        catch (Exception ex)
-        {
-            // 出错时默认关闭
-            chkHonorsEnabled.Checked = false;
-        }
+        UpdateHostSwitch("Rshowscore", CheckBoxShowScore.Checked);
     }
 
     /// <summary>
@@ -2885,80 +2989,42 @@ public partial class Teacher_start : System.Web.UI.Page
     /// </summary>
     protected void chkTypingEnabled_CheckedChanged(object sender, EventArgs e)
     {
-        try
-        {
-            // 保存打字宝典启用状态到Application对象，以便所有用户共享
-            Application["TypingEnabled"] = chkTypingEnabled.Checked;
-
-            // 同时保存到Session中，保持兼容性
-            Session["TypingEnabled"] = chkTypingEnabled.Checked;
-
-            // 保存打字宝典启用状态到XML配置文件
-            LearnSite.Common.XmlHelp.SetTyping(chkTypingEnabled.Checked.ToString().ToLower());
-
-            // 可以在这里添加其他处理逻辑，比如记录日志
-            string status = chkTypingEnabled.Checked ? "启用" : "禁用";
-            // LearnSite.Common.LogHelper.WriteLog("教师 " + tcook.Hnick + " " + status + "了打字宝典功能");
-        }
-        catch (Exception ex)
-        {
-            // 处理异常
-            // LearnSite.Common.LogHelper.WriteLog("设置打字宝典状态失败：" + ex.Message);
-        }
+        // 打字宝典：写入本教师所有任教班级（Room.Rtyping）
+        UpdateHostSwitch(LearnSite.Common.RoomSwitch.ColTyping, chkTypingEnabled.Checked);
     }
 
     /// <summary>
     /// 学习汇总开关状态改变事件
     /// </summary>
     protected void chkSummaryEnabled_CheckedChanged(object sender, EventArgs e)
-        {
-            try
-            {
-                // 保存学习汇总启用状态到Application对象，以便所有用户共享
-                Application["SummaryEnabled"] = chkSummaryEnabled.Checked;
-
-                // 同时保存到Session中，保持兼容性
-                Session["SummaryEnabled"] = chkSummaryEnabled.Checked;
-
-                // 保存到XML配置文件
-                LearnSite.Common.XmlHelp.SetSummary(chkSummaryEnabled.Checked.ToString().ToLower());
-
-                // 可以在这里添加其他处理逻辑，比如记录日志
-                string status = chkSummaryEnabled.Checked ? "启用" : "禁用";
-                // LearnSite.Common.LogHelper.WriteLog("教师 " + tcook.Hnick + " " + status + "了学习汇总功能");
-            }
-            catch (Exception ex)
-            {
-                // 处理异常
-                // LearnSite.Common.LogHelper.WriteLog("设置学习汇总状态失败：" + ex.Message);
-            }
-        }
+    {
+        // 学习汇总：写入本教师所有任教班级（Room.Rsummary）
+        UpdateHostSwitch(LearnSite.Common.RoomSwitch.ColSummary, chkSummaryEnabled.Checked);
+    }
 
     /// <summary>
     /// 荣誉榜开关状态改变事件
     /// </summary>
     protected void chkHonorsEnabled_CheckedChanged(object sender, EventArgs e)
+    {
+        // 荣誉榜：写入本教师所有任教班级（Room.Rhonors）
+        UpdateHostSwitch(LearnSite.Common.RoomSwitch.ColHonors, chkHonorsEnabled.Checked);
+    }
+
+    /// <summary>
+    /// 「全局类」开关统一写出：按教师同步（Rhid 范围内所有班级 + 当前班级）
+    /// </summary>
+    private void UpdateHostSwitch(string column, bool value)
+    {
+        int Rgrade = 0;
+        int Rclass = 0;
+        int.TryParse(DDLgrade.SelectedValue, out Rgrade);
+        int.TryParse(DDLclass.SelectedValue, out Rclass);
+        if (Rgrade <= 0 || Rclass <= 0)
         {
-            try
-            {
-                // 保存荣誉榜启用状态到Application对象，以便所有用户共享
-                Application["HonorsEnabled"] = chkHonorsEnabled.Checked;
-
-                // 同时保存到Session中，保持兼容性
-                Session["HonorsEnabled"] = chkHonorsEnabled.Checked;
-
-                // 保存到XML配置文件
-                LearnSite.Common.XmlHelp.SetHonors(chkHonorsEnabled.Checked.ToString().ToLower());
-
-                // 可以在这里添加其他处理逻辑，比如记录日志
-                string status = chkHonorsEnabled.Checked ? "启用" : "禁用";
-                // LearnSite.Common.LogHelper.WriteLog("教师 " + tcook.Hnick + " " + status + "了荣誉榜功能");
-            }
-        catch (Exception ex)
-        {
-            // 处理异常
-            // LearnSite.Common.LogHelper.WriteLog("设置荣誉榜状态失败：" + ex.Message);
+            return;
         }
+        new LearnSite.BLL.Room().UpdateSwitchByTeacher(column, tcook.Hid, Rgrade, Rclass, value);
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -3342,7 +3408,7 @@ public partial class Teacher_start : System.Web.UI.Page
     //  （width:100% / table-layout:fixed / border-spacing:8px）严格对齐；
     //  点击走 JS sccPickCol(列号, 列数, this)，只勾学生卡、不勾空位卡。
     // ════════════════════════════════════════════════════════════════
-    private void BuildColPick(int cols)
+    private void BuildColPick(int cols, int[] gaps)
     {
         if (cols <= 0)
         {
@@ -3351,20 +3417,49 @@ public partial class Teacher_start : System.Web.UI.Page
             return;
         }
         colPickBar.Visible = true;
-        // grid-template-columns 决定列宽；gap 与外层内边距和表格 border-spacing 一致
-        colPickBar.Attributes["style"] = "grid-template-columns:repeat(" + cols.ToString()
-            + ",1fr);gap:8px;";
+
+        // 有列间距时，列头与座位表使用同一套网格轨道：座位 1fr + 间距空轨道
+        int totalGap = 0;
+        if (gaps != null)
+        {
+            for (int c = 0; c < cols - 1 && c < gaps.Length; c++)
+            {
+                totalGap += ClampGap(gaps[c]);
+            }
+        }
+        bool hasGap = totalGap > 0;
+        if (hasGap)
+        {
+            colPickBar.Attributes["style"] = "grid-template-columns:" + BuildGapTracks(cols, gaps)
+                + ";gap:0;padding:0 4px;";
+        }
+        else
+        {
+            // grid-template-columns 决定列宽；gap 与外层内边距和表格 border-spacing 一致
+            colPickBar.Attributes["style"] = "grid-template-columns:repeat(" + cols.ToString()
+                + ",1fr);gap:8px;";
+        }
         // v65：列数留给前端（全选后要按列回算半选态，不能每次都从 onclick 里传）
         colPickBar.Attributes["data-cols"] = cols.ToString();
 
         StringBuilder sb = new StringBuilder();
+        int track = 1;
         for (int c = 0; c < cols; c++)
         {
             string tip = "全选第 " + (c + 1).ToString() + " 列（本列学生全部勾上，再点取消）";
-            sb.Append("<label class=\"colpick\" title=\"" + tip + "\">");
+            string trackStyle = hasGap
+                ? " style=\"grid-column:" + track.ToString() + ";margin:0 4px;\""
+                : "";
+            sb.Append("<label class=\"colpick\"" + trackStyle + " title=\"" + tip + "\">");
             sb.Append("<input type=\"checkbox\" onclick=\"sccPickCol(" + c.ToString() + ","
                 + cols.ToString() + ",this)\" />");
             sb.Append("全选</label>");
+
+            track++;
+            if (hasGap && c < cols - 1 && c < gaps.Length && ClampGap(gaps[c]) > 0)
+            {
+                track++;
+            }
         }
         LitColPick.Text = sb.ToString();
     }
@@ -3372,7 +3467,7 @@ public partial class Teacher_start : System.Web.UI.Page
     // ════════════════════════════════════════════════════════════════
     // v69：列间距（机房视图 / 环境视图）
     //   · 数据存 SeatColGap：按「班级 + 视图」一行，Sgaps 为 N-1 个 0-60 的像素值（CSV）
-    //   · 渲染：Page_PreRender 时生成对应列 td 的 padding-right 样式（见 BuildGapCss）
+    //   · 渲染：Page_PreRender 时生成 CSS Grid 列模板与列定位（见 BuildGapCss）
     //   · 保存：数字输入 → HFcolGaps(CSV) → BtnSaveGaps_Click 校验后写库
     // ════════════════════════════════════════════════════════════════
     private static int GapViewId(string signSort)
@@ -3511,24 +3606,64 @@ public partial class Teacher_start : System.Web.UI.Page
     }
 
     /// <summary>
-    /// 生成列间距样式：给每行第 c+1 个 td 加 padding-right，卡片（width:auto）随之变窄，
-    /// 空出的位置就形成该列与下一列之间的留白。表格总体仍是 width:100%，不会被撑开。
+    /// 生成列间距布局：把座位表切换为 CSS Grid。
+    /// 每个座位一条 minmax(0,1fr) 轨道，列间距是额外的固定宽度空轨道，
+    /// 因此所有座位轨道始终等宽，间距只占用空轨道，不再挤压左边那一个座位。
     /// </summary>
     private string BuildGapCss(int cols, int[] gaps)
     {
         if (cols <= 1 || gaps == null || gaps.Length == 0) { return ""; }
-        StringBuilder sb = new StringBuilder();
-        int n = 0;
+
+        int total = 0;
         for (int c = 0; c < cols - 1 && c < gaps.Length; c++)
         {
-            int g = ClampGap(gaps[c]);
-            if (g <= 0) { continue; }
-            sb.Append("table[id*=DLonline] tr>td:nth-child(" + (c + 1).ToString() + "){padding-right:"
-                + g.ToString() + "px !important;}");
-            n++;
+            total += ClampGap(gaps[c]);
         }
-        if (n == 0) { return ""; }
+        if (total <= 0) { return ""; }
+
+        StringBuilder sb = new StringBuilder();
+        sb.Append("table[id*=DLonline]{display:grid !important;box-sizing:border-box;");
+        sb.Append("grid-template-columns:" + BuildGapTracks(cols, gaps) + " !important;");
+        sb.Append("column-gap:0 !important;row-gap:0 !important;border-spacing:0 !important;padding:4px;}");
+        // tbody/tr 不参与布局，td 直接成为网格项
+        sb.Append("table[id*=DLonline] tbody,table[id*=DLonline] tr{display:contents;}");
+        // td 留 4px 内边距：相邻座位之间形成 8px 默认间距；间距轨道再额外增加像素
+        sb.Append("table[id*=DLonline] tr>td{box-sizing:border-box;padding:4px !important;vertical-align:top;}");
+
+        int track = 1;
+        for (int c = 0; c < cols; c++)
+        {
+            sb.Append("table[id*=DLonline] tr>td:nth-child(" + (c + 1).ToString()
+                + "){grid-column:" + track.ToString() + ";}");
+            track++;
+            if (c < cols - 1 && c < gaps.Length && ClampGap(gaps[c]) > 0)
+            {
+                track++;
+            }
+        }
+
         return "<style type=\"text/css\">" + sb.ToString() + "</style>";
+    }
+
+    /// <summary>
+    /// 生成网格列模板：座位列用 minmax(0,1fr) 平分剩余宽度，列间距为固定 px 空轨道。
+    /// </summary>
+    private string BuildGapTracks(int cols, int[] gaps)
+    {
+        if (cols <= 0) { return ""; }
+
+        StringBuilder sb = new StringBuilder();
+        for (int c = 0; c < cols; c++)
+        {
+            if (sb.Length > 0) { sb.Append(" "); }
+            sb.Append("minmax(0,1fr)");
+            if (c < cols - 1 && gaps != null && c < gaps.Length)
+            {
+                int g = ClampGap(gaps[c]);
+                if (g > 0) { sb.Append(" " + g.ToString() + "px"); }
+            }
+        }
+        return sb.ToString();
     }
 
     /// <summary>

@@ -171,6 +171,21 @@ namespace LearnSite.BLL
 		#endregion  BasicMethod
 		#region  ExtensionMethod
 
+		/// <summary>
+		/// 全部拼音级别
+		/// </summary>
+		public DataTable ShowAllLevels()
+		{
+			return dal.ShowAllLevels();
+		}
+		/// <summary>
+		/// 按级别取拼音词语，levels 形如 "5,6,13"，空或 "*" 表示全部
+		/// </summary>
+		public DataTable ShowByLevels(string levels)
+		{
+			return dal.ShowByLevels(levels);
+		}
+
 		#endregion  ExtensionMethod
 	}
 }

@@ -30,17 +30,9 @@ public partial class Student_myfinger : System.Web.UI.Page
     /// </summary>
     private void ControlGamesDisplay()
     {
-        // 从website.xml中获取游戏开关状态
-        string gamesSetting = LearnSite.Common.XmlHelp.GetTypeName("EnableGames");
-        bool gamesEnabled = true; // 默认启用
-
-        if (!string.IsNullOrEmpty(gamesSetting))
-        {
-            bool.TryParse(gamesSetting, out gamesEnabled);
-        }
-
-        // 根据开关状态显示或隐藏游戏链接
-        gamesDiv.Visible = gamesEnabled;
+        // 游戏开关：按本班 Room 取值（教师在任一班级切换会同步到他所有任教班级），未设置时回落 website.xml
+        LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+        gamesDiv.Visible = LearnSite.Common.RoomSwitch.Games(cook.Sgrade, cook.Sclass);
     }
     private void showSnum()
     {

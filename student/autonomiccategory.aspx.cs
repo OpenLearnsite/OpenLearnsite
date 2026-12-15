@@ -47,7 +47,14 @@ public partial class Student_autonomiccategory : System.Web.UI.Page
         {
             int yid = Int32.Parse(Request.QueryString["yid"].ToString());
             LearnSite.BLL.Autonomic abll = new LearnSite.BLL.Autonomic();
-            GridView1.DataSource = abll.GetListByYid(yid);
+            System.Data.DataTable dt = abll.GetListByYid(yid);
+            // 教师端「分数/等级」开关（Room.Rlevel）开启时，学分（Ascore）列用等第显示
+            LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+            if (new LearnSite.BLL.Room().GetRlevel(cook.Sgrade, cook.Sclass))
+            {
+                dt = LearnSite.BLL.QfData.ToGradeColumn(dt, "Ascore");
+            }
+            GridView1.DataSource = dt;
             GridView1.DataBind();
         }
     }

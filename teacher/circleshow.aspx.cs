@@ -7,14 +7,16 @@ using System.Data;
 public partial class Teacher_circleshow : System.Web.UI.Page
 {
     protected string url = "";
+    private LearnSite.Model.Mission _mission;
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
         Btnflash.Attributes.Add("onclick", "this.form.target='_self'");
         ImageBtnDel.Attributes["OnClick"] = "return confirm('您确定要删除该作品吗？');";
+        // 每次请求都加载当前活动，翻页回发时也要能判断是否为 Ltype=44
+        ReadMtitle();
         if (!IsPostBack)
         {
-            ReadMtitle();
             Readwork();
             showflash();
         }
@@ -45,7 +47,7 @@ public partial class Teacher_circleshow : System.Web.UI.Page
 
                 GetScore(Wnum);
 
-                Literal1.Text = LearnSite.Common.ViewPage.SelectWritePlugin(Wid, ext, url, wmodel.Wcode, wmodel.Wthumbnail, false, true,Wnum);
+                Literal1.Text = GetWorkHtml(Wid, ext, url, wmodel);
 
             }
             else
@@ -57,6 +59,26 @@ public partial class Teacher_circleshow : System.Web.UI.Page
         {
             Literal1.Text = "";
         }
+    }
+
+    /// <summary>
+    /// 生成作品预览 HTML。Ltype=44（Python 常用库）的作品改用 Pyodide 真实运行，
+    /// 用 iframe 隔离，避免把 Pyodide 运行时加载进展播页本身。
+    /// </summary>
+    private string GetWorkHtml(string Wid, string ext, string url, LearnSite.Model.Works wmodel)
+    {
+        if (ext == "py" && _mission != null && _mission.Mcategory == 44)
+        {
+            return "<iframe src='pyworkrun.aspx?wid=" + Wid +
+                "' style='width:100%;height:72vh;min-height:520px;border:1px solid #cbd5e1;border-radius:12px;background:#0f172a;'></iframe>";
+        }
+        // 新流程图作品：统一从作品里的 XML 渲染（画板类型由 flowview 自动判断）
+        if (ext == "xml" && !string.IsNullOrEmpty(wmodel.Wcode))
+        {
+            return "<iframe src='flowview.aspx?wid=" + Wid +
+                "' style='width:100%;height:72vh;min-height:520px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;'></iframe>";
+        }
+        return LearnSite.Common.ViewPage.SelectWritePlugin(Wid, ext, url, wmodel.Wcode, wmodel.Wthumbnail, false, true, wmodel.Wnum);
     }
 
     private void Readwork()
@@ -82,7 +104,8 @@ public partial class Teacher_circleshow : System.Web.UI.Page
                 Wnone = true;
             }
             LearnSite.BLL.Works ws = new LearnSite.BLL.Works();
-            DataTable dt = ws.ShowCircleWorksSelect(Sgrade, Sclass, Cid, Mid, Wscore,Wnone);
+            string sort = string.IsNullOrEmpty(DDLsort.SelectedValue) ? "0" : DDLsort.SelectedValue;
+            DataTable dt = ws.ShowCircleWorksSelect(Sgrade, Sclass, Cid, Mid, Wscore, Wnone, sort);
             int n = dt.Rows.Count;
             int curindex = Int32.Parse(lbcurindex.Text);
             DDLname.Items.Clear(); 
@@ -92,17 +115,19 @@ public partial class Teacher_circleshow : System.Web.UI.Page
                 ListItem[] lmname = new ListItem[n + 1];
                 ListItem[] lmnone = new ListItem[n];
                 lmname[0] = new ListItem("", "");
+                bool showName = ChkShowName.Checked;
                 for (int i = 0; i < n; i++)
                 {
                     bool wcheck = bool.Parse(dt.Rows[i]["Wcheck"].ToString());
                     string sname = dt.Rows[i]["Sname"].ToString();
                     string wid = dt.Rows[i]["Wid"].ToString();
-                    lmname[i + 1] = new ListItem(sname, wid);
+                    // 不勾选「显示姓名」时用「作品N」代替，便于盲评
+                    string baseName = showName ? sname : "作品";
+                    lmname[i + 1] = new ListItem(showName ? sname : baseName + (i + 1).ToString(), wid);
 
+                    sname = baseName + (i + 1).ToString();
                     if (wcheck)
-                        sname = sname + (i + 1).ToString() + "√";
-                    else
-                        sname = sname + (i + 1).ToString();
+                        sname = sname + "√";
                     lmnone[i] = new ListItem(sname, wid);
                 }
                 DDLname.Items.AddRange(lmname);
@@ -119,15 +144,45 @@ public partial class Teacher_circleshow : System.Web.UI.Page
                 DDLname.Items.Add(noneitem);
                 DDLstore.Items.Add(noneitem);    
             }
+
+            // 从座位卡点击「作业得分」跳转进来时带 wid：直接定位到该生这篇作品
+            if (!IsPostBack && Request.QueryString["wid"] != null)
+            {
+                int jumpWid;
+                if (Int32.TryParse(Request.QueryString["wid"], out jumpWid))
+                {
+                    ListItem jumpItem = DDLstore.Items.FindByValue(jumpWid.ToString());
+                    if (jumpItem != null)
+                    {
+                        DDLstore.ClearSelection();
+                        jumpItem.Selected = true;
+                        lbcurindex.Text = DDLstore.SelectedIndex.ToString();
+                    }
+                }
+            }
         }
     }
+    /// <summary>切换姓名下拉排序：时间 / 学号 / IP / 小组 / 投票 / 机号</summary>
+    protected void DDLsort_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        lbcurindex.Text = "0";
+        Readwork();
+        showflash();
+    }
+
     private void ReadMtitle()
     {
+        _mission = null;
         if (Request.QueryString["mi"] != null)
         {
-            int Mid = Int32.Parse(Request.QueryString["mi"].ToString());
-            LearnSite.BLL.Mission mbll = new LearnSite.BLL.Mission();
-            LabeMtitle.Text = "〖" + mbll.GetMissionTitle(Mid) + "〗";
+            int Mid;
+            if (Int32.TryParse(Request.QueryString["mi"], out Mid))
+            {
+                LearnSite.BLL.Mission mbll = new LearnSite.BLL.Mission();
+                _mission = mbll.GetModel(Mid);
+                if (_mission != null)
+                    LabeMtitle.Text = "〖" + _mission.Mtitle + "〗";
+            }
         }
     }
     protected void Btnflash_Click(object sender, EventArgs e)
@@ -405,6 +460,13 @@ public partial class Teacher_circleshow : System.Web.UI.Page
                 }
             }
         }
+    }
+
+    /// <summary>「显示姓名」勾选变化：重建姓名下拉（勾选显示真实姓名，不勾选用作品序号）</summary>
+    protected void ChkShowName_CheckedChanged(object sender, EventArgs e)
+    {
+        Readwork();
+        showflash();
     }
 
     protected void DDLname_SelectedIndexChanged(object sender, EventArgs e)

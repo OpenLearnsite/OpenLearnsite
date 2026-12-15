@@ -50,16 +50,27 @@ public partial class Student_qf : System.Web.UI.Page
     private const string GradedMessage = "此文件已被老师批阅，无法重新提交。";
 
     /// <summary>
-    /// 已批阅时在收集页顶部压一条提示。收集页模板千差万别，用固定定位的条幅最稳妥，
+    /// 已批阅时在收集页底部压一条细提示（可关闭，关闭后本会话不再出现）。
+    /// 收集页模板千差万别，用固定定位最稳妥；放底部是为了不遮挡模板自己的顶部导航与标题。
     /// 不依赖模板结构、也不依赖模板是否引入 qf-client.js（注入脚本在 &lt;head&gt; 里，此时还没有 body，故等 DOM 就绪）。
     /// </summary>
     private const string GradedTipScript =
-        "(function(){function show(){try{var d=document.createElement('div');d.id='qfGradedTip';"
+        "(function(){var K='qfGradedTipClosed';function show(){try{"
+        + "if(sessionStorage.getItem(K)==='1'){return;}"
+        + "var d=document.createElement('div');d.id='qfGradedTip';"
+        + "d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:2147483647;"
+        + "padding:8px 40px 8px 16px;background:#fef2f2;color:#dc2626;border-top:1px solid #fecaca;"
+        + "text-align:center;font:600 13px/1.6 \"Microsoft YaHei\",-apple-system,sans-serif;';"
         + "d.textContent=window.QF_GRADED_MSG;"
-        + "d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2147483647;padding:10px 16px;"
-        + "background:#fef2f2;color:#dc2626;border-bottom:1px solid #fecaca;text-align:center;"
-        + "font:600 14px/1.6 \"Microsoft YaHei\",-apple-system,sans-serif;';"
-        + "document.body.insertBefore(d,document.body.firstChild);}catch(e){}}"
+        + "var b=document.createElement('button');b.type='button';b.textContent='\\u00d7';b.title='关闭提示';"
+        + "b.style.cssText='position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;"
+        + "background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer;padding:4px 8px;';"
+        + "b.onclick=function(){try{sessionStorage.setItem(K,'1');}catch(e){}"
+        + "if(d.parentNode){d.parentNode.removeChild(d);}document.body.style.paddingBottom='';};"
+        + "d.appendChild(b);"
+        + "document.body.style.paddingBottom='38px';"
+        + "document.body.insertBefore(d,document.body.firstChild);"
+        + "}catch(e){}}"
         + "if(document.body){show();}else if(document.addEventListener){document.addEventListener('DOMContentLoaded',show);}})();";
 
     protected void Page_Load(object sender, EventArgs e)

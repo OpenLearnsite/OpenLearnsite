@@ -148,7 +148,9 @@ namespace LearnSite.BLL
         /// </summary>
         public int ScoreOneWork(LearnSite.Model.Works model)
         {
-           return dal.ScoreOneWork(model);
+           int r = dal.ScoreOneWork(model);
+           if (model != null && model.Wscore.HasValue) { LearnSite.Common.PointEngine.OnWorkScored(model.Wid, model.Wscore.Value); }
+           return r;
         }
 
         /// <summary>
@@ -159,6 +161,7 @@ namespace LearnSite.BLL
         public void ScoreWork(int Wid, int Wscore)
         {
             dal.ScoreWork(Wid, Wscore);
+            LearnSite.Common.PointEngine.OnWorkScored(Wid, Wscore);
         }
                 
         /// <summary>
@@ -180,6 +183,8 @@ namespace LearnSite.BLL
         public void CancleScoreWork(int Wid, bool Wcheck)
         {
             dal.CancleScoreWork(Wid, Wcheck);
+            // 积分：取消批改 → 撤回该作品的作品分与随批改补发的环节分
+            LearnSite.Common.PointEngine.OnWorkUnscored(Wid);
         }
 		/// <summary>
 		/// 删除一条数据
@@ -352,7 +357,36 @@ namespace LearnSite.BLL
         /// <param name="Wscore"></param>
         public void WorkSetScore(int Wcid, int Sgrade, int Sclass, int Wmid, int Wscore)
         {
+            // 批量打分只影响 Wcheck=0 的作品，先取 Wid 再更新，用于积分入账
+            List<int> wids = new List<int>();
+            if (Wscore > 0)
+            {
+                try
+                {
+                    System.Data.DataSet ds = LearnSite.DBUtility.DbHelperSQL.Query(
+                        "SELECT Wid FROM Works WHERE Wcheck=0 AND Wcid=@Wcid AND Wmid=@Wmid AND Wnum IN "
+                        + "(SELECT Snum FROM Students WHERE Sgrade=@Sgrade AND Sclass=@Sclass)",
+                        new System.Data.SqlClient.SqlParameter("@Wcid", Wcid),
+                        new System.Data.SqlClient.SqlParameter("@Wmid", Wmid),
+                        new System.Data.SqlClient.SqlParameter("@Sgrade", Sgrade),
+                        new System.Data.SqlClient.SqlParameter("@Sclass", Sclass));
+                    if (ds != null && ds.Tables.Count > 0)
+                    {
+                        foreach (System.Data.DataRow row in ds.Tables[0].Rows)
+                        {
+                            wids.Add(Convert.ToInt32(row["Wid"]));
+                        }
+                    }
+                }
+                catch { }
+            }
+
             dal.WorkSetScore(Wcid, Sgrade, Sclass, Wmid, Wscore);
+
+            for (int i = 0; i < wids.Count; i++)
+            {
+                LearnSite.Common.PointEngine.OnWorkScored(wids[i], Wscore);
+            }
         }
 
                 
@@ -366,7 +400,29 @@ namespace LearnSite.BLL
         /// <param name="Wmid"></param>
         public void WorkSetNoneWcheck(int Wcid, int Sgrade, int Sclass, int Wmid)
         {
+            // 先把已被评过的作品记下来，重置后逐份撤回积分
+            List<int> wids = new List<int>();
+            try
+            {
+                System.Data.DataSet ds = LearnSite.DBUtility.DbHelperSQL.Query(
+                    "SELECT Wid FROM Works WHERE Wscore>0 AND Wcid=@Wcid AND Wmid=@Wmid AND Wnum IN (SELECT Snum FROM Students WHERE Sgrade=@Sgrade AND Sclass=@Sclass)",
+                    new System.Data.SqlClient.SqlParameter("@Wcid", Wcid),
+                    new System.Data.SqlClient.SqlParameter("@Wmid", Wmid),
+                    new System.Data.SqlClient.SqlParameter("@Sgrade", Sgrade),
+                    new System.Data.SqlClient.SqlParameter("@Sclass", Sclass));
+                if (ds != null && ds.Tables.Count > 0)
+                {
+                    foreach (System.Data.DataRow row in ds.Tables[0].Rows) { wids.Add(Convert.ToInt32(row["Wid"])); }
+                }
+            }
+            catch { }
+
             dal.WorkSetNoneWcheck(Wcid, Sgrade, Sclass, Wmid);
+
+            for (int i = 0; i < wids.Count; i++)
+            {
+                LearnSite.Common.PointEngine.OnWorkUnscored(wids[i]);
+            }
         }
         /// <summary>
         /// 根据学生生的年级、班级(不影响班级升学)
@@ -746,22 +802,22 @@ namespace LearnSite.BLL
         /// <param name="Wcid"></param>
         /// <param name="Wmid"></param>
         /// <returns>Wid,Sname,Wurl</returns>
-        public DataTable ShowCircleWorksSelect(int Sgrade, int Sclass, int Wcid, int Wmid,int Wscore,bool Wnone)
+        public DataTable ShowCircleWorksSelect(int Sgrade, int Sclass, int Wcid, int Wmid,int Wscore,bool Wnone,string sort)
         {
             switch (Wscore)
             {
                 case 12:
-                    return dal.ShowCircleGood(Sgrade, Sclass, Wcid, Wmid);
+                    return dal.ShowCircleGood(Sgrade, Sclass, Wcid, Wmid, sort);
                 case 10:
-                    return dal.ShowCircleScore(Sgrade, Sclass, Wcid, Wmid,Wscore);
+                    return dal.ShowCircleScore(Sgrade, Sclass, Wcid, Wmid,Wscore, sort);
                 default:
                     if (Wnone)
                     {
-                        return dal.ShowCircleWorksNoPass(Sgrade, Sclass, Wcid, Wmid);
+                        return dal.ShowCircleWorksNoPass(Sgrade, Sclass, Wcid, Wmid, sort);
                     }
                     else
                     {
-                        return dal.ShowCircleWorks(Sgrade, Sclass, Wcid, Wmid);
+                        return dal.ShowCircleWorks(Sgrade, Sclass, Wcid, Wmid, sort);
                     }
             }
         }
@@ -775,7 +831,7 @@ namespace LearnSite.BLL
         /// <returns>Wid,Sname,Wurl</returns>
         public DataTable ShowCircleWorksNoPass(int Sgrade, int Sclass, int Wcid, int Wmid)
         {
-            return dal.ShowCircleWorksNoPass(Sgrade, Sclass, Wcid, Wmid);
+            return dal.ShowCircleWorksNoPass(Sgrade, Sclass, Wcid, Wmid, "0");
         }
         /// <summary>
         /// 查询本班本任务作品列表
@@ -787,7 +843,7 @@ namespace LearnSite.BLL
         /// <returns>Wid,Sname,Wurl</returns>
         public DataTable ShowCircleWorks(int Sgrade, int Sclass, int Wcid, int Wmid)
         {
-            return dal.ShowCircleWorks(Sgrade, Sclass, Wcid, Wmid);
+            return dal.ShowCircleWorks(Sgrade, Sclass, Wcid, Wmid, "0");
         }
         /// <summary>
         /// 查询本班本任务作品列表,flash专用
@@ -1173,7 +1229,29 @@ namespace LearnSite.BLL
         /// </summary>
         public void WorkNoScoreSetP(int Rhid)
         {
+            // 先取出将被批改的未评作品，用于积分入账（6 分 = C 档）
+            List<int> wids = new List<int>();
+            try
+            {
+                System.Data.DataSet ds = LearnSite.DBUtility.DbHelperSQL.Query(
+                    "SELECT Wid FROM Works WHERE Wcheck=0 AND Wnum IN (SELECT Snum FROM Students,Room WHERE Sgrade=Rgrade AND Sclass=Rclass AND Rhid=@Rhid)",
+                    new System.Data.SqlClient.SqlParameter("@Rhid", Rhid));
+                if (ds != null && ds.Tables.Count > 0)
+                {
+                    foreach (System.Data.DataRow row in ds.Tables[0].Rows)
+                    {
+                        wids.Add(Convert.ToInt32(row["Wid"]));
+                    }
+                }
+            }
+            catch { }
+
             dal.WorkNoScoreSetP(Rhid);
+
+            for (int i = 0; i < wids.Count; i++)
+            {
+                LearnSite.Common.PointEngine.OnWorkScored(wids[i], 6);
+            }
         }
         /// <summary>
         /// 显示本学案未评数
@@ -1238,7 +1316,7 @@ namespace LearnSite.BLL
         /// <returns>Wid,Sname,Wurl</returns>
         public DataTable ShowCircleGood(int Sgrade, int Sclass, int Wcid, int Wmid)
         {
-            return dal.ShowCircleGood(Sgrade, Sclass, Wcid, Wmid);
+            return dal.ShowCircleGood(Sgrade, Sclass, Wcid, Wmid, "0");
         }
         /// <summary>
         /// 给学生作品打分并评语

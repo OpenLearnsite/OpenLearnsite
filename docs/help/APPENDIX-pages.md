@@ -207,8 +207,8 @@
 
 | 页面 | 说明 |
 | --- | --- |
-| `teacher/teachermanage.aspx` | **课堂管理中心**（左侧菜单「管理」）：入口汇总 + 内嵌学生名册（增删 / 密码 / 分组 / 权限 / 导出 / 恢复） |
-| `teacher/student.aspx` | 跳转页，访问即重定向到 `teachermanage.aspx`（已核实） |
+| `teacher/teachermanage.aspx` | **课堂管理中心**（左侧菜单「管理」）：四个入口区块，学生名册入口指向 `student.aspx` |
+| `teacher/student.aspx` | **学生名册与权限**：名册浏览（增删 / 密码 / 分组 / 权限 / 导出 / 恢复），从课堂管理中心入口进入 |
 | `teacher/studentadd.aspx` | 新增学生（弹窗，学号自动生成、密码 12345；须保持透明背景） |
 | `teacher/studentedit.aspx` | 编辑学生信息（弹窗） |
 | `teacher/studentdel.aspx` | 删除学生（单个，无二次确认，记入已删除表） |

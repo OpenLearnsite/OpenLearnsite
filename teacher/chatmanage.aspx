@@ -280,7 +280,7 @@
                     <asp:Literal ID="LitWordTags" runat="server"></asp:Literal>
                 </div>
                 <div class="word-add-bar">
-                    <input type="text" id="txtNewWord" placeholder="输入新敏感词，回车添加" />
+                    <input type="text" id="txtNewWord" placeholder="输入新敏感词，回车添加" onkeydown="return wordKeyHandler(event);" onkeyup="return wordKeyHandler(event);" />
                     <button type="button" class="btn-sm btn-sm--blue" onclick="addWord();return false;">添加</button>
                 </div>
                 <div class="word-save-bar">
@@ -294,7 +294,21 @@
 </div>
 </div>
 
+<input type="hidden" id="chatAction" name="chatAction" value="" />
+<input type="hidden" id="chatArg" name="chatArg" value="" />
 <script>
+// 本页没有自动输出 __doPostBack，自定义动作改为普通表单提交，避免事件校验拦截
+function chatPost(action, arg) {
+    var form = document.forms['aspnetForm'] || document.forms[0];
+    if (!form) return;
+    var a = document.getElementById('chatAction');
+    var b = document.getElementById('chatArg');
+    if (!a || !b) return;
+    a.value = action;
+    b.value = arg == null ? '' : arg;
+    form.submit();
+}
+
 function ajaxGet(url, callback) {
     var xhr = new XMLHttpRequest();
     xhr.open('GET', url, true);
@@ -390,37 +404,46 @@ refreshHistory();
 setInterval(function() { refreshLog('events', 'logViewer'); }, 10000);
 setInterval(function() { refreshLog('messages', 'msgViewer'); }, 10000);
 
+// 回车添加：keydown 处理普通回车，keyup 兜底中文输入法提交候选词的回车
+function wordKeyHandler(e) {
+    e = e || window.event;
+    var isEnter = e.keyCode === 13 || e.key === 'Enter';
+    if (!isEnter) return true;
+    addWord();
+    return false;
+}
+
 function addWord() {
     var input = document.getElementById('txtNewWord');
     var word = input.value.trim();
     if (!word) return;
-    __doPostBack('AddWord', word);
+    chatPost('AddWord', word);
     input.value = '';
 }
 
 function delWord(word) {
     if (!confirm('确定要删除敏感词 "' + word + '" 吗？')) return;
-    __doPostBack('DelWord', word);
+    chatPost('DelWord', word);
 }
 
 // ── 小组聊天记录清理与禁言 ──
 function clearScope(scope) {
     if (!confirm('确定清空该小组的聊天记录吗？清空后不可恢复。')) return;
-    __doPostBack('ClearScope', scope);
+    chatPost('ClearScope', scope);
 }
 
 function muteScope(scope) {
     if (!confirm('确定禁言该小组吗？禁言期间该组学生将无法发言。')) return;
-    __doPostBack('MuteScope', scope);
+    chatPost('MuteScope', scope);
 }
 
 function unmuteScope(scope) {
-    __doPostBack('UnmuteScope', scope);
+    chatPost('UnmuteScope', scope);
 }
 
 function clearAllChat() {
     if (!confirm('确定清空全部小组聊天记录吗？所有班级、所有小组的记录都会被清空，且不可恢复。')) return;
-    __doPostBack('ClearAllChat', '');
+    chatPost('ClearAllChat', '');
 }
 </script>
 </asp:Content>

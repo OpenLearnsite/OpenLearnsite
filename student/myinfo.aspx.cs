@@ -8,6 +8,10 @@ using System.Data;
 public partial class Student_myinfo : System.Web.UI.Page
 {
     LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+    // 「已学显分」：教师端开关控制已学学案的学习进度列显示作品分值（默认显示彩色进度块）
+    private bool ShowScoreInProgress = false;
+    // 「分数/等级」：开启时已学显分用等第（A/B/C…）代替分值
+    private bool UseLevel = false;
     protected void Page_Load(object sender, EventArgs e)
     {
         // Handle logout action
@@ -28,11 +32,22 @@ public partial class Student_myinfo : System.Web.UI.Page
         if (LearnSite.Common.CookieHelp.IsStudentLogin())
         {
             LearnSite.Common.CookieHelp.KickStudent();
+            try
+            {
+                LearnSite.BLL.Room rbll = new LearnSite.BLL.Room();
+                ShowScoreInProgress = rbll.IsRshowscore(cook.Sgrade, cook.Sclass);
+                // 教师端「分数/等级」开关：已学显分时用等第代替分值
+                UseLevel = rbll.GetRlevel(cook.Sgrade, cook.Sclass);
+            }
+            catch
+            {
+                ShowScoreInProgress = false;
+                UseLevel = false;
+            }
             if (!IsPostBack)
             {
                 ShowStudent();
                 ShowOnline();
-                ShowSelf();
                 getoldCids();
                 shownew();
                 showold();
@@ -85,6 +100,24 @@ public partial class Student_myinfo : System.Web.UI.Page
 
         LabelCids.Text = LearnSite.Common.WordProcess.SimpleWordsNew(allcids);
     }
+    /// <summary>表现分值显示：正数带「+」号</summary>
+    protected string FormatAttitude(object value)
+    {
+        if (value == null || value == DBNull.Value)
+        {
+            return "0";
+        }
+        int v = Convert.ToInt32(value);
+        return v > 0 ? "+" + v : v.ToString();
+    }
+
+    /// <summary>表现分值颜色：非负为绿，负数为红</summary>
+    protected string AttitudeCss(object value)
+    {
+        int v = (value == null || value == DBNull.Value) ? 0 : Convert.ToInt32(value);
+        return v >= 0 ? "text-emerald-600" : "text-rose-500";
+    }
+
     private void shownew()
     {
         int Cterm = Int32.Parse(LearnSite.Common.XmlHelp.GetTerm());
@@ -196,45 +229,80 @@ public partial class Student_myinfo : System.Web.UI.Page
             if (!String.IsNullOrEmpty(myCid))
             {
                 AppendComposedProgress(ps, myCid);
-                int[] score = cbll.Workrecord(myCid);//获取任务完成得分，未完成为-1
-                string worknone = "<span style='display:inline-block;background-color:#E8E8E8;height:20px;width:20px; margin: 1px; text-align: center;' title='未完成'></span>";
-                string workdone = "<span style='display:inline-block;background-color:#B4E7B4;height:20px;width:20px;margin: 1px; text-align: center;' title='已完成'></span>";
-                string workgood = "<span style='display:inline-block;background-color:#5EA2EC;height:20px;width:20px;margin: 1px; text-align: center;' title='优秀'></span>";
-                string workok = "<span style='display:inline-block;background-color:#A894DC;height:20px;width:20px;margin: 1px; text-align: center;' title='收藏'></span>";
-                int count = score.Length;
+                // 学习进度明细：数据收集（Ltype=40）取 QfData.Dscore，其它活动取 Works.Wscore
+                DataTable dtProgress = cbll.WorkrecordDetail(myCid);
+                int count = dtProgress.Rows.Count;
                 if (count > 0)
                 {
                     string psstr = "";
-                    int done = 0;
                     for (int i = 0; i < count; i++)
                     {
-                        int s = score[i];
-                        if (s < 0)
+                        DataRow row = dtProgress.Rows[i];
+                        int ltype = row["Ltype"] == DBNull.Value ? 0 : Convert.ToInt32(row["Ltype"]);
+                        int full = row["FullScore"] == DBNull.Value ? 0 : Convert.ToInt32(row["FullScore"]);
+                        bool submitted = (row["Submitted"] != DBNull.Value && Convert.ToInt32(row["Submitted"]) == 1)
+                            || (row["Done"] != DBNull.Value && Convert.ToInt32(row["Done"]) == 1);
+                        int s = -1;
+                        if (submitted)
                         {
-                            psstr = psstr + worknone;
+                            s = (row["Score"] == DBNull.Value) ? 0 : Convert.ToInt32(row["Score"]);
                         }
-                        else
+
+                        // 颜色口径：灰=未提交，绿=已提交未评分，蓝=已评分/优秀，紫=收藏或数据收集满分
+                        string bg = "#E8E8E8";
+                        string tip = "未提交";
+                        if (s >= 0)
                         {
-                            done++;
-                            if (s == 12)
+                            bg = "#B4E7B4";
+                            tip = "已提交未评分";
+                            if (ltype == 40)
                             {
-                                psstr = psstr + workok;
+                                // 数据收集：分值来自 QfData.Dscore，满分取 QfTask.Qfull
+                                if (s > 0)
+                                {
+                                    bg = (full > 0 && s >= full) ? "#A894DC" : "#5EA2EC";
+                                    tip = "数据收集 " + s + " 分" + (full > 0 ? "（满分 " + full + "）" : "");
+                                }
                             }
-                                else
+                            else if (s == 12)
                             {
-                                if (s == 10)
-                                {
-                                    psstr = psstr + workgood;
-                                }
-                                else
-                                {
-                                    psstr = psstr + workdone;
-                                }
+                                bg = "#A894DC";
+                                tip = "收藏";
+                            }
+                            else if (s == 10)
+                            {
+                                bg = "#5EA2EC";
+                                tip = "优秀";
+                            }
+                            else if (s > 0)
+                            {
+                                bg = "#5EA2EC";
+                                tip = "已完成 " + s + " 分";
                             }
                         }
+
+                        // 已学显分：块内直接显示分值（未提交为「—」）；教师端「分数/等级」开启时改用等第
+                        string text = "";
+                        if (ShowScoreInProgress)
+                        {
+                            if (s < 0)
+                            {
+                                text = "—";
+                            }
+                            else if (UseLevel)
+                            {
+                                text = ltype == 40 ? LearnSite.BLL.QfData.ScoreGradeText(s) : WorkScoreToGrade(s);
+                            }
+                            else
+                            {
+                                text = s.ToString();
+                            }
+                        }
+                        psstr = psstr + "<span style='display:inline-block;background-color:" + bg
+                            + ";height:20px;min-width:20px;padding:0 4px;line-height:20px;margin:1px;text-align:center;border-radius:999px;font-size:12px;font-weight:700;color:#334155;' title='"
+                            + HttpUtility.HtmlEncode(tip) + "'>" + text + "</span>";
                     }
-                   // Decimal perdone = Convert.ToDecimal(done) / Convert.ToDecimal(count);
-                    ps.Text = ps.Text + psstr;// +perdone.ToString("P0");
+                    ps.Text = ps.Text + psstr;
                 }
             }
         }
@@ -244,6 +312,25 @@ public partial class Student_myinfo : System.Web.UI.Page
             e.Row.Attributes.Add("onmouseover", "currentcolor=this.style.backgroundColor;this.style.backgroundColor='transparent',this.style.fontWeight='';");
             //当鼠标离开的时候 将背景颜色还原的以前的颜色 
             e.Row.Attributes.Add("onmouseout", "this.style.backgroundColor=currentcolor,this.style.fontWeight='';");
+        }
+    }
+
+    /// <summary>
+    /// 作品得分转等第（与 student/mywork.aspx 口径一致）：
+    /// 12=G、10=A、8=B、6=C、4=D、2=E、0=O，其它分值原样显示
+    /// </summary>
+    private static string WorkScoreToGrade(int score)
+    {
+        switch (score)
+        {
+            case 12: return "G";
+            case 10: return "A";
+            case 8: return "B";
+            case 6: return "C";
+            case 4: return "D";
+            case 2: return "E";
+            case 0: return "O";
+            default: return score.ToString();
         }
     }
 
@@ -358,20 +445,6 @@ public partial class Student_myinfo : System.Web.UI.Page
             lid => kbll.GetModelme(sid, lid),
             missionId => wbll.WorkPass(sid, missionId));
     }
-    private void ShowSelf()
-    {
-        int loginm = LearnSite.Common.XmlHelp.LoginMode();//获取登录方式： 0 表示个人密码方式登录  1 表示班级密码方式登录
-        if (loginm == 0)
-        {
-            BtnExit.CssClass = "buttonimg";
-            BtnExit.Text = "平台退出";
-        }
-        else
-        {
-            BtnExit.CssClass = "buttonnone";
-        }
-    }
-
     private void ShowOnline()
     {
         DateTime today=DateTime.Now;
@@ -399,9 +472,23 @@ public partial class Student_myinfo : System.Web.UI.Page
         int todayAttitude = sgll.GetTodayAttitudeBySnum(mysnum);
         lblTodayAttitude.Text = todayAttitude.ToString();
 
-        // 获取最新表现评语
-        string latestAttitudeNote = sgll.GetLatestAttitudeNote(mysnum);
-        LabelAttitudeNote.Text = latestAttitudeNote;
+        // 获取最近五条表现评语（评语、分值、日期、时间，按时间倒序）
+        DataTable noteTable = sgll.GetLatestAttitudeNotes(mysnum, 5);
+        // 导入类评语只显示导入表里的「评语名称」；没有评语名称时统一显示「老师统一评价」
+        foreach (DataRow noteRow in noteTable.Rows)
+        {
+            if (noteRow["Source"] != DBNull.Value && noteRow["Source"].ToString() == "导入")
+            {
+                string rawNote = noteRow["Note"].ToString();
+                int lp = rawNote.IndexOf('（');
+                int rp = rawNote.LastIndexOf('）');
+                string reason = (lp >= 0 && rp > lp) ? rawNote.Substring(lp + 1, rp - lp - 1).Trim() : "";
+                noteRow["Note"] = reason == "" ? "老师统一评价" : reason;
+            }
+        }
+        RptAttitudeNotes.DataSource = noteTable;
+        RptAttitudeNotes.DataBind();
+        PanelNoAttitudeNote.Visible = noteTable.Rows.Count == 0;
 
         // 从数据库实时获取最新学分和表现分
         LearnSite.BLL.Students dbll = new LearnSite.BLL.Students();
@@ -411,11 +498,21 @@ public partial class Student_myinfo : System.Web.UI.Page
             DataRow dr = ds.Tables[0].Rows[0];
             int dbSscore = dr["Sscore"] != DBNull.Value ? Convert.ToInt32(dr["Sscore"]) : 0;
             int dbSattitude = dr["Sattitude"] != DBNull.Value ? Convert.ToInt32(dr["Sattitude"]) : 0;
-            int totalScore = dbSscore + dbSattitude; // 总分 = 学分 + 表现分
 
-            sscore.Text = dbSscore.ToString();
+            // 学分、总分与 pingjia/pingjia.aspx 保持一致：
+            // 学分 = 13 项原始分之和（不含表现、签到），总分 = Sallscore（教师权重折算的百分制）
+            DataTable dtCredit = dbll.GetCreditTotal(mySid);
+            if (dtCredit != null && dtCredit.Rows.Count > 0)
+            {
+                sscore.Text = Convert.ToInt32(dtCredit.Rows[0]["Credit"]).ToString();
+                lblTotalScore.Text = Convert.ToInt32(dtCredit.Rows[0]["Total"]).ToString();
+            }
+            else
+            {
+                sscore.Text = dbSscore.ToString();
+                lblTotalScore.Text = "0";
+            }
             sattitude.Text = dbSattitude.ToString();
-            lblTotalScore.Text = totalScore.ToString(); // 显示总分
 
             // 更新Cook对象中的分数并重新写入Cookie
             cook.Sscore = dbSscore;
@@ -507,28 +604,6 @@ public partial class Student_myinfo : System.Web.UI.Page
         string mytip = "你的学分等级为：" + cook.Sscore / 3 + "级";
         string grouptip = "你的小组等级为：" + groupscore / 3 + "级";
         LabelRank.ToolTip = mytip + " \r " + grouptip;//tooltip换行原来是\r
-    }
-    protected void BtnExit_Click(object sender, EventArgs e)
-    {
-        if (LearnSite.Common.CookieHelp.IsStudentLogin())
-        {
-            string mysnum = cook.Snum;
-            LearnSite.Common.App.AppUserRemove(mysnum);//移除网站全局变量列表中该用户名
-
-            LearnSite.Common.CookieHelp.ClearStudentCookies();
-            Session.Abandon();//取消当前会话   
-            Session.Clear();//清除当前浏览器进程所有session 
-            Request.Cookies.Clear();
-            System.Threading.Thread.Sleep(200);
-            string rurl = "~/index.aspx?qt=" + DateTime.Now.Millisecond.ToString();
-            Response.Redirect(rurl, false);
-        }
-    }
-    protected void BtnProfile_Click(object sender, EventArgs e)
-    {
-        // Now handled by client-side javascript Modal
-        // string url = "~/profile/mygroup.aspx";
-        // Response.Redirect(url, false);
     }
     protected void DataListonline_ItemDataBound(object sender, DataListItemEventArgs e)
     {

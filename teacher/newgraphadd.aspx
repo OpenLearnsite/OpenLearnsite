@@ -66,6 +66,7 @@
                             ToolTip="留空＝跟随「系统设置 → 流程图与代码」里的全局设置。除「通用步骤」外，其余选项都用标准画板。">
                             <asp:ListItem Value="">跟随全局设置（标准流程图）</asp:ListItem>
                             <asp:ListItem Value="2">双向：代码 ⇄ 流程图</asp:ListItem>
+                            <asp:ListItem Value="3">加载库的流程图（双向 + numpy/pandas/matplotlib/opencv）</asp:ListItem>
                             <asp:ListItem Value="1">单向：只能用「流程图 → 代码」</asp:ListItem>
                             <asp:ListItem Value="0">都关闭：流程图、代码都自己写</asp:ListItem>
                             <asp:ListItem Value="cartoon">通用步骤</asp:ListItem>

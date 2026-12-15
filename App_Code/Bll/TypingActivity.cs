@@ -588,17 +588,20 @@ namespace LearnSite.BLL
                         return false;
                     }
 
-                    if (result.Score <= 0)
+                    // Ptyper.Pscore 的平台语义是“打字速度（字/分）”（经典打字 Typer.js 传 myspeed，
+                    // 榜单 alltyper.aspx 把该列显示为“速度”）。此前误传百分制得分（0~100），
+                    // 导致全对的学生在英雄榜显示“速度 100 字/分”，看起来不真实。改传整场平均速度。
+                    if (result.Speed <= 0 || result.Seconds <= 0)
                     {
-                        message = "本次得分为 0，未同步文章打字榜。";
+                        message = "无速度数据，未同步文章打字榜。";
                         return false;
                     }
 
                     LearnSite.BLL.Ptyper pbll = new LearnSite.BLL.Ptyper();
-                    string res = pbll.Savemytype(ids[0].ToString(), result.Score.ToString());
+                    string res = pbll.Savemytype(ids[0].ToString(), result.Speed.ToString());
                     if (res == "1")
                     {
-                        message = "已同步中文文章打字成绩。";
+                        message = "已同步中文文章打字成绩（速度 " + result.Speed.ToString() + " 字/分）。";
                         return true;
                     }
 

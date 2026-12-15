@@ -24,14 +24,41 @@
         .divonline { cursor: pointer; padding: 2px 3px; border: 1px solid #ddd; border-radius: 3px; margin: 1px; text-align: center; min-width: 40px; transition: all 0.2s ease; }
         .divonline:hover { background-color: #f0f0f0; border-color: #ccc; }
         .select-checkbox { width: 12px; height: 12px; vertical-align: middle; margin: 0 1px; }
-        .unlinegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; width: 100%; box-sizing: border-box; }
+        /* 未签到卡片外框：与 start.aspx 保持一致（浅灰底 + 圆角边框 + 悬浮效果） */
+        .divunline {
+            padding: 10px 15px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .divunline:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border-color: #cbd5e1;
+        }
+        .unlineflex { display: block; width: 100%; box-sizing: border-box; }
+        .unlinegrid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; width: 100%; box-sizing: border-box; }
         .unlinegrid > * { min-width: 0; }
         .unlinegrid br { display: none; }
         .unlinegrid .divunline { display: block; width: 100%; min-width: 0; max-width: 100%; max-height: none; margin: 0; box-sizing: border-box; text-align: center; }
         .unlinegrid .divunline .labelname { display: inline-block; max-width: 100%; vertical-align: bottom; overflow-wrap: break-word; word-wrap: break-word; }
+        /* 未签到卡片学号：10 位学号在窄卡片里会溢出，缩小字号并保持单行、水平居中 */
+        .unlinenum {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            text-align: center;
+            font-size: 13px;
+            line-height: 1.2;
+            letter-spacing: -0.2px;
+            white-space: nowrap;
+        }
         /* 未签到卡片姓名：类名直接命中元素并加 !important，
            不依赖 .unlinegrid/.divunline 祖先链，避免被主题 .divunline .labelname(9px) 覆盖 */
-        .unlinename { font-size: 16px !important; }
+        .unlinename { font-size: 16px !important; color: #000 !important; }
+        .labelname { font-size: 16px; font-weight: 600; color: #0f172a; }
     </style>
 
     <div class="placehold">
@@ -121,6 +148,45 @@
             <asp:HiddenField ID="hidUnSignScore" runat="server" />
         </div>
 
+        <div class="signin-eval-section">
+            <div class="signin-eval-title">名单导入本课表现分</div>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0;">
+                <span style="font-size:12px; color:#334155;">导入日期</span>
+                <asp:TextBox ID="txtAttitudeDate" runat="server" TextMode="Date" Width="140px"></asp:TextBox>
+                <asp:Button ID="BtnExportAttitudeTpl" runat="server" Text="导出xls模板" OnClick="BtnExportAttitudeTpl_Click"
+                    CssClass="signin-eval-btn add" />
+                <asp:FileUpload ID="FUAttitude" runat="server" />
+                <asp:Button ID="BtnImportAttitude" runat="server" Text="导入表现分" OnClick="BtnImportAttitude_Click"
+                    CssClass="signin-eval-btn add" />
+            </div>
+            <div style="font-size:12px; color:#666;">
+                模板字段：学号、姓名、表现分（可正可负，0 或留空表示不改）、自定义评语（可空）。
+                模板含本班全部学生，姓名加粗表示该日期未签到；导入只对已签到的学生生效，未签到的自动跳过。
+                日期默认为今天，隔天补录时请选择实际上课日期，表现分会记到当天的签到记录（及其学案）上。
+            </div>
+            <asp:Label ID="lblImportMsg" runat="server" CssClass="signin-eval-msg"></asp:Label>
+        </div>
+
+        <div class="startdiv" style="border:1px solid #fde68a; background:#fffbeb;">
+            <div class="signin-eval-title">学生表现申请 <asp:Label ID="lblApplyCount" runat="server" ForeColor="#b45309"></asp:Label></div>
+            <asp:Repeater ID="rptAttitudeApply" runat="server" OnItemCommand="rptAttitudeApply_ItemCommand">
+                <ItemTemplate>
+                    <div style="display:flex; align-items:center; gap:10px; padding:6px 4px; border-bottom:1px dashed #fde68a; font-size:12px;">
+                        <span style="font-weight:700; color:#92400e;"><%# Server.HtmlEncode(Server.UrlDecode(Convert.ToString(Eval("Aasname")))) %></span>
+                        <span style="color:#64748b;"><%# Server.HtmlEncode(Server.UrlDecode(Convert.ToString(Eval("Aasnum")))) %></span>
+                        <span style="color:#334155;"><%# Server.HtmlEncode(Convert.ToString(Eval("Aatitle"))) %> <b style="color:#d97706;">+<%# Eval("Aascore") %></b></span>
+                        <span style="color:#94a3b8;"><%# Eval("Aatime", "{0:HH:mm}") %></span>
+                        <span style="margin-left:auto; display:flex; gap:8px;">
+                            <asp:LinkButton ID="LnkApprove" runat="server" CommandName="approve" CommandArgument='<%# Eval("Aaid") %>' Text="同意加分" ForeColor="#16a34a" Font-Bold="true" />
+                            <asp:LinkButton ID="LnkIgnore" runat="server" CommandName="ignore" CommandArgument='<%# Eval("Aaid") %>' Text="忽略" ForeColor="#94a3b8" OnClientClick="return confirm('确定忽略这条申请吗？');" />
+                        </span>
+                    </div>
+                </ItemTemplate>
+            </asp:Repeater>
+            <asp:Label ID="lblApplyEmpty" runat="server" Text="暂无待确认的申请。" ForeColor="#94a3b8" Font-Size="12px"></asp:Label>
+            <asp:Label ID="lblApplyMsg" runat="server" CssClass="signin-eval-msg"></asp:Label>
+        </div>
+
         <div class="startdiv" style="padding: 5px 8px;">
             <div style="margin-bottom: 3px; font-size: 9pt;">
                 <asp:Label ID="Labelcount" runat="server" Font-Names="Arial" Font-Size="9pt" EnableViewState="False"></asp:Label>
@@ -162,14 +228,14 @@
             <br />
             <br />
             <div class="unlineflex">
-            <asp:DataList ID="DLnotline" runat="server" RepeatColumns="20" RepeatDirection="Horizontal" RepeatLayout="Flow" CssClass="unlinegrid"
+            <asp:DataList ID="DLnotline" runat="server" RepeatColumns="10" RepeatDirection="Horizontal" RepeatLayout="Flow" CssClass="unlinegrid"
                 onitemdatabound="DLnotline_ItemDataBound" HorizontalAlign="Center" CellSpacing="1">
                 <ItemTemplate>
                     <div class="divunline">
-                        <div><asp:Label ID="LabelNnum" runat="server" Text='<%# Eval("Snum") %>' Font-Size="16px"></asp:Label></div>
+                        <div><asp:Label ID="LabelNnum" runat="server" Text='<%# Eval("Snum") %>' CssClass="unlinenum"></asp:Label></div>
                         <div><asp:Label ID="lbQname" runat="server" Text='<%# Eval("Sname") %>' CssClass="labelname unlinename"></asp:Label></div>
                         <div>
-                            <asp:Label ID="LabelSscore" runat="server" Text='<%# Eval("Sscore") %>' Font-Size="7pt" Width="30px" ToolTip="总学分"></asp:Label>
+                            <asp:Label ID="LabelSscore" runat="server" Text='<%# Eval("Sscore") %>' Width="30px" ToolTip="总学分"></asp:Label>
                         </div>
                     </div>
                 </ItemTemplate>

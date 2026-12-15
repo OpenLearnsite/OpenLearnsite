@@ -5,7 +5,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head id="Head1" runat="server">
     <meta charset="utf-8" />
-<title></title>
+<title>缺席备注</title>
     <link href="../css/theme/teacher/admin-form.css" rel="stylesheet" />
     <style type="text/css">
         .popup-page {

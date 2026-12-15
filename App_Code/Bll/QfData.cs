@@ -41,6 +41,12 @@ namespace LearnSite.BLL
             return dal.GetLatestByQid(Qid, top);
         }
 
+        /// <summary>学生端「交互学习」：某学生提交过的收集数据（带所属学案与年级学期）</summary>
+        public DataTable GetListByStudent(string snum)
+        {
+            return dal.GetListByStudent(snum);
+        }
+
         public int CountByQid(int Qid)
         {
             return dal.CountByQid(Qid);
@@ -98,6 +104,68 @@ namespace LearnSite.BLL
         }
 
         /// <summary>
+        /// 学生端「分数/等级」开关开启时用的等第文本：
+        /// 先按 <see cref="ScoreGrade"/> 取档；分值不是 10/8/6/4/2/0 时向下归到相邻档（如 7→C）；
+        /// 仍无档位则原样返回数字。负分（未评）返回空串。
+        /// </summary>
+        public static string ScoreGradeText(int score)
+        {
+            if (score < 0)
+            {
+                return "";
+            }
+            string g = ScoreGrade(score);
+            if (!string.IsNullOrEmpty(g))
+            {
+                return g;
+            }
+            g = ScoreGrade((score / 2) * 2);
+            if (!string.IsNullOrEmpty(g))
+            {
+                return g;
+            }
+            return score.ToString();
+        }
+
+        /// <summary>
+        /// 复制一份 DataTable，并把指定分值列换成等第文本列（学生端「分数/等级」开关使用）：
+        /// -1 / 空 显示「未评」，其余用 <see cref="ScoreGradeText"/> 转等第。
+        /// </summary>
+        public static DataTable ToGradeColumn(DataTable source, string column)
+        {
+            if (source == null || !source.Columns.Contains(column))
+            {
+                return source;
+            }
+            DataTable copy = source.Clone();
+            copy.Columns[column].DataType = typeof(string);
+            foreach (DataRow row in source.Rows)
+            {
+                DataRow r = copy.NewRow();
+                foreach (DataColumn c in source.Columns)
+                {
+                    if (c.ColumnName == column)
+                    {
+                        continue;
+                    }
+                    r[c.ColumnName] = row[c.ColumnName];
+                }
+                int score = -1;
+                if (row[column] != DBNull.Value)
+                {
+                    decimal d;
+                    if (decimal.TryParse(row[column].ToString(), out d))
+                    {
+                        score = (int)Math.Round(d);
+                    }
+                }
+                r[column] = score < 0 ? "未评" : ScoreGradeText(score);
+                copy.Rows.Add(r);
+            }
+            return copy;
+        }
+
+        /// <summary>
         /// 更新某条提交的数据分（-1 未打分 / 0,2,4,6,8,10 对应 F..A）。
         /// 返回 false 表示取值非法或该条已不存在。
         /// </summary>
@@ -150,6 +218,12 @@ namespace LearnSite.BLL
         public DataSet GetScoreByCid(int Qcid, int grade, int classNum)
         {
             return dal.GetScoreByCid(Qcid, grade, classNum);
+        }
+
+        /// <summary>某张收集表在本班的逐生得分（Snum / Score），供学习汇总 coursetotal 使用</summary>
+        public DataTable GetClassScore(int Qid, int grade, int classNum)
+        {
+            return dal.GetClassScore(Qid, grade, classNum);
         }
 
         /// <summary>

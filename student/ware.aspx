@@ -215,5 +215,43 @@
     document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
     document.addEventListener("MSFullscreenChange", updateFullscreenButton);
 
+    //积分：网页课件有效学习检测（停留时长 + 鼠标/键盘操作），达标后上报一次
+    (function () {
+        var lid = "<%=LidVal %>";
+        var token = "<%=PageToken %>";
+        if (!lid || lid === "0" || !token) { return; }
+        var needSeconds = <%=WareNeedSeconds %>;
+        var needOps = <%=WareNeedOps %>;
+        var active = 0, ops = 0, done = false, lastActive = 0;
+
+        function markOp() { ops++; lastActive = Date.now(); }
+        var events = ["mousemove", "mousedown", "keydown", "scroll", "wheel", "touchstart"];
+        function bind(doc) {
+            if (!doc) { return; }
+            for (var i = 0; i < events.length; i++) { doc.addEventListener(events[i], markOp, true); }
+        }
+        bind(document);
+        try {
+            var frame = document.getElementById("wareframe");
+            bind(frame.contentDocument);
+            frame.addEventListener("load", function () {
+                try { bind(frame.contentDocument); } catch (e) { }
+            });
+        } catch (e) { }
+
+        setInterval(function () {
+            if (done || document.hidden) { return; }
+            if (Date.now() - lastActive < 60000) { active++; }
+            if (active >= needSeconds && ops >= needOps) {
+                done = true;
+                var xhr = new XMLHttpRequest();
+                xhr.open("POST", "learnstatus.ashx?action=ware", true);
+                xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+                xhr.send("lid=" + encodeURIComponent(lid) + "&token=" + encodeURIComponent(token)
+                    + "&sec=" + active + "&ops=" + ops);
+            }
+        }, 1000);
+    })();
+
 </script>
 </asp:Content>
