@@ -175,9 +175,81 @@ public class Qulistsaveone : IHttpHandler
             }
 
             LearnSite.DAL.ExamQuestion dal = new LearnSite.DAL.ExamQuestion();
+
+            //试卷配置：最低正确率、是否允许重做、题号清单、逐题分值
+            int minpro = 0; bool resub = false;
+            string examdata = ""; string quscoreJson = "";
+            if (examid > 0)
+            {
+                bool hasQuscore = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exquscore");
+                string cfgSql = "SELECT top 1 exminpro,exresub,examdata"
+                    + (hasQuscore ? ",ISNULL(exquscore,'') as exquscore" : "")
+                    + " FROM xztexam WHERE examid=@examid";
+                using (SqlConnection conn = new SqlConnection(ConnString))
+                using (SqlCommand cmd = new SqlCommand(cfgSql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@examid", examid);
+                    conn.Open();
+                    using (SqlDataReader rd = cmd.ExecuteReader())
+                    {
+                        if (rd.Read())
+                        {
+                            int raw = 0; int.TryParse(rd["exminpro"].ToString().Trim(), out raw);
+                            minpro = raw % 100; if (minpro < 40) minpro = 40;
+                            int rs = 0; int.TryParse(rd["exresub"].ToString().Trim(), out rs);
+                            resub = (rs == 1);
+                            examdata = rd["examdata"] == DBNull.Value ? "" : rd["examdata"].ToString().Trim();
+                            if (hasQuscore) { quscoreJson = rd["exquscore"] == DBNull.Value ? "" : rd["exquscore"].ToString().Trim(); }
+                        }
+                    }
+                }
+            }
+            else
+            {
+                //随机练习（examid=0，无试卷记录）：最低正确率来自随机练习设置，未下发时按最低 40
+                int reqMin = 0; int.TryParse((context.Request["minpro"] ?? "").Trim(), out reqMin);
+                minpro = reqMin % 100; if (minpro < 40) minpro = 40;
+            }
+
+            //逐题分值：{"题号":分值}；未设置分值的题不计分，满分=已设置分值的题之和。
+            //整卷都未设置分值时按每题等权兜底（保持历史百分比判分）。
+            Dictionary<string, double> quscores = ParseQuscores(quscoreJson);
+            double defaultScore = 0; double fullScore = 0;
+            if (examid > 0)
+            {
+                List<string> deliveredIds = new List<string>();
+                foreach (string pid in ParsePaperIds(examdata))
+                {
+                    long pqid = 0;
+                    if (!long.TryParse(pid, out pqid)) continue;
+                    LearnSite.Model.ExamQuestion pq = dal.GetQuestionById(pqid);
+                    //与下发规则一致：仅可自动判分的客观题实际下发给学生
+                    if (pq == null || !LearnSite.DBUtility.ExamGrader.IsAutoScoreType(pq.QuestionType)) continue;
+                    deliveredIds.Add(pid);
+                }
+                bool anyScore = false;
+                foreach (string pid in deliveredIds)
+                {
+                    double w = QuestionWeight(quscores, pid, 0);
+                    if (w > 0) anyScore = true;
+                    fullScore += w;
+                }
+                if (!anyScore)
+                {
+                    //整卷未设置分值：每题等权兜底，满分按 100 计
+                    defaultScore = deliveredIds.Count > 0 ? 100.0 / deliveredIds.Count : 0;
+                    fullScore = deliveredIds.Count * defaultScore;
+                }
+            }
+            else
+            {
+                //随机练习（无试卷分值配置）：每题等权，满分=题数
+                defaultScore = 1;
+            }
+
             List<object> results = new List<object>();
             List<Dictionary<string, object>> graded = new List<Dictionary<string, object>>();
-            int total = 0; int oks = 0; double sumRatio = 0;
+            int total = 0; int oks = 0; double sumScore = 0;
             foreach (Dictionary<string, string> item in submitted)
             {
                 if (item == null) continue;
@@ -188,8 +260,9 @@ public class Qulistsaveone : IHttpHandler
                 LearnSite.Model.ExamQuestion q = dal.GetQuestionById(qid);
                 if (q == null) continue;
                 bool ok = LearnSite.DBUtility.ExamGrader.CheckAnswer(ua, q.Answer, q.Options, q.QuestionType);
-                //按得分比例累加：拖拽题等支持部分得分的题型按热区命中比例计分，其余题型为 0/1
-                sumRatio += LearnSite.DBUtility.ExamGrader.GetScoreRatio(ua, q.Answer, q.Options, q.QuestionType);
+                //按得分比例加权累加：拖拽题等支持部分得分的题型按热区命中比例计分，其余题型为 0/1
+                double ratio = LearnSite.DBUtility.ExamGrader.GetScoreRatio(ua, q.Answer, q.Options, q.QuestionType);
+                sumScore += QuestionWeight(quscores, (sid ?? "").Trim(), defaultScore) * ratio;
                 total++; if (ok) oks++;
                 results.Add(new
                 {
@@ -206,43 +279,21 @@ public class Qulistsaveone : IHttpHandler
                 context.Response.Write("{\"Stat\":\"zero\"}");
                 return;
             }
-            //总分按得分比例求和（取整截断，保持非拖拽题型的原有取整行为不变）
-            int tcj = (int)(sumRatio * 100 / total);
+            //随机练习无试卷分值配置：每题等权，满分=题数
+            if (examid <= 0) { fullScore = total; }
+            //正确率（取整截断，用于最低正确率判定与成绩记录，保持历史行为）+ 实得分/满分
+            int tcj = fullScore > 0 ? (int)(sumScore * 100.0 / fullScore) : 0;
+            double scoreVal = Math.Round(sumScore, 2);
+            double fullVal = Math.Round(fullScore, 2);
             string resultsJson = Newtonsoft.Json.JsonConvert.SerializeObject(results);
-
-            //试卷最低正确率（试卷取 exminpro 后两位，随机练习取设置下发值，最低 40，与旧版前端判定一致）与是否允许重做
-            int minpro = 0; bool resub = false;
-            if (examid > 0)
-            {
-                using (SqlConnection conn = new SqlConnection(ConnString))
-                using (SqlCommand cmd = new SqlCommand("SELECT top 1 exminpro,exresub FROM xztexam WHERE examid=@examid", conn))
-                {
-                    cmd.Parameters.AddWithValue("@examid", examid);
-                    conn.Open();
-                    using (SqlDataReader rd = cmd.ExecuteReader())
-                    {
-                        if (rd.Read())
-                        {
-                            int raw = 0; int.TryParse(rd["exminpro"].ToString().Trim(), out raw);
-                            minpro = raw % 100; if (minpro < 40) minpro = 40;
-                            int rs = 0; int.TryParse(rd["exresub"].ToString().Trim(), out rs);
-                            resub = (rs == 1);
-                        }
-                    }
-                }
-            }
-            else
-            {
-                //随机练习（examid=0，无试卷记录）：最低正确率来自随机练习设置，未下发时按最低 40
-                int reqMin = 0; int.TryParse((context.Request["minpro"] ?? "").Trim(), out reqMin);
-                minpro = reqMin % 100; if (minpro < 40) minpro = 40;
-            }
 
             //未达最低正确率门槛：判定本次练习无效，不写库，回传逐题结果供前端复盘
             if (tcj < minpro)
             {
                 context.Response.Write("{\"Stat\":\"low\",\"ok\":\"" + oks + "\",\"total\":\"" + total
-                    + "\",\"cj\":\"" + tcj + "\",\"min\":\"" + minpro + "\",\"results\":" + resultsJson + "}");
+                    + "\",\"cj\":\"" + tcj + "\",\"min\":\"" + minpro
+                    + "\",\"score\":\"" + scoreVal + "\",\"full\":\"" + fullVal
+                    + "\",\"results\":" + resultsJson + "}");
                 return;
             }
 
@@ -260,25 +311,36 @@ public class Qulistsaveone : IHttpHandler
                 conn.Open();
 
                 //1) 成绩记录：沿用旧版 examid=0 与 exresub 的处理语义
+                //testscore/testfull：逐题分值加权后的实得分与满分（补丁 1960 新增）
+                bool hasScoreCols = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztstscore", "testscore")
+                    && LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztstscore", "testfull");
+                string scols = hasScoreCols ? ",testscore,testfull" : "";
+                string svals = hasScoreCols ? ",@score,@full" : "";
+                string supd = hasScoreCols ? ",testscore=@score,testfull=@full" : "";
                 string scoreSql;
                 if (examid == 0)
                 {
-                    scoreSql = "INSERT INTO xztstscore (stid, examid, examdata, testcj,testdate, testbh) VALUES (@stid,@examid,@examdata,@tcj,GETDATE(),1)";
+                    scoreSql = "INSERT INTO xztstscore (stid, examid, examdata, testcj,testdate, testbh" + scols
+                        + ") VALUES (@stid,@examid,@examdata,@tcj,GETDATE(),1" + svals + ")";
                 }
                 else if (!resub)
                 {
                     scoreSql = @"IF EXISTS (SELECT stid FROM xztstscore WHERE stid=@stid AND examid = @examid)
                                    SET @result=-1
                                  ELSE
-                                   INSERT INTO xztstscore (stid,examid,examdata,testcj,testdate,testbh) VALUES (@stid,@examid,@examdata,@tcj,GETDATE(),1)";
+                                   INSERT INTO xztstscore (stid,examid,examdata,testcj,testdate,testbh" + scols
+                        + @") VALUES (@stid,@examid,@examdata,@tcj,GETDATE(),1" + svals + ")";
                 }
                 else
                 {
                     scoreSql = @"DECLARE @ecb int
                                  SELECT @ecb=COUNT(*) FROM xztstscore WHERE stid=@stid AND examid = @examid
-                                 IF @ecb=0 INSERT INTO xztstscore (stid,examid,examdata,testcj,testdate,testbh) VALUES (@stid,@examid,@examdata,@tcj,GETDATE(),1)
-                                 ELSE IF @ecb=1 INSERT INTO xztstscore (stid,examid,examdata,testcj,testdate,testbh) VALUES (@stid,@examid,@examdata,@tcj,GETDATE(),2)
-                                 ELSE UPDATE xztstscore SET examdata=@examdata,testcj=@tcj,testdate=GETDATE() WHERE (stid=@stid AND examid = @examid AND testbh=2)";
+                                 IF @ecb=0 INSERT INTO xztstscore (stid,examid,examdata,testcj,testdate,testbh" + scols
+                        + @") VALUES (@stid,@examid,@examdata,@tcj,GETDATE(),1" + svals + @")
+                                 ELSE IF @ecb=1 INSERT INTO xztstscore (stid,examid,examdata,testcj,testdate,testbh" + scols
+                        + @") VALUES (@stid,@examid,@examdata,@tcj,GETDATE(),2" + svals + @")
+                                 ELSE UPDATE xztstscore SET examdata=@examdata,testcj=@tcj,testdate=GETDATE()" + supd
+                        + @" WHERE (stid=@stid AND examid = @examid AND testbh=2)";
                 }
 
                 using (SqlCommand cmd = new SqlCommand(scoreSql, conn))
@@ -290,6 +352,13 @@ public class Qulistsaveone : IHttpHandler
                     cmd.Parameters.Add("@examdata", SqlDbType.NVarChar, 4000).Value =
                         (ansJson.Length > 4000 ? ansJson.Substring(0, 4000) : ansJson);
                     cmd.Parameters.Add("@tcj", SqlDbType.Int).Value = tcj;
+                    if (hasScoreCols)
+                    {
+                        SqlParameter ps = cmd.Parameters.Add("@score", SqlDbType.Decimal);
+                        ps.Precision = 18; ps.Scale = 2; ps.Value = (decimal)scoreVal;
+                        SqlParameter pf = cmd.Parameters.Add("@full", SqlDbType.Decimal);
+                        pf.Precision = 18; pf.Scale = 2; pf.Value = (decimal)fullVal;
+                    }
                     if (examid > 0 && !resub)
                     {
                         SqlParameter pr = cmd.Parameters.Add("@result", SqlDbType.Int);
@@ -388,7 +457,8 @@ public class Qulistsaveone : IHttpHandler
             if (stat == "ok")
             {
                 context.Response.Write("{\"Stat\":\"ok\",\"ok\":\"" + oks + "\",\"total\":\"" + total
-                    + "\",\"cj\":\"" + tcj + "\",\"results\":" + resultsJson + "}");
+                    + "\",\"cj\":\"" + tcj + "\",\"score\":\"" + scoreVal + "\",\"full\":\"" + fullVal
+                    + "\",\"results\":" + resultsJson + "}");
             }
             else
             {
@@ -399,6 +469,44 @@ public class Qulistsaveone : IHttpHandler
         {
             context.Response.Write("{\"Stat\":\"dberror\"}");
         }
+    }
+
+    /// <summary>解析逐题分值 JSON（{"题号":分值}），异常时返回空字典（按均分处理）。</summary>
+    private static Dictionary<string, double> ParseQuscores(string quscoreJson)
+    {
+        if (string.IsNullOrEmpty(quscoreJson)) return new Dictionary<string, double>();
+        try
+        {
+            Dictionary<string, double> d =
+                Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, double>>(quscoreJson);
+            return d ?? new Dictionary<string, double>();
+        }
+        catch
+        {
+            return new Dictionary<string, double>();
+        }
+    }
+
+    /// <summary>取试卷题号清单（examdata 格式 题号:序号-(单元)|...）。</summary>
+    private static List<string> ParsePaperIds(string examdata)
+    {
+        List<string> ids = new List<string>();
+        foreach (string item in (examdata ?? "").Split('|'))
+        {
+            if (string.IsNullOrEmpty(item)) continue;
+            string sid = item.Split(':')[0].Trim();
+            if (sid.Length > 0) ids.Add(sid);
+        }
+        return ids;
+    }
+
+    /// <summary>取某题分值：已设置则用设置值，未设置按默认均分。</summary>
+    private static double QuestionWeight(Dictionary<string, double> quscores, string qid, double defaultScore)
+    {
+        double v = 0;
+        if (quscores != null && !string.IsNullOrEmpty(qid) && quscores.TryGetValue(qid, out v) && v > 0)
+            return v;
+        return defaultScore;
     }
 
     /// <summary>读取并解析逐题 optstats 选项分布 JSON（无数据或解析失败时返回空字典）。</summary>

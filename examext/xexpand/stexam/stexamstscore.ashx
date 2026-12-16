@@ -21,15 +21,24 @@ public class stexamstscore : IHttpHandler
             string mySnum = cook.Snum;  //学生登录账号、班级
             string mygc = cook.Sgrade.ToString().Trim() + "." + cook.Sclass.ToString().Trim();
 
+            //exshowmode：0=记准确率 1=计分（每题等权，数值相同，仅展示单位不同）；未迁移时按 0 处理
+            bool hasShowmode = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exshowmode");
+            string modeCol = hasShowmode ? ",ISNULL(e.exshowmode,0) as exshowmode" : ",0 as exshowmode";
+            //testscore/testfull：逐题分值加权后的实得分与满分；未迁移时返回 NULL（前端回退按正确率显示）
+            bool hasScoreCols = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztstscore", "testscore")
+                && LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztstscore", "testfull");
+            string scoreCol = hasScoreCols ? ",s.testscore,s.testfull"
+                : ",cast(null as decimal(18,2)) as testscore,cast(null as decimal(18,2)) as testfull";
+
             string sqlstr = @"
-                select title, testcj, examid, testbh, ISNULL(testdate,'N') as testdate ,examdata,exminpro  from 
+                select title, testcj, examid, testbh, ISNULL(testdate,'N') as testdate ,exshowmode,testscore,testfull,examdata,exminpro  from 
                 (   SELECT ISNULL(e.title,'-') as title, s.testcj, s.examid, s.testbh, 
-                        CONVERT(varchar(100), s.testdate, 20) as testdate ,s.examdata,e.exminpro
+                        CONVERT(varchar(100), s.testdate, 20) as testdate " + modeCol + scoreCol + @",s.examdata,e.exminpro
                     FROM  xztstscore AS s LEFT OUTER JOIN xztexam AS e ON s.examid = e.examid 
                     WHERE   s.stid = " + mySnum + @"  
                  union
                    SELECT  title, s.testcj, s.examid, s.testbh, 
-                            CONVERT(varchar(100), s.testdate, 20) as testdate ,s.examdata,e.exminpro
+                            CONVERT(varchar(100), s.testdate, 20) as testdate " + modeCol + scoreCol + @",s.examdata,e.exminpro
                     FROM   (select * from  xztexam where exassign LIKE '%" + mygc + @"%' ) AS e  left  OUTER JOIN
                         (select * from  xztstscore WHERE  stid = " + mySnum + @" )  AS s ON  e.examid =s.examid 
 	            ) allcj	    ORDER BY  testdate DESC,examid, testbh ";
@@ -46,6 +55,9 @@ public class stexamstscore : IHttpHandler
                     tmpstr += esda["title"].ToString().Trim() + ","
                             + esda["testcj"].ToString().Trim() + "," + esda["examid"].ToString() + ","
                              + esda["testbh"].ToString().Trim() + "," + esda["testdate"].ToString() + ","
+                             + esda["exshowmode"].ToString().Trim() + ","
+                             + (esda["testscore"] == DBNull.Value ? "" : esda["testscore"].ToString().Trim()) + ","
+                             + (esda["testfull"] == DBNull.Value ? "" : esda["testfull"].ToString().Trim()) + ","
                              + esda["examdata"].ToString().Replace(",", ":").Replace("|", ",").Trim() + ","
                              + esda["exminpro"].ToString().Trim();
                     examstr += tmpstr + "|";

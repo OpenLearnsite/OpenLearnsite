@@ -4629,5 +4629,44 @@ CREATE TABLE [dbo].[AttitudeApply](
                 DbHelperSQL.ExecuteSql("CREATE INDEX [IX_AttitudeApply_Snum] ON [dbo].[AttitudeApply]([Aasnum],[Aatime])");
             }
         }
+
+        /// <summary>
+        /// 1.9.4.47（补丁 1959）：试卷增加「学生结果展示方式」xztexam.exshowmode。
+        ///   0=记准确率（显示百分比，默认，保持历史行为）；1=计分（百分制显示得分）。
+        /// 现有判分不变：每题等权、满分 100，两种方式数值相同，仅学生端展示单位不同。
+        /// xztexam 为 examext 附加表，未安装 examext 时不处理。
+        /// </summary>
+        public static void UpdateTable1959()
+        {
+            if (!DbHelperSQL.TabExists("xztexam")) { return; }
+            if (!DbHelperSQL.ColumnExists("xztexam", "exshowmode"))
+            {
+                DbHelperSQL.ExecuteSql("alter table xztexam add exshowmode int not null default 0");
+            }
+        }
+
+        /// <summary>
+        /// 1.9.4.48（补丁 1960）：试卷逐题分值。
+        ///   xztexam.exquscore      逐题分值 JSON（{"题号":分值}），为空表示全部按 100/题数 均分；
+        ///   xztstscore.testscore   学生本次实得分（按分值加权）；
+        ///   xztstscore.testfull    本次试卷满分（各题分值合计）。
+        /// 判分公式：得分=Σ(每题分值×该题得分比例)，正确率=得分/满分×100。
+        /// xzt* 为 examext 独立附加表，未安装 examext 时不处理。
+        /// </summary>
+        public static void UpdateTable1960()
+        {
+            if (DbHelperSQL.TabExists("xztexam") && !DbHelperSQL.ColumnExists("xztexam", "exquscore"))
+            {
+                DbHelperSQL.ExecuteSql("alter table xztexam add exquscore nvarchar(max) null");
+            }
+            if (DbHelperSQL.TabExists("xztstscore") && !DbHelperSQL.ColumnExists("xztstscore", "testscore"))
+            {
+                DbHelperSQL.ExecuteSql("alter table xztstscore add testscore decimal(18,2) null");
+            }
+            if (DbHelperSQL.TabExists("xztstscore") && !DbHelperSQL.ColumnExists("xztstscore", "testfull"))
+            {
+                DbHelperSQL.ExecuteSql("alter table xztstscore add testfull decimal(18,2) null");
+            }
+        }
     }
 }

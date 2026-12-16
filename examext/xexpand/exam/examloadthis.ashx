@@ -20,9 +20,17 @@ public class Examloadthis : IHttpHandler
 
             //exsource：0=旧数据(xztquesdb.xztid) 1=新数据(ExamQuestion.QuestionId)，未迁移时按 0 处理
             bool hasExsource = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exsource");
+            //exshowmode：0=学生端记准确率 1=学生端计分（每题等权，数值相同）
+            bool hasShowmode = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exshowmode");
+            //exquscore：逐题分值 JSON（{"题号":分值}），未设置的题不计分
+            bool hasQuscore = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exquscore");
+            string extraCols = (hasShowmode ? ",ISNULL(exshowmode,0) as exshowmode" : "")
+                + (hasQuscore ? ",ISNULL(exquscore,'') as exquscore" : "");
             string sqlcmd = hasExsource
-                ? "SELECT examid,title,exunit,examdata,ISNULL(exsource,0) as exsource FROM xztexam  WHERE isdel=0 and examid = " + examtid
-                : "SELECT examid,title,exunit,examdata FROM xztexam  WHERE isdel=0 and examid = " + examtid;
+                ? "SELECT examid,title,exunit,examdata,ISNULL(exsource,0) as exsource" + extraCols
+                    + " FROM xztexam  WHERE isdel=0 and examid = " + examtid
+                : "SELECT examid,title,exunit,examdata" + extraCols
+                    + " FROM xztexam  WHERE isdel=0 and examid = " + examtid;
 
             SqlCommand sqlreadcmd = new SqlCommand(sqlcmd, conn);
             conn.Open();
@@ -37,6 +45,14 @@ public class Examloadthis : IHttpHandler
                 if (hasExsource)
                 {
                     json += "\",\"exsource\":\"" + readda["exsource"].ToString().Trim();
+                }
+                if (hasShowmode)
+                {
+                    json += "\",\"showmode\":\"" + readda["exshowmode"].ToString().Trim();
+                }
+                if (hasQuscore)
+                {
+                    json += "\",\"quscore\":\"" + readda["exquscore"].ToString().Trim().Replace("\"", "\\\"");
                 }
                 json += "\"}";
             }

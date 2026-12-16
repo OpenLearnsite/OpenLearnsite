@@ -8,6 +8,13 @@
             <div id="divexamtitle" class="alert-primary" style="flex: 1;" data-id="-1">
                 当前未打开试卷
             </div>
+            <div style="margin: 8px 10px 0 10px; white-space:nowrap;">
+                <span style="font-size:12px;">学生结果展示</span>
+                <select id="examshowmode" class="form-control" style="display:inline-block;width:150px;height:30px;padding:2px 6px;" disabled>
+                    <option value="0">记准确率</option>
+                    <option value="1">计分（按逐题分值）</option>
+                </select>
+            </div>
             <div class="btn-group" style="width:140px;margin: 5px auto;padding-top:5px;">
                 <button type="button" class="btn btn-success dropdown-toggle" data-toggle="dropdown" 
                         style="margin:2px auto; padding:3px 10px;" >
@@ -43,6 +50,20 @@
             <button type="button" id="qutobottom" class="btn btn-sm btn-info">置底</button>
 
 
+        </div>
+        <!--逐题分值：先点上方试卷习题列表中的题号，再手动输入分值或点「全部均分」；未设置分值的题不计分-->
+        <div id="divexamscorebar" style="margin:2px 0 6px 15px;font-size:12px;">
+            <span style="font-weight:bold;">本题分值</span>
+            <input type="text" id="examquscore" maxlength="6" value="" placeholder="未设置"
+                   style="width:70px;height:28px;margin-left:6px;padding:0 6px;border:1px solid #cbd5e1;border-radius:4px;"
+                   disabled="disabled" />
+            <span style="margin-left:2px;">分</span>
+            <button type="button" id="examquscoreapply" class="btn btn-sm btn-info" style="margin-left:10px;" disabled="disabled"
+                    title="先点题号（按住 Ctrl 可多选），输入分值后点此应用">应用到当前题</button>
+            <button type="button" id="examquscoreeven" class="btn btn-sm btn-default" style="margin-left:6px;" disabled="disabled"
+                    title="把试卷内每题都设为 100/题数">全部均分</button>
+            <span id="examquscoresum" style="margin-left:12px;color:#17a2b8;"></span>
+            <span id="examquscorehint" style="margin-left:12px;color:#94a3b8;"></span>
         </div>
         <div id="divexamrquarea" data-spy="scroll" data-target="#divexaminfo" data-offset="10">
             <div style="margin:2em auto;text-align:center;">

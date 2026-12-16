@@ -212,6 +212,8 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.44", Description = "新增学习通知表 Notice/NoticeTarget（教师发布、学生查看已读、教师撤回）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/13-notice.sql"); } },
             new MigrationEntry { Version = "1.9.4.45", Description = "新增活动计时表 ActivityTimer（教师发起、全班学生跨页面倒计时、暂停继续）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/14-activitytimer.sql"); } },
             new MigrationEntry { Version = "1.9.4.46", Description = "学习通知新增标题与悬浮显示（Notice.Ntitle/Nfloat/Nfpos/Nstop）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/15-notice-float.sql"); } },
+            new MigrationEntry { Version = "1.9.4.47", Description = "试卷增加学生结果展示方式 xztexam.exshowmode（0=记准确率 1=计分）", Apply = UpdateGrade.UpdateTable1959 },
+            new MigrationEntry { Version = "1.9.4.48", Description = "试卷逐题分值 xztexam.exquscore 与成绩表 testscore/testfull", Apply = UpdateGrade.UpdateTable1960 },
         };
 
         // ---------------------------------------------------------------

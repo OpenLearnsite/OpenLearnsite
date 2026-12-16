@@ -4,6 +4,8 @@ $(function () {
     var $exammode = "legacy"; //在线测试取题来源：legacy=旧xztquesdb，bank=平台题库ExamQuestion
     var $examsubmitted = false; //在线测试是否已交卷（交卷后禁止修改）
     var $anamode = "legacy"; //试卷分析取题来源：legacy=旧xztquesdb，bank=平台题库ExamQuestion
+    var $examscores = {}; //当前打开试卷的逐题分值 {"题号":分值}
+    var $examqutotal = 0; //当前打开试卷的题数（未设置分值的题不计分，可用「全部均分」批量设置）
     var $runmsg = "";
     $('[data-toggle="tooltip"]').tooltip();    //$("[data-toggle='popover']").popover();
 
@@ -767,7 +769,8 @@ $(function () {
                                 $("#stexamtitle").html("<div class='examuititle'>【" + $("#logininfo").html() + "】</div> "
                                     + "<div class='bg-info'>【" + $tmpdata.title + "】</div>").attr({
                                         "data-sum": $tmpdata.mysum, "data-id": $openid,
-                                        "data-extime": $tmpdata.extime, "data-expro": $tmpdata.exminrpo
+                                        "data-extime": $tmpdata.extime, "data-expro": $tmpdata.exminrpo,
+                                        "data-showmode": (typeof $tmpdata.showmode == "undefined" ? "0" : ("" + $tmpdata.showmode))
                                     });//examid=$openid
 
                                 //试题列表
@@ -987,6 +990,23 @@ $(function () {
         $("#stexamsubmit").prop("disabled", ($(".eanswok").length == ($(".eansw").length - $(".eanswmiss").length) ? "" : "disabled"));
     }
 
+    //学生结果展示方式：0=记准确率 1=计分（每题等权、满分100，两者数值相同，仅展示单位不同）
+    function examshowscore() { return $("#stexamtitle").attr("data-showmode") == "1"; }
+    //按展示方式拼接成绩文本，accText=正确率文本 scoreText=得分文本 fullText=满分
+    function examresulttxt(answered, right, accText, scoreText, fullText) {
+        var $base = "答题：" + answered + "&nbsp;&nbsp;&nbsp;正确：" + right + "&nbsp;&nbsp;&nbsp;";
+        var $full = (fullText === undefined || fullText === null || fullText === "") ? "100" : fullText;
+        return examshowscore()
+            ? $base + "得分：" + scoreText + " 分（满分" + $full + "）"
+            : $base + "(有效题数)正确率：" + accText + " %";
+    }
+    //未达最低要求的提示文本（正确率按百分比、计分按分值）
+    function examlowtxt(minValue) {
+        return examshowscore()
+            ? ("得分未达到最低要求 " + minValue + " 分，本次练习无效！")
+            : ("答题正确率未达到最低要求 " + minValue + " %，本次练习无效！");
+    }
+
     //模块2，学生在线 提交批改
     $(document).on("click", "#stexamsubmit", function () {
         if ($(".eanswok").length == 0) { return false; }
@@ -1020,12 +1040,12 @@ $(function () {
         $bfs = 100 * $(".danswsel").length / ($(".eansw").length - $(".eanswmiss").length);
         var $expro = $("#stexamtitle").attr("data-expro"); $expro = $expro % 100;
         $expro = $expro < 40 ? 40 : $expro;
-        var $bodytxt = "答题：" + $(".eanswok").length + "&nbsp;&nbsp;&nbsp;正确：" + $(".danswsel").length
-            + "&nbsp;&nbsp;&nbsp;(有效题数)正确率：" + $bfs.toFixed(1) + " %";
+        //按试卷设置的结果展示方式显示：记准确率(%) 或 计分(分)
+        var $bodytxt = examresulttxt($(".eanswok").length, $(".danswsel").length, $bfs.toFixed(1), Math.floor($bfs), 100);
         $("#stexammsg").html($bodytxt);
         if ($bfs < $expro) {
             var $titile = "批改提示"; var $okmode = 210;
-            $bodytxt = "<p>" + $bodytxt + "<p>答题正确率未达到最低要求 " + $expro + " ，本次练习无效！<p>请认真完成练习！";
+            $bodytxt = "<p>" + $bodytxt + "<p>" + examlowtxt($expro) + "<p>请认真完成练习！";
             funxztmodal($titile, $bodytxt, $okmode);
             return false;
         }
@@ -1101,11 +1121,13 @@ $(function () {
                             }
                         }
                         var $bs = 100 * $(".danswsel").length / ($(".eansw").length - $(".eanswmiss").length);
-                        var $btxt = "答题：" + $(".eanswok").length + "&nbsp;&nbsp;&nbsp;正确：" + $(".danswsel").length
-                            + "&nbsp;&nbsp;&nbsp;(有效题数)正确率：" + $bs.toFixed(1) + " %";
+                        //按试卷设置的结果展示方式显示：记准确率(%) 或 计分(分)，得分/满分取服务端权重判分结果
+                        var $scj = (typeof $tmpdata.score == "undefined" ? Math.round($bs) : $tmpdata.score);
+                        var $sfull = (typeof $tmpdata.full == "undefined" ? 100 : $tmpdata.full);
+                        var $btxt = examresulttxt($(".eanswok").length, $(".danswsel").length, $bs.toFixed(1), $scj, $sfull);
                         $("#stexammsg").html($btxt);
                         if ($tmpdata.Stat == "low") {
-                            var $bt2 = "<p>" + $btxt + "<p>答题正确率未达到最低要求 " + $tmpdata.min + " ，本次练习无效！<p>请认真完成练习！";
+                            var $bt2 = "<p>" + $btxt + "<p>" + examlowtxt($tmpdata.min) + "<p>请认真完成练习！";
                             funxztmodal("批改提示", $bt2, 210);
                         } else { proruntip("测试结果已提交！"); }
                         setstexamnow(); //回显当前题对错与参考答案
@@ -1295,7 +1317,7 @@ $(function () {
                 var $tmpdb = ['<div class="d-flex" style="width:100%;min-width:1300px; margin:10px auto;padding:10px; text-align:center;border: 1px #17A2B8 solid;">',
                     '<div style="min-height:70vh;margin:10px auto;border:solid 1px #ccc;text-align:center;font-size:12px; max-height:80vh;overflow:auto;">',
                     '<table class="table table-hover table-condensed" style="min-width:720px;" id="escoretbe">',
-                    '<thead> <tr> <th>序</th><th>指派试卷</th><th>习题数</th><th>提交要求</th><th>正确率</th>',
+                    '<thead> <tr> <th>序</th><th>指派试卷</th><th>习题数</th><th>提交要求</th><th>成绩</th>',
                     '<th>Star</th><th>是否复试</th><th>提交时间</th></tr></thead><tbody></tbody>',
                     '<tfoot><tr><td  colspan="4">平均值</td><td >-</td><td colspan="3"></td></tr></tfoot></table></div>',
                     '<div style="min-height:70vh;margin:10px auto;border:solid 1px #ccc;text-align:center;font-size:12px; max-height:80vh;overflow:auto;">',
@@ -1315,7 +1337,7 @@ $(function () {
                         for (var i = 0; i < $dataarr.length; i++) {
                             var $tmparr = $dataarr[i].split(",");
                             $examrun = $tmparr[3] == "2" ? "是" : "";
-                            $qulen = $tmparr.length - 6;
+                            $qulen = $tmparr.length - 9; //第6位=结果展示方式，第7/8位=实得分/满分
                             $tmparr[4] = $tmparr[4] == "N" ? "未完成" : $tmparr[4].substring(0, 16);
                             var $tmpstarstr = "";
                             if ($tmparr[2] != "0") {
@@ -1333,9 +1355,15 @@ $(function () {
                                 else if ($subcj <= $subsup * 10) { $tmpstarstr = $starstr; }
                                 else $tmpstarstr = "";
 
+                                //计分模式显示实得分（含满分），否则显示正确率百分比
+                                var $pscore = (($tmparr[6] === undefined) || ($tmparr[6] === "")) ? $tmparr[1] : (parseFloat($tmparr[6]) + "");
+                                var $pfull = (($tmparr[7] === undefined) || ($tmparr[7] === "")) ? "100" : (parseFloat($tmparr[7]) + "");
+                                var $picj = ($tmparr[5] == "1")
+                                    ? ($pscore + "分（满分" + $pfull + "）")
+                                    : ($tmparr[1] + "%");
                                 var $addinfo = ['<tr><td>' + ($ie) + '</td><td>' + ($tmparr[0] == "-" ? "已删除试卷" : $tmparr[0]) + '</td>',
                                 '<td >' + $qulen + '</td>', '<td>' + $basbfb + "|" + $minbfb + '</td>',
-                                '<td>' + $tmparr[1] + '</td>',
+                                '<td data-val="' + $tmparr[1] + '">' + $picj + '</td>',
                                 '<td style="text-align:left;">' + $tmpstarstr + '</td>', '<td >' + $examrun + '</td>',
                                 '<td>' + $tmparr[4] + '</td></tr>'].join("");
                                 $("#escoretbe").append($addinfo);
@@ -1354,11 +1382,12 @@ $(function () {
                                 $ir += 1;
                             }
                         }
-                        // 平均成绩
+                        // 平均成绩（取单元格 data-val 的数值，避免单位后缀影响计算）
                         var $sumcj = 0; var $countcj = 0;
                         $("#escoretbe tbody tr").each(function () {
-                            $sumcj += $(this).children().eq(4).text() * 1;
-                            $countcj += $(this).children().eq(4).text() == "" ? 0 : 1;
+                            var $v = $(this).children().eq(4).attr("data-val");
+                            $sumcj += ($v === undefined || $v === "") ? 0 : ($v * 1);
+                            $countcj += ($v === undefined || $v === "") ? 0 : 1;
                         })
                         $("#escoretbe tfoot tr td").eq(1).html($countcj > 0 ? ($sumcj / $countcj).toFixed(1) : "无数据");
                         $sumcj = 0; $countcj = 0;
@@ -3054,6 +3083,13 @@ $(function () {
                         $("#divexamtitle").attr({ "data-id": $eid, "data-unit": $tmpdata.unit }); //examid
                         //data-source：1=题库来源(ExamQuestion) 0=旧试卷(xztquesdb)
                         if (typeof $tmpdata.exsource != "undefined") { $("#divexamtitle").attr("data-source", $tmpdata.exsource); }
+                        //学生结果展示方式：0=记准确率 1=计分（每题等权，数值相同，仅展示单位不同）
+                        $("#examshowmode").val(typeof $tmpdata.showmode == "undefined" ? "0" : ("" + $tmpdata.showmode)).prop("disabled", false);
+                        //逐题分值：quscore 为空表示整卷未设置分值（判分时按等权兜底）
+                        $examscores = {};
+                        if (typeof $tmpdata.quscore != "undefined" && $tmpdata.quscore != "") {
+                            try { $examscores = $.parseJSON($tmpdata.quscore) || {}; } catch (err) { $examscores = {}; }
+                        }
                         $(".dansw").removeClass("danswadd");
                         $(".eansw").removeClass("danswsel"); //习题列表移除已选择、已添加
                         var $listarr = $tmpdata.examdata.split("|");
@@ -3066,6 +3102,7 @@ $(function () {
                             $("#divexamrquarea").html("<div style='margin:2em auto; text-align:center;'>试卷习题预览区<br /><br />\试卷编辑环境建议分辨率1920 * 1080以上。</div> ");
                         }
                         $(".examsubmenu").css("pointer-events", "").attr("disabled", false);
+                        examscoreuistate(); //逐题分值界面状态（题数/默认均分/合计）
                         break;
                     case "Zero": proruntip("试卷数据不存在，请确认是否已删除！"); break;
                     case "admin": alert("当前操作需教师或管理员身份"); location.reload(); break
@@ -3073,6 +3110,165 @@ $(function () {
             }
         })
     }
+
+    //教师模块3====试卷管理 学生结果展示方式切换（0=记准确率 1=计分），保存到当前试卷
+    $(document).on("change", "#examshowmode", function () {
+        var $eid = $("#divexamtitle").attr("data-id");
+        if (!$eid || parseInt($eid, 10) < 1) { proruntip("请先打开试卷再设置结果展示方式！"); return false; }
+        var $mode = $(this).val();
+        var $rnt = new Date().getTime();
+        $.ajax({
+            url: "xexpand/exam/examshowmodesave.ashx", type: "POST",
+            data: { eid: $eid, mode: $mode, r: $rnt },
+            error: function (jqXHR, textStatus, errorThrown) {
+                proruntip("保存结果展示方式出错：" + jqXHR.status + " ， " + errorThrown);
+            },
+            success: function (data) {
+                var $tmpdata = $.parseJSON(data);
+                switch ($tmpdata.Stat) {
+                    case "ok":
+                        proruntip($mode == "1" ? "已设置学生端按「得分」显示（按逐题分值加权，满分=各题分值合计）" : "已设置学生端按「正确率」显示");
+                        break;
+                    case "zero": proruntip("保存失败：试卷不存在或无权修改！"); break;
+                    case "nocolumn": proruntip("数据库缺少 xztexam.exshowmode 字段，请先执行系统升级补丁！"); break;
+                    case "dberror": proruntip("保存结果展示方式失败！"); break;
+                    case "admin": alert("要求管理员或教师身份登录！"); location.reload(); break;
+                    default: proruntip("保存结果展示方式发生异常！！"); break;
+                }
+            }
+        })
+    })
+
+    //教师模块3====试卷管理 逐题分值（xztexam.exquscore）：
+    // 先点试卷习题列表里的题号，再手动输入「本题分值」或点「全部均分」；未设置分值的题不计分。
+    function examsourcesbank() { return $("#divexamtitle").attr("data-source") == "1"; }
+    function examscoredefault() { return $examqutotal > 0 ? (Math.round(10000 / $examqutotal) / 100) : 1; }
+    function examscoreof(qid) {
+        var $v = $examscores["" + qid];
+        return ($v === undefined || $v === null || $v === "") ? "" : ($v * 1);
+    }
+    function examscoreupdatesum() {
+        if ($examqutotal < 1) { $("#examquscoresum").html(""); return false; }
+        var $sum = 0; var $setCount = 0;
+        $(".dansw").each(function () {
+            var $one = examscoreof($(this).attr("data-qn"));
+            if ($one === "") {
+                $(this).attr("title", "本题未设置分值（不计分）");
+            } else {
+                $sum += $one; $setCount += 1;
+                $(this).attr("title", "本题分值：" + $one + " 分");
+            }
+        })
+        var $txt = "共 " + $examqutotal + " 题，已设置 " + $setCount + " 题，合计 " + (Math.round($sum * 100) / 100) + " 分";
+        if ($setCount < $examqutotal) { $txt += "（未设置的题不计分）"; }
+        $("#examquscoresum").html($txt);
+    }
+    function examscoreloadcur() {
+        var $sel = $("#divexaminfo .danswin");
+        $("#examquscoreapply").text($sel.length > 1 ? ("应用到选中 " + $sel.length + " 题") : "应用到当前题");
+        if (!examsourcesbank()) {
+            $("#examquscore").val(""); $("#examquscorehint").html(""); return false;
+        }
+        //操作提示：选择题目 → 输入分值 → 应用
+        if ($sel.length == 0) {
+            $("#examquscorehint").html("提示：点上方题号选择题目（按住 Ctrl 可多选），再输入分值。");
+        } else if ($sel.length == 1) {
+            $("#examquscorehint").html("提示：已选中 1 题，输入分值后点「应用到当前题」。");
+        } else {
+            $("#examquscorehint").html("提示：已选中 " + $sel.length + " 题，输入分值后点「应用到选中 " + $sel.length + " 题」批量设置同一分值。");
+        }
+        if ($sel.length < 1) { $("#examquscore").val(""); return false; }
+        var $first = examscoreof($sel.eq(0).attr("data-qn"));
+        var $same = true;
+        $sel.each(function () {
+            if (examscoreof($(this).attr("data-qn")) !== $first) { $same = false; }
+        })
+        $("#examquscore").val(($same && $first !== "") ? $first : "");
+    }
+    function examscoreuistate() {
+        $examqutotal = $("#divexaminfo .dansw").length;
+        var $ok = examsourcesbank() && $examqutotal > 0 && parseInt($("#divexamtitle").attr("data-id"), 10) > 0;
+        $("#examquscore,#examquscoreapply,#examquscoreeven").prop("disabled", !$ok);
+        if (!$ok) {
+            $("#examquscore").val("");
+            $("#examquscoresum").html(examsourcesbank() ? "" : "旧试卷不支持逐题分值，仍按每题等权计算。");
+            return false;
+        }
+        examscoreupdatesum();
+        examscoreloadcur();
+    }
+    function examscoreapply(quscoreJson) {
+        $examscores = {};
+        if (quscoreJson) {
+            try { $examscores = $.parseJSON(quscoreJson) || {}; } catch (e) { $examscores = {}; }
+        }
+        examscoreuistate();
+    }
+
+    //教师模块3====试卷管理 逐题分值 应用到选中题（支持 Ctrl 多选后批量设置）
+    $(document).on("click", "#examquscoreapply", function () {
+        var $eid = $("#divexamtitle").attr("data-id");
+        var $qids = [];
+        $("#divexaminfo .danswin").each(function () {
+            var $q = $(this).attr("data-qn");
+            if ($q) { $qids.push($q); }
+        })
+        if (!$eid || parseInt($eid, 10) < 1) { proruntip("请先打开试卷！"); return false; }
+        if ($qids.length == 0) { proruntip("请先在试卷习题列表中点击要设置分值的题号！"); return false; }
+        var $val = $("#examquscore").val().trim();
+        if (!/^[0-9]+(\.[0-9]{1,2})?$/.test($val) || parseFloat($val) <= 0) {
+            proruntip("请输入大于 0 的分值，最多两位小数！"); return false;
+        }
+        var $rnt = new Date().getTime();
+        var $qnum = $qids.length;
+        $.ajax({
+            url: "xexpand/exam/examquscoresave.ashx", type: "POST",
+            data: { eid: $eid, qids: $qids.join(","), score: $val, r: $rnt },
+            error: function (jqXHR, textStatus, errorThrown) {
+                proruntip("保存分值出错：" + jqXHR.status + " ， " + errorThrown);
+            },
+            success: function (data) {
+                var $tmpdata = $.parseJSON(data);
+                switch ($tmpdata.Stat) {
+                    case "ok": examscoreapply($tmpdata.quscore); proruntip($qnum > 1 ? ("已为选中的 " + $qnum + " 题设置分值！") : "本题分值已保存！"); break;
+                    case "noqu": proruntip("保存失败：有题目不在当前试卷中！"); break;
+                    case "badscore": proruntip("保存失败：分值需大于 0 且不超过 1000！"); break;
+                    case "nocolumn": proruntip("数据库缺少 xztexam.exquscore 字段，请先执行系统升级补丁！"); break;
+                    case "zero": proruntip("保存失败：试卷不存在或无权修改！"); break;
+                    case "dberror": proruntip("保存分值失败！"); break;
+                    case "admin": alert("要求管理员或教师身份登录！"); location.reload(); break;
+                    default: proruntip("保存分值发生异常！！"); break;
+                }
+            }
+        })
+    })
+
+    //教师模块3====试卷管理 逐题分值 全部均分（把每题写为 100/题数）
+    $(document).on("click", "#examquscoreeven", function () {
+        var $eid = $("#divexamtitle").attr("data-id");
+        if (!$eid || parseInt($eid, 10) < 1) { proruntip("请先打开试卷！"); return false; }
+        if (!confirm("确认把所有题目改为均分（共 " + $examqutotal + " 题，每题 " + examscoredefault() + " 分）？")) { return false; }
+        var $rnt = new Date().getTime();
+        $.ajax({
+            url: "xexpand/exam/examquscoresave.ashx", type: "POST",
+            data: { eid: $eid, mode: "even", r: $rnt },
+            error: function (jqXHR, textStatus, errorThrown) {
+                proruntip("保存分值出错：" + jqXHR.status + " ， " + errorThrown);
+            },
+            success: function (data) {
+                var $tmpdata = $.parseJSON(data);
+                switch ($tmpdata.Stat) {
+                    case "ok": examscoreapply($tmpdata.quscore); proruntip("已改为全部均分！"); break;
+                    case "nocolumn": proruntip("数据库缺少 xztexam.exquscore 字段，请先执行系统升级补丁！"); break;
+                    case "zero": proruntip("保存失败：试卷不存在或无权修改！"); break;
+                    case "dberror": proruntip("保存分值失败！"); break;
+                    case "admin": alert("要求管理员或教师身份登录！"); location.reload(); break;
+                    default: proruntip("保存分值发生异常！！"); break;
+                }
+            }
+        })
+    })
+
 
     //教师模块3====试卷管理 打开试卷 模态窗口界面，加载试卷习题列表1，加载习题数据2，examopentoview三级调用
     function examqulisttoview(quidarr) {
@@ -3222,11 +3418,12 @@ $(function () {
             //以下试题习题内容处理
             var $outhtml = "<div id='divexamqu" + $selid + "'> " + $("#divqus2").html() + "</div>";
             $("#divexamrquarea").append($outhtml);
+            examscoreuistate(); //题数变化，刷新均分与合计
         }
     })
 
     //教师模块3====试卷管理 左侧试卷习题题号点击事件 //预览区，设置标记，滚动监听到相应习题内容
-    $(document).on("click", "#divexaminfo .dansw", function () {
+    $(document).on("click", "#divexaminfo .dansw", function (e) {
         //检查是否为右区当前单元中习题
         $(".danswnow").removeClass("danswnow");
         var $nowid = $(this).attr("data-qn"); var $islin = 0;
@@ -3236,7 +3433,13 @@ $(function () {
             }
         })
         if ($islin == 1) { $(this).addClass("danswadd"); } //防止遗漏
-        $("#divexaminfo .danswin").removeClass("danswin"); $(this).addClass("danswin");
+        //按住 Ctrl 点击可多选题目后批量设置分值，普通点击为单选
+        if (e.ctrlKey || e.metaKey) {
+            $(this).toggleClass("danswin");
+            if ($("#divexaminfo .danswin").length == 0) { $(this).addClass("danswin"); } //最后一道取消时保持选中
+        } else {
+            $("#divexaminfo .danswin").removeClass("danswin"); $(this).addClass("danswin");
+        }
         //预览区设置，监听滚动到相应习题内容，需内容加载时完成相应html处理
         var $divqushowid = "#divexamqu" + $nowid;
         if ($($divqushowid).length == 0) {
@@ -3251,6 +3454,7 @@ $(function () {
         var $divpos = $($divqushowid).offset().top;
         $("#divexamrquarea").scrollTop($divpos + nowpos - fix); //设置滚动到题目内容
         $($divqushowid).addClass("bg-info").siblings().removeClass("bg-info");
+        examscoreloadcur(); //回填本题分值
         return false;
     })
 
@@ -3316,6 +3520,7 @@ $(function () {
                 $(this).text($nowtxt);
             })
         }
+        examscoreuistate(); //题数/题目变化，刷新逐题分值区间
         return false;
     })
 
@@ -3423,6 +3628,8 @@ $(function () {
                     case "ok":
                         $("#divexamtitle").attr("data-id", -1).html("当前未打开试卷");
                         $("#divexaminfo").html("试卷习题列表..."); $("#divexamrquarea").html("试卷习题预览区");
+                        $("#examshowmode").val("0").prop("disabled", true);
+                        $examscores = {}; $examqutotal = 0; examscoreuistate();
                         proruntip("试卷数据已删除！"); break;
                     case "dberror": proruntip("删除试卷数据失败！"); break;
                     case "admin": alert("要求管理员或教师身份登录！"); location.reload(); break;
