@@ -57,7 +57,7 @@
         <section class="bank-hero">
             <div>
                 <h2 class="bank-title-main"><asp:Literal ID="ltlPageTitle" runat="server" Text="题库管理"></asp:Literal></h2>
-                <p class="bank-subtitle">管理题库、批量导入课堂测验题目，并为试卷创建提供统一的题目来源。</p>
+                <p class="bank-subtitle">题库在教师之间共享：任何教师都可以查看、使用并维护（编辑、删除）这里的题库。</p>
             </div>
             <div>
                 <asp:Panel ID="pnlNormalButtons" runat="server" CssClass="hero-actions">
@@ -91,6 +91,7 @@
                         <div class="name"><%# Eval("BankName") %></div>
                         <div class="bank-tags"><%# GetBankTags(Eval("GradeId"), Eval("Unit")) %></div>
                         <div class="info"><%# Eval("Description") %></div>
+                        <div class="info">创建者：<%# GetBankOwnerName(Eval("CreateBy")) %></div>
                         <div class="info">创建时间：<%# Eval("CreateTime", "{0:yyyy-MM-dd}") %></div>
                         <span class="count"><%# Eval("QuestionCount") %> 道题目</span>
                         <asp:Panel ID="pnlActions" runat="server" CssClass="actions" onclick="event.stopPropagation();">

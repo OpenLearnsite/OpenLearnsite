@@ -42,7 +42,7 @@ public partial class exam_question_banklist : System.Web.UI.Page
     }
 
     /// <summary>
-    /// 单元筛选下拉：只列出该教师题库里已用过的单元
+    /// 单元筛选下拉：列出全部教师题库里已用过的单元（题库在教师之间共享）
     /// </summary>
     private void BindUnitFilter()
     {
@@ -51,7 +51,7 @@ public partial class exam_question_banklist : System.Web.UI.Page
         ddlFilterUnit.Items.Clear();
         ddlFilterUnit.Items.Add(new ListItem("全部单元", ""));
         var bankBll = new LearnSite.BLL.ExamQuestionBank();
-        foreach (string unit in bankBll.GetUnits(tcook.Hid.ToString()))
+        foreach (string unit in bankBll.GetUnits(null))
         {
             ddlFilterUnit.Items.Add(new ListItem(unit, unit));
         }
@@ -108,6 +108,29 @@ public partial class exam_question_banklist : System.Web.UI.Page
         return sb.ToString();
     }
 
+    /// <summary>
+    /// 卡片上显示的题库创建者
+    /// </summary>
+    protected string GetBankOwnerName(object createBy)
+    {
+        string owner = Convert.ToString(createBy);
+        if (string.IsNullOrEmpty(owner)) return "未记录";
+
+        if (owner == tcook.Hid.ToString()) return "我";
+
+        int hid;
+        if (int.TryParse(owner, out hid))
+        {
+            var teacher = new LearnSite.BLL.Teacher().GetModelByCache(hid);
+            if (teacher != null)
+            {
+                if (!string.IsNullOrEmpty(teacher.Hnick)) return teacher.Hnick;
+                if (!string.IsNullOrEmpty(teacher.Hname)) return teacher.Hname;
+            }
+        }
+        return "其他教师";
+    }
+
     protected void Filter_Changed(object sender, EventArgs e)
     {
         BindBankList();
@@ -145,8 +168,9 @@ public partial class exam_question_banklist : System.Web.UI.Page
         BindUnitFilter();
 
         var bankBll = new LearnSite.BLL.ExamQuestionBank();
+        // teacherId 传 null：题库在教师之间共享，所有教师的题库都可查看和使用
         var list = bankBll.GetBankList(
-            tcook.Hid.ToString(),
+            null,
             null,
             ToNullableInt(ddlFilterGrade.SelectedValue),
             ddlFilterUnit.SelectedValue);
@@ -165,6 +189,7 @@ public partial class exam_question_banklist : System.Web.UI.Page
         {
             var bankBll = new LearnSite.BLL.ExamQuestionBank();
             var bank = bankBll.GetBankById(bankId);
+            // 共享题库：任何教师都可以编辑
             if (bank != null)
             {
                 ltlModalTitle.Text = "编辑题库";
@@ -181,6 +206,7 @@ public partial class exam_question_banklist : System.Web.UI.Page
         else if (e.CommandName == "Delete")
         {
             var bankBll = new LearnSite.BLL.ExamQuestionBank();
+            // 共享题库：任何教师都可以删除
             bankBll.DeleteBank(bankId);
             BindBankList();
         }
@@ -224,7 +250,7 @@ public partial class exam_question_banklist : System.Web.UI.Page
         }
         else
         {
-            // 编辑
+            // 编辑（共享题库：任何教师都可以修改）
             var bank = bankBll.GetBankById(int.Parse(hfBankId.Value));
             if (bank != null)
             {

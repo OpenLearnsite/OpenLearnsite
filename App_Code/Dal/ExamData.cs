@@ -371,6 +371,7 @@ namespace LearnSite.DAL
                         Unit = reader["Unit"] != DBNull.Value ? reader["Unit"].ToString() : null,
                         Description = reader["Description"] != DBNull.Value ? reader["Description"].ToString() : null,
                         QuestionCount = reader["QuestionCount"] != DBNull.Value ? Convert.ToInt32(reader["QuestionCount"]) : 0,
+                        CreateBy = reader["CreateBy"] != DBNull.Value ? reader["CreateBy"].ToString() : null,
                         CreateTime = reader["CreateTime"] != DBNull.Value ? Convert.ToDateTime(reader["CreateTime"]) : DateTime.Now
                     });
             return list;
