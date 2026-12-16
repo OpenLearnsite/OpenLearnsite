@@ -1,5 +1,22 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-12-16
+
+### 新功能
+- **题库在教师之间共享**：`exam/question/banklist.aspx` 不再只列当前教师创建的题库，改为列出全部启用题库（含其他教师创建的）及其已用单元，教师可直接查看题目、用于组卷并维护；题库卡片显示创建者（自己显示「我」），编辑与删除对所有教师开放，`UpdateBy` 记录最后修改人，`examext` 的「新增试卷/打开试卷」选题库下拉同样可取用其他教师的题库。
+- **试卷结果展示方式可切换**：`examext` 打开试卷后的编辑页在试卷标题右侧新增「学生结果展示」下拉（记准确率 / 计分），按试卷保存到 `xztexam.exshowmode`；学生交卷后的批改提示与「数据浏览」成绩列按设置显示「得分 X 分（满分 Y）」或「正确率 X %」，未达最低正确率的提示文案同步切换，避免同一份试卷在学生端显示口径不一致。
+- **试卷支持逐题分值**：`examext` 编辑页新增「本题分值」工具条——点题号后输入分值并「应用到当前题」，按住 `Ctrl` 可多选题目后批量设置同一分值，也可「全部均分」把每题设为 `100/题数`；界面实时显示已设置题数与合计分值，并提供操作提示。判分改为得分=Σ(每题分值×该题得分比例)、满分=各题分值合计、正确率=得分/满分×100；未设置分值的题不计分，整卷均未设置时按每题等权兜底，保证历史试卷仍可正常判分。最低正确率门槛与成绩分析仍按正确率口径，成绩表新增实得分与满分，便于按分值展示。
+
+### 升级增强
+- 新增迁移 `1.9.4.47`：`xztexam` 增加 `exshowmode`（0=记准确率，1=计分，默认 0 保持历史行为）；未执行迁移时相关接口返回明确提示，不影响原有判分。
+- 新增迁移 `1.9.4.48`：`xztexam` 增加 `exquscore`（逐题分值 JSON），`xztstscore` 增加 `testscore`/`testfull`（实得分与满分，可空）；老库升级后旧成绩仍按正确率展示，新成绩同时记录加权得分。
+
+### 涉及文件
+- 教师题库：`exam/question/banklist.aspx(.cs)`、`App_Code/Dal/ExamData.cs`
+- 考卷编辑：`examext/index.js`、`examext/xexpand/exam/xexameditui.htm`、`examloadthis.ashx`、`examshowmodesave.ashx`（新增）、`examquscoresave.ashx`（新增）
+- 学生作答与成绩：`examext/xexpand/stexam/stexamloadthis.ashx`、`stexamsubmit.ashx`、`stexamstscore.ashx`
+- 数据库迁移：`App_Code/Utility/DbMigration.cs`、`App_Code/Utility/UpdateGrade.cs`
+
 ## 2026-12-15
 
 ### 新功能
