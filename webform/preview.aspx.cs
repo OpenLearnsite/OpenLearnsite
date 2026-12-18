@@ -89,8 +89,9 @@ public partial class webform_preview : System.Web.UI.Page
                 amodel = abll.GetModelme(Eid, cook.Sid);
                 HyperLinkAnalysis.Visible = false;
                 bool isSimulatedStudent = cook.IsSimiStu();
-                bool IsTeacher = LearnSite.Common.CookieHelp.IsTeacherLogin();
-                if (IsTeacher)
+                //仅「模拟学生」会话显示教师工具（题目乱序/选项乱序/显示答案/查看统计），
+                //避免浏览器同时存在教师登录状态时，真实学生页面被误判为教师视图
+                if (isSimulatedStudent)
                     {
                         IsTeacherView = true;
                         HyperLinkAnalysis.Visible = true;

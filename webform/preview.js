@@ -28,6 +28,8 @@ if (eorderSettingRaw) {
 }
 var shuffleQuestions = eorderSetting.sq === true;
 var shuffleOptions = eorderSetting.so === true;
+// 显示答案：选中时学生交卷后显示答案与题目详情，未选中只显示成绩
+var showAnswerSetting = eorderSetting.sa === true;
 // 学生已完成答题时恢复原始顺序显示
 if (done === '1') {
     shuffleQuestions = false;
@@ -68,8 +70,10 @@ document.addEventListener('DOMContentLoaded', function() {
     // 同步教师乱序复选框状态
     var sqCb = document.getElementById('previewShuffleQuestionsCb');
     var soCb = document.getElementById('previewShuffleOptionsCb');
+    var saCb = document.getElementById('previewShowAnswerCb');
     if (sqCb) sqCb.checked = shuffleQuestions;
     if (soCb) soCb.checked = shuffleOptions;
+    if (saCb) saCb.checked = showAnswerSetting;
     
     renderExam();
     setupEventListeners();
@@ -87,6 +91,12 @@ document.addEventListener('DOMContentLoaded', function() {
         soCb.addEventListener('change', function() {
             shuffleOptions = this.checked;
             renderExam();
+            saveEorderSetting();
+        });
+    }
+    if (saCb) {
+        saCb.addEventListener('change', function() {
+            showAnswerSetting = this.checked;
             saveEorderSetting();
         });
     }
@@ -112,8 +122,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     correctBtn.style.cursor = 'default';
                     correctBtn.onclick = null;
                     
-                    // 自动显示正确答案
-                    showCorrectAnswers();
+                    // 自动显示正确答案（仅开启「显示答案」时）
+                    if (showAnswerSetting) { showCorrectAnswers(); }
                 } else {
                     // 显示订正按钮
                     correctBtn.style.display = 'inline-flex';
@@ -1182,7 +1192,12 @@ function getImageUrl(fileName) {
 function saveEorderSetting() {
     var sqCb = document.getElementById('previewShuffleQuestionsCb');
     var soCb = document.getElementById('previewShuffleOptionsCb');
-    var eorderVal = JSON.stringify({ sq: sqCb ? sqCb.checked : false, so: soCb ? soCb.checked : false });
+    var saCb = document.getElementById('previewShowAnswerCb');
+    var eorderVal = JSON.stringify({
+        sq: sqCb ? sqCb.checked : false,
+        so: soCb ? soCb.checked : false,
+        sa: saCb ? saCb.checked : false
+    });
     var xhr = new XMLHttpRequest();
     xhr.open('POST', 'upimg.ashx?action=eorder', true);
     xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -2773,7 +2788,9 @@ function showResultModal(result) {
             <div class="result-details">
                 <div class="result-details-title">题目详情</div>
     `;
-    
+
+    //显示答案开关：未选中时交卷后只显示成绩，不给题目详情、你的答案与正确答案
+    if (showAnswerSetting) {
     result.submissionData.answers.forEach((answer, index) => {
         const isCorrectClass = answer.isCorrect ? '' : 'incorrect';
         const scoreClass = answer.earnedScore > 0 ? '' : 'zero';
@@ -2806,6 +2823,13 @@ function showResultModal(result) {
         resultHTML += `
             <div class="empty-exam-message">
                 <p>试卷为空，没有题目需要作答。</p>
+            </div>
+        `;
+    }
+    } else {
+        resultHTML += `
+            <div class="empty-exam-message">
+                <p>本次测验不显示答案与题目详情。</p>
             </div>
         `;
     }

@@ -42,6 +42,7 @@
                 <span id="shuffleTeacherControls" style="margin-left:0.5rem;gap:0.5rem;align-items:center;<%= IsTeacherView ? "" : "display:none;" %>">
                     <label style="font-size:12px;color:#475569;cursor:pointer;"><input type="checkbox" id="previewShuffleQuestionsCb" style="margin:0;vertical-align:middle;"> 题目乱序</label>
                     <label style="font-size:12px;color:#475569;cursor:pointer;"><input type="checkbox" id="previewShuffleOptionsCb" style="margin:0;vertical-align:middle;"> 选项乱序</label>
+                    <label style="font-size:12px;color:#475569;cursor:pointer;" title="选中：学生交卷后显示答案与题目详情；不选：交卷后只显示成绩"><input type="checkbox" id="previewShowAnswerCb" style="margin:0;vertical-align:middle;"> 显示答案</label>
                 </span>
                 <button type="button" class="floating-btn btn-correct" id="correctBtn" title="订正错题" style="display: none;">
                     <span class="btn-icon">✏</span>
