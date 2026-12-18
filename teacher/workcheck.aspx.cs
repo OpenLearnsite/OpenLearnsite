@@ -321,6 +321,24 @@ public partial class Teacher_workcheck : System.Web.UI.Page
         string Wurl = ((Label)e.Item.FindControl("Labelurl")).Text;
         hl.NavigateUrl = "~/student/download.aspx?id=" + LearnSite.Common.EnDeCode.Encrypt(Wurl , "ls");
 
+        // 在线 Office 作品：点学生名字直接进只读预览，而不是下载
+        if (Wurl != null && Wurl.IndexOf("/vibeoffice/api/file.aspx", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            int q = Wurl.IndexOf('?');
+            if (q > 0)
+            {
+                System.Collections.Specialized.NameValueCollection nv = System.Web.HttpUtility.ParseQueryString(Wurl.Substring(q));
+                string vlid = nv["lid"];
+                string vnum = nv["num"];
+                if (!string.IsNullOrEmpty(vlid) && !string.IsNullOrEmpty(vnum))
+                {
+                    hl.NavigateUrl = "~/vibeoffice/open.aspx?lid=" + System.Web.HttpUtility.UrlEncode(vlid)
+                        + "&num=" + System.Web.HttpUtility.UrlEncode(vnum);
+                    hl.ToolTip = "在线预览该学生的 Office 作品";
+                }
+            }
+        }
+
         bool gflash = ((CheckBox)e.Item.FindControl("Checkwflash")).Checked;
         bool gerror = ((CheckBox)e.Item.FindControl("Checkwerror")).Checked;
         string gemotion = ((Label)e.Item.FindControl("Labelwlemotion")).Text;

@@ -497,6 +497,10 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                             ApplyCustomActivityVisual(ma, "34");
                             ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
                             break;
+                        case "45"://在线Office（vibeoffice）
+                            ApplyCustomActivityVisual(ma, "34");
+                            ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
+                            break;
                         case "35"://文生图
                             ApplyCustomActivityVisual(ma, "35");
                             ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;

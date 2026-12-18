@@ -4,12 +4,24 @@
 
 ### 新功能
 - **课堂测验新增「显示答案」开关**：`webform/preview.aspx` 教师/模拟学生视图的「题目乱序 / 选项乱序」右侧新增「显示答案」开关，设置与乱序一起保存在试卷 `Eorder` JSON（`sa` 键）中。勾选时学生交卷后照常显示逐题对错、「你的答案」「正确答案」与得分；不勾选时只显示总分、正确题数、正确率，题目详情提示「本次测验不显示答案与题目详情」；已提交且已订正的页面也不再自动标出正确答案。
+- **在线 Office 学案活动（在线Office）**：新增活动类型 `45`，由 `vibeoffice/` 承载 VibeOffice 三个纯静态编辑器（文字 `quire` / 表格 `ledger` / 演示 `lectern`）。教师在学案显示页点「在线Office」创建活动（标题、编辑器类型、界面主题、范例文件、活动说明、是否发布），学生在学案里整页进入编辑器，提供保存、重新载入、活动说明、返回学案、下载原件；文件按平台作业目录结构存放于 `vibeoffice/data/{学年}/{年级}/{班级}/{课程}/{活动}/{学号}.{扩展名}`，`data` 目录做目录级封禁，读写统一走 `vibeoffice/api/file.aspx` 与 `api/save.aspx`。
+- **学生保存不再自动打分**：保存只记「已提交」（`Works.Wpass=1`、`Wscore=0`），分数由教师在 `teacher/workcheck.aspx` 或 `teacher/circleshow.aspx` 评；教师已打的分不会被学生再次保存覆盖。
+- **教师在线预览 Office 作品**：`teacher/workcheck.aspx` 点学生名、`teacher/circleshow.aspx` 作品预览区均直接以只读编辑器打开该学生文档，并提供「下载原件」；非该类作品保持原有下载/预览方式。
+- **活动界面主题**：`vibeoffice/activityedit.aspx` 可选经典 / 纸张 / 纸张2016（默认纸张2016），按活动存于 `Mission.Mexample` 的 `look` 参数，进入活动时写入 `vibeoffice.look`，由编辑器首屏直接应用。
+- **活动范例文件**：`vibeoffice/activityedit.aspx` 可上传/替换范例（格式需与编辑器类型匹配，≤20MB），学生尚无作品时先打开范例，点「重新载入」恢复范例。
 
 ### 问题修复
 - **学生页面误显示模拟学生工具**：`webform/preview.aspx.cs` 原先只要浏览器存在教师登录 Cookie 就把页面判定为教师视图，教师账号登录后刷新学生页面会出现「题目乱序 / 选项乱序 / 显示答案 / 查看统计」；现改为仅当前学生会话为模拟学生（`Sid<0`，由 `teacher/start.aspx` 的「模拟学生」入口产生）时才显示这些工具，真实学生页面不再受同浏览器教师登录状态影响。
+- **在线 Office 作品读取 404**：保存按学生学年/年级/班级建目录、读取却按作品记录拼路径，口径不一致导致报「读取上次保存的文档失败：HTTP 404」；现学生按自身 Cookie 定位，教师按作品记录定位并在记录缺失时沿目录结构兜底，同时保留旧扁平目录兼容。
+- **在线 Office 保存按钮点击无反应**：教师预览模式下按钮被置为 `disabled`，浏览器不触发事件；改为可点击并给出明确提示，保存链路的异常也全部可见（编辑器未就绪、读取/写入失败均显示原因）。
+- **试卷指派提示文案对齐 30 下限**：`examext/xexpand/exam/xexamassignui.htm` 的帮助文字与输入占位符由「默认值 40」改为「默认值 30」。
 
 ### 涉及文件
 - 学生测验页：`webform/preview.aspx`、`webform/preview.aspx.cs`、`webform/preview.js`
+- 在线 Office 新增：`vibeoffice/`（`open.aspx(.cs)`、`activityadd.aspx(.cs)`、`activityedit.aspx(.cs)`、`api/file.aspx(.cs)`、`api/save.aspx(.cs)`、`integration/shell.js|shell.css|admin.css`、`web.config`、`data/web.config`、`app/` 静态编辑器）
+- 活动接入：`App_Code/Bll/Courses.cs`、`student/Scm.master.cs`、`student/program.aspx.cs`、`student/mylesson.aspx.cs`、`teacher/courseshow.aspx(.cs)`
+- 教师预览：`teacher/workcheck.aspx.cs`、`teacher/circleshow.aspx.cs`
+- 工程配置：`.gitignore`
 
 ## 2026-12-17
 

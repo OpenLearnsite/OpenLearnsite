@@ -68,3 +68,7 @@ Desktop.ini
 
 # AI 辅助开发过程产物与测试日志
 /artifacts/
+
+# VibeOffice 学生作品与范例文件（保留目录级封禁配置）
+/vibeoffice/data/*
+!/vibeoffice/data/web.config

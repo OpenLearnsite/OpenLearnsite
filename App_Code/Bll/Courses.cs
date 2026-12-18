@@ -708,6 +708,7 @@ namespace LearnSite.BLL
                             case "32"://手写数字识别
                             case "33"://markdown写作
                             case "34"://iframe嵌入网页
+                            case "45"://在线Office（vibeoffice）
                             case "35"://文生图
                             case "36"://素材库
                             case "37"://网站设计
@@ -988,6 +989,7 @@ namespace LearnSite.BLL
                             case "32":
                             case "33":
                             case "34":
+                            case "45":
                             case "35":
                             case "36":
                             case "37":

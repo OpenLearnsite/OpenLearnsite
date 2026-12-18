@@ -196,6 +196,9 @@ public partial class Student_program : System.Web.UI.Page
             case "44"://Python常用库：Pyodide 在线编程页（按教师选择加载库）
                 url = "~/student/pythonlib.aspx?lid=" + Lid;
                 break;
+            case "45"://在线Office（vibeoffice）
+                url = "~/vibeoffice/open.aspx?lid=" + Lid;
+                break;
             case "43":
                 url = "~/student/mmake.aspx?lid=" + Lid;
                 break;

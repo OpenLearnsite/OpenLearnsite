@@ -31,6 +31,7 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 LinkBtnAddTopic.Enabled = false;
                 LinkBtnAddTxtForm.Enabled = false;
                 LinkBtnTyping.Enabled = false;
+                LinkBtnVibeOffice.Enabled = false;
                 HeroEditLink.Attributes["aria-disabled"] = "true";
                 HeroEditLink.Attributes["class"] += " is-disabled";
                 HeroEditLink.Attributes.Remove("href");
@@ -187,6 +188,7 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 case "27": case "28": case "29": case "30": case "31": case "32": case "33":
                 case "34": case "35": case "36": case "37": case "38": case "39": case "42": case "43":
                 case "44"://Python常用库
+                case "45"://在线Office
                 case "99"://打字活动
                     new LearnSite.BLL.Mission().DeleteMission(lxid);
                     lbll.Delete(Lid);
@@ -425,6 +427,11 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                     lbl.Text = "网页";
                     hl.NavigateUrl = "wareshow.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid + Cold;
                     break;
+                case "45"://在线Office（vibeoffice）
+                    img.ImageUrl = "~/images/ware.png";
+                    lbl.Text = "Office";
+                    hl.NavigateUrl = "pixelshow.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid + Cold;
+                    break;
                 case "39"://课堂测验
                     img.ImageUrl = "~/images/wvote.png";
                     lbl.Text = "小练";
@@ -631,6 +638,15 @@ public partial class Teacher_courseshow : System.Web.UI.Page
         }
 
     }
+    protected void LinkBtnVibeOffice_Click(object sender, EventArgs e)
+    {
+        if (Request.QueryString["cid"] != null)
+        {
+            string Vcid = Request.QueryString["cid"].ToString();
+            Response.Redirect("~/vibeoffice/activityadd.aspx?mcid=" + Vcid, false);
+        }
+    }
+
     protected void LinkButtonPixel_Click(object sender, EventArgs e)
     {
         if (Request.QueryString["cid"] != null)
@@ -908,6 +924,9 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 break;
             case "41"://整课评价
                 url = "gaugewhole.aspx?cid=" + Cid + "&lid=" + lid;
+                break;
+            case "45"://在线Office（vibeoffice）
+                url = "~/vibeoffice/activityedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
                 break;
             case "99"://打字活动
                 url = "typingedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;

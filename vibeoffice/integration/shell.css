@@ -1,0 +1,313 @@
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #eef2f7;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif;
+    color: #1f2937;
+}
+
+.vo-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-height: 0;
+}
+
+.vo-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px;
+    background: linear-gradient(180deg, #fbfdff 0%, #e8f0fb 100%);
+    border-bottom: 1px solid #c8d6e8;
+    box-shadow: 0 1px 2px rgba(15, 40, 80, .06);
+}
+
+.vo-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.vo-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .15);
+}
+
+.vo-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e3a8a;
+    white-space: nowrap;
+}
+
+.vo-tag {
+    font-size: 12px;
+    color: #1d4ed8;
+    background: #e0ecff;
+    border: 1px solid #c3d9fb;
+    border-radius: 999px;
+    padding: 1px 9px;
+    white-space: nowrap;
+}
+
+.vo-mode {
+    font-size: 12px;
+    border-radius: 999px;
+    padding: 1px 9px;
+    white-space: nowrap;
+}
+
+.vo-mode.is-edit {
+    color: #047857;
+    background: #d8f5e9;
+    border: 1px solid #a9e5cd;
+}
+
+.vo-mode.is-preview {
+    color: #9a3412;
+    background: #fde9d8;
+    border: 1px solid #f6c9a4;
+}
+
+.vo-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vo-btn {
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1;
+    padding: 7px 14px;
+    border-radius: 7px;
+    border: 1px solid #b9cae2;
+    background: linear-gradient(180deg, #ffffff, #eef4fc);
+    color: #1f3b63;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, box-shadow .15s;
+}
+
+.vo-btn:hover {
+    border-color: #7ea6dc;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, .16);
+}
+
+.vo-btn:active {
+    background: #e3ecfa;
+}
+
+.vo-btn-primary {
+    border-color: #2563eb;
+    background: linear-gradient(180deg, #3b82f6, #2563eb);
+    color: #fff;
+    font-weight: 600;
+}
+
+.vo-btn-primary:hover {
+    border-color: #1d4ed8;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, .32);
+}
+
+.vo-btn-primary[disabled] {
+    opacity: .5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.vo-btn-ghost {
+    background: transparent;
+}
+
+.vo-status {
+    margin-left: auto;
+    font-size: 12px;
+    color: #47607f;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vo-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    background: #fff;
+}
+
+.vo-stage iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.vo-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 34px;
+    transform: translateX(-50%) translateY(8px);
+    max-width: min(78vw, 520px);
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: rgba(23, 37, 56, .93);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+    box-shadow: 0 10px 26px -12px rgba(15, 40, 80, .7);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+    z-index: 9999;
+}
+
+.vo-toast.is-show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.vo-toast.is-warn {
+    background: rgba(146, 64, 14, .95);
+}
+
+/* 活动说明浮层：外层嵌入页的说明栏被收掉后，教师写的要求在这里看 */
+.vo-help {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: rgba(15, 23, 42, .45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 9998;
+}
+
+.vo-help[hidden] {
+    display: none;
+}
+
+.vo-help-card {
+    width: 760px;
+    max-width: 94vw;
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px -24px rgba(15, 40, 80, .6);
+}
+
+.vo-help-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    font-weight: 700;
+    color: #1e3a8a;
+}
+
+.vo-help-close {
+    border: 0;
+    background: transparent;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    color: #64748b;
+}
+
+.vo-help-close:hover {
+    color: #1e3a8a;
+}
+
+.vo-help-body {
+    padding: 14px 18px;
+    overflow: auto;
+    line-height: 1.75;
+    font-size: 14px;
+    color: #1f2937;
+    word-break: break-word;
+}
+
+.vo-help-body img {
+    max-width: 100%;
+}
+
+/* 教师/学生未进入活动时的说明页 */
+.vo-hint {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 34px 26px 60px;
+    line-height: 1.75;
+    font-size: 14px;
+    color: #1f2937;
+}
+
+.vo-hint h1 {
+    font-size: 22px;
+    margin: 0 0 12px;
+    color: #1e3a8a;
+}
+
+.vo-hint h2 {
+    font-size: 16px;
+    margin: 26px 0 8px;
+    color: #1e40af;
+}
+
+.vo-hint ol, .vo-hint ul {
+    padding-left: 22px;
+    margin: 6px 0;
+}
+
+.vo-hint-msg {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #fff6e5;
+    border: 1px solid #f3d9a4;
+    color: #8a5a00;
+}
+
+.vo-hint-note {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.vo-hint-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 13px;
+}
+
+.vo-hint-table th, .vo-hint-table td {
+    border: 1px solid #d6e0ec;
+    padding: 8px 10px;
+    text-align: left;
+}
+
+.vo-hint-table th {
+    background: #eff5fd;
+    color: #1e3a8a;
+}
+
+.vo-hint code {
+    background: #f1f5fb;
+    border: 1px solid #dde5f0;
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    word-break: break-all;
+}

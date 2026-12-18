@@ -1,0 +1,139 @@
+html, body {
+    margin: 0;
+    padding: 0;
+    background: #f1f5fb;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif;
+    color: #1f2937;
+}
+
+.adm-page {
+    max-width: 720px;
+    margin: 26px auto 60px;
+    padding: 24px 26px 28px;
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 14px;
+    box-shadow: 0 18px 40px -30px rgba(30, 58, 138, .55);
+}
+
+.adm-head h1 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    color: #1e3a8a;
+}
+
+.adm-head p {
+    margin: 0 0 20px;
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.7;
+}
+
+.adm-msg {
+    display: block;
+    margin-bottom: 16px;
+    padding: 9px 13px;
+    border-radius: 8px;
+    background: #fff5e6;
+    border: 1px solid #f4d6a2;
+    color: #8a5a00;
+    font-size: 13px;
+}
+
+.adm-field {
+    margin-bottom: 18px;
+}
+
+.adm-field > label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e3a8a;
+}
+
+.adm-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #1f2937;
+    border: 1px solid #c8d5e6;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.adm-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, .16);
+}
+
+.adm-input-sm {
+    width: 130px;
+}
+
+.adm-textarea {
+    line-height: 1.7;
+    resize: vertical;
+}
+
+.adm-tip {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #7c8ba1;
+    line-height: 1.6;
+}
+
+.adm-inline label {
+    font-weight: 400;
+    color: #334155;
+}
+
+.adm-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid #eef2f8;
+}
+
+.adm-btn {
+    display: inline-block;
+    padding: 9px 20px;
+    font-size: 14px;
+    line-height: 1;
+    text-decoration: none;
+    text-align: center;
+    color: #1f3b63;
+    background: #eef4fc;
+    border: 1px solid #b9cae2;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.adm-btn:hover {
+    border-color: #7ea6dc;
+}
+
+.adm-btn-primary {
+    color: #fff;
+    font-weight: 600;
+    background: linear-gradient(180deg, #3b82f6, #2563eb);
+    border-color: #2563eb;
+}
+
+.adm-btn-primary:hover {
+    background: linear-gradient(180deg, #2f74ea, #1d4ed8);
+}
+
+code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #f1f5fb;
+    border: 1px solid #e0e8f3;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+}

@@ -183,6 +183,7 @@ public partial class Student_mylesson : System.Web.UI.Page
             case "32": return "手写数字识别";
             case "33": return "Markdown写作";
             case "34": return "网页嵌入";
+            case "45": return "在线Office";
             case "35": return "文生图";
             case "36": return "素材库";
             case "37": return "网站设计";

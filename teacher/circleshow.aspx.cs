@@ -67,6 +67,26 @@ public partial class Teacher_circleshow : System.Web.UI.Page
     /// </summary>
     private string GetWorkHtml(string Wid, string ext, string url, LearnSite.Model.Works wmodel)
     {
+        // 在线 Office 作品：Wurl 指向 vibeoffice 的文件接口，直接只读预览
+        if (!string.IsNullOrEmpty(wmodel.Wurl) && wmodel.Wurl.IndexOf("/vibeoffice/api/file.aspx", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            string vlid = "";
+            string vnum = "";
+            int q = wmodel.Wurl.IndexOf('?');
+            if (q > 0)
+            {
+                System.Collections.Specialized.NameValueCollection nv = HttpUtility.ParseQueryString(wmodel.Wurl.Substring(q));
+                vlid = nv["lid"] == null ? "" : nv["lid"].Trim();
+                vnum = nv["num"] == null ? "" : nv["num"].Trim();
+            }
+            if (vlid.Length > 0 && vnum.Length > 0)
+            {
+                return "<iframe src='../vibeoffice/open.aspx?lid=" + HttpUtility.UrlEncode(vlid)
+                    + "&num=" + HttpUtility.UrlEncode(vnum)
+                    + "' style='width:100%;height:72vh;min-height:520px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;'></iframe>";
+            }
+        }
+
         if (ext == "py" && _mission != null && _mission.Mcategory == 44)
         {
             return "<iframe src='pyworkrun.aspx?wid=" + Wid +

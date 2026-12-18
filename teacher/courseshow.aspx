@@ -205,6 +205,10 @@
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 9h10"></path><path d="M7 13h6"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">网页课件</span><span class="course-show-tool-subtitle">嵌入课件</span></span>
                     </asp:LinkButton>
+                    <asp:LinkButton ID="LinkBtnVibeOffice" runat="server" OnClick="LinkBtnVibeOffice_Click" CssClass="course-show-tool course-show-tool-sheet" title="在线Office（文字 / 表格 / 演示）">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path><path d="M9 11h6"></path><path d="M9 14h6"></path><path d="M9 17h4"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">在线Office</span><span class="course-show-tool-subtitle">文档 / 表格 / 演示</span></span>
+                    </asp:LinkButton>
                     <asp:LinkButton ID="LinkBtnWholeGauge" runat="server" OnClick="LinkBtnWholeGauge_Click" CssClass="course-show-tool course-show-tool-gauge" title="整课评价">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 3v3"></path><path d="M16 3v3"></path><path d="M8 11l2.2 2.2L16 8"></path><path d="M8 17h8"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">整课评价</span><span class="course-show-tool-subtitle">本课一次 · 自评+组评</span></span>
