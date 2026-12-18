@@ -1,8 +1,8 @@
 /**
  * 课堂打字活动引擎（student/typing.aspx 专用）
  * 复用平台已有打字练习的交互习惯：照打范文、键位提示、实时统计、防粘贴。
- * 内容由学案活动下发；打完（或限时结束）后只做提示，由学生自己点“完成并提交成绩”，
- * 不做自动上传——避免网络异常时界面卡在“正在上传成绩…”无法恢复。
+ * 内容由学案活动下发；打完（或限时结束）后只做提示，由学生自己点“完成并提交数据”，
+ * 不做自动上传——避免网络异常时界面卡在“正在上传数据…”无法恢复。
  */
 (function () {
     var task = window.__typingTask;
@@ -200,7 +200,7 @@
 
     /** 全部打完 / 限时结束后的统一提示文案 */
     function doneTipHtml() {
-        return '<span class="typing-all-done">已打完，请点击右侧「完成并提交成绩」</span>';
+        return '<span class="typing-all-done">已打完，请点击右侧「完成并提交数据」</span>';
     }
 
     // 带声调韵母还原成键位字母（ā→a、ǚ→v 等），用于中文题型的首字母提示
@@ -326,7 +326,7 @@
         render();
         updateStats();
         highlightFinish();
-        tip('已全部打完！请点击右侧「完成并提交成绩」提交本次成绩。', false);
+        tip('已全部打完！请点击右侧「完成并提交数据」提交本次数据。', false);
     }
 
     function highlightFinish() {
@@ -364,19 +364,19 @@
         if (task.itemMode) {
             var item = currentItem();
             if (item) {
-                promptText.innerHTML = '<span class="typing-all-done">时间到！请点击右侧「完成并提交成绩」</span>';
+                promptText.innerHTML = '<span class="typing-all-done">时间到！请点击右侧「完成并提交数据」</span>';
             } else {
                 promptText.innerHTML = doneTipHtml();
                 promptNote.innerHTML = '';
             }
         } else {
-            promptText.innerHTML = '<span class="typing-all-done">时间到！请点击右侧「完成并提交成绩」</span>';
+            promptText.innerHTML = '<span class="typing-all-done">时间到！请点击右侧「完成并提交数据」</span>';
         }
 
         clearKey();
         updateStats();
         highlightFinish();
-        tip('时间到！请点击右侧「完成并提交成绩」提交本次成绩。', false);
+        tip('时间到！请点击右侧「完成并提交数据」提交本次数据。', false);
     }
 
     // 符号键 → 虚拟键盘键帽 id（typing.aspx #keyboard 的命名），
@@ -531,7 +531,7 @@
         }
     }
 
-    /** 学生手动点“完成并提交成绩”时调用；不再有自动提交分支 */
+    /** 学生手动点“完成并提交数据”时调用；不再有自动提交分支 */
     function finish() {
         if (state.finished || state.submitting) {
             return;
@@ -553,7 +553,7 @@
             btnFinish.disabled = true;
         }
         clearFinishHighlight();
-        tip('正在提交成绩，请稍候…', false);
+        tip('正在提交数据，请稍候…', false);
 
         var form = new FormData();
         form.append('id', task.id);
@@ -579,7 +579,7 @@
             }
             settled = true;
             release();
-            tip('提交超时，成绩可能未保存。请检查网络后再次点击「完成并提交成绩」。', true);
+            tip('提交超时，数据可能未保存。请检查网络后再次点击「完成并提交数据」。', true);
         }
 
         xhr.open('POST', task.saveUrl, true);
@@ -599,12 +599,12 @@
             release();
 
             if (xhr.status === 0) {
-                tip('提交失败：网络中断或请求超时。请检查网络后再次点击「完成并提交成绩」。', true);
+                tip('提交失败：网络中断或请求超时。请检查网络后再次点击「完成并提交数据」。', true);
                 return;
             }
 
             if (xhr.status !== 200) {
-                tip('提交失败（HTTP ' + xhr.status + '）。请稍后再次点击「完成并提交成绩」。', true);
+                tip('提交失败（HTTP ' + xhr.status + '）。请稍后再次点击「完成并提交数据」。', true);
                 return;
             }
 
@@ -616,12 +616,12 @@
             }
 
             if (!data) {
-                tip('提交返回内容异常，请再次点击「完成并提交成绩」。', true);
+                tip('提交返回内容异常，请再次点击「完成并提交数据」。', true);
                 return;
             }
 
             if (!data.success) {
-                tip(data.message || '本次成绩未记录。', true);
+                tip(data.message || '本次数据未记录。', true);
                 showAgainButton();
                 return;
             }
@@ -647,13 +647,13 @@
         clearFinishHighlight();
         if (btnFinish) {
             btnFinish.disabled = true;
-            btnFinish.textContent = data.locked ? '成绩已锁定' : '成绩已提交';
+            btnFinish.textContent = data.locked ? '数据已锁定' : '数据已提交';
         }
         // 学生视线所在的区域也要换成结果文案，避免停留在“请点击提交”上
         if (promptText) {
             promptText.innerHTML = data.locked
-                ? '<span class="typing-all-done">教师已批阅，成绩已锁定</span>'
-                : '<span class="typing-all-done">成绩已提交，谢谢！</span>';
+                ? '<span class="typing-all-done">教师已批阅，数据已锁定</span>'
+                : '<span class="typing-all-done">数据已提交，谢谢！</span>';
         }
         if (promptNote) {
             promptNote.innerHTML = '';
@@ -661,7 +661,7 @@
         clearKey();
 
         if (!resultPanel) {
-            tip(data.message || '成绩已提交。', false);
+            tip(data.message || '数据已提交。', false);
             showAgainButton();
             return;
         }

@@ -23,7 +23,7 @@ public partial class index : System.Web.UI.Page
         if (LearnSite.Common.CookieHelp.IsStudentLogin())
         {
             LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
-            OpenJump(cook.Sgrade, cook.Sclass);//跳转选择
+            OpenJump(cook.Sgrade, cook.Sclass, cook.Sid);//跳转选择
         }
         else
         {
@@ -334,7 +334,7 @@ public partial class index : System.Web.UI.Page
         LearnSite.Common.App.AppUserAddWithIp(Snum, lbip);
         
         System.Threading.Thread.Sleep(200);
-        OpenJump(Qgrade, Qclass);
+        OpenJump(Qgrade, Qclass, Qsid);
     }
     
     private void RedirectWithMessage(string message)
@@ -344,12 +344,13 @@ public partial class index : System.Web.UI.Page
         Context.ApplicationInstance.CompleteRequest();
     }
 
-    private void OpenJump(int Sgrade, int Sclass)
+    private void OpenJump(int Sgrade, int Sclass, int Ssid)
     {
         // 课前检查：按本班 Room 取值（教师在任一班级切换会同步到他所有任教班级），未设置时回落 website.xml
-        bool enablePreClassCheck = LearnSite.Common.RoomSwitch.PreClassCheck(Sgrade, Sclass);
+        // 模拟学生（Sid<0）不进入课前检查，避免教师用「模拟学生」时被拦到 sub.aspx
+        bool enablePreClassCheck = Ssid > 0 && LearnSite.Common.RoomSwitch.PreClassCheck(Sgrade, Sclass);
 
-            if (enablePreClassCheck)
+        if (enablePreClassCheck)
         {
             // 课前检查模式：无论是否有课程，都跳转到sub.aspx进行课前检查
             Response.Redirect("sub.aspx", false);

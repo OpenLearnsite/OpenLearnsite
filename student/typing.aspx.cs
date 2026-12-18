@@ -19,7 +19,7 @@ public partial class Student_typing : System.Web.UI.Page
     protected string ModeName = "打字练习";
     protected string ModeHint = "";
 
-    /// <summary>上次成绩提示</summary>
+    /// <summary>上次数据提示</summary>
     protected string LastScoreText = "";
 
     protected void Page_Load(object sender, EventArgs e)
@@ -167,15 +167,15 @@ public partial class Student_typing : System.Web.UI.Page
             LearnSite.BLL.TypingWorkDetail detail = LearnSite.BLL.TypingActivity.ParseDetail(work.Wcode);
             if (detail == null)
             {
-                return "上次成绩：" + (work.Wscore ?? 0).ToString() + " 学分。";
+                return "上次数据：" + (work.Wscore ?? 0).ToString() + " 学分。";
             }
 
             string scoreText = detail.Credit > 0
                 ? detail.Credit.ToString() + " 学分（百分制 " + detail.Score.ToString() + " 分）"
                 : detail.Score.ToString() + " 分";
-            string lockedText = work.Wcheck ? "。教师已批阅，成绩已锁定" : String.Empty;
+            string lockedText = work.Wcheck ? "。教师已批阅，数据已锁定" : String.Empty;
 
-            return "上次成绩：" + scoreText + "，正确率 "
+            return "上次数据：" + scoreText + "，正确率 "
                 + Math.Round(detail.Accuracy * 100, 1).ToString() + "%，速度 "
                 + detail.Speed.ToString() + " 字/分" + lockedText + "。";
         }

@@ -427,7 +427,7 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                     break;
                 case "39"://课堂测验
                     img.ImageUrl = "~/images/wvote.png";
-                    lbl.Text = "测验";
+                    lbl.Text = "小练";
                     hl.NavigateUrl = "~/webform/exam.aspx?cid=" + Cid + "&eid=" + lxid + "&lid=" + lid + Cold;
                     break;
                 case "40"://数据收集表：教师端进自己的环节页（含环节自评配置 + 学生收集页预览），不再跳学生页

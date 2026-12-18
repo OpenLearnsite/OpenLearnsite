@@ -145,9 +145,9 @@
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5a3.5 3.5 0 0 1 3.5-3.5h9A3.5 3.5 0 0 1 20 6.5v5A3.5 3.5 0 0 1 16.5 15H10l-4 4v-4.5A3.5 3.5 0 0 1 4 11.5z"></path><path d="M8 8h8"></path><path d="M8 11h5"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">添加讨论</span><span class="course-show-tool-subtitle">讨论区 / 互动</span></span>
                     </asp:LinkButton>
-                    <asp:LinkButton ID="LinkButtonAddExam" runat="server" OnClick="LinkBtnAddExam_Click" CssClass="course-show-tool course-show-tool-exam" title="课堂测验">
+                    <asp:LinkButton ID="LinkButtonAddExam" runat="server" OnClick="LinkBtnAddExam_Click" CssClass="course-show-tool course-show-tool-exam" title="课堂小练">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8"></path><path d="M9 3v4"></path><path d="M15 3v4"></path><rect x="4" y="7" width="16" height="14" rx="2"></rect><path d="M8 12h8"></path><path d="M8 16h5"></path></svg></span>
-                        <span class="course-show-tool-copy"><span class="course-show-tool-title">添加测验</span><span class="course-show-tool-subtitle">课堂测验 / 反馈</span></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">添加小练</span><span class="course-show-tool-subtitle">课堂小练 / 反馈</span></span>
                     </asp:LinkButton>
                     <asp:LinkButton ID="LinkButtonAddSurvey" runat="server" OnClick="LinkBtnAddSurvey_Click" CssClass="course-show-tool course-show-tool-survey" title="课堂调查">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M9 8h6"></path><path d="M9 12h6"></path><path d="M9 16h4"></path></svg></span>

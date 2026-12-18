@@ -139,7 +139,7 @@
                 <textarea id="typingInput" rows="2" spellcheck="false" autocomplete="off"
                     onpaste="return false;" ondragenter="return false;" ondrop="return false;"
                     oncontextmenu="return false;"></textarea>
-                <div class="typing-input-tip" id="typingInputTip">光标放入下方输入框后即可开始，禁止粘贴；打完请点右侧「完成并提交成绩」。</div>
+                <div class="typing-input-tip" id="typingInputTip">光标放入下方输入框后即可开始，禁止粘贴；打完请点右侧「完成并提交数据」。</div>
                 <div class="typing-msg" id="typingMsg"></div>
                 <div id="typingKeyPad">
                     <div class="typing-hand-head">
@@ -163,13 +163,13 @@
                     <li><span>剩余时间</span><strong id="statCountdown">不限时</strong></li>
                     <li><span>目标速度</span><strong id="statGoal">未设置</strong></li>
                 </ul>
-                <button type="button" id="btnFinish" class="typing-btn typing-btn--primary" style="width:100%;">完成并提交成绩</button>
-                <div class="typing-input-tip">打完（或限时结束）后请点击上方按钮提交，成绩不会自动上传；没打完也可以提交，成绩按完成率折算。</div>
+                <button type="button" id="btnFinish" class="typing-btn typing-btn--primary" style="width:100%;">完成并提交数据</button>
+                <div class="typing-input-tip">打完（或限时结束）后请点击上方按钮提交，数据不会自动上传；没打完也可以提交，数据按完成率折算。</div>
             </aside>
         </div>
 
         <section id="typingResult" class="typing-card typing-result" hidden="hidden">
-            <h2 class="typing-result-title">成绩已提交</h2>
+            <h2 class="typing-result-title">数据已提交</h2>
             <div class="typing-result-grid">
                 <div class="typing-result-item"><span>学分（0~10）</span><strong id="resScore">0</strong></div>
                 <div class="typing-result-item"><span>速度</span><strong id="resSpeed">0</strong></div>

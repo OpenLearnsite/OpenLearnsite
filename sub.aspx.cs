@@ -23,6 +23,20 @@ public partial class SubmitForm : System.Web.UI.Page
             return;
         }
 
+        // 模拟学生（Sid<0）不参与课前检查：不渲染检查表，直接返回原页面或首页
+        if (!IsPostBack && cook.IsExist() && cook.Sid <= 0)
+        {
+            string back = Request.QueryString["url"];
+            if (string.IsNullOrEmpty(back) || back.IndexOf("sub.aspx", StringComparison.OrdinalIgnoreCase) >= 0
+                || back.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                back = "~/index.aspx";
+            }
+            Response.Redirect(back, false);
+            Context.ApplicationInstance.CompleteRequest();
+            return;
+        }
+
         if (!IsPostBack)
         {
             try

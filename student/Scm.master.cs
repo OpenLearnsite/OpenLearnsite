@@ -32,8 +32,8 @@ public partial class Student_Scm : System.Web.UI.MasterPage
         {
             SiteTitle = LearnSite.Common.XmlHelp.SiteTitle();
 
-            // 课前检查门禁：开关开启且本节课未提交时，先完成检查再进入学案
-            if (!IsPostBack && cook.IsExist() && LearnSite.Common.CheckGate.Enabled(cook.Sgrade, cook.Sclass)
+            // 课前检查门禁：开关开启且本节课未提交时，先完成检查再进入学案（模拟学生不参与课前检查）
+            if (!IsPostBack && cook.IsExist() && !cook.IsSimiStu() && LearnSite.Common.CheckGate.Enabled(cook.Sgrade, cook.Sclass)
                 && LearnSite.Common.CheckGate.NeedSubmit(cook.Sid, cook.Sgrade, cook.Sclass)
                 && LearnSite.Common.CheckGate.ShouldRedirect(Request.AppRelativeCurrentExecutionFilePath))
             {
