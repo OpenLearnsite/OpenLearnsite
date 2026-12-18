@@ -724,6 +724,10 @@ $(function () {
                             var $addinfo = ['<tr><td>' + (i + 1) + '</td><td>' + $examtxt + '</td>',
                             '<td>' + $examunit + '</td>', '<td >' + $tmparr[4] + '</td>',
                             '<td style="font-size:18px;">' + $examrun + '</td></tr>'].join("");
+                            //允许回看答卷且有提交记录：标题后显示「看答题」
+                            if ($tmparr[6] == "1" && $tmparr[5] * 1 > 0) {
+                                $addinfo = $addinfo.replace($examtxt, $examtxt + " <a href='javascript:;' class='stexamreviewhis' data-eid='" + $tmparr[0] + "'>看答题</a>");
+                            }
                             $("#examlistul").append($addinfo);
                         }
                         $("#examModal").modal({ backdrop: "static" });
@@ -738,7 +742,11 @@ $(function () {
 
     //模块2，学生在线 在线测试 点击事件 模态窗口试卷列表点击事件
     $(document).on("click", ".stexamopenthis", function () {
-        var $openid = $(this).attr("data-eid");
+        stexamopen($(this).attr("data-eid"), $(this).attr("data-review") == "1");
+    })
+
+    //打开试卷（答题与回看共用）：$review=true 时加载完成后回填已保存作答与答案
+    function stexamopen($openid, $review) {
         var $rnt = new Date().getTime();
         $.ajax({
             url: "xexpand/stexam/stexamloadthis.ashx", type: "POST", data: { id: $openid, r: $rnt }, //async: false,
@@ -770,7 +778,9 @@ $(function () {
                                     + "<div class='bg-info'>【" + $tmpdata.title + "】</div>").attr({
                                         "data-sum": $tmpdata.mysum, "data-id": $openid,
                                         "data-extime": $tmpdata.extime, "data-expro": $tmpdata.exminrpo,
-                                        "data-showmode": (typeof $tmpdata.showmode == "undefined" ? "0" : ("" + $tmpdata.showmode))
+                                        "data-showmode": (typeof $tmpdata.showmode == "undefined" ? "0" : ("" + $tmpdata.showmode)),
+                                        "data-showanswer": (typeof $tmpdata.showanswer == "undefined" ? "1" : ("" + $tmpdata.showanswer)),
+                                        "data-review": (typeof $tmpdata.review == "undefined" ? "0" : ("" + $tmpdata.review))
                                     });//examid=$openid
 
                                 //试题列表
@@ -844,6 +854,8 @@ $(function () {
                                 extimeclock($("#stexamtitle").attr("data-extime"));
                                 $("#divstexambox").show();
                                 $(".eansw").eq(0).click();
+                                //回看答卷：按已保存的作答与答案标记，禁止再作答
+                                if ($review) { stexamreviewload($openid); }
                             }
                         })
                         break;
@@ -852,7 +864,53 @@ $(function () {
                 }
             }
         })
+    }
+
+    //模块2，学生在线 在线测试列表「看答题」：回看已提交答卷（与答题共用打开流程）
+    $(document).on("click", ".stexamreviewhis", function () {
+        var $eid = $(this).attr("data-eid");
+        if (!$eid) { return false; }
+        $("#examModal").modal("hide");
+        stexamopen($eid, true);
+        return false;
     })
+
+    //模块2，学生在线 回看答卷：读取已保存作答与答案并标记
+    function stexamreviewload($eid) {
+        var $rnt = new Date().getTime();
+        $("#stexammsg").html("正在加载答卷，请稍候...");
+        $.ajax({
+            url: "xexpand/stexam/stexamsubmit.ashx", type: "POST",
+            data: { mode: "bank", review: 1, examid: $eid, stsum: $("#stexamtitle").attr("data-sum"), r: $rnt },
+            error: function (jqXHR, textStatus, errorThrown) {
+                proruntip("加载答卷出错：" + jqXHR.status + " ， " + errorThrown);
+            },
+            success: function (data) {
+                var $tmpdata = $.parseJSON(data);
+                switch ($tmpdata.Stat) {
+                    case "ok":
+                        $examsubmitted = true;
+                        clearTimeout(clockid); clockid = -1;
+                        $("#stexamtime").html("00:00"); $("#stexamsubmit").hide();
+                        $("#divstexamansw :input").prop("disabled", true);
+                        $(".danswsel").removeClass("danswsel");
+                        applybankresults($tmpdata);
+                        //准确率按分值加权（得分/满分），与交卷后的显示规则一致
+                        var $scj = (typeof $tmpdata.score == "undefined" ? 0 : $tmpdata.score);
+                        var $sfull = (typeof $tmpdata.full == "undefined" ? 100 : $tmpdata.full);
+                        var $bs = ($sfull * 1 > 0) ? ($scj * 100 / $sfull) : 0;
+                        $("#stexammsg").html(examresulttxt($tmpdata.total, $tmpdata.ok, $bs.toFixed(1), $scj, $sfull) + "（回看答卷）");
+                        setstexamnow();
+                        break;
+                    case "noreview": proruntip("该试卷未开放回看答卷！"); break;
+                    case "noanswer": proruntip("未找到本人该试卷的提交记录！"); break;
+                    case "dberror": proruntip("加载答卷失败！"); break;
+                    case "stlogin": alert("学生登录已退出，请重新登录！"); location.reload(); break;
+                    default: proruntip("加载答卷发生异常！"); break;
+                }
+            }
+        })
+    }
 
     //模块2，学生在线 测试 题号点击
     $(document).on("click", "#stexamlist .eansw", function () {
@@ -1039,7 +1097,7 @@ $(function () {
 
         $bfs = 100 * $(".danswsel").length / ($(".eansw").length - $(".eanswmiss").length);
         var $expro = $("#stexamtitle").attr("data-expro"); $expro = $expro % 100;
-        $expro = $expro < 40 ? 40 : $expro;
+        $expro = $expro < 30 ? 30 : $expro;
         //按试卷设置的结果展示方式显示：记准确率(%) 或 计分(分)
         var $bodytxt = examresulttxt($(".eanswok").length, $(".danswsel").length, $bfs.toFixed(1), Math.floor($bfs), 100);
         $("#stexammsg").html($bodytxt);
@@ -1080,6 +1138,35 @@ $(function () {
         })
     }
 
+    //回填服务端判分结果：逐题对错标记 + 参考答案；answers 用于回看时还原学生作答
+    function applybankresults($r) {
+        if ($r.answers) {
+            for (var k = 0; k < $r.answers.length; k++) {
+                var $aid = "" + $r.answers[k].id;
+                var $av = ($r.answers[k].a === null || typeof $r.answers[k].a == "undefined") ? "" : ("" + $r.answers[k].a);
+                $(".eansw").each(function () {
+                    if (("" + $(this).attr("data-qn")) == $aid) {
+                        $(this).attr("data-xz", $av);
+                        if ($av !== "") { $(this).addClass("eanswok"); }
+                    }
+                })
+            }
+        }
+        if ($r.results) {
+            for (var i = 0; i < $r.results.length; i++) {
+                var $rid = "" + $r.results[i].id; var $rans = $r.results[i].ans;
+                for (var j = 0; j < $examquarr.length; j++) {
+                    if ($examquarr[j] && ("" + $examquarr[j].id) == $rid) { $examquarr[j].ans = $rans; break; }
+                }
+                if ($r.results[i].ok) {
+                    $(".eansw").each(function () {
+                        if (("" + $(this).attr("data-qn")) == $rid) { $(this).addClass("danswsel"); }
+                    })
+                }
+            }
+        }
+    }
+
     //题库试卷交卷：提交结构化作答到服务端判分并记录，回传逐题对错与参考答案
     function stexambanksubmit() {
         $examsubmitted = true;
@@ -1107,23 +1194,29 @@ $(function () {
                     case "ok":
                     case "low":
                         $(".danswsel").removeClass("danswsel");
-                        if ($tmpdata.results) {
-                            for (var i = 0; i < $tmpdata.results.length; i++) {
-                                var $rid = "" + $tmpdata.results[i].id; var $rans = $tmpdata.results[i].ans;
-                                for (var j = 0; j < $examquarr.length; j++) {
-                                    if ($examquarr[j] && ("" + $examquarr[j].id) == $rid) { $examquarr[j].ans = $rans; break; }
-                                }
-                                if ($tmpdata.results[i].ok) {
-                                    $(".eansw").each(function () {
-                                        if (("" + $(this).attr("data-qn")) == $rid) { $(this).addClass("danswsel"); }
-                                    })
-                                }
-                            }
+                        var $sb = (typeof $tmpdata.showanswer == "undefined" ? "1" : ("" + $tmpdata.showanswer));
+                        var $scj0 = (typeof $tmpdata.score == "undefined" ? 0 : $tmpdata.score);
+                        var $sfull0 = (typeof $tmpdata.full == "undefined" ? 100 : $tmpdata.full);
+                        //试卷关闭了「交卷后显示答案」：只显示成绩，不标记对错、不显示参考答案
+                        if ($sb == "0") {
+                            var $rt0 = (typeof $tmpdata.ok == "undefined" ? 0 : $tmpdata.ok * 1);
+                            var $tt0 = (typeof $tmpdata.total == "undefined" ? 0 : $tmpdata.total * 1);
+                            var $acc0 = ($sfull0 * 1 > 0) ? ($scj0 * 100 / $sfull0) : 0;
+                            var $bt0 = examresulttxt($tt0, $rt0, $acc0.toFixed(1), $scj0, $sfull0) + "（本次不显示答案）";
+                            $("#stexammsg").html($bt0);
+                            $examsubmitted = true;
+                            $("#stexamsubmit").hide();
+                            $("#divstexamansw :input").prop("disabled", true);
+                            if ($tmpdata.Stat == "low") {
+                                funxztmodal("批改提示", "<p>" + $bt0 + "<p>" + examlowtxt($tmpdata.min) + "<p>请认真完成练习！", 210);
+                            } else { proruntip("测试结果已提交！"); }
+                            break;
                         }
-                        var $bs = 100 * $(".danswsel").length / ($(".eansw").length - $(".eanswmiss").length);
-                        //按试卷设置的结果展示方式显示：记准确率(%) 或 计分(分)，得分/满分取服务端权重判分结果
-                        var $scj = (typeof $tmpdata.score == "undefined" ? Math.round($bs) : $tmpdata.score);
+                        applybankresults($tmpdata);
+                        //记准确率同样按分值加权：正确率=得分/满分×100（未设置分值时等权，与题数正确率一致）
+                        var $scj = (typeof $tmpdata.score == "undefined" ? 0 : $tmpdata.score);
                         var $sfull = (typeof $tmpdata.full == "undefined" ? 100 : $tmpdata.full);
+                        var $bs = ($sfull * 1 > 0) ? ($scj * 100 / $sfull) : 0;
                         var $btxt = examresulttxt($(".eanswok").length, $(".danswsel").length, $bs.toFixed(1), $scj, $sfull);
                         $("#stexammsg").html($btxt);
                         if ($tmpdata.Stat == "low") {
@@ -1343,7 +1436,7 @@ $(function () {
                             if ($tmparr[2] != "0") {
                                 var $minbfb = $tmparr[$tmparr.length - 1];
                                 var $basbfb = $minbfb % 100;
-                                $basbfb = $basbfb < 40 ? 40 : $basbfb;
+                                $basbfb = $basbfb < 30 ? 30 : $basbfb;
                                 $minbfb = parseInt($minbfb / 100);
                                 $minbfb = $minbfb < 80 ? 80 : $minbfb;
                                 var $subsup = (100 - $minbfb + 1) / 10;
@@ -3085,6 +3178,11 @@ $(function () {
                         if (typeof $tmpdata.exsource != "undefined") { $("#divexamtitle").attr("data-source", $tmpdata.exsource); }
                         //学生结果展示方式：0=记准确率 1=计分（每题等权，数值相同，仅展示单位不同）
                         $("#examshowmode").val(typeof $tmpdata.showmode == "undefined" ? "0" : ("" + $tmpdata.showmode)).prop("disabled", false);
+                        //答案开关：仅题库试卷（服务端判分）支持，旧试卷禁用
+                        var $issbank = ($("#divexamtitle").attr("data-source") == "1");
+                        $("#examshowanswer").prop("checked", $issbank && (typeof $tmpdata.showanswer == "undefined" || ("" + $tmpdata.showanswer) != "0"));
+                        $("#examreview").prop("checked", $issbank && ("" + (typeof $tmpdata.review == "undefined" ? "0" : $tmpdata.review)) == "1");
+                        $("#examshowanswer,#examreview").prop("disabled", !$issbank);
                         //逐题分值：quscore 为空表示整卷未设置分值（判分时按等权兜底）
                         $examscores = {};
                         if (typeof $tmpdata.quscore != "undefined" && $tmpdata.quscore != "") {
@@ -3134,6 +3232,42 @@ $(function () {
                     case "dberror": proruntip("保存结果展示方式失败！"); break;
                     case "admin": alert("要求管理员或教师身份登录！"); location.reload(); break;
                     default: proruntip("保存结果展示方式发生异常！！"); break;
+                }
+            }
+        })
+    })
+
+    //教师模块3====试卷管理 交卷后显示答案 / 允许回看答卷 开关（仅题库试卷）
+    $(document).on("change", "#examshowanswer,#examreview", function () {
+        var $eid = $("#divexamtitle").attr("data-id");
+        if (!$eid || parseInt($eid, 10) < 1) { proruntip("请先打开试卷再设置！"); return false; }
+        if (!examsourcesbank()) {
+            proruntip("旧试卷不支持该设置，请先转换为题库试卷！");
+            $(this).prop("checked", false); return false;
+        }
+        var $data = { eid: $eid, r: new Date().getTime() };
+        var $label = "";
+        if (this.id == "examshowanswer") {
+            $data.showanswer = $(this).prop("checked") ? 1 : 0;
+            $label = "交卷后显示答案";
+        } else {
+            $data.review = $(this).prop("checked") ? 1 : 0;
+            $label = "允许回看答卷";
+        }
+        $.ajax({
+            url: "xexpand/exam/examshowmodesave.ashx", type: "POST", data: $data,
+            error: function (jqXHR, textStatus, errorThrown) {
+                proruntip("保存设置出错：" + jqXHR.status + " ， " + errorThrown);
+            },
+            success: function (data) {
+                var $tmpdata = $.parseJSON(data);
+                switch ($tmpdata.Stat) {
+                    case "ok": proruntip("已" + ($data.showanswer === 0 || $data.review === 0 ? "关闭" : "开启") + "「" + $label + "」"); break;
+                    case "zero": proruntip("保存失败：试卷不存在或无权修改！"); break;
+                    case "nocolumn": proruntip("数据库缺少 exshowanswer/exreview 字段，请先执行系统升级补丁！"); break;
+                    case "dberror": proruntip("保存设置失败！"); break;
+                    case "admin": alert("要求管理员或教师身份登录！"); location.reload(); break;
+                    default: proruntip("保存设置发生异常！！"); break;
                 }
             }
         })
@@ -3753,13 +3887,13 @@ $(function () {
             if (!reg.test($("#txtexamtime").val().trim())) { proruntip("完成总时间必须为数字！"); return false; }
             $exammaxtime = $("#txtexamtime").val().trim();
         }
-        var $examminpro = 40;
-        if ($("#txtexamminbfb").val().trim() == "") { $examminpro = 40; }
+        var $examminpro = 30;
+        if ($("#txtexamminbfb").val().trim() == "") { $examminpro = 30; }
         else {
             if (!reg.test($("#txtexamminbfb").val())) { proruntip("提交准确率必须为数字！"); return false; }
             $examminpro = 0 + $("#txtexamminbfb").val().trim();
         }
-        if ($examminpro < 40 || $examminpro > 85) { proruntip("提交准确率有效范围为[40，85] ！"); return false; }
+        if ($examminpro < 30 || $examminpro > 85) { proruntip("提交准确率有效范围为[30，85] ！"); return false; }
 
         var $examsuppro = 80;
         if ($("#txtexamsupbfb").val().trim() == "") { $examsuppro = 80; }

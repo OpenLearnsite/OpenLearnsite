@@ -29,9 +29,9 @@ public class Examloadlist : IHttpHandler
             else if (LearnSite.Common.CookieHelp.IsTeacherLogin())
             {
                 LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
-                hid = tcook.Hid;         //teacher,仅编辑处理自己的试卷
-                sqlstr = "SELECT examid,title,CONVERT(varchar(10),exdate,111) as edate,exunit,exrange,exassign FROM xztexam WHERE ((excreator="
-                        + hid + ") OR (exrange = 0 )) AND (isdel = 0)  ORDER BY exunit";
+                hid = tcook.Hid;         //教师：试卷管理只显示自己添加的试卷
+                sqlstr = "SELECT examid,title,CONVERT(varchar(10),exdate,111) as edate,exunit,exrange,exassign FROM xztexam WHERE (excreator="
+                        + hid + ") AND (isdel = 0)  ORDER BY exunit";
             }
 
             SqlCommand sqlreadcmd = new SqlCommand(sqlstr, conn);

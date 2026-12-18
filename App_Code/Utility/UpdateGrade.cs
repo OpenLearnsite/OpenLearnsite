@@ -4668,5 +4668,21 @@ CREATE TABLE [dbo].[AttitudeApply](
                 DbHelperSQL.ExecuteSql("alter table xztstscore add testfull decimal(18,2) null");
             }
         }
+        /// <summary>
+        /// 1.9.4.49（补丁 1961）：试卷学生端答案开关。
+        ///   xztexam.exshowanswer  1=交卷后显示答案与对错（默认 1，保持历史行为），0=只显示成绩；
+        ///   xztexam.exreview      1=允许学生在「在线测试」列表里回看已提交的答卷，默认 0。
+        /// </summary>
+        public static void UpdateTable1961()
+        {
+            if (DbHelperSQL.TabExists("xztexam") && !DbHelperSQL.ColumnExists("xztexam", "exshowanswer"))
+            {
+                DbHelperSQL.ExecuteSql("alter table xztexam add exshowanswer bit not null constraint DF_xztexam_exshowanswer default(1)");
+            }
+            if (DbHelperSQL.TabExists("xztexam") && !DbHelperSQL.ColumnExists("xztexam", "exreview"))
+            {
+                DbHelperSQL.ExecuteSql("alter table xztexam add exreview bit not null constraint DF_xztexam_exreview default(0)");
+            }
+        }
     }
 }

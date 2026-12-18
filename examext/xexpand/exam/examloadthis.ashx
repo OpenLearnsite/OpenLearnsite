@@ -24,8 +24,13 @@ public class Examloadthis : IHttpHandler
             bool hasShowmode = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exshowmode");
             //exquscore：逐题分值 JSON（{"题号":分值}），未设置的题不计分
             bool hasQuscore = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exquscore");
+            //exshowanswer：1=交卷后显示答案与对错 0=只显示成绩；exreview：1=允许学生回看答卷
+            bool hasShowanswer = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exshowanswer");
+            bool hasReview = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exreview");
             string extraCols = (hasShowmode ? ",ISNULL(exshowmode,0) as exshowmode" : "")
-                + (hasQuscore ? ",ISNULL(exquscore,'') as exquscore" : "");
+                + (hasQuscore ? ",ISNULL(exquscore,'') as exquscore" : "")
+                + (hasShowanswer ? ",ISNULL(exshowanswer,1) as exshowanswer" : "")
+                + (hasReview ? ",ISNULL(exreview,0) as exreview" : "");
             string sqlcmd = hasExsource
                 ? "SELECT examid,title,exunit,examdata,ISNULL(exsource,0) as exsource" + extraCols
                     + " FROM xztexam  WHERE isdel=0 and examid = " + examtid
@@ -53,6 +58,14 @@ public class Examloadthis : IHttpHandler
                 if (hasQuscore)
                 {
                     json += "\",\"quscore\":\"" + readda["exquscore"].ToString().Trim().Replace("\"", "\\\"");
+                }
+                if (hasShowanswer)
+                {
+                    json += "\",\"showanswer\":\"" + (Convert.ToBoolean(readda["exshowanswer"]) ? "1" : "0");
+                }
+                if (hasReview)
+                {
+                    json += "\",\"review\":\"" + (Convert.ToBoolean(readda["exreview"]) ? "1" : "0");
                 }
                 json += "\"}";
             }

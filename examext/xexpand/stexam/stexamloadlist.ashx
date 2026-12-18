@@ -22,7 +22,10 @@ public class stexamloadlist : IHttpHandler
             string Sclass = cook.Sclass.ToString().Trim();
             string strgc = Sgrade + "." + Sclass + ",";     //年级.班级，是否被指派可练习
             string mySnum = cook.Snum;  //学生登录账号，学号应该唯一，平台可能重新导入学生，自增hid会变and testbh=1
-            string sqlstr = "SELECT a.examid, a.title,a.exunit,a.exresub,b.testcj,b.testbh "
+            //exreview：1=允许回看答卷（未执行迁移时按 0 处理）
+            bool hasReview = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exreview");
+            string sqlstr = "SELECT a.examid, a.title,a.exunit,a.exresub,b.testcj,b.testbh,"
+                    + (hasReview ? "ISNULL(a.exreview,0) as exreview " : "0 as exreview ")
                     + "FROM xztexam AS a LEFT OUTER JOIN "
                     + "  (select examid,testcj,testbh,testdate FROM xztstscore where stid=" + mySnum + "  ) AS b  "
                     + "  ON  a.examid = b.examid  "
@@ -39,7 +42,8 @@ public class stexamloadlist : IHttpHandler
                 {
                     tmpstr += examsda["examid"].ToString().Trim() + "," + examsda["title"].ToString().Trim() + ","
                             + examsda["exunit"].ToString().Trim() + "," + examsda["exresub"].ToString() + ","
-                             + examsda["testcj"].ToString().Trim() + "," + examsda["testbh"].ToString().Trim();
+                             + examsda["testcj"].ToString().Trim() + "," + examsda["testbh"].ToString().Trim() + ","
+                             + (Convert.ToBoolean(examsda["exreview"]) ? "1" : "0");
                     examstr += tmpstr + "|";
                     tmpstr = "";
                     imgcount++;

@@ -37,13 +37,20 @@ public class Stexamloadthis : IHttpHandler
         bool hasExsource = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exsource");
         //exshowmode 列存在性守卫：0=学生端记准确率 1=学生端计分（每题等权，数值相同）
         bool hasShowmode = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exshowmode");
+        //exshowanswer：1=交卷后显示答案与对错 0=只显示成绩；exreview：1=允许回看答卷
+        bool hasShowanswer = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exshowanswer");
+        bool hasReview = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exreview");
         string headSql = "SELECT top 1 examid,title,exunit,examdata,exmaxtime,exminpro,exsort,exoption"
             + (hasExsource ? ",exsource" : "") + (hasShowmode ? ",ISNULL(exshowmode,0) as exshowmode" : "")
+            + (hasShowanswer ? ",ISNULL(exshowanswer,1) as exshowanswer" : "")
+            + (hasReview ? ",ISNULL(exreview,0) as exreview" : "")
             + " FROM xztexam WHERE isdel=0 and examid=@examid";
 
         string examdata = "";
         int exsource = 0;
         int showmode = 0;
+        int showanswer = 1;
+        int review = 0;
         string head = "";
         try
         {
@@ -62,6 +69,8 @@ public class Stexamloadthis : IHttpHandler
                     examdata = rd["examdata"].ToString().Trim();
                     if (hasExsource) { int.TryParse(rd["exsource"].ToString().Trim(), out exsource); }
                     if (hasShowmode) { int.TryParse(rd["exshowmode"].ToString().Trim(), out showmode); }
+                    if (hasShowanswer) { showanswer = Convert.ToBoolean(rd["exshowanswer"]) ? 1 : 0; }
+                    if (hasReview) { review = Convert.ToBoolean(rd["exreview"]) ? 1 : 0; }
                     head = "{\"Stat\":\"ok\",\"mysum\":\"" + mySnum.Trim() + "\""
                         + ",\"title\":\"" + rd["title"].ToString().Trim().Replace("\"", "\\\"") + "\""
                         + ",\"unit\":\"" + rd["exunit"].ToString().Trim() + "\""
@@ -71,6 +80,8 @@ public class Stexamloadthis : IHttpHandler
                         + ",\"exsort\":\"" + rd["exsort"].ToString().Trim() + "\""
                         + ",\"exoption\":\"" + rd["exoption"].ToString().Trim() + "\""
                         + ",\"showmode\":\"" + (showmode == 1 ? "1" : "0") + "\""
+                        + ",\"showanswer\":\"" + (showanswer == 0 ? "0" : "1") + "\""
+                        + ",\"review\":\"" + (review == 1 ? "1" : "0") + "\""
                         + ",\"exsource\":\"" + (exsource == 1 ? "1" : "0") + "\"";
                 }
             }

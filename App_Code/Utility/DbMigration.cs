@@ -214,6 +214,7 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.46", Description = "学习通知新增标题与悬浮显示（Notice.Ntitle/Nfloat/Nfpos/Nstop）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/15-notice-float.sql"); } },
             new MigrationEntry { Version = "1.9.4.47", Description = "试卷增加学生结果展示方式 xztexam.exshowmode（0=记准确率 1=计分）", Apply = UpdateGrade.UpdateTable1959 },
             new MigrationEntry { Version = "1.9.4.48", Description = "试卷逐题分值 xztexam.exquscore 与成绩表 testscore/testfull", Apply = UpdateGrade.UpdateTable1960 },
+            new MigrationEntry { Version = "1.9.4.49", Description = "试卷学生端答案开关：交卷后显示答案 exshowanswer、允许回看答卷 exreview", Apply = UpdateGrade.UpdateTable1961 },
         };
 
         // ---------------------------------------------------------------

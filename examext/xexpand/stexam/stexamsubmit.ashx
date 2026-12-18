@@ -158,32 +158,42 @@ public class Qulistsaveone : IHttpHandler
             }
 
             int examid = 0; int.TryParse((context.Request["examid"] ?? "0").Trim(), out examid);
+            //review=1：回看已提交的答卷（作答从 xztstscore 读取，不重新判分入库）
+            bool review = ((context.Request["review"] ?? "").Trim() == "1");
             string ansJson = context.Request["ans"];
-            if (string.IsNullOrEmpty(ansJson))
+            if (!review && string.IsNullOrEmpty(ansJson))
             {
                 context.Response.Write("{\"Stat\":\"zero\"}");
                 return;
             }
 
             //ans=[{"id":"123","a":"A,C"}]
-            List<Dictionary<string, string>> submitted =
-                Newtonsoft.Json.JsonConvert.DeserializeObject<List<Dictionary<string, string>>>(ansJson);
-            if (submitted == null || submitted.Count == 0)
+            List<Dictionary<string, string>> submitted = null;
+            if (!review)
             {
-                context.Response.Write("{\"Stat\":\"zero\"}");
-                return;
+                submitted = Newtonsoft.Json.JsonConvert.DeserializeObject<List<Dictionary<string, string>>>(ansJson);
+                if (submitted == null || submitted.Count == 0)
+                {
+                    context.Response.Write("{\"Stat\":\"zero\"}");
+                    return;
+                }
             }
 
             LearnSite.DAL.ExamQuestion dal = new LearnSite.DAL.ExamQuestion();
 
-            //试卷配置：最低正确率、是否允许重做、题号清单、逐题分值
+            //试卷配置：最低正确率、是否允许重做、题号清单、逐题分值、答案开关
             int minpro = 0; bool resub = false;
+            bool showAnswer = true; bool allowReview = false;
             string examdata = ""; string quscoreJson = "";
             if (examid > 0)
             {
                 bool hasQuscore = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exquscore");
+                bool hasAnswerCol = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exshowanswer");
+                bool hasReviewCol = LearnSite.DBUtility.DbHelperSQL.ColumnExists("xztexam", "exreview");
                 string cfgSql = "SELECT top 1 exminpro,exresub,examdata"
                     + (hasQuscore ? ",ISNULL(exquscore,'') as exquscore" : "")
+                    + (hasAnswerCol ? ",ISNULL(exshowanswer,1) as exshowanswer" : "")
+                    + (hasReviewCol ? ",ISNULL(exreview,0) as exreview" : "")
                     + " FROM xztexam WHERE examid=@examid";
                 using (SqlConnection conn = new SqlConnection(ConnString))
                 using (SqlCommand cmd = new SqlCommand(cfgSql, conn))
@@ -195,11 +205,13 @@ public class Qulistsaveone : IHttpHandler
                         if (rd.Read())
                         {
                             int raw = 0; int.TryParse(rd["exminpro"].ToString().Trim(), out raw);
-                            minpro = raw % 100; if (minpro < 40) minpro = 40;
+                            minpro = raw % 100; if (minpro < 30) minpro = 30;
                             int rs = 0; int.TryParse(rd["exresub"].ToString().Trim(), out rs);
                             resub = (rs == 1);
                             examdata = rd["examdata"] == DBNull.Value ? "" : rd["examdata"].ToString().Trim();
                             if (hasQuscore) { quscoreJson = rd["exquscore"] == DBNull.Value ? "" : rd["exquscore"].ToString().Trim(); }
+                            if (hasAnswerCol) { showAnswer = Convert.ToBoolean(rd["exshowanswer"]); }
+                            if (hasReviewCol) { allowReview = Convert.ToBoolean(rd["exreview"]); }
                         }
                     }
                 }
@@ -208,7 +220,7 @@ public class Qulistsaveone : IHttpHandler
             {
                 //随机练习（examid=0，无试卷记录）：最低正确率来自随机练习设置，未下发时按最低 40
                 int reqMin = 0; int.TryParse((context.Request["minpro"] ?? "").Trim(), out reqMin);
-                minpro = reqMin % 100; if (minpro < 40) minpro = 40;
+                minpro = reqMin % 100; if (minpro < 30) minpro = 30;
             }
 
             //逐题分值：{"题号":分值}；未设置分值的题不计分，满分=已设置分值的题之和。
@@ -245,6 +257,33 @@ public class Qulistsaveone : IHttpHandler
             {
                 //随机练习（无试卷分值配置）：每题等权，满分=题数
                 defaultScore = 1;
+            }
+
+            //回看答卷：校验试卷是否允许回看，作答取本人已保存的记录（不重新入库）
+            if (review)
+            {
+                int stidRev = 0;
+                if (examid <= 0 || !allowReview)
+                {
+                    context.Response.Write("{\"Stat\":\"noreview\"}");
+                    return;
+                }
+                if (!int.TryParse(stsum, out stidRev) || stidRev <= 0)
+                {
+                    context.Response.Write("{\"Stat\":\"invalidlogin\"}");
+                    return;
+                }
+                string storedAns = LoadStoredAnswer(ConnString, stidRev, examid);
+                if (!string.IsNullOrEmpty(storedAns))
+                {
+                    try { submitted = Newtonsoft.Json.JsonConvert.DeserializeObject<List<Dictionary<string, string>>>(storedAns); }
+                    catch { submitted = null; }
+                }
+                if (submitted == null || submitted.Count == 0)
+                {
+                    context.Response.Write("{\"Stat\":\"noanswer\"}");
+                    return;
+                }
             }
 
             List<object> results = new List<object>();
@@ -285,7 +324,35 @@ public class Qulistsaveone : IHttpHandler
             int tcj = fullScore > 0 ? (int)(sumScore * 100.0 / fullScore) : 0;
             double scoreVal = Math.Round(sumScore, 2);
             double fullVal = Math.Round(fullScore, 2);
-            string resultsJson = Newtonsoft.Json.JsonConvert.SerializeObject(results);
+            string resultsJson;
+            if (review || showAnswer)
+            {
+                resultsJson = Newtonsoft.Json.JsonConvert.SerializeObject(results);
+            }
+            else
+            {
+                //交卷后不显示答案：只回传题号，不下发对错与正确答案
+                List<object> idsOnly = new List<object>();
+                foreach (Dictionary<string, object> g in graded) { idsOnly.Add(new { id = g["id"].ToString() }); }
+                resultsJson = Newtonsoft.Json.JsonConvert.SerializeObject(idsOnly);
+            }
+
+            //回看答卷：直接回传逐题结果（含对错与参考答案）与学生作答，不写库、不做最低正确率拦截
+            if (review)
+            {
+                List<object> ansList = new List<object>();
+                foreach (Dictionary<string, string> it in submitted)
+                {
+                    if (it == null || !it.ContainsKey("id")) continue;
+                    ansList.Add(new { id = it["id"], a = (it.ContainsKey("a") && it["a"] != null) ? it["a"] : "" });
+                }
+                context.Response.Write("{\"Stat\":\"ok\",\"review\":\"1\",\"ok\":\"" + oks + "\",\"total\":\"" + total
+                    + "\",\"cj\":\"" + tcj + "\",\"min\":\"" + minpro
+                    + "\",\"score\":\"" + scoreVal + "\",\"full\":\"" + fullVal
+                    + "\",\"answers\":" + Newtonsoft.Json.JsonConvert.SerializeObject(ansList)
+                    + ",\"results\":" + resultsJson + "}");
+                return;
+            }
 
             //未达最低正确率门槛：判定本次练习无效，不写库，回传逐题结果供前端复盘
             if (tcj < minpro)
@@ -293,6 +360,7 @@ public class Qulistsaveone : IHttpHandler
                 context.Response.Write("{\"Stat\":\"low\",\"ok\":\"" + oks + "\",\"total\":\"" + total
                     + "\",\"cj\":\"" + tcj + "\",\"min\":\"" + minpro
                     + "\",\"score\":\"" + scoreVal + "\",\"full\":\"" + fullVal
+                    + "\",\"showanswer\":\"" + (showAnswer ? "1" : "0")
                     + "\",\"results\":" + resultsJson + "}");
                 return;
             }
@@ -458,6 +526,7 @@ public class Qulistsaveone : IHttpHandler
             {
                 context.Response.Write("{\"Stat\":\"ok\",\"ok\":\"" + oks + "\",\"total\":\"" + total
                     + "\",\"cj\":\"" + tcj + "\",\"score\":\"" + scoreVal + "\",\"full\":\"" + fullVal
+                    + "\",\"showanswer\":\"" + (showAnswer ? "1" : "0")
                     + "\",\"results\":" + resultsJson + "}");
             }
             else
@@ -469,6 +538,25 @@ public class Qulistsaveone : IHttpHandler
         {
             context.Response.Write("{\"Stat\":\"dberror\"}");
         }
+    }
+
+    /// <summary>读取学生在本试卷已保存的作答 JSON（取最后一条记录，testbh=2 优先）。</summary>
+    private static string LoadStoredAnswer(string connStr, int stid, int examid)
+    {
+        try
+        {
+            using (SqlConnection conn = new SqlConnection(connStr))
+            using (SqlCommand cmd = new SqlCommand(
+                "SELECT TOP 1 examdata FROM xztstscore WHERE stid=@stid AND examid=@examid ORDER BY testbh DESC", conn))
+            {
+                cmd.Parameters.AddWithValue("@stid", stid);
+                cmd.Parameters.AddWithValue("@examid", examid);
+                conn.Open();
+                object o = cmd.ExecuteScalar();
+                return (o == null || o == DBNull.Value) ? "" : o.ToString().Trim();
+            }
+        }
+        catch { return ""; }
     }
 
     /// <summary>解析逐题分值 JSON（{"题号":分值}），异常时返回空字典（按均分处理）。</summary>
