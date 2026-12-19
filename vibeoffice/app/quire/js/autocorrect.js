@@ -293,7 +293,7 @@
   L.bus.on('sel', () => { if (tipState && E.sel && (E.sel.f.p !== tipState.p || E.sel.f.o !== tipState.o)) hideTip(); });
 
   /* ---------- AutoText ---------- */
-  const userName = () => L.store.get('userName', 'Quire User');
+  const userName = () => L.store.get('userName', 'User');
   const userInitials = () => L.store.get('userInitials', '') || O.initials();
   AC.AUTOTEXT = L.table({
     'Attention Line': ['ATTENTION:', 'Attention:'],

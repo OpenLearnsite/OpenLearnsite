@@ -25,7 +25,7 @@
   const DEFAULT_OPTS = {
     statusBar: true, formulaBar: true, taskOpen: true, paneFollows: true, moveAfterEnter: true, enterDir: 'down', autoComplete: true, dragDrop: true,
     toolbars: { standard: true, formatting: true, drawing: false, chart: 'auto', auditing: false, reviewing: false, picture: 'auto', borders: false, list: 'auto' },
-    userName: 'Ledger User', recent: [], defaultFont: LOCALE.font || 'Arial', defaultSize: LOCALE.sz || 10, sheetsInNew: 3, r1c1: false, calcMode: 'auto', iterate: false, iterateCount: 100, iterateDelta: 0.001, autoCalcFn: 'SUM',
+    userName: 'User', recent: [], defaultFont: LOCALE.font || 'Arial', defaultSize: LOCALE.sz || 10, sheetsInNew: 3, r1c1: false, calcMode: 'auto', iterate: false, iterateCount: 100, iterateDelta: 0.001, autoCalcFn: 'SUM',
   };
   const A = (L.app = Object.assign(L.app || {}, { opts: L.clone(DEFAULT_OPTS), books: [], cur: -1, lastFill: '#FFFF00', lastFontColor: '#FF0000', lastBorder: 'bottom' }));
   const book = () => A.books[A.cur];
@@ -130,7 +130,7 @@
   };
   function updateTitle() {
     const b = book();
-    document.title = (b ? L.file.titled(b.name) + ' - ' : '') + 'Ledger';
+    document.title = b ? L.file.titled(b.name) : '';
   }
 
   /* ------------------------------------------------------------ open */
@@ -190,7 +190,7 @@
           throw e;
         }
         type = converted ? 'xls' : w.ooxmlFormat || (w.macroEnabled ? 'xlsm' : 'xlsx');   // a converted workbook's Save asks for an .xlsx name
-        if (w.repaired) ui.toast('This file was damaged; Ledger repaired what it could.');
+        if (w.repaired) ui.toast('This file was damaged; repaired what it could.');
       }
       A.prepare(w);
       const b = A.addBook(w, name, { type });
@@ -693,7 +693,7 @@
     const fresh = circularCells().filter((n) => !warnedCircular.has(n.cell));
     if (!fresh.length) return;
     for (const n of circularCells()) warnedCircular.add(n.cell);
-    setTimeout(() => ui.msg('Ledger cannot calculate a formula. Cell references in the formula refer to the formula\'s result, creating a circular reference.\n\nTo fix it, remove or change the reference, or turn on iterative calculation (Tools ▸ Options ▸ Calculation).', { icon: 'warn' }), 0);
+    setTimeout(() => ui.msg('cannot calculate a formula. Cell references in the formula refer to the formula\'s result, creating a circular reference.\n\nTo fix it, remove or change the reference, or turn on iterative calculation (Tools ▸ Options ▸ Calculation).', { icon: 'warn' }), 0);
   });
   const updateStatus = L.debounce(() => {
     if (!sbMode || !G().wb) return;
@@ -1342,7 +1342,7 @@
         im.onerror = () => { URL.revokeObjectURL(url); res(null); };
         im.src = url;
       });
-      if (!png) { ui.msg('Ledger cannot read this picture.', { icon: 'warn' }); return; }
+      if (!png) { ui.msg('cannot read this picture.', { icon: 'warn' }); return; }
       data = png; ext = 'png'; type = 'image/png';
     }
     if (!w.media) w.media = new Map();
@@ -1396,7 +1396,7 @@
     } else {
       const deps = [];
       wb().graph.dependents(shx, s.r, s.c, deps);
-      if (!deps.length) { ui.msg('Ledger cannot find any dependent cells.', { icon: 'warn' }); return; }
+      if (!deps.length) { ui.msg('cannot find any dependent cells.', { icon: 'warn' }); return; }
       for (const n of deps) st.arrows.push({ from: { sheet: shx, r1: s.r, c1: s.c, r2: s.r, c2: s.c }, to: { sheet: n.sh, r1: n.r, c1: n.c, r2: n.r, c2: n.c } });
     }
     G().paint();

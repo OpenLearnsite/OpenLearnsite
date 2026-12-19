@@ -1,5 +1,31 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-12-19
+
+### 新功能
+- **在线 Office 小组协作**：`vibeoffice/activityedit.aspx` 新增「协作文档（小组共用一份）」开关，按活动记在 `Mission.Mexample` 的 `coop=1`；`Mexample` 只有 `nvarchar(50)`，因此编辑器类型改存 `Mfiletype`，地址参数里不再带 `app`。开启后同组学生共用 `_g{组号}.{扩展名}`，版本号写在 `_g{组号}.meta.json`，全组每人都生成 Works 作品记录，教师按组评分后同组同分（`App_Code/Common/CoopScore.cs`，覆盖 `workcheck`、`circleshow`、`workshow`、`worknoscore`、`start` 各评分入口）；未分组学生进入活动时给出提示。活动编辑页同时提供「查看全班协作情况」入口。
+- **保存冲突处理与三方合并**：协作保存携带 `baseVersion` 做乐观锁校验，冲突时弹出对话框可选「载入最新版」「合并我的改动」「仍然覆盖」（覆盖需二次确认）。表格文档由 `App_Code/Common/CoopMerge.cs` 用 NPOI 做三方合并，合并值、样式、行高、列宽与合并区域，重叠坐标默认保留组员版本，可勾选「重叠处用我的版本」（`prefer=client`）；每次覆盖保存前自动留历史快照并只保留最近 10 版，不支持合并的格式给出明确提示。
+- **在线位置感知与教师观察**：新增 `vibeoffice/api/presence.aspx` 与 `integration/collab.js`，学生端成员条显示同组在线成员与所在位置（表格用彩框标出组员单元格），同一坐标出现多人时给软提示；教师 `vibeoffice/coopview.aspx` 按小组查看全班在线情况，并可把某个学生暂时下线（5 分钟，学生端提示「你已被老师暂时下线」）。
+- **组文件历史版本与回滚**：新增 `vibeoffice/coophistory.aspx` 与 `vibeoffice/api/history.aspx`，按版本列出组文件的历史快照，可下载、回滚（回滚本身也生成新版本，不覆盖历史），教师可「重置为范例 / 重置为空白」。
+- **评分快照**：教师评分时把当时的组文件冻结为 `_g{组号}.score.v{版本}.{扩展名}`，评阅预览（`workcheck` / `circleshow` 的 `score=1` 入口）优先读评分快照，学生评分后再保存也不会改变已评阅的内容。
+- **组长区间分工（D2）**：表格协作活动里组长在协作条点「分工」，为每位组员（含自己）填写负责的单元格区域（如 `A1:C10`、`Sheet1!A1:C10`，多个用逗号分隔，留空不限制），保存在活动目录 `_g{组号}.assign.json`，仅组长可写；组员端协作条自动刷新显示「我的分工」。保存时由 `App_Code/Common/CoopAssign.cs` + `CoopMerge.TryMergeAssigned` 只接受本人区域内的改动（单元格值/样式、行高、列宽、合并区域），区域外保留组员最新内容并忽略，区域内改动自动合入最新版本，不弹冲突框；区域外有改动或服务器已有新版本时保存后自动载入最新版并提示忽略位置与分工区域。组长可随时修改或「清除分工」，清除后恢复原有合并/冲突保存流程。
+- **本地草稿、多标签互锁与断线提示（D5）**：协作学生在有未保存修改时每 8 秒把当前文档导出为本地草稿存入 `localStorage`（超过 2.5MB 跳过），重新进入时提示「检测到本地草稿」可选择恢复或丢弃，保存成功后自动清除；同一学生在多个标签页打开同一文档时按 `voTabs` 心跳选出唯一编辑权，先打开的那页继续编辑，后打开的页进入暂停保存（保存按钮显示暂停态，点击给出明确提示），点提示条上的「在此页接管编辑」可转移编辑权，原标签页 3 秒内自动降为暂停保存，交回前先把未保存改动留一份草稿；断线时立即暂存草稿并提示「网络已断开，修改会暂存在本页」，恢复网络后提示可继续保存并在 4 秒后自动收起。以上仅对协作编辑的学生生效，教师预览与普通活动不受影响。
+- **自适应心跳与版本缓存（D4）**：协作在线心跳由固定 1 秒改为自适应——选区变化或有未保存修改时保持 1 秒，空闲 8 秒后降为 2 秒、空闲 25 秒后降为 3 秒，位置变化、保存成功（`vo:saved`）、页面重新可见时仍立即补发一次，8 秒在线 TTL 内不会掉线；`presence.aspx` 读取组文件版本 meta 改为经 `CoopVersionCache` 按 meta 路径缓存 2 秒，同组多人同时在线时读盘次数不再随人数线性增长，保存 / 历史版本重置 / 回滚写入 meta 后立即失效保证版本提示及时；教师可访问 `presence.aspx?lid=活动&stats=1` 查看当前在线人数与缓存命中/读盘统计。
+- **演示协作文档自动合并**：演示活动（pptx）保存遇到组员已更新时，冲突对话框同样提供「合并我的改动」：后端 `CoopPptxMerge` 以 base 版本为基准按幻灯片序列做三方合并——双方各自新增/删除/修改不同页都能合并（同一位置都新增时组员页在前、我的页在后）；同一页被双方修改时先尝试页内形状级合并（例如一人改标题、另一人改副标题），改到不同形状则都保留；页内形状或整页冲突时默认保留组员版本并提示重叠页码（如「第1页「…」」），勾选「两人都改过的页面用我的版本」则采用我的版本；合并时按需把客户端新增或替换的页及其图片/音视频等媒体资源复制进服务器包，并重排 `presentation.xml` 的页序、页 ID 与关系，保留服务器样式与母版；若合并内容包含图表、备注、内部页链接等复杂对象则拒绝自动合并并提示选择载入最新版或仍然覆盖。演示合并结果原地载入，载入完成后弹出合并结果提示。
+- **文字处理协作文档自动合并**：文字处理活动（docx）保存遇到组员已更新时，冲突对话框同样提供「合并我的改动」：后端 `CoopDocxMerge` 以 base 版本为基准按正文块（段落 / 表格）做三方合并——两人改不同段落或各自新增段落时两边内容都保留（同一位置都新增时组员内容在前、我的内容在后）；两人改同一段落时默认保留组员版本并提示重叠位置（如「第1段「…」」），勾选「两人都改过的段落用我的版本」则采用我的版本；合并只改 `word/document.xml`，其余 zip 条目原样保留；若合并内容含图片、链接等依赖关系对象则拒绝自动合并并提示选择载入最新版或仍然覆盖。文字处理合并结果原地载入，并在载入完成后弹出合并结果提示；表格与演示的原有行为保持不变。
+
+### 问题修复
+- **表格合并后字体变成 220**：`CoopMerge.CloneStyle` 复制字体时把 NPOI 的 `FontHeight`（单位为 twips，11 号字读出来是 220）直接赋给目标字体，被当成 220 号字写进 xlsx，导致点「合并我的改动」刷新后自己的单元格字号变成 220；现改用 `FontHeightInPoints` 按磅复制字号，下划线为 `None` 时不再赋值（避免写出无效的 `<u val="5"/>` 给合并单元格凭空加下划线）。
+- **在线 Office 界面去除第三方品牌字样**：页头活动标签改为「文字处理 / 电子表格 / 演示文稿」；编辑器启动页、标题栏、菜单、对话框、提示语、欢迎示例文档、manifest 与 8 个语言字典中的 `Lectern`、`Ledger`、`Quire` 字样统一删除（字典键与翻译值同步替换，保留原有通用文案），同步清理删除后残留的多余空格与孤立标点；内部目录、URL 参数、代码标识、注释、许可证页与拼写词典保持不变，不影响文档读写与协作功能。
+
+### 涉及文件
+- 活动与进入：`vibeoffice/activityedit.aspx(.cs)`、`vibeoffice/open.aspx(.cs)`、`vibeoffice/integration/shell.js`、`shell.css`、`collab.js`、`collab.css`
+- 编辑器文案：`vibeoffice/app/index.html`、`manifest.webmanifest`、各编辑器 `index.html` 与 `js/*.js`、`common/i18n/*.json`
+- 接口：`vibeoffice/api/save.aspx.cs`、`api/file.aspx.cs`、`api/presence.aspx(.cs)`、`api/history.aspx(.cs)`、`api/assign.aspx(.cs)`
+- 协作页面：`vibeoffice/coopview.aspx(.cs)`、`coopview.css`、`vibeoffice/coophistory.aspx(.cs)`、`coophistory.css`
+- 公共逻辑：`App_Code/Common/CoopMerge.cs`、`CoopDocxMerge.cs`、`CoopPptxMerge.cs`、`CoopHistory.cs`、`CoopScore.cs`、`CoopAssign.cs`、`CoopVersionCache.cs`
+- 教师评分：`teacher/workcheck.aspx.cs`、`circleshow.aspx.cs`、`workshow.aspx.cs`、`worknoscore.aspx.cs`、`start.aspx.cs`
+
 ## 2026-12-18
 
 ### 新功能

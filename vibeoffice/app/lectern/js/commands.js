@@ -151,8 +151,8 @@
   C('speakerNotes', { label: 'Speaker Notes', icon: 'notesView', run: () => A().speakerNotesDlg() });
 
   /* ---------- Help ---------- */
-  C('help', { label: 'Lectern &Help', icon: 'help', key: 'F1', tip: 'Lectern Help', run: () => L.panes.task.show('help') });
-  C('about', { label: '&About Lectern', run: () => L.dlg.about() });
+  C('help', { label: '&Help', icon: 'help', key: 'F1', tip: 'Help', run: () => L.panes.task.show('help') });
+  C('about', { label: '&About', run: () => L.dlg.about() });
   C('gettingStarted', { label: '&Getting Started', run: () => L.panes.task.show('getting-started') });
   C('keyboardHelp', { label: '&Keyboard Shortcuts', run: () => L.panes.task.show('keys') });
 

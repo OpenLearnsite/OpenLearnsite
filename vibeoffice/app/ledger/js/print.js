@@ -540,7 +540,7 @@
     const sheets = opts.what === 'workbook' ? wb.sheets.filter((s) => s.state === 'visible') : A.selectedSheets();
     const sel = opts.what === 'selection' ? G().range() : null;
     const items = P.allPages(sheets, sel);
-    if (!items.length) { ui.msg('Ledger did not find anything to print.', { icon: 'info' }); return; }
+    if (!items.length) { ui.msg('did not find anything to print.', { icon: 'info' }); return; }
     const from = Math.max(1, opts.from || 1), to = Math.min(items.length, opts.to || items.length);
     ui.busy(true, 'Preparing pages...');
     try {
@@ -600,7 +600,7 @@
     async function draw() {
       const my = ++token;
       bNext.disabled = i >= items.length - 1; bPrev.disabled = i <= 0;
-      if (!items.length) { view.textContent = ''; view.appendChild(h('div', { class: 'pp-empty', text: 'Ledger did not find anything to print.' })); status.textContent = ''; return; }
+      if (!items.length) { view.textContent = ''; view.appendChild(h('div', { class: 'pp-empty', text: 'did not find anything to print.' })); status.textContent = ''; return; }
       status.textContent = L.t('Preview: Page {0} of {1}', i + 1, items.length);
       const r = await renderAny(items[i], i, items.length, 1.6);
       if (my !== token) return;

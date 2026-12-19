@@ -10,6 +10,7 @@
         try { localStorage.setItem('vibeoffice.look', '<%= Look %>'); } catch (e) { }
     </script>
     <link rel="stylesheet" href="integration/shell.css" />
+    <link rel="stylesheet" href="integration/collab.css" />
 </head>
 <body>
 <% if (ShowShell) { %>
@@ -30,8 +31,34 @@
             </div>
             <div class="vo-status" id="voStatus">就绪</div>
         </div>
+        <div id="voCollabBar" class="vo-collabbar" hidden>
+            <div id="voPeerList" class="vo-peer-list"></div>
+            <div id="voSoftHint" class="vo-soft-hint" hidden></div>
+            <div id="voAssignRow" class="vo-assign-row" hidden>
+                <span id="voAssignMine" class="vo-assign-mine" hidden></span>
+                <button type="button" id="voAssignBtn" class="vo-btn vo-assign-btn" hidden>分工</button>
+            </div>
+        </div>
+        <div id="voBanner" class="vo-banner" hidden>
+            <span id="voBannerText"></span>
+            <button type="button" id="voBannerLoad" class="vo-btn vo-btn-primary">载入最新版</button>
+            <button type="button" id="voBannerClose" class="vo-btn vo-btn-ghost">忽略</button>
+        </div>
+        <div id="voDraftBar" class="vo-banner vo-draft" hidden>
+            <span id="voDraftText"></span>
+            <button type="button" id="voDraftRestore" class="vo-btn vo-btn-primary">恢复草稿</button>
+            <button type="button" id="voDraftDiscard" class="vo-btn vo-btn-ghost">丢弃</button>
+        </div>
+        <div id="voTabWarn" class="vo-banner vo-tabwarn" hidden>
+            <span id="voTabWarnText">检测到另一个标签页也在编辑本文档，本页已暂停保存。</span>
+            <button type="button" id="voTabTakeover" class="vo-btn vo-btn-primary" hidden>在此页接管编辑</button>
+        </div>
+        <div id="voOfflineBar" class="vo-banner vo-offline" hidden>
+            <span id="voOfflineText"></span>
+        </div>
         <div class="vo-stage">
             <iframe id="voFrame" title="在线 Office 编辑区" src="<%= AppUrl %>"></iframe>
+            <div id="voPeers" class="vo-peers-layer" aria-hidden="true"></div>
         </div>
     </div>
     <div id="voHelpPanel" class="vo-help" hidden>
@@ -43,11 +70,39 @@
             <div id="voHelpBody" class="vo-help-body"></div>
         </div>
     </div>
+    <div id="voConflict" class="vo-conflict" hidden>
+        <div class="vo-conflict-card" role="dialog" aria-label="保存冲突">
+            <div class="vo-conflict-title">文档已被组员更新</div>
+            <div id="voConflictMsg" class="vo-conflict-msg"></div>
+            <label id="voConflictPreferWrap" class="vo-conflict-prefer"><input type="checkbox" id="voConflictPreferMine" /> <span id="voConflictPreferText">两人都改过的单元格用我的版本</span></label>
+            <div class="vo-conflict-actions">
+                <button type="button" id="voConflictMerge" class="vo-btn vo-btn-primary">合并我的改动</button>
+                <button type="button" id="voConflictLoad" class="vo-btn">载入最新版</button>
+                <button type="button" id="voConflictOverwrite" class="vo-btn">仍然覆盖</button>
+                <button type="button" id="voConflictCancel" class="vo-btn vo-btn-ghost">取消</button>
+            </div>
+        </div>
+    </div>
+    <div id="voAssignPanel" class="vo-conflict" hidden>
+        <div class="vo-conflict-card vo-assign-card" role="dialog" aria-label="小组分工">
+            <div class="vo-conflict-title vo-assign-title">小组分工（表格区域）</div>
+            <div class="vo-assign-body">
+                <p class="vo-assign-tip">填写每位组员负责的单元格区域，如 <code>A1:C10</code> 或 <code>Sheet1!A1:C10</code>，多个区域用逗号分隔；留空表示不限制。保存时只接受自己区域内的改动（单元格值/样式、行高、列宽、合并区域），区域外保留组员的最新内容。</p>
+                <div id="voAssignList" class="vo-assign-list"></div>
+            </div>
+            <div class="vo-conflict-actions">
+                <button type="button" id="voAssignSave" class="vo-btn vo-btn-primary">保存分工</button>
+                <button type="button" id="voAssignClear" class="vo-btn">清除分工</button>
+                <button type="button" id="voAssignClose" class="vo-btn vo-btn-ghost">关闭</button>
+            </div>
+        </div>
+    </div>
     <div id="voToast" class="vo-toast" hidden></div>
     <script type="text/javascript">
         window.__voConfig = <%= ConfigJson %>;
     </script>
     <script type="text/javascript" src="integration/shell.js"></script>
+    <script type="text/javascript" src="integration/collab.js"></script>
 <% } else { %>
     <div class="vo-hint">
         <h1>在线 Office 活动</h1>
@@ -67,6 +122,7 @@
         <ul>
             <li><code>app</code>：编辑器类型，<code>quire</code>（默认）/ <code>ledger</code> / <code>lectern</code>。</li>
             <li><code>look</code>：界面主题，默认 <code>paper2016</code>，可选 <code>classic</code> / <code>paper</code>。</li>
+            <li><code>coop</code>：<code>coop=1</code> 表示协作文档（小组共用一份），在活动编辑页勾选「协作文档」即可，无需手填。</li>
         </ul>
         <h2>计分与汇总</h2>
         <p>学生在页面里点「保存」，文件保存到平台的 <code>vibeoffice/data</code> 目录，同时写入作品记录；保存过就会出现在「学习汇总」的对应列，但<b>不会自动打分</b>，分数由教师在 <code>teacher/workcheck.aspx</code> 或 <code>teacher/circleshow.aspx</code> 里评。</p>

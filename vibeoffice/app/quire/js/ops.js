@@ -6,7 +6,7 @@
   const doc = () => D.doc;
 
   /* ---------- revision marks ---------- */
-  O.author = () => L.store.get('userName', 'Quire User');
+  O.author = () => L.store.get('userName', 'User');
   O.initials = () => L.store.get('userInitials', (O.author().match(/\b\w/g) || ['Q']).join('').slice(0, 3).toUpperCase());
   O.revStamp = () => ({ author: O.author(), date: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), id: D.nid() });
   O.tracking = () => !!doc().settings.track;

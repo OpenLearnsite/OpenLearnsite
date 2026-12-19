@@ -484,7 +484,7 @@
       const q = query();
       if (!q.what) return null;
       const hits = O.findAll(w, q);
-      if (!hits.length) { ui.msg("Ledger cannot find the data you're searching for.", { icon: 'info' }); return null; }
+      if (!hits.length) { ui.msg("cannot find the data you're searching for.", { icon: 'info' }); return null; }
       const s = G().sel(), cur = { si: w.active, r: s.r, c: s.c };
       const key = (x) => [w.sheets.indexOf(x.sh), q.by === 'cols' ? x.c : x.r, q.by === 'cols' ? x.r : x.c];
       const ck = [cur.si, q.by === 'cols' ? cur.c : cur.r, q.by === 'cols' ? cur.r : cur.c];
@@ -516,7 +516,7 @@
     d = ui.dialog({
       title: 'Find and Replace', width: 520, modeless: true, body: h('div', { class: 'col' }, tabsEl, results, status),
       buttons: [
-        { label: 'Replace &All', onClick: () => { const q = query(); const hits = O.findAll(w, Object.assign({}, q, { lookIn: 'formulas' })); tryRun(() => { const n = O.replaceAll(w, q, hits); ui.msg(n === 1 ? L.t('Ledger has completed its search and has made {0} replacement.', n) : L.t('Ledger has completed its search and has made {0} replacements.', n), { icon: 'info' }); }); return false; } },
+        { label: 'Replace &All', onClick: () => { const q = query(); const hits = O.findAll(w, Object.assign({}, q, { lookIn: 'formulas' })); tryRun(() => { const n = O.replaceAll(w, q, hits); ui.msg(n === 1 ? L.t('has completed its search and has made {0} replacement.', n) : L.t('has completed its search and has made {0} replacements.', n), { icon: 'info' }); }); return false; } },
         { label: '&Replace', onClick: () => { const q = query(); const s = G().sel(); const here = O.findAll(w, Object.assign({}, q, { lookIn: 'formulas', within: 'sheet', range: { r1: s.r, c1: s.c, r2: s.r, c2: s.c } })); if (here.length) tryRun(() => O.replaceAll(w, q, here)); findNext(false); return false; } },
         { label: 'F&ind All', onClick: () => { findAllBtn(); return false; } },
         { label: '&Find Next', primary: true, onClick: () => { findNext(false); return false; } },
@@ -729,7 +729,7 @@
     const s = sh(), w = wb();
     const q = G().cellRect(r, c);
     const wrapR = L.$('#gridwrap').getBoundingClientRect();
-    const author = (A().opts.userName || 'Ledger User');
+    const author = (A().opts.userName || 'User');
     const box = h('div', { class: 'cmt-edit' });
     const ta = h('textarea', { 'aria-label': 'Comment', spellcheck: 'true' });
     const initialText = cm ? L.threads.editText(cm) || '' : author + ':\n';
@@ -963,7 +963,7 @@
       buttons: [{ label: '&Break Link', onClick: () => { tryRun(() => { O.tx(w, 'Break Links', () => { for (const s of w.sheets) s.rows.forEach((row, r) => { if (row) row.cells.forEach((cl, c) => { if (cl && cl.f != null && /\[\d+\]/.test(cl.f)) O.setValue(s, r, c, cl.v, true); }); }); }); w.externalLinks = []; }); } }, { label: 'Close', primary: true }] });
   };
   D.customize = () => ui.customize({ toolbars: ['standard', 'formatting', 'borders', 'chart', 'drawing', 'auditing', 'reviewing', 'picture', 'list'], opts: A().opts, save: () => A().saveOpts(), shortcuts: A().SHORTCUTS });
-  D.about = () => ui.about({ name: 'Ledger', text: [
+  D.about = () => ui.about({ name: '', text: [
     L.N('A spreadsheet that runs entirely in your browser. Workbooks are read and written as Office Open XML (.xlsx, .xlsm), CSV and text; nothing is uploaded.'),
     'The calculation engine implements more than 450 worksheet functions, array and dynamic-array formulas, structured references and iterative calculation.'] });
 })(typeof window !== 'undefined' ? window : globalThis);

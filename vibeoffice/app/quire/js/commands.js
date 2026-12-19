@@ -473,10 +473,10 @@
   C('newWindow', { label: '&New Window', enabled: () => false, run: () => {} });
   C('arrangeAll', { label: '&Arrange All', enabled: () => false, run: () => {} });
   C('splitWindow', { label: '&Split', checked: () => !!A.splitOn, run: () => A.toggleSplit() });
-  C('help', { label: 'Quire &Help', menuLabel: 'Quire &Help', icon: 'help', key: 'F1', tip: 'Help', run: pane('help') });
+  C('help', { label: '&Help', menuLabel: '&Help', icon: 'help', key: 'F1', tip: 'Help', run: pane('help') });
   C('gettingStarted', { label: '&Getting Started', run: pane('getting-started') });
   C('keyboardHelp', { label: '&Keyboard Shortcuts', run: () => { if (L.panes) { L.panes.helpTopic = 'keys'; pane('help')(); } } });
-  C('about', { label: '&About Quire', run: dlg('about') });
+  C('about', { label: '&About', run: dlg('about') });
 
   /* ================= Reviewing ================= */
   const MK = L.table({ markupFinalMarkup: ['Final Showing Markup', 'markup'], markupFinal: [L.N('Final'), 'final'], markupOriginalMarkup: ['Original Showing Markup', 'origMarkup'], markupOriginal: [L.N('Original'), 'original'] });

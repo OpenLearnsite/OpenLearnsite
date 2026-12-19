@@ -1,0 +1,258 @@
+/* 在线协作：成员条、软提示、新版本提示条、表格位置覆盖层 */
+.vo-stage {
+    position: relative;
+}
+
+.vo-collabbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px 12px;
+    background: #f8fbff;
+    border-bottom: 1px solid #d8e4f2;
+    font-size: 12px;
+    color: #334155;
+}
+
+.vo-collabbar[hidden] {
+    display: none;
+}
+
+.vo-peer-list {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-height: 20px;
+}
+
+.vo-peer-title {
+    color: #64748b;
+    font-weight: 600;
+}
+
+.vo-peer {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 7px 1px 5px;
+    border: 1px solid #dbe6f3;
+    border-radius: 999px;
+    background: #fff;
+    white-space: nowrap;
+}
+
+.vo-peer.is-self {
+    border-color: #93c5fd;
+    background: #eff6ff;
+}
+
+.vo-peer-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+
+.vo-peer-name {
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.vo-peer-pos {
+    color: #475569;
+}
+
+.vo-peer-empty {
+    color: #94a3b8;
+}
+
+.vo-soft-hint {
+    color: #b45309;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    border-radius: 6px;
+    padding: 2px 8px;
+    align-self: flex-start;
+}
+
+.vo-soft-hint[hidden] {
+    display: none;
+}
+
+.vo-banner {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    background: #eef6ff;
+    border-bottom: 1px solid #bfdbfe;
+    font-size: 12px;
+    color: #1e3a8a;
+    flex-wrap: wrap;
+}
+
+.vo-banner[hidden] {
+    display: none;
+}
+
+/* D5：本地草稿提示（琥珀色）与多标签提醒（蓝色） */
+.vo-banner.vo-draft {
+    background: #fffbeb;
+    border-bottom-color: #fcd34d;
+    color: #92400e;
+}
+
+.vo-banner.vo-tabwarn {
+    background: #eff6ff;
+    border-bottom-color: #bfdbfe;
+    color: #1e40af;
+}
+
+/* D5：断线提示（红色） */
+.vo-banner.vo-offline {
+    background: #fef2f2;
+    border-bottom-color: #fecaca;
+    color: #991b1b;
+}
+
+.vo-banner .vo-btn {
+    padding: 2px 10px;
+    font-size: 12px;
+}
+
+.vo-peers-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 20;
+}
+
+.vo-peer-box {
+    position: absolute;
+    border: 2px solid #2563eb;
+    border-radius: 2px;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.vo-peer-tag {
+    position: absolute;
+    left: -2px;
+    top: -18px;
+    height: 17px;
+    line-height: 17px;
+    padding: 0 6px;
+    border-radius: 4px 4px 4px 0;
+    color: #fff;
+    font-size: 11px;
+    white-space: nowrap;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* D2：组长区间分工 */
+.vo-assign-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.vo-assign-row[hidden] {
+    display: none;
+}
+
+.vo-assign-mine {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid #a7f3d0;
+    background: #ecfdf5;
+    color: #065f46;
+    font-weight: 600;
+}
+
+.vo-assign-mine[hidden] {
+    display: none;
+}
+
+.vo-assign-btn {
+    padding: 2px 10px;
+    font-size: 12px;
+}
+
+.vo-assign-card {
+    width: 560px;
+    max-width: 94vw;
+}
+
+.vo-assign-title {
+    color: #1e3a8a;
+    border-bottom-color: #dbe6f3;
+    background: #f5f9ff;
+}
+
+.vo-assign-body {
+    padding: 12px 16px 4px;
+    max-height: 60vh;
+    overflow: auto;
+}
+
+.vo-assign-tip {
+    margin: 0 0 10px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #475569;
+}
+
+.vo-assign-tip code {
+    background: #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 4px;
+}
+
+.vo-assign-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.vo-assign-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.vo-assign-name {
+    flex: 0 0 150px;
+    font-size: 13px;
+    color: #1f2937;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vo-assign-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+.vo-assign-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, .15);
+}

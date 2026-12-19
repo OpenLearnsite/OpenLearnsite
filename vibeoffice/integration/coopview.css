@@ -1,0 +1,212 @@
+/* 教师「全班协作观察页」样式 */
+.cv-page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 20px 20px 48px;
+}
+
+.cv-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.cv-head h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    color: #1e293b;
+}
+
+.cv-sub {
+    font-size: 13px;
+    font-weight: 400;
+    color: #64748b;
+    margin-left: 6px;
+}
+
+.cv-activity {
+    margin: 0;
+    font-size: 13px;
+    color: #475569;
+}
+
+.cv-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cv-notice {
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    color: #9a3412;
+    font-size: 13px;
+}
+
+.cv-notice[hidden] {
+    display: none;
+}
+
+.cv-msg {
+    padding: 28px 16px;
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+    background: #fff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+}
+
+.cv-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.cv-card {
+    background: #fff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px -14px rgba(15, 40, 80, .35);
+    overflow: hidden;
+}
+
+.cv-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: #f5f9ff;
+    border-bottom: 1px solid #e2ebf6;
+}
+
+.cv-card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.cv-group-name {
+    font-weight: 700;
+    font-size: 15px;
+    color: #1e3a8a;
+}
+
+.cv-leader {
+    font-size: 12px;
+    color: #0f766e;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 999px;
+    padding: 1px 8px;
+}
+
+.cv-count {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.cv-ver {
+    margin-left: auto;
+    font-size: 12px;
+    color: #475569;
+}
+
+.cv-card-head .cv-open {
+    padding: 4px 10px;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.cv-members {
+    display: flex;
+    flex-direction: column;
+}
+
+.cv-member {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 13px;
+    color: #1e293b;
+}
+
+.cv-member:last-child {
+    border-bottom: 0;
+}
+
+.cv-member.is-offline {
+    color: #94a3b8;
+    background: #fbfcfe;
+}
+
+.cv-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    flex: 0 0 auto;
+}
+
+.cv-member.is-online .cv-dot {
+    background: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, .15);
+}
+
+.cv-name {
+    font-weight: 600;
+    min-width: 120px;
+}
+
+.cv-status {
+    font-size: 12px;
+    color: #64748b;
+    min-width: 36px;
+}
+
+.cv-member.is-online .cv-status {
+    color: #15803d;
+}
+
+.cv-pos {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    font-size: 12px;
+}
+
+.cv-dirty {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    color: #c2410c;
+    font-size: 12px;
+}
+
+.cv-kick {
+    margin-left: auto;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.cv-kick:hover {
+    background: #fee2e2;
+}

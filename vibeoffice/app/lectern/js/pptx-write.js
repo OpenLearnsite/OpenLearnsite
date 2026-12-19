@@ -378,7 +378,7 @@
       shapes, which applications without a SmartArt engine show */
   function diagramFrameXML(sh, id, ctx, design) {
     L.diagram.capture(sh);   // formatting given to its shapes since the last layout
-    if (sh.sa.converted) ctx.writer.loss({ id: 'smartart-layout:' + sh.id, what: `This IntelliArt is saved with Lectern's ${(L.smartart.get(sh.sa.layout) || {}).name} layout and its own colours and style, because it was edited here.`, where: sh.name || ctx.part, place: ctx.place, action: 'conversion' });
+    if (sh.sa.converted) ctx.writer.loss({ id: 'smartart-layout:' + sh.id, what: `This IntelliArt is saved${(L.smartart.get(sh.sa.layout) || {}).name} layout and its own colours and style, because it was edited here.`, where: sh.name || ctx.part, place: ctx.place, action: 'conversion' });
     const IO = L.saIO, NS_DGM = IO.NS.dgm, NS_DSP = IO.NS.dsp;
     const ctD = 'application/vnd.openxmlformats-officedocument.drawingml.';
     const rel = (name, type) => ctx.rels.add(type, K.relative(ctx.part, name));
@@ -1192,7 +1192,7 @@
     overrides.push(['/docProps/core.xml', CT.core]);
     const words = allSlides.reduce((a, s) => a + (L.model.allText(s).match(/\S+/g) || []).length, 0);
     const fmtName = (L.model.SLIDE_SIZES.find((z) => z.w === pres.W && z.h === pres.H) || { name: 'Custom' }).name;
-    add('docProps/app.xml', HEAD + `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><TotalTime>0</TotalTime><Words>${words}</Words><Application>Lectern Web Edition</Application><PresentationFormat>${X(fmtName)}</PresentationFormat><Paragraphs>0</Paragraphs><Slides>${allSlides.length}</Slides><Notes>${allSlides.filter((s) => s.notes && s.notes.trim()).length}</Notes><HiddenSlides>${allSlides.filter((s) => s.hidden).length}</HiddenSlides><MMClips>0</MMClips><ScaleCrop>false</ScaleCrop><Company>${X(p.company || '')}</Company><LinksUpToDate>false</LinksUpToDate><SharedDoc>false</SharedDoc><HyperlinksChanged>false</HyperlinksChanged><AppVersion>11.0000</AppVersion></Properties>`);
+    add('docProps/app.xml', HEAD + `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><TotalTime>0</TotalTime><Words>${words}</Words><Application>Web Edition</Application><PresentationFormat>${X(fmtName)}</PresentationFormat><Paragraphs>0</Paragraphs><Slides>${allSlides.length}</Slides><Notes>${allSlides.filter((s) => s.notes && s.notes.trim()).length}</Notes><HiddenSlides>${allSlides.filter((s) => s.hidden).length}</HiddenSlides><MMClips>0</MMClips><ScaleCrop>false</ScaleCrop><Company>${X(p.company || '')}</Company><LinksUpToDate>false</LinksUpToDate><SharedDoc>false</SharedDoc><HyperlinksChanged>false</HyperlinksChanged><AppVersion>11.0000</AppVersion></Properties>`);
     overrides.push(['/docProps/app.xml', CT.app]);
 
     const rootRels = pack.rels('');

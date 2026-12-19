@@ -24,7 +24,7 @@
     showMarks: false, marks: { tabs: false, spaces: false, para: false, hidden: false, all: false }, textBoundaries: true, fieldShading: 'selected', bookmarks: false,
     smartQuotes: true, autocorrect: true, autoFormat: true, capSentence: true, autoBullets: true, autoNumbers: true, autoBorders: true, autoHeadings: false, autoUrl: true, ordinals: true, fractions: true, dashes: true,
     spell: true, unit: (L.locale && L.locale.get().unit) || 'in', recent: [], zoom: 1, view: 'print', balloons: true, pasteOptions: true, dragDrop: true, smartCut: true, typingReplaces: true,
-    userName: 'Quire User', userInitials: 'QU', markupMode: 'markup',
+    userName: 'User', userInitials: '', markupMode: 'markup',
   };
   const A = (L.app = Object.assign(L.app || {}, {
     view: 'print', fileName: 'Document1', fileType: 'docx', saved: false, untitled: 1, opts: L.clone(DEFAULT_OPTS),
@@ -40,7 +40,7 @@
   A.applyOpts = () => {
     document.body.classList.toggle('bluebg', !!A.opts.blueBg);
     D.unit = A.opts.unit || 'in';
-    L.store.set('userName', A.opts.userName || 'Quire User');
+    L.store.set('userName', A.opts.userName || 'User');
     L.store.set('userInitials', A.opts.userInitials || '');
     L.$('#statusbar').hidden = !A.opts.statusBar;
     LY.opts.textBoundaries = A.opts.textBoundaries !== false;
@@ -535,7 +535,7 @@
     }
     return { ln, col };
   };
-  A.updateTitle = () => { document.title = `${L.file.titled(A.fileName)} - Quire`; };
+  A.updateTitle = () => { document.title = `${L.file.titled(A.fileName)}`; };
 
   /* ================= rulers ================= */
   A.updateRulers = function () {
@@ -896,7 +896,7 @@
       if (L.fields && L.fields.beforeSave) L.fields.beforeSave();
       let blob, ext = type;
       d.props.modified = new Date().toISOString();
-      d.props.lastModifiedBy = A.opts.userName || 'Quire User';
+      d.props.lastModifiedBy = A.opts.userName || 'User';
       if (/^(docx|docm|dotx|dotm)$/.test(type)) {
         d.props.revision = (d.props.revision || 0) + 1;
         blob = await L.docx.write(d, { stats: A.docStats(), format: type });
@@ -1453,9 +1453,9 @@
     const P = (text, pPr, rPr) => D.para(text ? [D.text(text, rPr || {})] : [], pPr || {});
     const bl = d.main.blocks;
     bl.length = 0;
-    d.props.title = 'Welcome to Quire';
-    d.props.creator = 'Quire';
-    bl.push(P('Welcome to Quire', { style: 'Title' }));
+    d.props.title = 'Welcome';
+    d.props.creator = '';
+    bl.push(P('Welcome', { style: 'Title' }));
     bl.push(P('A word processor in the spirit of Word — it opens and saves real .docx files.', { style: 'Subtitle' }, { i: true }));
     bl.push(P('Getting around', { style: 'Heading1' }));
     bl.push(D.para([D.text('Type anywhere on this page. Everything works the way you remember: '), D.text('bold', { b: true }), D.text(', '), D.text('italic', { i: true }), D.text(', '), D.text('underline', { u: 'single' }), D.text(', '), D.text('highlighting', { hl: 'yellow' }), D.text(', '), D.text('colors', { color: 'C00000' }), D.text(', styles, bullets, numbering, tables, headers and footers, footnotes, comments, tracked changes, fields and more.')], { jc: 'both' }));
@@ -1478,7 +1478,7 @@
     bl.push(fp);
     bl.push(P(''));
     /* header & footer with page numbers */
-    d.hf.h1 = { kind: 'hdr', id: 'h1', blocks: [D.para([D.text('Quire'), D.item('tab'), D.item('tab'), D.text('Sample document')], { style: 'Header' })] };
+    d.hf.h1 = { kind: 'hdr', id: 'h1', blocks: [D.para([D.text(''), D.item('tab'), D.item('tab'), D.text('Sample document')], { style: 'Header' })] };
     const ftr = D.para([D.item('tab'), D.text('Page ')], { style: 'Footer' });
     ftr.runs.push(D.item('fb', { fid: 'f2', instr: ' PAGE ' }), D.item('fs', { fid: 'f2' }), D.text('1'), D.item('fe', { fid: 'f2' }), D.text(' of '), D.item('fb', { fid: 'f3', instr: ' NUMPAGES ' }), D.item('fs', { fid: 'f3' }), D.text('1'), D.item('fe', { fid: 'f3' }));
     d.hf.f1 = { kind: 'ftr', id: 'f1', blocks: [ftr] };

@@ -330,11 +330,18 @@ public partial class Teacher_workcheck : System.Web.UI.Page
                 System.Collections.Specialized.NameValueCollection nv = System.Web.HttpUtility.ParseQueryString(Wurl.Substring(q));
                 string vlid = nv["lid"];
                 string vnum = nv["num"];
+                string vgid = nv["gid"];
                 if (!string.IsNullOrEmpty(vlid) && !string.IsNullOrEmpty(vnum))
                 {
                     hl.NavigateUrl = "~/vibeoffice/open.aspx?lid=" + System.Web.HttpUtility.UrlEncode(vlid)
                         + "&num=" + System.Web.HttpUtility.UrlEncode(vnum);
                     hl.ToolTip = "在线预览该学生的 Office 作品";
+                }
+                else if (!string.IsNullOrEmpty(vlid) && !string.IsNullOrEmpty(vgid))
+                {
+                    hl.NavigateUrl = "~/vibeoffice/open.aspx?lid=" + System.Web.HttpUtility.UrlEncode(vlid)
+                        + "&gid=" + System.Web.HttpUtility.UrlEncode(vgid) + "&score=1";
+                    hl.ToolTip = "在线预览该小组评分时的作品版本";
                 }
             }
         }
@@ -441,6 +448,7 @@ public partial class Teacher_workcheck : System.Web.UI.Page
             Wscore = 2;
         }
         ws.ScoreWork(Wid, Wscore);
+        LearnSite.Common.CoopScore.ScoreByWid(Wid, Wscore);
         System.Threading.Thread.Sleep(200);
         ShowDoneWorks();
     }
@@ -505,7 +513,9 @@ public partial class Teacher_workcheck : System.Web.UI.Page
         //取得当前选中项中的某个值，最好找ID。
         Label lbl = this.DataListworks.Items[index].FindControl("Labelwid") as Label;
         LearnSite.BLL.Works wbll = new LearnSite.BLL.Works();
-        wbll.CancleScoreWork(Int32.Parse(lbl.Text), chk.Checked);
+        int wid = Int32.Parse(lbl.Text);
+        wbll.CancleScoreWork(wid, chk.Checked);
+        LearnSite.Common.CoopScore.CancelByWid(wid, chk.Checked);
         System.Threading.Thread.Sleep(200);
         ShowDoneWorks();
     }

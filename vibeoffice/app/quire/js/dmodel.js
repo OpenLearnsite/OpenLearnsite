@@ -327,7 +327,7 @@
       numbering: { abs: L.dict(), nums: L.dict() },
       hf: L.dict(), fn: L.dict(), en: L.dict(), comments: L.dict(),
       settings: { defTab: 36, evenOdd: false, track: false, protect: null, fnPr: { fmt: 'decimal', pos: 'pageBottom', start: 1, restart: 'continuous' }, enPr: { fmt: 'lowerRoman', pos: 'docEnd', start: 1 }, mirror: false, fieldShade: 'selected', autoHyphen: false },
-      props: { title: '', subject: '', creator: L.store.get('userName', 'Quire User'), keywords: '', description: '', lastModifiedBy: '', category: '', company: '', manager: '', created: new Date().toISOString(), modified: new Date().toISOString(), revision: 1 },
+      props: { title: '', subject: '', creator: L.store.get('userName', 'User'), keywords: '', description: '', lastModifiedBy: '', category: '', company: '', manager: '', created: new Date().toISOString(), modified: new Date().toISOString(), revision: 1 },
       custom: L.dict(),
       theme: { major: 'Cambria', minor: 'Calibri' },
       bg: null, watermark: null, rsid: L.uid('r'),

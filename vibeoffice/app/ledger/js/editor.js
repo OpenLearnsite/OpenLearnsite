@@ -247,7 +247,7 @@
       const chk = O.checkFormula(body);
       if (chk.error) {
         if (chk.fixed) {
-          L.ui.msg(L.t('Ledger found an error in the formula you entered. Do you want to accept the correction proposed below?\n\n={0}\n\n• To accept the correction, click Yes.\n• To close this message and correct the formula yourself, click No.', chk.fixed), { icon: 'question', buttons: ['&Yes', '&No'], width: 430 }).then((i) => {
+          L.ui.msg(L.t('found an error in the formula you entered. Do you want to accept the correction proposed below?\n\n={0}\n\n• To accept the correction, click Yes.\n• To close this message and correct the formula yourself, click No.', chk.fixed), { icon: 'question', buttons: ['&Yes', '&No'], width: 430 }).then((i) => {
             if (i === 0) { setText('=' + chk.fixed); E.commit(opts); }
             else surface.focus();
           });

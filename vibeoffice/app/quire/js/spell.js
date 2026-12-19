@@ -311,7 +311,7 @@
     if (!lists.size) { ui.msg('The text is not marked as English, so it was not checked. Use Tools ▸ Language ▸ Set Language to mark it.', { icon: 'info', title: 'Spelling and Grammar' }); return; }
     L.ui.busy(true, 'Loading the dictionary...');
     try { for (const l of lists) await LEX.load(l); }
-    catch (e) { L.ui.busy(false); ui.msg(L.t('The dictionary could not be loaded ({0}). Quire needs to be served from a web server, not opened as a local file, for spelling to work.', e.message || e), { icon: 'warn', title: 'Spelling and Grammar' }); return; }
+    catch (e) { L.ui.busy(false); ui.msg(L.t('The dictionary could not be loaded ({0}). needs to be served from a web server, not opened as a local file, for spelling to work.', e.message || e), { icon: 'warn', title: 'Spelling and Grammar' }); return; }
     L.ui.busy(false);
     const withGrammar = opt('grammar', true);
     const issues = [];

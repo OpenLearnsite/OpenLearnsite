@@ -15,6 +15,7 @@ public partial class vibeoffice_api_file : System.Web.UI.Page
     {
         int lid = ParseInt(Request.QueryString["lid"]);
         string num = Request.QueryString["num"];
+        int gid = ParseInt(Request.QueryString["gid"]);
         bool meta = Request.QueryString["meta"] == "1";
 
         bool isStu = LearnSite.Common.CookieHelp.IsStudentLogin();
@@ -32,12 +33,20 @@ public partial class vibeoffice_api_file : System.Web.UI.Page
             return;
         }
 
-        if (lid <= 0 || !IsSafeNum(num))
+        bool groupReq = gid > 0;
+        if (lid <= 0 || (!groupReq && !IsSafeNum(num)))
         {
             Deny("参数错误");
             return;
         }
-        num = num.Trim();
+        if (!groupReq) num = num.Trim();
+
+        // 协作模式：读取小组共享文件 _g{组号}.{ext}
+        if (groupReq)
+        {
+            ServeGroup(lid, gid, meta, isStu, isTea);
+            return;
+        }
 
         if (!isTea)
         {
@@ -170,10 +179,163 @@ public partial class vibeoffice_api_file : System.Web.UI.Page
         byte[] data = File.ReadAllBytes(path);
         string fileName = Path.GetFileName(path);
         Response.Clear();
+        NoCache();
         Response.ContentType = MimeOf(Path.GetExtension(path).TrimStart('.').ToLowerInvariant());
         Response.AddHeader("Content-Disposition", "attachment; filename*=UTF-8''" + HttpUtility.UrlEncode(fileName));
         Response.BinaryWrite(data);
         Response.End();
+    }
+
+    /// <summary>
+    /// 文档字节不允许浏览器缓存：协作文档会被组员不断覆盖，
+    /// 缓存旧文件会导致“载入最新版 / 合并后”仍显示旧内容
+    /// </summary>
+    private void NoCache()
+    {
+        Response.Cache.SetCacheability(HttpCacheability.NoCache);
+        Response.Cache.SetNoStore();
+        Response.Cache.SetExpires(DateTime.UtcNow.AddMinutes(-1));
+    }
+
+    /// <summary>
+    /// 协作模式：读取小组共享文件。学生只能读本组，教师可读任意组
+    /// </summary>
+    private void ServeGroup(int lid, int gid, bool meta, bool isStu, bool isTea)
+    {
+        LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+        if (!isTea)
+        {
+            int myGid = 0;
+            try
+            {
+                LearnSite.Model.Students stu = new LearnSite.BLL.Students().GetModel(cook.Sid);
+                if (stu != null && stu.Sgroup.HasValue) myGid = stu.Sgroup.Value;
+            }
+            catch
+            {
+            }
+            if (myGid <= 0 || myGid != gid)
+            {
+                Deny("只能查看本组文档");
+                return;
+            }
+        }
+
+        LearnSite.Model.ListMenu lmodel = new LearnSite.BLL.ListMenu().GetModel(lid);
+        if (lmodel == null || !lmodel.Lxid.HasValue)
+        {
+            Deny("活动不存在");
+            return;
+        }
+        int lxid = lmodel.Lxid.Value;
+        int cid = Convert.ToInt32(lmodel.Lcid);
+        string root = Server.MapPath("~/vibeoffice/data");
+        string path = null;
+        string dir = "";
+
+        if (!isTea)
+        {
+            dir = Path.Combine(root, cook.Syear.ToString(), cook.Sgrade.ToString(), cook.Sclass.ToString(),
+                cid.ToString(), lxid.ToString());
+            path = FindFile(dir, "_g" + gid);
+        }
+        else
+        {
+            string foundDir;
+            path = FindGroupFile(root, cid, lxid, gid, out foundDir);
+            dir = foundDir;
+        }
+
+        if (meta)
+        {
+            Response.ContentType = "application/json";
+            Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            if (path == null)
+            {
+                Response.Write("{\"exists\":false,\"version\":" + ReadMetaVersion(dir, gid) + "}");
+            }
+            else
+            {
+                FileInfo info = new FileInfo(path);
+                Response.Write("{\"exists\":true,\"size\":" + info.Length
+                    + ",\"mtime\":\"" + info.LastWriteTimeUtc.Ticks + "\",\"version\":" + ReadMetaVersion(dir, gid)
+                    + ",\"name\":\"" + HttpUtility.JavaScriptStringEncode(Path.GetFileName(path)) + "\"}");
+            }
+            Response.End();
+            return;
+        }
+
+        if (path == null)
+        {
+            Response.StatusCode = 404;
+            Response.Write("小组文档还没有保存过");
+            Response.End();
+            return;
+        }
+
+        // 教师评阅预览：优先读评分时冻结的快照，避免评完又被改
+        if (isTea && Request.QueryString["score"] == "1")
+        {
+            int scoreVersion;
+            string scorePath = LearnSite.Common.CoopHistory.LatestScorePath(dir, gid,
+                Path.GetExtension(path).TrimStart('.').ToLowerInvariant(), out scoreVersion);
+            if (!string.IsNullOrEmpty(scorePath)) path = scorePath;
+        }
+
+        byte[] data = File.ReadAllBytes(path);
+        string fileName = Path.GetFileName(path);
+        Response.Clear();
+        NoCache();
+        Response.ContentType = MimeOf(Path.GetExtension(path).TrimStart('.').ToLowerInvariant());
+        Response.AddHeader("Content-Disposition", "attachment; filename*=UTF-8''" + HttpUtility.UrlEncode(fileName));
+        Response.BinaryWrite(data);
+        Response.End();
+    }
+
+    /// <summary>
+    /// 教师查看任意小组：在 data/{学年}/{年级}/{班级}/{课程}/{活动}/ 下找 _g{组号}.{ext}
+    /// </summary>
+    private static string FindGroupFile(string root, int cid, int lxid, int gid, out string dirFound)
+    {
+        dirFound = "";
+        if (!Directory.Exists(root)) return null;
+        foreach (string y in Directory.GetDirectories(root))
+        {
+            if (Path.GetFileName(y).StartsWith("_")) continue;
+            foreach (string g in Directory.GetDirectories(y))
+            {
+                foreach (string c in Directory.GetDirectories(g))
+                {
+                    string dir = Path.Combine(c, cid.ToString(), lxid.ToString());
+                    string p = FindFile(dir, "_g" + gid);
+                    if (p != null)
+                    {
+                        dirFound = dir;
+                        return p;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static int ReadMetaVersion(string dir, int gid)
+    {
+        if (string.IsNullOrEmpty(dir)) return 0;
+        string metaPath = Path.Combine(dir, "_g" + gid + ".meta.json");
+        if (!File.Exists(metaPath)) return 0;
+        try
+        {
+            string json = File.ReadAllText(metaPath);
+            System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(
+                json, "\"version\"\\s*:\\s*(\\d+)");
+            int v;
+            if (m.Success && int.TryParse(m.Groups[1].Value, out v) && v > 0) return v;
+        }
+        catch
+        {
+        }
+        return 0;
     }
 
     /// <summary>
@@ -200,6 +362,7 @@ public partial class vibeoffice_api_file : System.Web.UI.Page
 
         byte[] data = File.ReadAllBytes(path);
         Response.Clear();
+        NoCache();
         Response.ContentType = MimeOf(Path.GetExtension(path).TrimStart('.').ToLowerInvariant());
         Response.BinaryWrite(data);
         Response.End();
@@ -221,7 +384,10 @@ public partial class vibeoffice_api_file : System.Web.UI.Page
         string[] files = Directory.GetFiles(dir, num + ".*");
         foreach (string f in files)
         {
-            string ext = Path.GetExtension(f).TrimStart('.').ToLowerInvariant();
+            // 只认 _g{组号}.{扩展名} 本体；跳过 _g{组号}.v{版本}.{扩展名} 历史快照与 meta.json
+            string tail = Path.GetFileName(f).Substring(num.Length + 1);
+            if (tail.IndexOf('.') >= 0) continue;
+            string ext = tail.ToLowerInvariant();
             if (Array.IndexOf(DocExts, ext) >= 0) return f;
         }
         return null;

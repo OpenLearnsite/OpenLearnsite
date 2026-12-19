@@ -1996,6 +1996,7 @@ public partial class Teacher_start : System.Web.UI.Page
             {
                 int Wid = Int32.Parse(WidStr);
                 wbll.CancleScoreWork(Wid, chk.Checked);
+                LearnSite.Common.CoopScore.CancelByWid(Wid, chk.Checked);
             }
             System.Threading.Thread.Sleep(200);
             ShowSigin();

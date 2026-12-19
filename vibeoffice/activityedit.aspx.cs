@@ -3,7 +3,7 @@ using System.Web;
 using System.Web.UI;
 
 /// <summary>
-/// 编辑「在线 Office」活动（Ltype=45）：更新 Mission 的标题/说明/编辑器类型/满分
+/// 编辑「在线 Office」活动（Ltype=45）：更新 Mission 的标题/说明/编辑器类型/主题/协作开关
 /// </summary>
 public partial class vibeoffice_activityedit : System.Web.UI.Page
 {
@@ -44,9 +44,13 @@ public partial class vibeoffice_activityedit : System.Web.UI.Page
             TextContent.Text = content.Trim();
             SelectApp(ResolveApp(mission));
             SelectTheme(ResolveTheme(mission));
+            CheckCoop.Checked = QueryValue(mission.Mexample, "coop") == "1";
             CheckPublish.Checked = mission.Mpublish;
             ShowTpl();
         }
+
+        LinkCoopView.Visible = CheckCoop.Checked;
+        if (Lid > 0) LinkCoopView.NavigateUrl = "coopview.aspx?lid=" + Lid;
     }
 
     protected void BtnSave_Click(object sender, EventArgs e)
@@ -66,6 +70,7 @@ public partial class vibeoffice_activityedit : System.Web.UI.Page
 
         string app = NormalizeApp(DDLApp.SelectedValue);
         string look = NormalizeTheme(DDLTheme.SelectedValue);
+        bool coop = CheckCoop.Checked;
         string content = (TextContent.Text ?? "").Trim();
         string html = HttpUtility.HtmlEncode(content).Replace("\r\n", "\n").Replace("\n", "<br/>");
 
@@ -82,7 +87,8 @@ public partial class vibeoffice_activityedit : System.Web.UI.Page
             mission.Mtitle = HttpUtility.HtmlEncode(title);
             mission.Mcontent = html;
             mission.Mfiletype = app;
-            mission.Mexample = "/vibeoffice/open.aspx?app=" + app + "&look=" + look;
+            // Mission.Mexample 只有 nvarchar(50)：编辑器类型已存 Mfiletype，这里只放主题与协作开关
+            mission.Mexample = "/vibeoffice/open.aspx?look=" + look + (coop ? "&coop=1" : "");
             mission.Mpublish = CheckPublish.Checked;
             mbll.Update(mission);
 

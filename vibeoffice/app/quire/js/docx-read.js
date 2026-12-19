@@ -41,7 +41,7 @@
       throw e;
     }
     const warnings = [];
-    if (zip.repaired) warnings.push('The file was damaged; Quire repaired what it could.');
+    if (zip.repaired) warnings.push('The file was damaged; repaired what it could.');
     const pkg = await K.open(zip, { recover: true, defer: true });
     const xmlCache = new Map();
     const xmlParts = new WeakMap();

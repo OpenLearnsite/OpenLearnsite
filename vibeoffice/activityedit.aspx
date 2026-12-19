@@ -12,7 +12,7 @@
         <div class="adm-page">
             <div class="adm-head">
                 <h1>编辑在线 Office 活动</h1>
-                <p>修改标题、编辑器类型、满分与活动说明；已保存的学生文档不会被删除。</p>
+                <p>修改标题、编辑器类型、界面主题、范例文件与活动说明；已保存的学生文档不会被删除。</p>
             </div>
 
             <asp:Label ID="LabelMsg" runat="server" CssClass="adm-msg" Visible="false"></asp:Label>
@@ -43,6 +43,11 @@
             </div>
 
             <div class="adm-field">
+                <asp:CheckBox ID="CheckCoop" runat="server" Text="协作文档（小组共用一份）" />
+                <p class="adm-tip">开启后同组学生共用一份文档。需要已按班级分组，未分组学生无法进入；关闭后恢复每人一份文档，已有个人文件不会删除。</p>
+            </div>
+
+            <div class="adm-field">
                 <label for="<%= FileTpl.ClientID %>">范例文件</label>
                 <asp:FileUpload ID="FileTpl" runat="server" CssClass="adm-input" />
                 <p class="adm-tip">学生第一次进入时先看到这个文件；点「重新载入」也会恢复到它。格式需与编辑器类型一致。</p>
@@ -63,6 +68,7 @@
 
             <div class="adm-actions">
                 <asp:Button ID="BtnSave" runat="server" Text="保存修改" CssClass="adm-btn adm-btn-primary" OnClick="BtnSave_Click" />
+                <asp:HyperLink ID="LinkCoopView" runat="server" CssClass="adm-btn" Target="_blank" Visible="false">查看全班协作情况</asp:HyperLink>
                 <asp:HyperLink ID="LinkCancel" runat="server" CssClass="adm-btn" NavigateUrl="~/teacher/courseshow.aspx">返回学案</asp:HyperLink>
             </div>
         </div>

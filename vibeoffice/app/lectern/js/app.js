@@ -293,7 +293,7 @@
     else A.sbSlide.textContent = n ? L.t('Slide {0} of {1}', E.idx + 1, n) : L.t('No slides');
     A.sbDesign.textContent = M.designName(E.design());
   };
-  A.updateTitle = () => { document.title = `${L.file.titled(A.fileName)} - Lectern`; };
+  A.updateTitle = () => { document.title = `${L.file.titled(A.fileName)}`; };
 
   /* ================= views ================= */
   A.setView = function (v) {
@@ -1648,7 +1648,7 @@ addEventListener('resize',fit);fit();show(0);`;
     L.hist.push('Photo Album');
     const t = M.newSlide(pres, 'title', did);
     T.setPlain(t.shapes[0].tx, 'Photo Album');
-    T.setPlain(t.shapes[1].tx, 'by ' + (pres.props.author || 'Lectern'));
+    T.setPlain(t.shapes[1].tx, pres.props.author ? 'by ' + pres.props.author : '');
     M.insertSlides(pres, pres.slides.length, [t]);
     const per = layout === 'fit' || /^1/.test(layout) ? 1 : /^2/.test(layout) ? 2 : 4;
     const withTitle = /t$/.test(layout);
@@ -1837,7 +1837,7 @@ addEventListener('resize',fit);fit();show(0);`;
     const c = A.clip;
     if (!c) return;
     let mode = 'native';
-    const body = h('div', { class: 'col' }, h('div', { text: L.t('Source: {0}', c.label.slice(0, 60)), translate: 'no' }), ui.radio('ps', c.kind === 'slides' ? '&Paste as slides' : '&Paste as Lectern objects', true, () => { mode = 'native'; }), ui.radio('ps', 'Paste as &Unformatted Text', false, () => { mode = 'text'; }));
+    const body = h('div', { class: 'col' }, h('div', { text: L.t('Source: {0}', c.label.slice(0, 60)), translate: 'no' }), ui.radio('ps', c.kind === 'slides' ? '&Paste as slides' : '&Paste as objects', true, () => { mode = 'native'; }), ui.radio('ps', 'Paste as &Unformatted Text', false, () => { mode = 'text'; }));
     ui.dialog({ title: 'Paste Special', body, width: 360, buttons: [{ label: 'OK', primary: true, onClick: () => (mode === 'text' ? (TE.active() ? (L.hist.push(L.N('Paste')), TE.insertText(c.text || '')) : A.pasteText(c.text || '')) : A.pasteItem(c)) }, { label: 'Cancel' }] });
   };
   let pendingClip = null;

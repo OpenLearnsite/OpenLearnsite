@@ -72,17 +72,25 @@ public partial class Teacher_circleshow : System.Web.UI.Page
         {
             string vlid = "";
             string vnum = "";
+            string vgid = "";
             int q = wmodel.Wurl.IndexOf('?');
             if (q > 0)
             {
                 System.Collections.Specialized.NameValueCollection nv = HttpUtility.ParseQueryString(wmodel.Wurl.Substring(q));
                 vlid = nv["lid"] == null ? "" : nv["lid"].Trim();
                 vnum = nv["num"] == null ? "" : nv["num"].Trim();
+                vgid = nv["gid"] == null ? "" : nv["gid"].Trim();
             }
             if (vlid.Length > 0 && vnum.Length > 0)
             {
                 return "<iframe src='../vibeoffice/open.aspx?lid=" + HttpUtility.UrlEncode(vlid)
                     + "&num=" + HttpUtility.UrlEncode(vnum)
+                    + "' style='width:100%;height:72vh;min-height:520px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;'></iframe>";
+            }
+            if (vlid.Length > 0 && vgid.Length > 0)
+            {
+                return "<iframe src='../vibeoffice/open.aspx?lid=" + HttpUtility.UrlEncode(vlid)
+                    + "&gid=" + HttpUtility.UrlEncode(vgid) + "&score=1"
                     + "' style='width:100%;height:72vh;min-height:520px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;'></iframe>";
             }
         }
@@ -371,6 +379,7 @@ public partial class Teacher_circleshow : System.Web.UI.Page
                 if (LearnSite.Common.WordProcess.IsNum(wdscorestr))
                     wdscore = Int32.Parse(wdscorestr);
                 ws.Updatemscoreself(Mid, Wnum, myscore, wself, wdscore);//打分并评语
+                LearnSite.Common.CoopScore.ScoreByWork(Mid, Wnum, myscore);
                 if (DDLstore.Items.Count > 0)
                 {
                     int sindex = DDLstore.SelectedIndex;
@@ -467,6 +476,7 @@ public partial class Teacher_circleshow : System.Web.UI.Page
             {
                 LearnSite.BLL.Works ws = new LearnSite.BLL.Works();
                 ws.UpdateWcheck(Mid, Wnum);//打分并评语
+                LearnSite.Common.CoopScore.CheckByWork(Mid, Wnum);
                 if (DDLstore.Items.Count > 0)
                 {
                     int sindex = DDLstore.SelectedIndex;

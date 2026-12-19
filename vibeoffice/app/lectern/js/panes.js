@@ -618,7 +618,7 @@
       const q = h('input', { type: 'text', id: 'gs-search', placeholder: 'Search help', style: 'flex:1;min-width:0' });
       q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { P.helpQuery = q.value; TP.show('help'); } });
       b.append(
-        h('div', { class: 'tp-row tp-brand' }, h('span', { html: L.icons.app(32) }), h('b', { text: window.VO ? VO.editionName('Lectern') : 'Lectern', translate: 'no' })),
+        h('div', { class: 'tp-row tp-brand' }, h('span', { html: L.icons.app(32) }), h('b', { text: window.VO ? VO.editionName('') : '', translate: 'no' })),
         sec('Search for:', h('div', { class: 'tp-row' }, q, ui.button('Go', () => { P.helpQuery = q.value; TP.show('help'); }, { class: 'btn small' }))),
         sec(L.N('Open'), window.VO ? VO.recentLinks(4) : null, link('open', 'More...', () => ui.exec('open')), link('new', 'Create a new presentation...', () => TP.show('new')), link('slideshow', 'View the sample presentation', () => L.app.loadSample())),
         sec(L.N('Learn'), link('help', 'Keyboard shortcuts and help', () => TP.show('help')), link('design', 'Apply a design template', () => TP.show('design')), link('animation', 'Animate your slides', () => TP.show('customAnim'))));
@@ -652,7 +652,7 @@
   const keyRows = () => KEYS.map(([k, d]) => [k.split(' / ').map((x) => (/ [a-z]/.test(x) ? L.t(x) : ui.keyText(x))).join(' / '), L.t(d)]);
   const keyTable = (rows) => h('table', { class: 'kbd-table', translate: 'no' }, ...rows.map(([k, d]) => h('tr', null, h('td', { text: k }), h('td', { text: d }))));
   TP.register({
-    id: 'help', title: 'Lectern Help',
+    id: 'help', title: 'Help',
     render(b) {
       const q = h('input', { type: 'text', id: 'hp-q', value: P.helpQuery || '', placeholder: 'Search', style: 'flex:1;min-width:0' });
       const res = h('div');

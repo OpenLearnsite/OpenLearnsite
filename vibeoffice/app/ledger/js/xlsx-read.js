@@ -1166,7 +1166,7 @@
           if (!opts.password) { const err = new Error('password'); err.code = 'password'; throw err; }
           try { inner = await L.officeCrypto.decrypt(bytes, opts.password); } catch (e2) {
             const unsup = e2 && e2.message === 'unsupported';
-            const err = new Error(unsup ? N('This workbook is encrypted with a method Ledger does not support (only the AES encryption Excel 2007 and later use is supported).') : N('The password you supplied is not correct. Verify that the CAPS LOCK key is off and be sure to use the correct capitalization.'));
+            const err = new Error(unsup ? N('This workbook is encrypted with a method does not support (only the AES encryption Excel 2007 and later use is supported).') : N('The password you supplied is not correct. Verify that the CAPS LOCK key is off and be sure to use the correct capitalization.'));
             err.code = unsup ? 'unsupported' : 'badpassword';
             throw err;
           }

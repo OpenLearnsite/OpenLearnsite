@@ -55,21 +55,6 @@
    "ledger/js/dialogs3.js:370"
   ]
  },
- "&About Lectern": {
-  "where": [
-   "lectern/js/commands.js:155"
-  ]
- },
- "&About Ledger": {
-  "where": [
-   "ledger/js/commands.js:254"
-  ]
- },
- "&About Quire": {
-  "where": [
-   "quire/js/commands.js:479"
-  ]
- },
  "&About This Sentence": {
   "where": [
    "quire/js/spell.js:293"
@@ -2735,11 +2720,6 @@
    "lectern/js/commands.js:41",
    "ledger/js/commands.js:52",
    "quire/js/commands.js:260"
-  ]
- },
- "&Paste as Lectern objects": {
-  "where": [
-   "lectern/js/app.js:1840"
   ]
  },
  "&Paste as slides": {
@@ -6780,11 +6760,6 @@
    "lectern/js/panes.js:946"
   ]
  },
- "AutoRecover keeps a copy in this browser only; it is offered when Quire opens after an unexpected close.": {
-  "where": [
-   "quire/js/dialogs3.js:580"
-  ]
- },
  "AutoSha&pe...": {
   "where": [
    "lectern/js/commands.js:106",
@@ -10036,11 +10011,6 @@
    "ledger/js/fninfo.js:464"
   ]
  },
- "Converts a date in the form of text to a number that represents the date in Ledger date-time code.": {
-  "where": [
-   "ledger/js/fninfo.js:71"
-  ]
- },
  "Converts a decimal number to binary.": {
   "where": [
    "ledger/js/fninfo.js:472"
@@ -10121,11 +10091,6 @@
    "ledger/js/fninfo.js:394"
   ]
  },
- "Converts a text time to a Ledger serial number for a time, a number from 0 (12:00:00 AM) to 0.999988426 (11:59:59 PM).": {
-  "where": [
-   "ledger/js/fninfo.js:86"
-  ]
- },
  "Converts a value to text in a specific number format.": {
   "where": [
    "ledger/js/fninfo.js:404"
@@ -10159,11 +10124,6 @@
  "Converts degrees to radians.": {
   "where": [
    "ledger/js/fninfo.js:144"
-  ]
- },
- "Converts hours, minutes and seconds given as numbers to a Ledger serial number, formatted with a time format.": {
-  "where": [
-   "ledger/js/fninfo.js:85"
   ]
  },
  "Converts non-number value to a number, dates to serial numbers, TRUE to 1, anything else to 0 (zero).": {
@@ -17814,125 +17774,6 @@
    "ledger/js/xchart.js:408"
   ]
  },
- "Lectern": {
-  "where": [
-   "lectern/js/panes.js:621",
-   "index.html:251",
-   "index.html:287",
-   "lectern/index.html:9"
-  ]
- },
- "Lectern &Help": {
-  "where": [
-   "lectern/js/commands.js:154"
-  ]
- },
- "Lectern Help": {
-  "where": [
-   "lectern/js/commands.js:154",
-   "lectern/js/panes.js:655"
-  ]
- },
- "Lectern presentation editor": {
-  "where": [
-   "lectern/index.html:281"
-  ]
- },
- "Ledger": {
-  "where": [
-   "ledger/js/panes.js:68",
-   "index.html:250",
-   "index.html:286",
-   "ledger/index.html:2"
-  ]
- },
- "Ledger &Help": {
-  "where": [
-   "ledger/js/commands.js:250"
-  ]
- },
- "Ledger Help": {
-  "where": [
-   "ledger/js/panes.js:104"
-  ]
- },
- "Ledger User": {
-  "where": [
-   "ledger/js/app.js:28",
-   "ledger/js/dialogs.js:732"
-  ]
- },
- "Ledger builds the report as a formatted summary of values; rebuild it after the source data changes.": {
-  "where": [
-   "ledger/js/dialogs2.js:834"
-  ]
- },
- "Ledger cannot calculate a formula. Cell references in the formula refer to the formula's result, creating a circular reference.\n\nTo fix it, remove or change the reference, or turn on iterative calculation (Tools ▸ Options ▸ Calculation).": {
-  "where": [
-   "ledger/js/app.js:696"
-  ]
- },
- "Ledger cannot determine which row in your list or selection contains column labels, which are required for this command.": {
-  "where": [
-   "ledger/js/dialogs2.js:162"
-  ]
- },
- "Ledger cannot find any dependent cells.": {
-  "where": [
-   "ledger/js/app.js:1399"
-  ]
- },
- "Ledger cannot find the data you're searching for.": {
-  "where": [
-   "ledger/js/dialogs.js:487"
-  ]
- },
- "Ledger cannot read this picture.": {
-  "where": [
-   "ledger/js/app.js:1345"
-  ]
- },
- "Ledger did not find anything to print.": {
-  "where": [
-   "ledger/js/print.js:543",
-   "ledger/js/print.js:603"
-  ]
- },
- "Ledger does not run macros. Workbooks with macros (.xlsm) open and save with their macros intact.": {
-  "where": [
-   "ledger/js/commands.js:213"
-  ]
- },
- "Ledger found an error in the formula you entered. Do you want to accept the correction proposed below?\n\n={0}\n\n• To accept the correction, click Yes.\n• To close this message and correct the formula yourself, click No.": {
-  "where": [
-   "ledger/js/editor.js:250"
-  ]
- },
- "Ledger has completed its search and has made {0} replacement.": {
-  "where": [
-   "ledger/js/dialogs.js:519"
-  ]
- },
- "Ledger has completed its search and has made {0} replacements.": {
-  "where": [
-   "ledger/js/dialogs.js:519"
-  ]
- },
- "Ledger reads and writes Office Open XML workbooks (.xlsx, macro-enabled .xlsm and templates), keeping formulas, styles, merged cells, comments, lists, conditional formats, validation, charts, pictures, defined names, page setup and macros. It also opens CSV and text files through the Text Import Wizard, opens password-protected workbooks and can save with a password (Save As ▸ Tools ▸ General Options). Binary .xls files must be converted to .xlsx first.": {
-  "where": [
-   "ledger/js/panes.js:99"
-  ]
- },
- "Ledger shows one window per workbook. Use the Window menu to switch between open workbooks.": {
-  "where": [
-   "ledger/js/commands.js:246"
-  ]
- },
- "Ledger spreadsheet": {
-  "where": [
-   "ledger/index.html:15"
-  ]
- },
  "Left": {
   "where": [
    "common/charts.js:397",
@@ -18789,11 +18630,6 @@
    "ledger/js/ribbon.js:80",
    "quire/js/dialogs3.js:513",
    "quire/js/ribbon.js:78"
-  ]
- },
- "Macros are not run in Quire. VBA projects in .docm files are kept when the document is saved as .docm by Word, but Quire saves the document text only.": {
-  "where": [
-   "quire/js/dialogs3.js:513"
   ]
  },
  "Made possible by open source software: {0}.": {
@@ -22801,105 +22637,6 @@
    "common/search.js:95"
   ]
  },
- "Quire": {
-  "where": [
-   "quire/js/panes.js:73",
-   "index.html:249",
-   "index.html:285",
-   "quire/index.html:13"
-  ]
- },
- "Quire &Help": {
-  "where": [
-   "quire/js/commands.js:476"
-  ]
- },
- "Quire Help": {
-  "where": [
-   "quire/js/panes.js:109"
-  ]
- },
- "Quire User": {
-  "where": [
-   "quire/js/app.js:27",
-   "quire/js/app.js:43",
-   "quire/js/app.js:899",
-   "quire/js/autocorrect.js:296"
-  ]
- },
- "Quire could not shrink this document by one page.": {
-  "where": [
-   "quire/js/panes.js:683"
-  ]
- },
- "Quire found {0} item matching this criteria.": {
-  "where": [
-   "quire/js/find.js:395"
-  ]
- },
- "Quire found {0} items matching this criteria.": {
-  "where": [
-   "quire/js/find.js:395"
-  ]
- },
- "Quire has completed its search of the document and has made {0} replacement.": {
-  "where": [
-   "quire/js/find.js:406"
-  ]
- },
- "Quire has completed its search of the document and has made {0} replacements.": {
-  "where": [
-   "quire/js/find.js:406"
-  ]
- },
- "Quire has examined the document and picked the sentences most relevant to the main theme.": {
-  "where": [
-   "quire/js/dialogs3.js:333"
-  ]
- },
- "Quire has finished searching the document.": {
-  "where": [
-   "quire/js/find.js:405"
-  ]
- },
- "Quire has finished searching the document. The search item was not found.": {
-  "where": [
-   "quire/js/find.js:398",
-   "quire/js/find.js:406"
-  ]
- },
- "Quire is ready to produce your letters.": {
-  "where": [
-   "quire/js/mailmerge.js:369"
-  ]
- },
- "Quire reached the beginning of the document.": {
-  "where": [
-   "quire/js/panes.js:606",
-   "quire/js/review.js:158"
-  ]
- },
- "Quire reached the end of the document and continued from the beginning.": {
-  "where": [
-   "quire/js/find.js:400"
-  ]
- },
- "Quire reached the end of the document.": {
-  "where": [
-   "quire/js/panes.js:606",
-   "quire/js/review.js:158"
-  ]
- },
- "Quire will automatically format the document.": {
-  "where": [
-   "quire/js/dialogs3.js:189"
-  ]
- },
- "Quire word processor": {
-  "where": [
-   "quire/index.html:343"
-  ]
- },
  "Quit": {
   "where": [
    "lite.js:122",
@@ -24928,11 +24665,6 @@
    "ledger/js/fninfo.js:81"
   ]
  },
- "Returns the number that represents the date in Ledger date-time code.": {
-  "where": [
-   "ledger/js/fninfo.js:69"
-  ]
- },
  "Returns the one-tailed P-value of a z-test.": {
   "where": [
    "ledger/js/fninfo.js:317"
@@ -26906,11 +26638,6 @@
    "ledger/js/ribbon.js:54"
   ]
  },
- "Sheet protection in Ledger follows each cell's Locked setting (Format ▸ Cells ▸ Protection). Unlock the cells people may edit, then protect the sheet.": {
-  "where": [
-   "ledger/js/commands.js:197"
-  ]
- },
  "Sheets": {
   "where": [
    "ledger/index.html:33"
@@ -28185,16 +27912,6 @@
  "Source Han Serif SC": {
   "where": [
    "common/core.js:677"
-  ]
- },
- "Source: (the Quire clipboard is empty — copy something first, or press Ctrl+V)": {
-  "where": [
-   "quire/js/dialogs3.js:744"
-  ]
- },
- "Source: Quire document": {
-  "where": [
-   "quire/js/dialogs3.js:744"
   ]
  },
  "Source: {0}": {
@@ -30134,11 +29851,6 @@
    "common/legacy/ppt-crypto.js:101"
   ]
  },
- "The dictionary could not be loaded ({0}). Quire needs to be served from a web server, not opened as a local file, for spelling to work.": {
-  "where": [
-   "quire/js/spell.js:314"
-  ]
- },
  "The document contains too many formatting properties": {
   "where": [
    "common/legacy/doc-sprm.js:40"
@@ -30736,11 +30448,6 @@
    "quire/js/panes.js:321"
   ]
  },
- "The thesaurus could not be loaded ({0}). Serve Quire from a web server rather than opening index.html as a local file.": {
-  "where": [
-   "quire/js/panes.js:255"
-  ]
- },
  "The total document editing time": {
   "where": [
    "quire/js/dialogs2.js:137"
@@ -31127,11 +30834,6 @@
    "common/legacy/xls-write.js:118"
   ]
  },
- "This IntelliArt now uses Lectern's {0} layout, so it can be edited here.": {
-  "where": [
-   "lectern/js/diagram.js:232"
-  ]
- },
  "This IntelliArt will be saved as ordinary shapes, because it was edited here.": {
   "where": [
    "lectern/js/frames.js:152"
@@ -31316,11 +31018,6 @@
  "This file uses an unsupported text encoding": {
   "where": [
    "common/legacy/base.js:163"
-  ]
- },
- "This file was damaged; Ledger repaired what it could.": {
-  "where": [
-   "ledger/js/app.js:193"
   ]
  },
  "This ink drawing will be saved as ordinary shapes, because it was edited here.": {
@@ -31510,16 +31207,6 @@
  "This workbook contains a sheet type that cannot be converted yet": {
   "where": [
    "common/legacy/xls-write.js:138"
-  ]
- },
- "This workbook contains macros. Ledger keeps them when you save as .xlsm, but cannot run them.": {
-  "where": [
-   "ledger/js/commands.js:213"
-  ]
- },
- "This workbook is encrypted with a method Ledger does not support (only the AES encryption Excel 2007 and later use is supported).": {
-  "where": [
-   "ledger/js/xlsx-read.js:1169"
   ]
  },
  "This workbook uses an unsupported password protection method": {
@@ -31746,11 +31433,6 @@
  "To format text: select the text, then choose the font button. To insert a page number, date, time, file path, filename, or tab name: position the insertion point in the edit box, then choose the appropriate button.": {
   "where": [
    "ledger/js/dialogs3.js:443"
-  ]
- },
- "To prevent possible loss of data, Ledger cannot shift nonblank cells off of the worksheet.": {
-  "where": [
-   "ledger/js/ops.js:825"
   ]
  },
  "To print, save these pages as a PDF and print the PDF.": {
@@ -33012,11 +32694,6 @@
    "start.js:10"
   ]
  },
- "VibeOffice.work: Quire (documents), Ledger (spreadsheets) and Lectern (presentations).": {
-  "where": [
-   "index.html:347"
-  ]
- },
  "VibeOffice.work: a free office suite in your browser for .docx, .xlsx and .pptx": {
   "where": [
    "index.html:7"
@@ -33204,12 +32881,6 @@
    "ledger/js/app.js:1255"
   ]
  },
- "Welcome to Quire": {
-  "where": [
-   "quire/js/app.js:1456",
-   "quire/js/app.js:1458"
-  ]
- },
  "Welcome to VibeOffice.work.": {
   "where": [
    "index.html:282"
@@ -33228,11 +32899,6 @@
  "Western European (ISO)": {
   "where": [
    "ledger/js/csv.js:317"
-  ]
- },
- "What Ledger can do": {
-  "where": [
-   "ledger/js/panes.js:71"
   ]
  },
  "What type of document are you working on?": {
@@ -34062,11 +33728,6 @@
    "ledger/js/fninfo.js:545"
   ]
  },
- "is a number in the date-time code used by Ledger.": {
-  "where": [
-   "ledger/js/fninfo.js:549"
-  ]
- },
  "is a number, or a reference to a cell that contains a number.": {
   "where": [
    "ledger/js/fninfo.js:540"
@@ -34752,6 +34413,272 @@
  "◄ Back": {
   "where": [
    "quire/js/panes.js:262"
+  ]
+ },
+ "&About": {
+  "where": [
+   "lectern/js/commands.js:155"
+  ]
+ },
+ "&Paste as objects": {
+  "where": [
+   "lectern/js/app.js:1840"
+  ]
+ },
+ "AutoRecover keeps a copy in this browser only; it is offered when opens after an unexpected close.": {
+  "where": [
+   "quire/js/dialogs3.js:580"
+  ]
+ },
+ "Converts a date in the form of text to a number that represents the date in date-time code.": {
+  "where": [
+   "ledger/js/fninfo.js:71"
+  ]
+ },
+ "Converts a text time to a serial number for a time, a number from 0 (12:00:00 AM) to 0.999988426 (11:59:59 PM).": {
+  "where": [
+   "ledger/js/fninfo.js:86"
+  ]
+ },
+ "Converts hours, minutes and seconds given as numbers to a serial number, formatted with a time format.": {
+  "where": [
+   "ledger/js/fninfo.js:85"
+  ]
+ },
+ "presentation editor": {
+  "where": [
+   "lectern/index.html:281"
+  ]
+ },
+ "User": {
+  "where": [
+   "ledger/js/app.js:28",
+   "ledger/js/dialogs.js:732"
+  ]
+ },
+ "builds the report as a formatted summary of values; rebuild it after the source data changes.": {
+  "where": [
+   "ledger/js/dialogs2.js:834"
+  ]
+ },
+ "cannot calculate a formula. Cell references in the formula refer to the formula's result, creating a circular reference.\n\nTo fix it, remove or change the reference, or turn on iterative calculation (Tools ▸ Options ▸ Calculation).": {
+  "where": [
+   "ledger/js/app.js:696"
+  ]
+ },
+ "cannot determine which row in your list or selection contains column labels, which are required for this command.": {
+  "where": [
+   "ledger/js/dialogs2.js:162"
+  ]
+ },
+ "cannot find any dependent cells.": {
+  "where": [
+   "ledger/js/app.js:1399"
+  ]
+ },
+ "cannot find the data you're searching for.": {
+  "where": [
+   "ledger/js/dialogs.js:487"
+  ]
+ },
+ "cannot read this picture.": {
+  "where": [
+   "ledger/js/app.js:1345"
+  ]
+ },
+ "did not find anything to print.": {
+  "where": [
+   "ledger/js/print.js:543",
+   "ledger/js/print.js:603"
+  ]
+ },
+ "does not run macros. Workbooks with macros (.xlsm) open and save with their macros intact.": {
+  "where": [
+   "ledger/js/commands.js:213"
+  ]
+ },
+ "found an error in the formula you entered. Do you want to accept the correction proposed below?\n\n={0}\n\n• To accept the correction, click Yes.\n• To close this message and correct the formula yourself, click No.": {
+  "where": [
+   "ledger/js/editor.js:250"
+  ]
+ },
+ "has completed its search and has made {0} replacement.": {
+  "where": [
+   "ledger/js/dialogs.js:519"
+  ]
+ },
+ "has completed its search and has made {0} replacements.": {
+  "where": [
+   "ledger/js/dialogs.js:519"
+  ]
+ },
+ "reads and writes Office Open XML workbooks (.xlsx, macro-enabled .xlsm and templates), keeping formulas, styles, merged cells, comments, lists, conditional formats, validation, charts, pictures, defined names, page setup and macros. It also opens CSV and text files through the Text Import Wizard, opens password-protected workbooks and can save with a password (Save As ▸ Tools ▸ General Options). Binary .xls files must be converted to .xlsx first.": {
+  "where": [
+   "ledger/js/panes.js:99"
+  ]
+ },
+ "shows one window per workbook. Use the Window menu to switch between open workbooks.": {
+  "where": [
+   "ledger/js/commands.js:246"
+  ]
+ },
+ "spreadsheet": {
+  "where": [
+   "ledger/index.html:15"
+  ]
+ },
+ "Macros are not run in. VBA projects in .docm files are kept when the document is saved as .docm by Word, but saves the document text only.": {
+  "where": [
+   "quire/js/dialogs3.js:513"
+  ]
+ },
+ "could not shrink this document by one page.": {
+  "where": [
+   "quire/js/panes.js:683"
+  ]
+ },
+ "found {0} item matching this criteria.": {
+  "where": [
+   "quire/js/find.js:395"
+  ]
+ },
+ "found {0} items matching this criteria.": {
+  "where": [
+   "quire/js/find.js:395"
+  ]
+ },
+ "has completed its search of the document and has made {0} replacement.": {
+  "where": [
+   "quire/js/find.js:406"
+  ]
+ },
+ "has completed its search of the document and has made {0} replacements.": {
+  "where": [
+   "quire/js/find.js:406"
+  ]
+ },
+ "has examined the document and picked the sentences most relevant to the main theme.": {
+  "where": [
+   "quire/js/dialogs3.js:333"
+  ]
+ },
+ "has finished searching the document.": {
+  "where": [
+   "quire/js/find.js:405"
+  ]
+ },
+ "has finished searching the document. The search item was not found.": {
+  "where": [
+   "quire/js/find.js:398",
+   "quire/js/find.js:406"
+  ]
+ },
+ "is ready to produce your letters.": {
+  "where": [
+   "quire/js/mailmerge.js:369"
+  ]
+ },
+ "reached the beginning of the document.": {
+  "where": [
+   "quire/js/panes.js:606",
+   "quire/js/review.js:158"
+  ]
+ },
+ "reached the end of the document and continued from the beginning.": {
+  "where": [
+   "quire/js/find.js:400"
+  ]
+ },
+ "reached the end of the document.": {
+  "where": [
+   "quire/js/panes.js:606",
+   "quire/js/review.js:158"
+  ]
+ },
+ "will automatically format the document.": {
+  "where": [
+   "quire/js/dialogs3.js:189"
+  ]
+ },
+ "word processor": {
+  "where": [
+   "quire/index.html:343"
+  ]
+ },
+ "Returns the number that represents the date in date-time code.": {
+  "where": [
+   "ledger/js/fninfo.js:69"
+  ]
+ },
+ "Sheet protection in follows each cell's Locked setting (Format ▸ Cells ▸ Protection). Unlock the cells people may edit, then protect the sheet.": {
+  "where": [
+   "ledger/js/commands.js:197"
+  ]
+ },
+ "Source: (the clipboard is empty — copy something first, or press Ctrl+V)": {
+  "where": [
+   "quire/js/dialogs3.js:744"
+  ]
+ },
+ "Source: document": {
+  "where": [
+   "quire/js/dialogs3.js:744"
+  ]
+ },
+ "The dictionary could not be loaded ({0}). needs to be served from a web server, not opened as a local file, for spelling to work.": {
+  "where": [
+   "quire/js/spell.js:314"
+  ]
+ },
+ "The thesaurus could not be loaded ({0}). Serve from a web server rather than opening index.html as a local file.": {
+  "where": [
+   "quire/js/panes.js:255"
+  ]
+ },
+ "This IntelliArt now uses {0} layout, so it can be edited here.": {
+  "where": [
+   "lectern/js/diagram.js:232"
+  ]
+ },
+ "This file was damaged; repaired what it could.": {
+  "where": [
+   "ledger/js/app.js:193"
+  ]
+ },
+ "This workbook contains macros. keeps them when you save as .xlsm, but cannot run them.": {
+  "where": [
+   "ledger/js/commands.js:213"
+  ]
+ },
+ "This workbook is encrypted with a method does not support (only the AES encryption Excel 2007 and later use is supported).": {
+  "where": [
+   "ledger/js/xlsx-read.js:1169"
+  ]
+ },
+ "To prevent possible loss of data, cannot shift nonblank cells off of the worksheet.": {
+  "where": [
+   "ledger/js/ops.js:825"
+  ]
+ },
+ "VibeOffice.work: (documents), (spreadsheets) and (presentations).": {
+  "where": [
+   "index.html:347"
+  ]
+ },
+ "Welcome": {
+  "where": [
+   "quire/js/app.js:1456",
+   "quire/js/app.js:1458"
+  ]
+ },
+ "What can do": {
+  "where": [
+   "ledger/js/panes.js:71"
+  ]
+ },
+ "is a number in the date-time code used by.": {
+  "where": [
+   "ledger/js/fninfo.js:549"
   ]
  }
 }

@@ -949,7 +949,7 @@
     return HEAD + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">` +
       (p.title ? `<dc:title>${X(p.title)}</dc:title>` : '') + (p.subject ? `<dc:subject>${X(p.subject)}</dc:subject>` : '') + `<dc:creator>${X(p.creator || '')}</dc:creator>` +
       (p.keywords ? `<cp:keywords>${X(p.keywords)}</cp:keywords>` : '') + (p.description ? `<dc:description>${X(p.description)}</dc:description>` : '') +
-      `<cp:lastModifiedBy>${X(p.lastModifiedBy || L.store.get('userName', 'Quire User'))}</cp:lastModifiedBy><cp:revision>${Math.max(1, (p.revision | 0))}</cp:revision>` +
+      `<cp:lastModifiedBy>${X(p.lastModifiedBy || L.store.get('userName', 'User'))}</cp:lastModifiedBy><cp:revision>${Math.max(1, (p.revision | 0))}</cp:revision>` +
       `<dcterms:created xsi:type="dcterms:W3CDTF">${iso(p.created)}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${iso(p.modified)}</dcterms:modified>` +
       (p.category ? `<cp:category>${X(p.category)}</cp:category>` : '') +
       (p.lastPrinted ? `<cp:lastPrinted>${X(p.lastPrinted)}</cp:lastPrinted>` : '') + (p.contentStatus ? `<cp:contentStatus>${X(p.contentStatus)}</cp:contentStatus>` : '') +
@@ -958,7 +958,7 @@
   function appXML(doc, stats) {
     const p = doc.props;
     return HEAD + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">' +
-      `<Template>${X(p.template || 'Normal.dotm')}</Template><TotalTime>0</TotalTime><Pages>${stats.pages}</Pages><Words>${stats.words}</Words><Characters>${stats.charsNoSp}</Characters><Application>Quire</Application><DocSecurity>0</DocSecurity><Lines>${stats.lines}</Lines><Paragraphs>${stats.paras}</Paragraphs><ScaleCrop>false</ScaleCrop>` +
+      `<Template>${X(p.template || 'Normal.dotm')}</Template><TotalTime>0</TotalTime><Pages>${stats.pages}</Pages><Words>${stats.words}</Words><Characters>${stats.charsNoSp}</Characters><Application></Application><DocSecurity>0</DocSecurity><Lines>${stats.lines}</Lines><Paragraphs>${stats.paras}</Paragraphs><ScaleCrop>false</ScaleCrop>` +
       (p.manager ? `<Manager>${X(p.manager)}</Manager>` : '') + `<Company>${X(p.company || '')}</Company><LinksUpToDate>false</LinksUpToDate><CharactersWithSpaces>${stats.chars}</CharactersWithSpaces><SharedDoc>false</SharedDoc><HyperlinksChanged>false</HyperlinksChanged><AppVersion>11.0000</AppVersion></Properties>`;
   }
   /** a custom property's value as Word writes it: a string read from the file is text; one set in File ▸ Properties

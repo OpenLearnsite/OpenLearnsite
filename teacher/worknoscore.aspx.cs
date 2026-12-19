@@ -258,6 +258,9 @@ public partial class Teacher_worknoscore : System.Web.UI.Page
                 wdscore = Int32.Parse(wdscorestr);
 
             ws.Updatemscoreself(Wcid, Wmid, Wnum, myscore, wself, wdscore);//打分并评语
+            int midnum;
+            if (int.TryParse(Wmid, out midnum))
+                LearnSite.Common.CoopScore.ScoreByWork(midnum, Wnum, myscore);
             if (DDLstore.Items.Count > 0)
             {
                 int sindex = DDLstore.SelectedIndex;

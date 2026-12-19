@@ -229,7 +229,7 @@
     if (!g.sa.office) return;
     delete g.sa.office;
     g.sa.converted = true;
-    ui.toast(L.t('This IntelliArt now uses Lectern\'s {0} layout, so it can be edited here.', L.t((SA.get(g.sa.layout) || {}).name)), 4000);
+    ui.toast(L.t('This IntelliArt now uses \'s {0} layout, so it can be edited here.', L.t((SA.get(g.sa.layout) || {}).name)), 4000);
   }
   /** after a change: undo point, lay out, draw, keep the text pane in step */
   function change(g, label, fn, coalesce) {

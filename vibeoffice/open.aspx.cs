@@ -79,9 +79,9 @@ public partial class vibeoffice_open : System.Web.UI.Page
         }
         if (string.IsNullOrEmpty(title)) title = lmodel.Ltitle;
 
-        // 活动地址没带参数时用活动配置兜底：Mfiletype 存编辑器类型，Mexample 里存 app / look
+        // 活动地址没带参数时用活动配置兜底：Mfiletype 存编辑器类型，Mexample 里存 look / coop（旧数据可能带 app）
         string appQuery = Request.QueryString["app"];
-        string app = NormalizeApp(appQuery == null && mmodel != null ? mmodel.Mfiletype : appQuery);
+        string app = NormalizeApp(appQuery == null ? ResolveAppFromMission(mmodel) : appQuery);
         // 界面主题：经典 / 纸张 / 纸张2016，同样由活动配置兜底
         string lookQuery = Request.QueryString["look"];
         Look = NormalizeLook(lookQuery == null || lookQuery.Trim().Length == 0
@@ -92,42 +92,118 @@ public partial class vibeoffice_open : System.Web.UI.Page
         string curExt = defExt;
         string mtime = "";
         bool hasDoc = false;
+        int gid = 0;
+        bool leader = false;
+        int version = 0;
+        string root = Server.MapPath("~/vibeoffice/data");
 
-        int dirYear = cook.Syear;
-        int dirGrade = cook.Sgrade;
-        int dirClass = cook.Sclass;
-        if (viewing)
+        // 协作模式：活动参数 coop=1；同组学生共用 _g{组号}.{扩展名}，组号实时取 Students.Sgroup
+        string coopQuery = Request.QueryString["coop"];
+        bool coop = NormalizeCoop(coopQuery == null || coopQuery.Trim().Length == 0
+            ? (mmodel == null ? "" : QueryValue(mmodel.Mexample, "coop"))
+            : coopQuery);
+
+        if (isStu && coop)
         {
-            // 教师查看时按该学生作品记录里的学年/年级/班级定位
-            LearnSite.Model.Works wm = new LearnSite.BLL.Works().GetModelByStu(lxid, snum);
-            if (wm != null)
+            try
             {
-                dirYear = wm.Wyear.HasValue ? wm.Wyear.Value : 0;
-                dirGrade = wm.Wgrade.HasValue ? wm.Wgrade.Value : 0;
-                dirClass = wm.Wclass.HasValue ? wm.Wclass.Value : 0;
+                LearnSite.Model.Students stu = new LearnSite.BLL.Students().GetModel(cook.Sid);
+                if (stu != null && stu.Sgroup.HasValue && stu.Sgroup.Value > 0)
+                {
+                    gid = stu.Sgroup.Value;
+                    leader = stu.Sleader;
+                }
+            }
+            catch
+            {
+            }
+            if (gid <= 0)
+            {
+                HintText = "本活动为小组协作，你还没有分组。请联系老师完成分组后再进入。";
+                return;
+            }
+        }
+        else if (isTea && coop)
+        {
+            // 教师只读查看某组（workcheck / circleshow 的组文件预览入口）
+            int viewGid = ParseInt(Request.QueryString["gid"]);
+            if (viewGid > 0)
+            {
+                gid = viewGid;
+                viewing = true;
             }
         }
 
-        if (snum.Length > 0)
+        bool groupMode = coop && gid > 0;
+        string groupDir = "";
+
+        if (groupMode)
         {
-            string root = Server.MapPath("~/vibeoffice/data");
-            // 主路径与平台作品目录一致：data/学年/年级/班级/课程/活动
-            string layered = Path.Combine(root, dirYear.ToString(), dirGrade.ToString(),
-                dirClass.ToString(), cid.ToString(), lxid.ToString());
-            string foundExt;
-            string foundTime;
-            if (TryFindDoc(layered, snum, app, out foundExt, out foundTime))
+            if (isStu)
             {
-                hasDoc = true;
-                curExt = foundExt;
-                mtime = foundTime;
+                groupDir = Path.Combine(root, cook.Syear.ToString(), cook.Sgrade.ToString(),
+                    cook.Sclass.ToString(), cid.ToString(), lxid.ToString());
+                string foundExt;
+                string foundTime;
+                if (TryFindDoc(groupDir, "_g" + gid, app, out foundExt, out foundTime))
+                {
+                    hasDoc = true;
+                    curExt = foundExt;
+                    mtime = foundTime;
+                }
             }
-            else if (TryFindDoc(Path.Combine(root, lid.ToString()), snum, app, out foundExt, out foundTime))
+            else
             {
-                // 兼容早期扁平结构：data/{活动编号}/{学号}.ext
-                hasDoc = true;
-                curExt = foundExt;
-                mtime = foundTime;
+                string foundExt;
+                string foundTime;
+                string foundDir;
+                if (FindGroupDoc(root, cid, lxid, gid, app, out foundExt, out foundTime, out foundDir))
+                {
+                    hasDoc = true;
+                    curExt = foundExt;
+                    mtime = foundTime;
+                    groupDir = foundDir;
+                }
+            }
+            if (groupDir.Length > 0) version = ReadMetaVersion(groupDir, gid);
+        }
+        else
+        {
+            int dirYear = cook.Syear;
+            int dirGrade = cook.Sgrade;
+            int dirClass = cook.Sclass;
+            if (viewing)
+            {
+                // 教师查看时按该学生作品记录里的学年/年级/班级定位
+                LearnSite.Model.Works wm = new LearnSite.BLL.Works().GetModelByStu(lxid, snum);
+                if (wm != null)
+                {
+                    dirYear = wm.Wyear.HasValue ? wm.Wyear.Value : 0;
+                    dirGrade = wm.Wgrade.HasValue ? wm.Wgrade.Value : 0;
+                    dirClass = wm.Wclass.HasValue ? wm.Wclass.Value : 0;
+                }
+            }
+
+            if (snum.Length > 0)
+            {
+                // 主路径与平台作品目录一致：data/学年/年级/班级/课程/活动
+                string layered = Path.Combine(root, dirYear.ToString(), dirGrade.ToString(),
+                    dirClass.ToString(), cid.ToString(), lxid.ToString());
+                string foundExt;
+                string foundTime;
+                if (TryFindDoc(layered, snum, app, out foundExt, out foundTime))
+                {
+                    hasDoc = true;
+                    curExt = foundExt;
+                    mtime = foundTime;
+                }
+                else if (TryFindDoc(Path.Combine(root, lid.ToString()), snum, app, out foundExt, out foundTime))
+                {
+                    // 兼容早期扁平结构：data/{活动编号}/{学号}.ext
+                    hasDoc = true;
+                    curExt = foundExt;
+                    mtime = foundTime;
+                }
             }
         }
 
@@ -136,7 +212,7 @@ public partial class vibeoffice_open : System.Web.UI.Page
         AppUrl = "app/" + app + "/index.html?new";
         if (isStu)
         {
-            ModeText = "学生编辑";
+            ModeText = coop ? "小组协作" : "学生编辑";
             ModeClass = "is-edit";
         }
         else
@@ -145,7 +221,7 @@ public partial class vibeoffice_open : System.Web.UI.Page
             ModeClass = "is-preview";
             if (viewing)
             {
-                ModeText = "查看学生作品";
+                ModeText = groupMode ? "查看小组作品" : "查看学生作品";
             }
         }
 
@@ -157,7 +233,10 @@ public partial class vibeoffice_open : System.Web.UI.Page
         string tplName = hasTpl ? (SafeName(title) + "." + tplExt) : "";
 
         string fileName = SafeName(title) + "." + curExt;
-        string fileUrl = "api/file.aspx?lid=" + lid + "&num=" + HttpUtility.UrlEncode(snum);
+        string fileUrl = groupMode
+            ? ("api/file.aspx?lid=" + lid + "&gid=" + gid
+                + (viewing && Request.QueryString["score"] == "1" ? "&score=1" : ""))
+            : ("api/file.aspx?lid=" + lid + "&num=" + HttpUtility.UrlEncode(snum));
         string saveUrl = "api/save.aspx?lid=" + lid;
         string returnUrl = "../student/program.aspx?lid=" + lid;
 
@@ -167,6 +246,10 @@ public partial class vibeoffice_open : System.Web.UI.Page
             + "cid:" + cid + ","
             + "app:" + JsonString(app) + ","
             + "mode:" + JsonString(isStu ? "edit" : "preview") + ","
+            + "coop:" + (coop ? "true" : "false") + ","
+            + "gid:" + gid + ","
+            + "leader:" + (leader ? "true" : "false") + ","
+            + "version:" + version + ","
             + "score:0,"
             + "snum:" + JsonString(snum) + ","
             + "hasDoc:" + (hasDoc ? "true" : "false") + ","
@@ -175,6 +258,8 @@ public partial class vibeoffice_open : System.Web.UI.Page
             + "title:" + JsonString(title) + ","
             + "help:" + JsonString(help) + ","
             + "fileUrl:" + JsonString(fileUrl) + ","
+            + "presenceUrl:" + JsonString("api/presence.aspx?lid=" + lid) + ","
+            + "assignUrl:" + JsonString("api/assign.aspx?lid=" + lid) + ","
             + "tplUrl:" + JsonString(tplUrl) + ","
             + "tplName:" + JsonString(tplName) + ","
             + "saveUrl:" + JsonString(saveUrl) + ","
@@ -216,6 +301,14 @@ public partial class vibeoffice_open : System.Web.UI.Page
         return nv[key] == null ? "" : nv[key];
     }
 
+    private static string ResolveAppFromMission(LearnSite.Model.Mission mmodel)
+    {
+        if (mmodel == null) return "";
+        string ft = (mmodel.Mfiletype == null ? "" : mmodel.Mfiletype.Trim().ToLowerInvariant());
+        if (ft == "quire" || ft == "ledger" || ft == "lectern") return ft;
+        return QueryValue(mmodel.Mexample, "app");
+    }
+
     private static string NormalizeApp(string value)
     {
         string app = (value == null ? "" : value.Trim().ToLowerInvariant());
@@ -250,6 +343,69 @@ public partial class vibeoffice_open : System.Web.UI.Page
         return true;
     }
 
+    private static bool NormalizeCoop(string value)
+    {
+        string v = (value == null ? "" : value.Trim().ToLowerInvariant());
+        return v == "1" || v == "true" || v == "yes";
+    }
+
+    /// <summary>
+    /// 教师查看小组文档：在 data/{学年}/{年级}/{班级}/{课程}/{活动}/ 下找 _g{组号}.{ext}
+    /// </summary>
+    private static bool FindGroupDoc(string root, int cid, int lxid, int gid, string app,
+        out string ext, out string mtime, out string dirFound)
+    {
+        ext = "";
+        mtime = "";
+        dirFound = "";
+        if (!Directory.Exists(root)) return false;
+
+        string[] years = Directory.GetDirectories(root);
+        foreach (string y in years)
+        {
+            if (Path.GetFileName(y).StartsWith("_")) continue;
+            foreach (string g in Directory.GetDirectories(y))
+            {
+                foreach (string c in Directory.GetDirectories(g))
+                {
+                    string dir = Path.Combine(c, cid.ToString(), lxid.ToString());
+                    string foundExt;
+                    string foundTime;
+                    if (TryFindDoc(dir, "_g" + gid, app, out foundExt, out foundTime))
+                    {
+                        ext = foundExt;
+                        mtime = foundTime;
+                        dirFound = dir;
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 读取协作版本号：_g{组号}.meta.json 里的 version
+    /// </summary>
+    private static int ReadMetaVersion(string dir, int gid)
+    {
+        if (string.IsNullOrEmpty(dir)) return 0;
+        string metaPath = Path.Combine(dir, "_g" + gid + ".meta.json");
+        if (!File.Exists(metaPath)) return 0;
+        try
+        {
+            string json = File.ReadAllText(metaPath);
+            System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(
+                json, "\"version\"\\s*:\\s*(\\d+)");
+            int v;
+            if (m.Success && int.TryParse(m.Groups[1].Value, out v) && v > 0) return v;
+        }
+        catch
+        {
+        }
+        return 0;
+    }
+
     private static string NormalizeLook(string value)
     {
         string look = (value == null ? "" : value.Trim().ToLowerInvariant());
@@ -263,11 +419,11 @@ public partial class vibeoffice_open : System.Web.UI.Page
         switch (app)
         {
             case "ledger":
-                return "电子表格 Ledger";
+                return "电子表格";
             case "lectern":
-                return "演示文稿 Lectern";
+                return "演示文稿";
             default:
-                return "文字处理 Quire";
+                return "文字处理";
         }
     }
 
@@ -296,6 +452,8 @@ public partial class vibeoffice_open : System.Web.UI.Page
         string[] files = Directory.GetFiles(dir, snum + ".*");
         foreach (string f in files)
         {
+            // 跳过 _g{组号}.v{版本}.xlsx 这类历史快照，只认文档本体
+            if (Path.GetFileName(f).Substring(snum.Length + 1).IndexOf('.') >= 0) continue;
             string e = Path.GetExtension(f).TrimStart('.').ToLowerInvariant();
             // 换了编辑器类型时，旧格式的文档不再打开，避免把 xlsx 喂给文字编辑器
             if (FamilyOfExt(e) != app) continue;
