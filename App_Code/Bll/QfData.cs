@@ -65,7 +65,35 @@ namespace LearnSite.BLL
 
         public bool ClearByQid(int Qid)
         {
-            return dal.ClearByQid(Qid);
+            bool ok = dal.ClearByQid(Qid);
+            LearnSite.Common.QfCollabStore.DeleteDraftsByQid(Qid);
+            try { LearnSite.ChatServer.QfCollabHub.Instance.ClearRoomsByQid(Qid); } catch { }
+            return ok;
+        }
+
+        /// <summary>
+        /// 小组协作批阅：按一条提交找到所属小组，整组同步 Dscore。返回受影响的成员 Dsid 列表。
+        /// </summary>
+        public List<int> UpdateGroupScoreByDid(int qid, int did, int score)
+        {
+            List<int> sids = new List<int>();
+            if (qid <= 0 || did <= 0 || !IsValidScore(score)) return sids;
+            try
+            {
+                DataTable dt = LearnSite.DBUtility.DbHelperSQL.Query(
+                    "select top 1 Dgrade,Dclass,Dgroup from QfData where Did=@did and Qid=@qid",
+                    new System.Data.SqlClient.SqlParameter("@did", did),
+                    new System.Data.SqlClient.SqlParameter("@qid", qid)).Tables[0];
+                if (dt.Rows.Count == 0) return sids;
+                int grade = 0, cls = 0, group = 0;
+                int.TryParse(dt.Rows[0]["Dgrade"].ToString(), out grade);
+                int.TryParse(dt.Rows[0]["Dclass"].ToString(), out cls);
+                int.TryParse(dt.Rows[0]["Dgroup"].ToString(), out group);
+                if (grade <= 0 || cls <= 0 || group <= 0) return sids;
+                sids = LearnSite.Common.QfCollabStore.UpdateGroupScore(qid, grade, cls, group, score);
+            }
+            catch { }
+            return sids;
         }
 
         /// <summary>

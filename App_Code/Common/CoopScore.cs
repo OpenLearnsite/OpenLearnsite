@@ -171,21 +171,38 @@ namespace LearnSite.Common
             }
         }
 
-        /// <summary>活动地址里带 coop=1 视为协作文档</summary>
+        /// <summary>
+        /// 协作文档判定：活动地址里带 coop=1 的在线 Office 协作，
+        /// 或 Markdown 写作（Mcategory=33）开启「小组协作」（Mgroup=1）。
+        /// </summary>
         private static bool IsCoopMission(int mid)
         {
             try
             {
-                object obj = LearnSite.DBUtility.DbHelperSQL.GetSingle(
-                    "select top 1 Mexample from Mission where Mid=@Mid",
-                    new SqlParameter[] { new SqlParameter("@Mid", mid) });
-                string example = obj == null || obj == DBNull.Value ? "" : obj.ToString();
-                if (string.IsNullOrEmpty(example)) return false;
-                int index = example.IndexOf('?');
-                if (index < 0 || index == example.Length - 1) return false;
-                System.Collections.Specialized.NameValueCollection nv = System.Web.HttpUtility.ParseQueryString(example.Substring(index));
-                string v = (nv["coop"] == null ? "" : nv["coop"]).Trim().ToLowerInvariant();
-                return v == "1" || v == "true" || v == "yes";
+                DataTable dt = LearnSite.DBUtility.DbHelperSQL.Query(
+                    "select top 1 Mexample, Mcategory, Mgroup from Mission where Mid=@Mid",
+                    new SqlParameter[] { new SqlParameter("@Mid", mid) }).Tables[0];
+                if (dt == null || dt.Rows.Count == 0) return false;
+                DataRow row = dt.Rows[0];
+                string example = row["Mexample"] == DBNull.Value ? "" : row["Mexample"].ToString();
+                if (!string.IsNullOrEmpty(example))
+                {
+                    int index = example.IndexOf('?');
+                    if (index >= 0 && index < example.Length - 1)
+                    {
+                        System.Collections.Specialized.NameValueCollection nv = System.Web.HttpUtility.ParseQueryString(example.Substring(index));
+                        string v = (nv["coop"] == null ? "" : nv["coop"]).Trim().ToLowerInvariant();
+                        if (v == "1" || v == "true" || v == "yes") return true;
+                    }
+                }
+                int category = row["Mcategory"] == DBNull.Value ? 0 : Convert.ToInt32(row["Mcategory"]);
+                bool mgroup = false;
+                if (row["Mgroup"] != DBNull.Value)
+                {
+                    string g = row["Mgroup"].ToString().Trim().ToLowerInvariant();
+                    mgroup = g == "1" || g == "true";
+                }
+                return category == 33 && mgroup;
             }
             catch
             {

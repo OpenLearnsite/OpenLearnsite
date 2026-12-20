@@ -8,21 +8,37 @@ using System.Web.UI;
 /// </summary>
 public partial class vibeoffice_activityadd : System.Web.UI.Page
 {
+    protected string InitialContent = "";
+
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
-        if (!IsPostBack)
+        if (Master != null)
         {
-            int mcid = GetMcid();
-            if (mcid <= 0)
-            {
-                ShowMsg("缺少学案编号，请从学案显示页的「在线Office」进入。");
-                BtnSave.Enabled = false;
-                return;
-            }
-            LinkCancel.NavigateUrl = "~/teacher/courseshow.aspx?cid=" + mcid;
-            if (string.IsNullOrEmpty(TextTitle.Text)) TextTitle.Text = "在线文档";
+            Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "新增在线 Office 活动";
         }
+        if (IsPostBack)
+        {
+            InitialContent = GetPostedContent();
+            if (InitialContent.Length > 0) TextContent.Text = InitialContent;
+            return;
+        }
+
+        int mcid = GetMcid();
+        if (mcid <= 0)
+        {
+            ShowMsg("缺少学案编号，请从学案显示页的「在线Office」进入。");
+            BtnSave.Enabled = false;
+            return;
+        }
+        LinkCancel.NavigateUrl = "~/teacher/courseshow.aspx?cid=" + mcid;
+        if (string.IsNullOrEmpty(TextTitle.Text)) TextTitle.Text = "在线文档";
+    }
+
+    protected string myCid()
+    {
+        int mcid = GetMcid();
+        return mcid > 0 ? mcid.ToString() : "";
     }
 
     protected void BtnSave_Click(object sender, EventArgs e)
@@ -43,8 +59,10 @@ public partial class vibeoffice_activityadd : System.Web.UI.Page
 
         string app = NormalizeApp(DDLApp.SelectedValue);
 
-        string content = (TextContent.Text ?? "").Trim();
-        string html = HttpUtility.HtmlEncode(content).Replace("\r\n", "\n").Replace("\n", "<br/>");
+        // 活动说明来自富文本编辑器（KindEditor / WangEditor / Vditor），由 syncContent 同步到 editorContentPayload
+        string content = GetPostedContent().Trim();
+        InitialContent = content;
+        string html = HttpUtility.HtmlEncode(content);
 
         try
         {
@@ -92,10 +110,22 @@ public partial class vibeoffice_activityadd : System.Web.UI.Page
         return 0;
     }
 
+    private string GetPostedContent()
+    {
+        string payload = Request.Form["editorContentPayload"];
+        if (!string.IsNullOrWhiteSpace(payload)) return payload;
+        string textarea = Request.Form["textareaItem"];
+        if (!string.IsNullOrEmpty(textarea)) return textarea;
+        return TextContent.Text ?? "";
+    }
+
     private void ShowMsg(string message)
     {
         LabelMsg.Visible = true;
         LabelMsg.Text = HttpUtility.HtmlEncode(message);
+        string toastMessage = HttpUtility.JavaScriptStringEncode(message);
+        string toastScript = "window.setTimeout(function(){if(window.showToast){window.showToast('" + toastMessage + "', 'error');}}, 0);";
+        ClientScript.RegisterStartupScript(GetType(), "vibeoffice-add-msg", toastScript, true);
     }
 
     private static string NormalizeApp(string value)

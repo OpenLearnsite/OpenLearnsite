@@ -42,18 +42,25 @@
         #promptNote { min-height: 30px; text-align: center; font-size: 20px; line-height: 1.5; font-weight: 600; color: #0ea5e9; margin-bottom: 6px; }
         .typing-note-label { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 13px; font-weight: 500; vertical-align: middle; }
         #promptText { min-height: 110px; padding: 14px 16px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 34px; line-height: 1.7; letter-spacing: 1px; word-break: break-word; }
-        /* 单词 / 词语题型：显示框内容居中，与上方"汉语意思 / 拼音提示"对齐；短文仍左对齐便于逐行跟读 */
+        /* 所有题型（含中文/英文短文）：显示框内容统一居中，与输入框光标位置保持一致 */
         #promptText.is-centered { text-align: center; }
         .typing-ch { color: #94a3b8; }
         .typing-ch.is-current { color: #0f172a; background: #fde68a; border-radius: 3px; }
         .typing-ch.is-right { color: #16a34a; }
         .typing-ch.is-wrong { color: #dc2626; background: #fee2e2; border-radius: 3px; }
         .typing-all-done { color: #16a34a; font-size: 20px; }
-        #typingInput { width: 100%; margin-top: 14px; padding: 12px 14px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 24px; line-height: 1.6; resize: vertical; outline: none; }
+        #typingInput { width: 100%; margin-top: 14px; padding: 12px 14px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 24px; line-height: 1.6; resize: vertical; outline: none; text-align: center; }
         #typingInput:focus { border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37, 99, 235, .12); }
         .typing-msg { min-height: 22px; margin-top: 10px; font-size: 15px; color: #64748b; }
         .typing-msg.is-error { color: #dc2626; font-weight: 600; }
         .typing-input-tip { margin-top: 6px; font-size: 14px; color: #94a3b8; }
+        /* 所有打字题型统一紧凑布局：缩小显示区/输入区高度并收紧与键盘的缝隙 */
+        #promptNote { min-height: 24px; margin-bottom: 2px; font-size: 18px; line-height: 24px; }
+        #promptText { min-height: 0; padding: 8px 12px; font-size: 30px; line-height: 1.45; }
+        #typingInput { margin-top: 8px; padding: 8px 12px; height: 54px; min-height: 54px; font-size: 22px; line-height: 1.45; overflow-y: auto; }
+        .typing-msg { margin-top: 4px; min-height: 0; }
+        .typing-msg:empty { display: none; }
+        #typingKeyPad { margin-top: 4px; }
         .typing-stats { position: sticky; top: 12px; }
         .typing-stats-list { list-style: none; margin: 0 0 14px; padding: 0; }
         .typing-stats-list li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px dashed #e2e8f0; font-size: 15px; color: #475569; }
@@ -61,7 +68,7 @@
         .typing-stats-title { font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px; }
         .typing-keypad-wrap { margin-top: 16px; overflow-x: auto; }
         /* ── 手势键盘：移植打字宝典的 vkeyboardhand 真实手势组件 ── */
-        #typingKeyPad { max-width: 860px; margin: 16px auto 0; }
+        #typingKeyPad { max-width: 860px; margin: 4px auto 0; }
         .typing-hand-head { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
         .typing-hand-title { font-size: 13px; color: #64748b; white-space: nowrap; }
         .typing-hand-label { font-size: 13px; font-weight: 700; color: #185fa5; min-height: 18px; }
@@ -139,7 +146,6 @@
                 <textarea id="typingInput" rows="2" spellcheck="false" autocomplete="off"
                     onpaste="return false;" ondragenter="return false;" ondrop="return false;"
                     oncontextmenu="return false;"></textarea>
-                <div class="typing-input-tip" id="typingInputTip">光标放入下方输入框后即可开始，禁止粘贴；打完请点右侧「完成并提交数据」。</div>
                 <div class="typing-msg" id="typingMsg"></div>
                 <div id="typingKeyPad">
                     <div class="typing-hand-head">
@@ -205,5 +211,5 @@
     <script src="<%= ResolveUrl("~/student/typeraloud/vendor/vkeyboardhand/vkeyboardhand.umd.js") %>?v=131" type="text/javascript"></script>
     <script src="../js/vkreal.js?v=136" type="text/javascript"></script>
     <script src="../js/typing-hand.js?v=20261203" type="text/javascript"></script>
-    <script src="../js/typing.js?v=20261127" type="text/javascript"></script>
+    <script src="../js/typing.js?v=20261220" type="text/javascript"></script>
 </asp:Content>

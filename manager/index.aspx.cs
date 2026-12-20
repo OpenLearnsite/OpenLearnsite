@@ -15,7 +15,9 @@ public partial class Manager_index : System.Web.UI.Page
     protected void Btnlogout_Click(object sender, EventArgs e)
     {
         if (Request.Cookies[LearnSite.Common.CookieHelp.mngCookieNname] != null)
-        { 
+        {
+            LearnSite.BLL.TeacherLoginLog loginLog = new LearnSite.BLL.TeacherLoginLog();
+            loginLog.MarkSessionLogout(Session);
             LearnSite.Common.CookieHelp.ClearManagerCookies();
             LearnSite.Common.Others.ClearClientPageCache();
         }

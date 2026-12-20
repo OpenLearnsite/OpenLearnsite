@@ -103,6 +103,12 @@ public partial class vibeoffice_open : System.Web.UI.Page
             ? (mmodel == null ? "" : QueryValue(mmodel.Mexample, "coop"))
             : coopQuery);
 
+        // 范例锁定：仅 Word 活动可用，学生只能在范例中补充纯文本
+        string lockQuery = Request.QueryString["lock"];
+        bool tplLock = NormalizeCoop(lockQuery == null || lockQuery.Trim().Length == 0
+            ? (mmodel == null ? "" : QueryValue(mmodel.Mexample, "lock"))
+            : lockQuery) && app == "quire";
+
         if (isStu && coop)
         {
             try
@@ -247,6 +253,7 @@ public partial class vibeoffice_open : System.Web.UI.Page
             + "app:" + JsonString(app) + ","
             + "mode:" + JsonString(isStu ? "edit" : "preview") + ","
             + "coop:" + (coop ? "true" : "false") + ","
+            + "tplLock:" + (tplLock ? "true" : "false") + ","
             + "gid:" + gid + ","
             + "leader:" + (leader ? "true" : "false") + ","
             + "version:" + version + ","

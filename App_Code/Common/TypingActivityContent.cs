@@ -21,12 +21,17 @@ namespace LearnSite.Common
             }
 
             List<TypingActivityItem> items = new List<TypingActivityItem>();
-            if (TypingActivityConfig.NormalizeSource(config.Source) == TypingActivityConfig.SourceBank)
+            string source = TypingActivityConfig.NormalizeSource(config.Source);
+            if (source == TypingActivityConfig.SourceBank)
             {
                 items = LoadFromBank(config);
             }
+            else if (source == TypingActivityConfig.SourceWordBank)
+            {
+                items = LoadFromWordBank(config);
+            }
 
-            if (items.Count == 0)
+            if (items.Count == 0 && source != TypingActivityConfig.SourceWordBank)
             {
                 items = TypingActivityConfig.ParseCustomText(config.Text);
             }
@@ -178,6 +183,25 @@ namespace LearnSite.Common
                 items = new List<TypingActivityItem>();
             }
 
+            return items;
+        }
+
+        /// <summary>词库跟打：按词表 ID 从 teacher/typeenglish.aspx 的英文单词读取（保留词表内顺序）</summary>
+        private static List<TypingActivityItem> LoadFromWordBank(TypingActivityConfig config)
+        {
+            List<TypingActivityItem> items = new List<TypingActivityItem>();
+            if (config == null || TypingActivityConfig.NormalizeMode(config.Mode) != TypingActivityConfig.ModeEnWord)
+            {
+                return items;
+            }
+            List<TypingBankRow> rows = TypingBankHelper.LoadEnglishWordBankWords(config.Ids);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                TypingActivityItem item = new TypingActivityItem();
+                item.Content = rows[i].Content;
+                item.Note = rows[i].Note;
+                items.Add(item);
+            }
             return items;
         }
 

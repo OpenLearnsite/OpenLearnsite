@@ -151,7 +151,20 @@
 								}
 							}
 
-							cm.replaceSelection(table);
+							// 保证表格前后与相邻段落之间有空行，避免紧贴段落导致渲染异常
+							var selStart = cm.getCursor("start");
+							var selEnd = cm.getCursor("end");
+							var prefix = "";
+							var suffix = "";
+							if (selStart.ch > 0) {
+								prefix = "\n\n";
+							} else if (selStart.line > 0) {
+								var prevLine = cm.getLine(selStart.line - 1) || "";
+								if (prevLine.replace(/\s/g, "") !== "") prefix = "\n";
+							}
+							var endLineText = cm.getLine(selEnd.line) || "";
+							if (endLineText.slice(selEnd.ch) !== "") suffix = "\n";
+							cm.replaceSelection(prefix + table + suffix);
 
                             this.hide().lockScreen(false).hideMask();
 

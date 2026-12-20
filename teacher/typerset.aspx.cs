@@ -18,7 +18,7 @@ public partial class Teacher_typerset : System.Web.UI.Page
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
         if (!IsPostBack)
         {
-            Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "中文打字设置";
+            Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "打字设置";
             Grade();
         }
     }

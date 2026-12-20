@@ -215,6 +215,11 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.47", Description = "试卷增加学生结果展示方式 xztexam.exshowmode（0=记准确率 1=计分）", Apply = UpdateGrade.UpdateTable1959 },
             new MigrationEntry { Version = "1.9.4.48", Description = "试卷逐题分值 xztexam.exquscore 与成绩表 testscore/testfull", Apply = UpdateGrade.UpdateTable1960 },
             new MigrationEntry { Version = "1.9.4.49", Description = "试卷学生端答案开关：交卷后显示答案 exshowanswer、允许回看答卷 exreview", Apply = UpdateGrade.UpdateTable1961 },
+            new MigrationEntry { Version = "1.9.4.50", Description = "新增教师账号登录日志表 TeacherLoginLog（登录时间/IP/结果/设备与退出时长）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/16-teacher-login-log.sql"); } },
+            new MigrationEntry { Version = "1.9.4.51", Description = "打字设置按教师个人生效（TypeGradeLevel 增加 TgHid）；Typer/Chinese 记录创建教师用于限制删除", Apply = () => { SqlScriptRunner.Run("sql/upgrade/17-typing-owner-levels.sql"); } },
+            new MigrationEntry { Version = "1.9.4.52", Description = "英文词库跟打结构：新增英文级别/词表/单词表与按教师+年级的英文开放设置表", Apply = () => { SqlScriptRunner.Run("sql/upgrade/18-english-wordbank.sql"); } },
+            new MigrationEntry { Version = "1.9.4.53", Description = "Room 增加组长检查开关 Rleadercheck（教师上课页开关控制学生组长检查入口与使用）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/19-room-leadercheck-switch.sql"); } },
+            new MigrationEntry { Version = "1.9.4.54", Description = "数据收集网页小组协作：QfTask 增加 Qcollab 开关，新增 QfGroupDraft 共享草稿/共享提交表", Apply = () => { SqlScriptRunner.Run("sql/upgrade/20-qf-group-collab.sql"); } },
         };
 
         // ---------------------------------------------------------------

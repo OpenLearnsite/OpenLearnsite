@@ -463,7 +463,11 @@
         &nbsp;<asp:HyperLink ID="HLCheck" runat="server" NavigateUrl="~/teacher/checkaudit.aspx" Target="_blank"
             ToolTip="查看本节提交、逐项审核、设备台账" CssClass="textcenter20" Font-Underline="False">课前检查审核</asp:HyperLink>
         &nbsp;<asp:HyperLink ID="HLLeader" runat="server" NavigateUrl="~/student/leadercheck.aspx" Target="_blank"
-            ToolTip="组长课后设备检查（需用组长账号登录）" CssClass="textcenter20" Font-Underline="False">组长检查</asp:HyperLink>
+            ToolTip="组长课后设备检查（需用组长账号登录）" CssClass="textcenter20" Font-Underline="False">组长检查页</asp:HyperLink>
+        <anthem:CheckBox ID="CheckBoxLeaderCheck" runat="server" 
+            Text="组长检查" AutoPostBack="True" 
+            oncheckedchanged="CheckBoxLeaderCheck_CheckedChanged" 
+            ToolTip="提示：选中表示学生导航中显示「组长检查」入口（仅组长可见并可填写），未选表示关闭组长检查；设置同步到本人所有任教班级。" />
         <anthem:CheckBox ID="chkTypingEnabled" runat="server" Text="打字宝典" 
             AutoPostBack="true" OnCheckedChanged="chkTypingEnabled_CheckedChanged" 
             ToolTip="提示：选中表示学生导航中显示打字宝典链接，未选表示隐藏打字宝典链接！" />

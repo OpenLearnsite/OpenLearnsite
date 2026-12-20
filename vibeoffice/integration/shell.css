@@ -76,6 +76,16 @@ html, body {
     border: 1px solid #f6c9a4;
 }
 
+.vo-tpl-lock-tip {
+    font-size: 12px;
+    color: #92400e;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    border-radius: 999px;
+    padding: 1px 9px;
+    white-space: nowrap;
+}
+
 .vo-tools {
     display: flex;
     align-items: center;

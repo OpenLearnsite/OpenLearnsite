@@ -181,33 +181,37 @@
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="4" rx="1"></rect><rect x="14" y="10" width="7" height="4" rx="1"></rect><rect x="3" y="16" width="7" height="4" rx="1"></rect><path d="M10 6h4"></path><path d="M17.5 10V8H6.5v8"></path><path d="M10 18h4"></path><path d="M18 8l1.5 2-1.5 2"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">新流程图</span><span class="course-show-tool-subtitle">代码 ⇄ 流程图</span></span>
                     </asp:LinkButton>
+                    <asp:LinkButton ID="LinkButtonKm" runat="server" OnClick="LinkButtonKm_Click" CssClass="course-show-tool course-show-tool-mind" title="在线思维导图">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"></circle><path d="M12 4v3"></path><path d="M12 17v3"></path><path d="M4 12h3"></path><path d="M17 12h3"></path><path d="M6.8 6.8l2.1 2.1"></path><path d="M15.1 15.1l2.1 2.1"></path><path d="M17.2 6.8l-2.1 2.1"></path><path d="M8.9 15.1l-2.1 2.1"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">思维导图</span><span class="course-show-tool-subtitle">脑图 / 梳理</span></span>
+                    </asp:LinkButton>
                     <asp:LinkButton ID="LinkButtonMmake" runat="server" OnClick="LinkButtonMmake_Click" CssClass="course-show-tool course-show-tool-graph" title="硬件模拟（积木生成 MicroPython）">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M7 20h10"></path><path d="M12 16v4"></path><rect x="7" y="7" width="5" height="4" rx="1"></rect><path d="M15 8h3"></path><path d="M15 11h3"></path><path d="M10 13v1"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">硬件模拟</span><span class="course-show-tool-subtitle">积木 / 仿真 / 真机</span></span>
-                    </asp:LinkButton>
-                    <asp:LinkButton ID="LinkButtonPixel" runat="server" OnClick="LinkButtonPixel_Click" CssClass="course-show-tool course-show-tool-pixel" title="在线应用">
-                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h3v3H7z"></path><path d="M11 4h3v3h-3z"></path><path d="M15 4h3v3h-3z"></path><path d="M7 8h3v3H7z"></path><path d="M11 8h3v3h-3z"></path><path d="M15 8h3v3h-3z"></path><path d="M7 12h3v3H7z"></path><path d="M11 12h3v3h-3z"></path><path d="M15 12h3v3h-3z"></path><path d="M11 16h3v3h-3z"></path></svg></span>
-                        <span class="course-show-tool-copy"><span class="course-show-tool-title">主题应用</span><span class="course-show-tool-subtitle">主题实验 / 创作</span></span>
                     </asp:LinkButton>
                     <asp:LinkButton ID="LinkButtonHtml" runat="server" OnClick="LinkButtonHtml_Click" CssClass="course-show-tool course-show-tool-html" title="单网页设计">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9l-3 3 3 3"></path><path d="M16 9l3 3-3 3"></path><path d="M14 5l-4 14"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">Html网页</span><span class="course-show-tool-subtitle">网页设计</span></span>
                     </asp:LinkButton>
-                    <asp:LinkButton ID="LinkButtonKm" runat="server" OnClick="LinkButtonKm_Click" CssClass="course-show-tool course-show-tool-mind" title="在线思维导图">
-                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"></circle><path d="M12 4v3"></path><path d="M12 17v3"></path><path d="M4 12h3"></path><path d="M17 12h3"></path><path d="M6.8 6.8l2.1 2.1"></path><path d="M15.1 15.1l2.1 2.1"></path><path d="M17.2 6.8l-2.1 2.1"></path><path d="M8.9 15.1l-2.1 2.1"></path></svg></span>
-                        <span class="course-show-tool-copy"><span class="course-show-tool-title">思维导图</span><span class="course-show-tool-subtitle">脑图 / 梳理</span></span>
+                    <asp:LinkButton ID="LinkButtonMarkdown" runat="server" OnClick="LinkButtonMarkdown_Click" CssClass="course-show-tool course-show-tool-markdown" title="Markdown写作">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M7 15V9l3 3 3-3v6"></path><path d="M17 9v6"></path><path d="M15 13l2 2 2-2"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">Markdown写作</span><span class="course-show-tool-subtitle">文档 / 记录</span></span>
                     </asp:LinkButton>
-                    <asp:LinkButton ID="LinkButtonExcel" runat="server" OnClick="LinkButtonExcel_Click" CssClass="course-show-tool course-show-tool-sheet" title="在线表格">
+                    <asp:LinkButton ID="LinkBtnVibeOffice" runat="server" OnClick="LinkBtnVibeOffice_Click" CssClass="course-show-tool course-show-tool-sheet" title="在线Office（文字 / 表格 / 演示）">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path><path d="M9 11h6"></path><path d="M9 14h6"></path><path d="M9 17h4"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">在线Office</span><span class="course-show-tool-subtitle">文档 / 表格 / 演示</span></span>
+                    </asp:LinkButton>
+                    <asp:LinkButton ID="LinkButtonPixel" runat="server" OnClick="LinkButtonPixel_Click" CssClass="course-show-tool course-show-tool-pixel" title="在线应用">
+                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h3v3H7z"></path><path d="M11 4h3v3h-3z"></path><path d="M15 4h3v3h-3z"></path><path d="M7 8h3v3H7z"></path><path d="M11 8h3v3h-3z"></path><path d="M15 8h3v3h-3z"></path><path d="M7 12h3v3H7z"></path><path d="M11 12h3v3h-3z"></path><path d="M15 12h3v3h-3z"></path><path d="M11 16h3v3h-3z"></path></svg></span>
+                        <span class="course-show-tool-copy"><span class="course-show-tool-title">主题应用</span><span class="course-show-tool-subtitle">主题实验 / 创作</span></span>
+                    </asp:LinkButton>
+                    <asp:LinkButton ID="LinkButtonExcel" runat="server" OnClick="LinkButtonExcel_Click" CssClass="course-show-tool course-show-tool-sheet" title="在线表格" Visible="false">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M9 4v16"></path><path d="M15 4v16"></path><path d="M4 9h16"></path><path d="M4 15h16"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">在线表格</span><span class="course-show-tool-subtitle">数据 / 表格</span></span>
                     </asp:LinkButton>
                     <asp:LinkButton ID="LinkButtonware" runat="server" OnClick="LinkButtonware_Click" CssClass="course-show-tool course-show-tool-ware" title="嵌入网页小课件">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 9h10"></path><path d="M7 13h6"></path></svg></span>
                         <span class="course-show-tool-copy"><span class="course-show-tool-title">网页课件</span><span class="course-show-tool-subtitle">嵌入课件</span></span>
-                    </asp:LinkButton>
-                    <asp:LinkButton ID="LinkBtnVibeOffice" runat="server" OnClick="LinkBtnVibeOffice_Click" CssClass="course-show-tool course-show-tool-sheet" title="在线Office（文字 / 表格 / 演示）">
-                        <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path><path d="M9 11h6"></path><path d="M9 14h6"></path><path d="M9 17h4"></path></svg></span>
-                        <span class="course-show-tool-copy"><span class="course-show-tool-title">在线Office</span><span class="course-show-tool-subtitle">文档 / 表格 / 演示</span></span>
                     </asp:LinkButton>
                     <asp:LinkButton ID="LinkBtnWholeGauge" runat="server" OnClick="LinkBtnWholeGauge_Click" CssClass="course-show-tool course-show-tool-gauge" title="整课评价">
                         <span class="course-show-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 3v3"></path><path d="M16 3v3"></path><path d="M8 11l2.2 2.2L16 8"></path><path d="M8 17h8"></path></svg></span>

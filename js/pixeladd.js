@@ -55,6 +55,12 @@ KindEditor.ready(function (K) {
             this.loadPlugin('autoheight');
             editorModal.config.kindEditor = this;
             initializePixelAddKindEditorToolbarHooks(this);
+            // KindEditor 初始化时会绑定表单提交同步；在其之后注册一次同步，避免隐藏的 KindEditor 覆盖 Vditor/WangEditor 的内容
+            var form = document.querySelector('form');
+            if (form && !form.__pixelAddSubmitSyncBound) {
+                form.__pixelAddSubmitSyncBound = true;
+                form.addEventListener('submit', function () { syncContent(); });
+            }
             window.setTimeout(autoSelectInitialEditor, 0);
         }
     });
@@ -99,6 +105,13 @@ KindEditor.ready(function (K) {
                          var selector = document.getElementById('editorSelector');
                          var field = document.getElementsByName('textareaItem')[0];
                          if (!selector || !field) return;
+                         // Markdown 专属页面可指定默认编辑器（例如 vditor），普通自定义活动不设置该配置
+                         var defaultEditor = (window.__pixeladdConfig && window.__pixeladdConfig.defaultEditor) || '';
+                         if (defaultEditor) {
+                             selector.value = defaultEditor;
+                             switchEditor(defaultEditor);
+                             return;
+                         }
                          if (isLikelyMarkdown(field.value)) {
                              selector.value = 'vditor';
                              switchEditor('vditor');

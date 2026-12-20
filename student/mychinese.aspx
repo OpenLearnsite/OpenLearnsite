@@ -118,7 +118,7 @@
 
     /* ===== 键盘：裸行，不要边框分块 ===== */
     .ui-kb-block { margin-top:6px; }
-    .ui-vk-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 8px; }
+    .ui-vk-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:10px 0 0; }
     .ui-vk-head b { font-size:13px; color:#0f172a; }
     .ui-vk { border:0 !important; background:transparent !important; padding:0 !important; overflow:hidden; }
     #vkContainer { width:100%; }
@@ -144,19 +144,32 @@
 
   <!-- ============ 视图 1：练习台 ============ -->
   <div class="tro-view active" data-view="practice">
-      <div class="ui-stats">
-          <div class="ui-stat acc"><span>✓ 正确（词）</span><b id="tbRightStat">0</b></div>
-          <div class="ui-stat spd"><span>⚡ 速度</span><b id="tbSpeedStat">0</b></div>
-          <div class="ui-stat py"><span>🔤 拼音提示</span><b id="tbPyStat">—</b></div>
-          <div class="ui-stat tmr"><span>🍎 累计苹果</span><b id="tbAppleStat">0</b></div>
-      </div>
-
       <div class="tro-card">
           <div class="ui-pick">
               <label for="NidPicker">选择词库</label>
               <select id="NidPicker"><asp:Literal ID="LiteralNidOptions" runat="server"></asp:Literal></select>
               <button type="button" class="ui-btn-pause" id="BtnPause">⏸ 暂停</button>
               <span class="tt" id="tbWordStat">—</span>
+          </div>
+
+          <!-- Chinese.js 依赖的成绩元素：DOM 全部保留，收进折叠避免默认大块空白 -->
+          <details class="tro-more" style="margin:0 0 12px;border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px">
+              <summary style="cursor:pointer;font-size:13px;color:#475569;font-weight:600">本次成绩 · 苹果</summary>
+              <div class="tro-score" style="margin-top:10px;margin-bottom:0">
+                  <div id="oldspd" class="letter"></div>
+                  <div id="oldspd_apple" class="letter text-yellow-400" style="margin-top:10px;"></div>
+                  <div id="apples" class="applecss bg-white border border-slate-200 rounded-xl p-3 w-full min-h-[80px] flex flex-wrap gap-2 justify-center items-center"></div>
+                  <div id="totalapples" class="text-sm font-bold text-green-600 h-5 mt-2"></div>
+                  <div id="msg" class="text-sm font-bold text-red-500 h-5 mt-3"></div>
+                  <div id="debug" class="text-xs text-slate-400 mt-4 break-all"></div>
+              </div>
+          </details>
+
+          <div class="ui-stats">
+              <div class="ui-stat acc"><span>✓ 正确（词）</span><b id="tbRightStat">0</b></div>
+              <div class="ui-stat spd"><span>⚡ 速度</span><b id="tbSpeedStat">0</b></div>
+              <div class="ui-stat py"><span>🔤 拼音提示</span><b id="tbPyStat">—</b></div>
+              <div class="ui-stat tmr"><span>🍎 累计苹果</span><b id="tbAppleStat">0</b></div>
           </div>
           <asp:Label ID="Lbnid" runat="server" Text="0" CssClass="unsee"></asp:Label>
 
@@ -176,30 +189,9 @@
               <!-- 输入镜像层：与输入框完全重叠（对=绿 / 错=红 / 拼音中=灰），文字透明只显示光标；0.2s 切词逻辑保留 -->
               <div id="InputMirror" class="ui-mirror"></div>
           </div>
-          <div class="ui-hint">切换到中文输入法，按拼音提示打字；对=绿、<span class="no">错=红</span>，输对后 <b>0.2 秒</b> 再切下一个词。</div>
-
-          <!-- Chinese.js 依赖的成绩元素：DOM 全部保留，收进折叠避免默认大块空白 -->
-          <details class="tro-more" style="margin-top:14px;border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px">
-              <summary style="cursor:pointer;font-size:13px;color:#475569;font-weight:600">本次成绩 · 苹果</summary>
-              <div class="tro-score" style="margin-top:10px;margin-bottom:0">
-                  <div id="oldspd" class="letter"></div>
-                  <div id="oldspd_apple" class="letter text-yellow-400" style="margin-top:10px;"></div>
-                  <div id="apples" class="applecss bg-white border border-slate-200 rounded-xl p-3 w-full min-h-[80px] flex flex-wrap gap-2 justify-center items-center"></div>
-                  <div id="totalapples" class="text-sm font-bold text-green-600 h-5 mt-2"></div>
-                  <div id="msg" class="text-sm font-bold text-red-500 h-5 mt-3"></div>
-                  <div id="debug" class="text-xs text-slate-400 mt-4 break-all"></div>
-              </div>
-          </details>
       </div>
 
       <div class="ui-kb-block">
-          <div class="ui-vk-head">
-              <b>🖐 键盘显示</b>
-              <span class="tro-seg" id="KbSeg">
-                  <button type="button" class="active" data-kb="vk">🖐 手势键盘</button>
-                  <button type="button" data-kb="classic">⌨️ 经典键盘</button>
-              </span>
-          </div>
           <div id="KbPaneVk">
               <div class="ui-vk"><div id="vkContainer"></div></div>
               <div class="ui-vk-tip">按下哪个键就亮哪个键，伸出的手指 = 当前按下的那根手指；松开即复位。<b>不提前预告</b>下一个该打的键（入门页才有引导）。</div>
@@ -243,6 +235,13 @@
 	<div class="alt keyText">Alt</div><div class="space keyText" id="keyKG"></div>
 	<div class="alt keyText">Alt</div><div class="keymic keyText"></div><div class="ctrl keyText">Ctrl</div>
               </div>
+          </div>
+          <div class="ui-vk-head">
+              <b>🖐 键盘显示</b>
+              <span class="tro-seg" id="KbSeg">
+                  <button type="button" class="active" data-kb="vk">🖐 手势键盘</button>
+                  <button type="button" data-kb="classic">⌨️ 经典键盘</button>
+              </span>
           </div>
       </div>
   </div>
@@ -300,7 +299,7 @@
     <div id="TcToast" class="tc-toast"></div>
 
     <script src="../js/pydic.js" type="text/javascript"></script>
-    <script src="../js/Chinese.js?v=20261119" type="text/javascript"></script>
+    <script src="../js/Chinese.js?v=20261219" type="text/javascript"></script>
     <script src="<%= ResolveUrl("~/student/typeraloud/vendor/vkeyboardhand/vkeyboardhand.umd.js") %>?v=131" type="text/javascript"></script>
     <script src="../js/vkreal.js?v=136" type="text/javascript"></script>
     <asp:Literal ID="LiteralTcBoot" runat="server"></asp:Literal>

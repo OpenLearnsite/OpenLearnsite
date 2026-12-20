@@ -10,17 +10,17 @@ using Newtonsoft.Json.Linq;
 
 /// <summary>
 /// 中文打字文章「级-课程」教师端接口（与 typeraloudapi 同一套前端模式）。
-///   GET  ?action=course      级定义 + 全部课程
+///   GET  ?action=course      级定义 + 全部课程（含当前教师是否可删除）
 ///   POST ?action=coursesave  批量保存（JSON: {items:[...]}，items[].tid 为 0 表示新增）
-///   POST ?action=coursedel   删除后台新增的课（level + lesson）
 ///   POST ?action=leveladd    新增级别（标题必填，级别号自动排最后）
-///   POST ?action=leveldel    删除自定义级别（连同里面的课）
+///   POST ?action=leveldel    删除自定义级别（仅当级别内没有内置课或其他教师的课时）
+/// 新增的课所有教师共用，但删除仅允许创建教师本人操作。
 /// 身份只认教师 Cookie。
 /// </summary>
 public class typercourse : IHttpHandler
 {
     private const int MAX_LEVEL = 30;
-    private const int MAX_LESSON = 99;
+    private const int MAX_LESSON = 999;
     private const int MAX_CHARS = 200;   // 一课正文上限：文章太长要拆成多课
 
     public void ProcessRequest(HttpContext context)
@@ -35,13 +35,14 @@ public class typercourse : IHttpHandler
         if (tcook.Hid <= 0) { Write(context, "{\"ok\":false,\"msg\":\"not login\"}"); return; }
 
         string action = (context.Request["action"] == null ? "" : context.Request["action"]).Trim().ToLower();
+        int hid = tcook.Hid;
         try
         {
-            if (action == "course") Course(context);
-            else if (action == "coursesave") CourseSave(context);
-            else if (action == "coursedel") CourseDel(context);
+            if (action == "course") Course(context, hid);
+            else if (action == "coursesave") CourseSave(context, hid);
+            else if (action == "coursedel") CourseDel(context, hid);
             else if (action == "leveladd") LevelAdd(context);
-            else if (action == "leveldel") LevelDel(context);
+            else if (action == "leveldel") LevelDel(context, hid);
             else Write(context, "{\"ok\":false,\"msg\":\"unknown action\"}");
         }
         catch (Exception ex)
@@ -50,7 +51,7 @@ public class typercourse : IHttpHandler
         }
     }
 
-    private void Course(HttpContext context)
+    private void Course(HttpContext context, int hid)
     {
         JArray levels = new JArray();
         DataTable dtLv = Q("select Tllevel,Tltitle,Tlcustom from TypeTyperLevel order by Tllevel");
@@ -64,9 +65,11 @@ public class typercourse : IHttpHandler
         }
 
         JArray arr = new JArray();
-        DataTable dt = Q("select Tid,Tlevel,Tlesson,Ttitle,cast(Tcontent as nvarchar(max)) Tcontent,Tstatus,Tcustom from Typer where Tlevel is not null order by Tlevel,Tlesson");
+        DataTable dt = Q("select Tid,Tlevel,Tlesson,Ttitle,cast(Tcontent as nvarchar(max)) Tcontent,Tstatus,Tcustom,Towner from Typer where Tlevel is not null order by Tlevel,Tlesson");
         foreach (DataRow row in dt.Rows)
         {
+            int custom = ToInt(row["Tcustom"]);
+            int owner = ToInt(row["Towner"]);
             JObject o = new JObject();
             o["tid"] = ToInt(row["Tid"]);
             o["level"] = ToInt(row["Tlevel"]);
@@ -74,7 +77,8 @@ public class typercourse : IHttpHandler
             o["title"] = ToStr(row["Ttitle"]);
             o["content"] = ToStr(row["Tcontent"]);
             o["status"] = ToInt(row["Tstatus"]);
-            o["custom"] = ToInt(row["Tcustom"]);
+            o["custom"] = custom;
+            o["canDel"] = (custom == 1 && owner == hid);
             arr.Add(o);
         }
 
@@ -85,7 +89,7 @@ public class typercourse : IHttpHandler
         Write(context, res.ToString(Formatting.None));
     }
 
-    private void CourseSave(HttpContext context)
+    private void CourseSave(HttpContext context, int hid)
     {
         if (!RequirePost(context)) return;
         string body = ReadBody(context);
@@ -126,18 +130,18 @@ public class typercourse : IHttpHandler
             int rows;
             if (tid > 0)
             {
-                // 已有课：正文传 null 表示沿用库里的（只改启用状态时不重复写正文）
+                // 已有课：正文传 null 表示沿用库里的（只改启用状态时不重复写正文）；不修改 Tcustom/Towner
                 rows = LearnSite.DBUtility.DbHelperSQL.ExecuteSql(
-                    "update Typer set Tlevel=@lv,Tlesson=@ls,Ttitle=isnull(@ti,Ttitle),Tcontent=isnull(@ct,Tcontent),Tstatus=@st,Tcustom=@cu where Tid=@tid",
+                    "update Typer set Tlevel=@lv,Tlesson=@ls,Ttitle=isnull(@ti,Ttitle),Tcontent=isnull(@ct,Tcontent),Tstatus=@st where Tid=@tid",
                     P("@lv", level), P("@ls", lesson), P("@ti", title), P("@ct", content),
-                    P("@st", status), P("@cu", custom == 1 ? 1 : 0), P("@tid", tid));
+                    P("@st", status), P("@tid", tid));
             }
             else
             {
                 if (string.IsNullOrEmpty(content)) { err.Append("新增课必须有正文;"); continue; }
                 rows = LearnSite.DBUtility.DbHelperSQL.ExecuteSql(
-                    "insert into Typer(Ttype,Tuse,Ttitle,Tcontent,Tlevel,Tlesson,Tstatus,Tcustom) values(11,1,@ti,@ct,@lv,@ls,@st,1)",
-                    P("@ti", title), P("@ct", content), P("@lv", level), P("@ls", lesson), P("@st", status));
+                    "insert into Typer(Ttype,Tuse,Ttitle,Tcontent,Tlevel,Tlesson,Tstatus,Tcustom,Towner) values(11,1,@ti,@ct,@lv,@ls,@st,1,@hid)",
+                    P("@ti", title), P("@ct", content), P("@lv", level), P("@ls", lesson), P("@st", status), P("@hid", hid));
             }
             if (rows > 0) ok++;
             else err.Append("第 " + level + "-" + lesson + " 课未写入;");
@@ -151,15 +155,24 @@ public class typercourse : IHttpHandler
         Write(context, res.ToString(Formatting.None));
     }
 
-    private void CourseDel(HttpContext context)
+    private void CourseDel(HttpContext context, int hid)
     {
         if (!RequirePost(context)) return;
         JObject obj = JObject.Parse(ReadBody(context));
-        int level = obj.Value<int>("level");
-        int lesson = obj.Value<int>("lesson");
+        int tid = obj.Value<int>("tid");
+        if (tid <= 0)
+        {
+            int level = obj.Value<int>("level");
+            int lesson = obj.Value<int>("lesson");
+            DataTable dt = Q("select top 1 Tid from Typer where Tlevel=@lv and Tlesson=@ls and Tcustom=1 and Towner=@hid",
+                P("@lv", level), P("@ls", lesson), P("@hid", hid));
+            if (dt.Rows.Count > 0) tid = ToInt(dt.Rows[0]["Tid"]);
+        }
+        if (tid <= 0) { Write(context, "{\"ok\":false,\"msg\":\"只能删除自己添加的课\"}"); return; }
         int n = LearnSite.DBUtility.DbHelperSQL.ExecuteSql(
-            "delete from Typer where Tlevel=@lv and Tlesson=@ls and Tcustom=1", P("@lv", level), P("@ls", lesson));
-        Write(context, "{\"ok\":" + (n > 0 ? "true" : "false") + "}");
+            "delete from Typer where Tid=@tid and Tcustom=1 and Towner=@hid", P("@tid", tid), P("@hid", hid));
+        if (n > 0) Write(context, "{\"ok\":true}");
+        else Write(context, "{\"ok\":false,\"msg\":\"只能删除自己添加的课\"}");
     }
 
     private void LevelAdd(HttpContext context)
@@ -182,14 +195,21 @@ public class typercourse : IHttpHandler
         Write(context, "{\"ok\":true,\"level\":" + level + "}");
     }
 
-    private void LevelDel(HttpContext context)
+    private void LevelDel(HttpContext context, int hid)
     {
         if (!RequirePost(context)) return;
         JObject obj = JObject.Parse(ReadBody(context));
         int level = obj.Value<int>("level");
         if (level <= 0) { Write(context, "{\"ok\":false,\"msg\":\"bad level\"}"); return; }
-        LearnSite.DBUtility.DbHelperSQL.ExecuteSql("delete from Typer where Tlevel=@lv", P("@lv", level));
-        int n = LearnSite.DBUtility.DbHelperSQL.ExecuteSql("delete from TypeTyperLevel where Tllevel=@lv", P("@lv", level));
+        DataTable dtLv = Q("select Tlcustom from TypeTyperLevel where Tllevel=@lv", P("@lv", level));
+        if (dtLv.Rows.Count == 0) { Write(context, "{\"ok\":false,\"msg\":\"级别不存在\"}"); return; }
+        if (ToInt(dtLv.Rows[0]["Tlcustom"]) != 1) { Write(context, "{\"ok\":false,\"msg\":\"内置级别不能删除\"}"); return; }
+        int others = ToInt(Q("select count(1) from Typer where Tlevel=@lv and (Tcustom=0 or isnull(Towner,0)<>@hid)",
+            P("@lv", level), P("@hid", hid)).Rows[0][0]);
+        if (others > 0) { Write(context, "{\"ok\":false,\"msg\":\"该级别内还有内置课或其他教师添加的课，不能删除\"}"); return; }
+        LearnSite.DBUtility.DbHelperSQL.ExecuteSql("delete from Typer where Tlevel=@lv and Tcustom=1 and Towner=@hid",
+            P("@lv", level), P("@hid", hid));
+        int n = LearnSite.DBUtility.DbHelperSQL.ExecuteSql("delete from TypeTyperLevel where Tllevel=@lv and Tlcustom=1", P("@lv", level));
         Write(context, "{\"ok\":" + (n > 0 ? "true" : "false") + "}");
     }
 

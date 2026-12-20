@@ -667,6 +667,15 @@ public partial class Teacher_courseshow : System.Web.UI.Page
         }
 
     }
+    protected void LinkButtonMarkdown_Click(object sender, EventArgs e)
+    {
+        if (Request.QueryString["cid"] != null)
+        {
+            string Vcid = Request.QueryString["cid"].ToString();
+            string url = "~/teacher/markdownadd.aspx?mcid=" + Vcid;
+            Response.Redirect(url, true);
+        }
+    }
     protected void LinkButtonKm_Click(object sender, EventArgs e)
     {
         if (Request.QueryString["cid"] != null)
@@ -906,6 +915,9 @@ public partial class Teacher_courseshow : System.Web.UI.Page
                 break;
             case "12"://网页
                 url = "htmledit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
+                break;
+            case "33"://Markdown写作
+                url = "markdownedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;
                 break;
             case "15"://思维导图
                 url = "kitymindedit.aspx?mcid=" + Cid + "&mid=" + lxid + "&lid=" + lid;

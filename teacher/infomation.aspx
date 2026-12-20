@@ -98,6 +98,68 @@
     .info-btn:hover { transform: translateY(-1px); }
 
     .info-msg { font-size: 14px; font-weight: 700; color: #334155; margin-top: 8px; }
+
+    .info-card__sub { margin: 4px 0 0; font-size: 13px; color: #64748b; }
+    .info-log-scroll {
+        overflow-x: auto;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+    }
+    .info-log-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+    .info-log-table th {
+        text-align: left;
+        padding: 10px 12px;
+        background: #f1f5f9;
+        color: #475569;
+        font-weight: 700;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .info-log-table td {
+        padding: 10px 12px;
+        color: #1e293b;
+        border-bottom: 1px solid #eef2f7;
+        vertical-align: middle;
+    }
+    .info-log-table tbody tr:last-child td { border-bottom: 0; }
+    .info-log-table tbody tr:hover td { background: #f8fbff; }
+    .info-log-row--current td { background: #eff6ff; }
+    .info-log-current-tag {
+        margin-left: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1d4ed8;
+    }
+    .info-log-current-tag:empty { display: none; }
+    .info-log-result {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .info-log-result--success { background: #dcfce7; color: #15803d; }
+    .info-log-result--fail { background: #fee2e2; color: #b91c1c; }
+    .info-log-fail {
+        display: block;
+        margin-top: 4px;
+        font-size: 12px;
+        color: #b91c1c;
+        white-space: normal;
+    }
+    .info-log-fail:empty { display: none; }
+    .info-log-device { white-space: normal; min-width: 160px; }
+    .info-log-empty {
+        padding: 26px 12px;
+        text-align: center;
+        color: #64748b;
+        font-size: 14px;
+    }
 </style>
 
 <div class="info-wrap">
@@ -129,6 +191,57 @@
     <div class="info-meta">
         <span class="info-meta__label">当前学期</span>
         <span class="info-meta__value"><asp:Label ID="Labelterm" runat="server"></asp:Label></span>
+    </div>
+
+    <div class="info-card">
+        <div class="info-card__head">
+            <h2 class="info-card__title">账号登录日志</h2>
+            <p class="info-card__sub">仅显示本人最近 20 条登录记录</p>
+        </div>
+        <div class="info-card__body">
+            <asp:Panel ID="PnlNoLogs" runat="server" Visible="false">
+                <div class="info-log-empty"><asp:Label ID="LblNoLogs" runat="server" Text="暂无登录日志"></asp:Label></div>
+            </asp:Panel>
+            <asp:Panel ID="PnlLogTable" runat="server">
+                <div class="info-log-scroll">
+                    <asp:Repeater ID="RptLoginLogs" runat="server">
+                        <HeaderTemplate>
+                            <table class="info-log-table">
+                                <thead>
+                                    <tr>
+                                        <th>日期</th>
+                                        <th>时间</th>
+                                        <th>IP 地址</th>
+                                        <th>登录结果</th>
+                                        <th>设备/浏览器</th>
+                                        <th>退出时间</th>
+                                        <th>时长</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                        </HeaderTemplate>
+                        <ItemTemplate>
+                            <tr class='<%# Eval("RowCssClass") %>'>
+                                <td><%#: Eval("LoginDateText") %><span class="info-log-current-tag"><%#: Eval("CurrentTag") %></span></td>
+                                <td><%#: Eval("LoginTimeText") %></td>
+                                <td><%#: Eval("LoginIpText") %></td>
+                                <td>
+                                    <span class='<%# Eval("ResultCssClass") %>'><%#: Eval("ResultText") %></span>
+                                    <span class="info-log-fail"><%#: Eval("FailReasonText") %></span>
+                                </td>
+                                <td class="info-log-device"><%#: Eval("DeviceInfo") %></td>
+                                <td><%#: Eval("LogoutTimeText") %></td>
+                                <td><%#: Eval("DurationText") %></td>
+                            </tr>
+                        </ItemTemplate>
+                        <FooterTemplate>
+                                </tbody>
+                            </table>
+                        </FooterTemplate>
+                    </asp:Repeater>
+                </div>
+            </asp:Panel>
+        </div>
     </div>
 
     <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">

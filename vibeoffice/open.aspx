@@ -21,6 +21,7 @@
                 <span class="vo-name">在线 Office</span>
                 <span class="vo-tag"><%= AppLabel %></span>
                 <span class="vo-mode <%= ModeClass %>"><%= ModeText %></span>
+                <span id="voTplLockTip" class="vo-tpl-lock-tip" hidden>范例锁定：仅可补充文本</span>
             </div>
             <div class="vo-tools">
                 <button type="button" id="voSave" class="vo-btn vo-btn-primary">保存</button>
@@ -103,6 +104,7 @@
     </script>
     <script type="text/javascript" src="integration/shell.js"></script>
     <script type="text/javascript" src="integration/collab.js"></script>
+    <script type="text/javascript" src="integration/word-lock.js"></script>
 <% } else { %>
     <div class="vo-hint">
         <h1>在线 Office 活动</h1>

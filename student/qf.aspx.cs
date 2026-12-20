@@ -49,6 +49,9 @@ public partial class Student_qf : System.Web.UI.Page
     /// <summary>已被老师批阅（打过数据分）时收集页上的提示文案</summary>
     private const string GradedMessage = "此文件已被老师批阅，无法重新提交。";
 
+    /// <summary>当前收集表（供注入脚本判断小组协作开关）</summary>
+    private LearnSite.Model.QfTask currentTask = null;
+
     /// <summary>
     /// 已批阅时在收集页底部压一条细提示（可关闭，关闭后本会话不再出现）。
     /// 收集页模板千差万别，用固定定位最稳妥；放底部是为了不遮挡模板自己的顶部导航与标题。
@@ -92,6 +95,7 @@ public partial class Student_qf : System.Web.UI.Page
         if (qid > 0)
         {
             LearnSite.Model.QfTask qfTask = new LearnSite.BLL.QfTask().GetModel(qid);
+            currentTask = qfTask;
             if (qfTask != null)
                 qcid = qfTask.Qcid;
         }
@@ -138,12 +142,17 @@ public partial class Student_qf : System.Web.UI.Page
         string me = "null";
         int previewSid = 0;
         int studentSid = 0;
+        int collabGroup = 0;
+        bool collabOn = false;
         bool graded = false;
 
         if (isStudent)
         {
             LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
             studentSid = cook.Sid;
+            collabOn = currentTask != null && currentTask.Qcollab == 1;
+            if (collabOn)
+                collabGroup = cook.Sgroup;
             me = JsonConvert.SerializeObject(new
             {
                 sid = cook.Sid,
@@ -155,8 +164,16 @@ public partial class Student_qf : System.Web.UI.Page
             });
 
             // 老师已批阅（Dscore>=0）时锁定：页面顶提示，前端与服务端都不再接受提交
-            LearnSite.Model.QfData mine = new LearnSite.BLL.QfData().GetModelByQidSid(qid, cook.Sid);
-            graded = mine != null && mine.Dscore >= 0;
+            // 小组协作时按整组判断（任一成员被打分即整组锁定）
+            if (collabOn && cook.Sgroup > 0)
+            {
+                graded = LearnSite.Common.QfCollabStore.IsGroupGraded(qid, cook.Sgrade, cook.Sclass, cook.Sgroup);
+            }
+            else
+            {
+                LearnSite.Model.QfData mine = new LearnSite.BLL.QfData().GetModelByQidSid(qid, cook.Sid);
+                graded = mine != null && mine.Dscore >= 0;
+            }
         }
         else
         {
@@ -208,10 +225,21 @@ public partial class Student_qf : System.Web.UI.Page
         sb.Append(graded ? "true" : "false");
         sb.Append(";window.QF_GRADED_MSG=");
         sb.Append(JsonConvert.SerializeObject(GradedMessage));
+        sb.Append(";window.QF_COLLAB=");
+        sb.Append(collabOn ? "true" : "false");
+        sb.Append(";window.QF_COLLAB_GROUP=");
+        sb.Append(collabGroup);
         sb.Append(";");
         if (graded)
             sb.Append(GradedTipScript);
         sb.Append("</script>");
+        // 小组协作层：开启小组协作时加载（未分组学生由脚本内部回退个人模式）
+        if (collabOn)
+        {
+            sb.Append("<script src=\"");
+            sb.Append(HttpUtility.HtmlAttributeEncode(ResolveUrl("~/js/qf-collab.js")));
+            sb.Append("\"></script>");
+        }
         return sb.ToString();
     }
 

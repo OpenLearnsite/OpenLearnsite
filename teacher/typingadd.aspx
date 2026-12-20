@@ -66,6 +66,7 @@
                         <asp:DropDownList ID="DDLSource" runat="server" AutoPostBack="True" CssClass="content-add-select"
                             onselectedindexchanged="DDLSource_SelectedIndexChanged">
                             <asp:ListItem Value="bank">从题库挑选</asp:ListItem>
+                            <asp:ListItem Value="wordbank">词库跟打</asp:ListItem>
                             <asp:ListItem Value="custom">本课自拟</asp:ListItem>
                         </asp:DropDownList>
                     </div>
@@ -126,6 +127,21 @@
                     </div>
                 </asp:Panel>
 
+                <asp:Panel ID="PanelWordBank" runat="server" Visible="False">
+                    <div class="typing-add-bank">
+                        <div class="typing-add-bank-toolbar">
+                            <div class="typing-add-inline">
+                                <label class="content-add-label" for="<%= DDLWordBank.ClientID %>">选择英文词表</label>
+                                <asp:DropDownList ID="DDLWordBank" runat="server" AutoPostBack="True" CssClass="content-add-select"
+                                    onselectedindexchanged="DDLWordBank_SelectedIndexChanged"></asp:DropDownList>
+                            </div>
+                            <a href="typeenglish.aspx" target="_blank" class="content-add-secondary" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">管理英文单词</a>
+                        </div>
+                        <p class="typing-add-note">词库跟打：直接选用 teacher/typeenglish.aspx「英文单词」里的词表，学生按词表顺序逐个跟打单词（带汉语意思）。如果想让学生自行按级别随机练习，请用 student/myfinger.aspx 的「词库跟打」模式。</p>
+                        <asp:Label ID="LabelWordBankInfo" runat="server" CssClass="typing-add-note"></asp:Label>
+                    </div>
+                </asp:Panel>
+
                 <asp:Panel ID="PanelCustom" runat="server" Visible="False">
                     <div class="typing-add-custom">
                         <label class="content-add-label" for="<%= TextCustom.ClientID %>">自拟内容</label>
@@ -164,8 +180,8 @@
             </section>
 
             <section class="content-add-editor typing-add-editor">
-                <h2 class="content-add-section-title">活动说明</h2>
-                <p class="content-add-section-desc">学生进入打字页后可以点“学案说明”查看，建议写清指法要求与选字方法。</p>
+                <h2 class="content-add-section-title">活动说明（选填）</h2>
+                <p class="content-add-section-desc">学生进入打字页后可以点“学案说明”查看，建议写清指法要求与选字方法；留空也可以正常添加活动。</p>
                 <div class="typing-add-editor-picker">
                     <label class="content-add-label" for="editorSelector">编辑器</label>
                     <select id="editorSelector" onchange="switchEditor(this.value)" class="content-add-select">

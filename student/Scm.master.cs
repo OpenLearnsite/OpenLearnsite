@@ -140,6 +140,8 @@ public partial class Student_Scm : System.Web.UI.MasterPage
     private void AddLeaderEntryIfNeeded()
     {
         if (cook.Sid <= 0) { return; }
+        // 只有当教师在 teacher/start.aspx 上课页面开启「组长检查」开关后，学生导航才显示该入口
+        if (!LearnSite.Common.RoomSwitch.LeaderCheck(cook.Sgrade, cook.Sclass)) { return; }
         try
         {
             DataTable t = LearnSite.DBUtility.DbHelperSQL.Query(
@@ -498,7 +500,7 @@ public partial class Student_Scm : System.Web.UI.MasterPage
                             ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
                             break;
                         case "45"://在线Office（vibeoffice）
-                            ApplyCustomActivityVisual(ma, "34");
+                            ApplyVibeOfficeVisual(ma, Lxidstr);
                             ma.NavigateUrl = "~/student/program.aspx?lid=" + Lid;
                             break;
                         case "35"://文生图
@@ -773,5 +775,85 @@ public partial class Student_Scm : System.Web.UI.MasterPage
     {
         LearnSite.Common.CustomActivityMeta meta = LearnSite.Common.CustomActivityCatalog.GetMeta(category);
         menuItem.ImageUrl = meta.IconUrl;
+    }
+
+    // 在线Office（vibeoffice）导航图标：使用 vibeoffice 自带的 Word / Excel / PPT 图标
+    private void ApplyVibeOfficeVisual(MenuItem menuItem, string lxid)
+    {
+        menuItem.ImageUrl = BuildVibeOfficeIconUrl(ResolveVibeOfficeApp(lxid));
+    }
+
+    private static string ResolveVibeOfficeApp(string lxid)
+    {
+        int mid;
+        if (!int.TryParse(lxid, out mid) || mid <= 0) return "quire";
+        try
+        {
+            LearnSite.Model.Mission mission = new LearnSite.BLL.Mission().GetModel(mid);
+            if (mission == null) return "quire";
+            string ft = (mission.Mfiletype == null ? "" : mission.Mfiletype.Trim().ToLowerInvariant());
+            if (ft == "quire" || ft == "ledger" || ft == "lectern") return ft;
+            string app = VibeOfficeQueryValue(mission.Mexample, "app");
+            switch (app)
+            {
+                case "ledger":
+                case "sheet":
+                case "excel":
+                    return "ledger";
+                case "lectern":
+                case "slide":
+                case "slides":
+                case "ppt":
+                    return "lectern";
+                default:
+                    return "quire";
+            }
+        }
+        catch
+        {
+            return "quire";
+        }
+    }
+
+    private static string VibeOfficeQueryValue(string url, string key)
+    {
+        if (string.IsNullOrEmpty(url)) return "";
+        int index = url.IndexOf('?');
+        if (index < 0 || index == url.Length - 1) return "";
+        System.Collections.Specialized.NameValueCollection query = HttpUtility.ParseQueryString(url.Substring(index));
+        string value = query[key];
+        return value == null ? "" : value.Trim().ToLowerInvariant();
+    }
+
+    private static string BuildVibeOfficeIconUrl(string app)
+    {
+        // 与 vibeoffice/app/start.js 的 picture(app) 保持同一套 SVG 图标：Word=蓝、Excel=绿、PPT=橙
+        string color;
+        string art;
+        if (app == "ledger")
+        {
+            color = "#1f8a4c";
+            art = "<rect x=\"14\" y=\"22\" width=\"52\" height=\"54\" fill=\"#fff\" stroke=\"" + color + "\"/>"
+                + "<path d=\"M14 31h52M14 40h52M14 49h52M14 58h52M14 67h52M30 22v54M48 22v54\" stroke=\"" + color + "\" stroke-opacity=\".55\"/>"
+                + "<rect x=\"14\" y=\"22\" width=\"52\" height=\"9\" fill=\"" + color + "\" fill-opacity=\".25\"/>";
+        }
+        else if (app == "lectern")
+        {
+            color = "#e0682d";
+            art = "<rect x=\"12\" y=\"28\" width=\"56\" height=\"40\" rx=\"2\" fill=\"" + color + "\" fill-opacity=\".14\" stroke=\"" + color + "\"/>"
+                + "<rect x=\"18\" y=\"34\" width=\"44\" height=\"8\" fill=\"" + color + "\"/>"
+                + "<path d=\"M20 50h40M20 57h30\" stroke=\"" + color + "\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-opacity=\".6\"/>";
+        }
+        else
+        {
+            color = "#2a64c8";
+            art = "<path d=\"M18 26h44M18 34h44M18 42h44M18 50h44M18 58h30\" stroke=\"" + color + "\" stroke-width=\"3\" stroke-linecap=\"round\"/>";
+        }
+        string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 80 100\" width=\"24\" height=\"30\" aria-hidden=\"true\">"
+            + "<path d=\"M4 2h54l18 18v76H4z\" fill=\"#fff\" stroke=\"#8ea3c4\"/>"
+            + "<path d=\"M58 2v18h18\" fill=\"#e3ebf8\" stroke=\"#8ea3c4\"/>"
+            + art
+            + "</svg>";
+        return "data:image/svg+xml;charset=utf-8," + Uri.EscapeDataString(svg);
     }
 }

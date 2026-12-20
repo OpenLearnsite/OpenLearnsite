@@ -10,8 +10,21 @@ public partial class vibeoffice_activityedit : System.Web.UI.Page
     protected void Page_Load(object sender, EventArgs e)
     {
         LearnSite.Common.CookieHelp.JudgeTeacherCookies();
-        if (!IsPostBack)
+        if (Form != null) Form.Enctype = "multipart/form-data";
+        if (Master != null)
         {
+            Master.Page.Title = LearnSite.Common.CookieHelp.SetMainPageTitle() + "编辑在线 Office 活动";
+        }
+        if (Mcid > 0) LinkCancel.NavigateUrl = "~/teacher/courseshow.aspx?cid=" + Mcid;
+
+        if (IsPostBack)
+        {
+            // 校验失败或上传范例后回显时保留当前编辑器内容
+            mcontent.Value = GetPostedContent();
+        }
+        else
+        {
+            FeedbackSection.Visible = false;
             if (Lid <= 0 || Mid <= 0)
             {
                 ShowMsg("缺少活动参数。");
@@ -40,17 +53,23 @@ public partial class vibeoffice_activityedit : System.Web.UI.Page
 
             TextTitle.Text = HttpUtility.HtmlDecode(mission.Mtitle == null ? "" : mission.Mtitle);
             string content = HttpUtility.HtmlDecode(mission.Mcontent == null ? "" : mission.Mcontent);
-            content = content.Replace("<br/>", "\n").Replace("<br />", "\n").Replace("<br>", "\n");
-            TextContent.Text = content.Trim();
+            mcontent.Value = content.Trim();
             SelectApp(ResolveApp(mission));
             SelectTheme(ResolveTheme(mission));
             CheckCoop.Checked = QueryValue(mission.Mexample, "coop") == "1";
+            CheckTplLock.Checked = QueryValue(mission.Mexample, "lock") == "1";
             CheckPublish.Checked = mission.Mpublish;
             ShowTpl();
         }
 
         LinkCoopView.Visible = CheckCoop.Checked;
         if (Lid > 0) LinkCoopView.NavigateUrl = "coopview.aspx?lid=" + Lid;
+    }
+
+    protected string myCid()
+    {
+        int mcid = Mcid;
+        return mcid > 0 ? mcid.ToString() : "";
     }
 
     protected void BtnSave_Click(object sender, EventArgs e)
@@ -61,6 +80,9 @@ public partial class vibeoffice_activityedit : System.Web.UI.Page
             return;
         }
 
+        // 活动说明来自富文本编辑器（KindEditor / WangEditor / Vditor），由 syncContent 同步到 editorContentPayload
+        string content = GetPostedContent().Trim();
+        mcontent.Value = content;
         string title = (TextTitle.Text ?? "").Trim();
         if (title.Length == 0)
         {
@@ -71,8 +93,18 @@ public partial class vibeoffice_activityedit : System.Web.UI.Page
         string app = NormalizeApp(DDLApp.SelectedValue);
         string look = NormalizeTheme(DDLTheme.SelectedValue);
         bool coop = CheckCoop.Checked;
-        string content = (TextContent.Text ?? "").Trim();
-        string html = HttpUtility.HtmlEncode(content).Replace("\r\n", "\n").Replace("\n", "<br/>");
+        bool tplLock = CheckTplLock.Checked;
+        if (tplLock && app != "quire")
+        {
+            ShowMsg("范例锁定仅适用于文字处理（Word 文档）。");
+            return;
+        }
+        if (tplLock && !HasTplFile(Mid))
+        {
+            ShowMsg("开启范例锁定时，请先上传范例文件。");
+            return;
+        }
+        string html = HttpUtility.HtmlEncode(content);
 
         try
         {
@@ -87,8 +119,8 @@ public partial class vibeoffice_activityedit : System.Web.UI.Page
             mission.Mtitle = HttpUtility.HtmlEncode(title);
             mission.Mcontent = html;
             mission.Mfiletype = app;
-            // Mission.Mexample 只有 nvarchar(50)：编辑器类型已存 Mfiletype，这里只放主题与协作开关
-            mission.Mexample = "/vibeoffice/open.aspx?look=" + look + (coop ? "&coop=1" : "");
+            // Mission.Mexample 只有 nvarchar(50)：编辑器类型已存 Mfiletype，这里只放主题、协作与范例锁定开关
+            mission.Mexample = "/vibeoffice/open.aspx?look=" + look + (coop ? "&coop=1" : "") + (tplLock ? "&lock=1" : "");
             mission.Mpublish = CheckPublish.Checked;
             mbll.Update(mission);
 
@@ -123,8 +155,17 @@ public partial class vibeoffice_activityedit : System.Web.UI.Page
 
     private void ShowMsg(string message)
     {
-        LabelMsg.Visible = true;
         LabelMsg.Text = HttpUtility.HtmlEncode(message);
+        FeedbackSection.Visible = true;
+    }
+
+    private string GetPostedContent()
+    {
+        string payload = Request.Form["editorContentPayload"];
+        if (!string.IsNullOrWhiteSpace(payload)) return payload;
+        string formValue = Request.Form[mcontent.UniqueID];
+        if (!string.IsNullOrEmpty(formValue)) return formValue;
+        return mcontent.Value ?? "";
     }
 
     private void SelectApp(string app)
@@ -187,6 +228,13 @@ public partial class vibeoffice_activityedit : System.Web.UI.Page
         {
             ShowMsg("上传范例失败：" + ex.Message);
         }
+    }
+
+    private bool HasTplFile(int mid)
+    {
+        string dir = Server.MapPath("~/vibeoffice/data/_tpl");
+        return mid > 0 && System.IO.Directory.Exists(dir)
+            && System.IO.Directory.GetFiles(dir, mid + ".*").Length > 0;
     }
 
     /// <summary>

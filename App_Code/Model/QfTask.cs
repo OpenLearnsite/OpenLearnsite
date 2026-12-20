@@ -21,6 +21,7 @@ namespace LearnSite.Model
         private DateTime _qdate;
         private int _qaswork;
         private int _qfull;
+        private int _qcollab;
 
         /// <summary>
         /// 收集表ID（自增，对外即 qid）
@@ -101,6 +102,15 @@ namespace LearnSite.Model
         {
             set { _qfull = value; }
             get { return _qfull; }
+        }
+
+        /// <summary>
+        /// 小组协作开关：0=个人填写，1=同组学生共同编辑网页填空框并共享一份提交
+        /// </summary>
+        public int Qcollab
+        {
+            set { _qcollab = value; }
+            get { return _qcollab; }
         }
         #endregion Model
     }

@@ -21,6 +21,8 @@ namespace LearnSite.Common
         public string Note { get; set; }
         /// <summary>要照打的正文</summary>
         public string Content { get; set; }
+        /// <summary>条数（英文词表行使用：词表内单词数）</summary>
+        public int Count { get; set; }
     }
 
     /// <summary>
@@ -207,6 +209,142 @@ namespace LearnSite.Common
                 }
             }
             return list.ToArray();
+        }
+
+        /// <summary>
+        /// 读取 teacher/typeenglish.aspx 英文单词里的词表列表（Id=词表 Egid，Content=词表标题，Note=级别标题，Count=单词数）。
+        /// includeDisabled=false 时只返回启用的词表；只返回有单词的词表。
+        /// </summary>
+        public static List<TypingBankRow> LoadEnglishWordLists(bool includeDisabled)
+        {
+            List<TypingBankRow> rows = new List<TypingBankRow>();
+            try
+            {
+                string where = includeDisabled ? String.Empty : " and l.Egstatus<>0";
+                DataSet ds = LearnSite.DBUtility.DbHelperSQL.Query(@"
+                    select l.Egid, l.Eglevel, l.Eglesson, l.Egtitle, l.Egstatus, isnull(lv.Eltitle,'') as Eltitle,
+                        (select count(1) from TypeEnglishWord w where w.Ewlist=l.Egid) as cnt
+                    from TypeEnglishList l
+                    left join TypeEnglishLevel lv on lv.Ellevel=l.Eglevel
+                    where exists(select 1 from TypeEnglishWord w2 where w2.Ewlist=l.Egid)" + where + @"
+                    order by l.Eglevel, l.Eglesson, l.Egid");
+                if (ds != null && ds.Tables.Count > 0)
+                {
+                    DataTable dt = ds.Tables[0];
+                    for (int i = 0; i < dt.Rows.Count; i++)
+                    {
+                        TypingBankRow row = MapWordBankListRow(dt.Rows[i]);
+                        if (row != null) rows.Add(row);
+                    }
+                }
+            }
+            catch
+            {
+                rows = new List<TypingBankRow>();
+            }
+            return rows;
+        }
+
+        /// <summary>按词表 ID 读取单个英文词表（含已停用，供编辑页回显已引用词表）</summary>
+        public static TypingBankRow LoadEnglishWordListById(int id)
+        {
+            if (id <= 0) return null;
+            try
+            {
+                DataSet ds = LearnSite.DBUtility.DbHelperSQL.Query(@"
+                    select l.Egid, l.Eglevel, l.Eglesson, l.Egtitle, l.Egstatus, isnull(lv.Eltitle,'') as Eltitle,
+                        (select count(1) from TypeEnglishWord w where w.Ewlist=l.Egid) as cnt
+                    from TypeEnglishList l
+                    left join TypeEnglishLevel lv on lv.Ellevel=l.Eglevel
+                    where l.Egid=" + id.ToString());
+                if (ds != null && ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
+                {
+                    return MapWordBankListRow(ds.Tables[0].Rows[0]);
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static TypingBankRow MapWordBankListRow(DataRow r)
+        {
+            if (r == null) return null;
+            int id = ToInt(r["Egid"]);
+            int level = ToInt(r["Eglevel"]);
+            int count = ToInt(r["cnt"]);
+            if (id <= 0 || count <= 0) return null;
+            string title = ToText(r["Egtitle"]).Trim();
+            if (title.Length == 0) title = "词表" + ToInt(r["Eglesson"]);
+            string levelTitle = ToText(r["Eltitle"]).Trim();
+            if (levelTitle.Length == 0) levelTitle = "第" + level.ToString() + "级";
+            bool disabled = ToInt(r["Egstatus"]) == 0;
+
+            TypingBankRow row = new TypingBankRow();
+            row.Id = id;
+            row.Content = title;
+            row.Note = levelTitle;
+            row.Count = count;
+            row.Display = "第 " + level.ToString() + " 级 " + levelTitle + " · " + title
+                + "（" + count.ToString() + " 个单词）" + (disabled ? "（已停用）" : "");
+            return row;
+        }
+
+        /// <summary>
+        /// 读取英文词表里的单词（按词表顺序），用于「词库跟打」内容解析与设置页预览。
+        /// 只读取启用词表；传入多个词表 ID 时按传入顺序拼接。
+        /// </summary>
+        public static List<TypingBankRow> LoadEnglishWordBankWords(string listIds)
+        {
+            List<TypingBankRow> result = new List<TypingBankRow>();
+            int[] ids = ParseIds(listIds);
+            if (ids.Length == 0) return result;
+            try
+            {
+                DataSet ds = LearnSite.DBUtility.DbHelperSQL.Query(@"
+                    select w.Ewlist, w.Ewword, w.Ewmeaning
+                    from TypeEnglishList l
+                    inner join TypeEnglishWord w on w.Ewlist=l.Egid
+                    where l.Egstatus<>0 and l.Egid in (" + JoinInts(ids) + @")
+                    order by w.Ewsort, w.Ewid");
+                if (ds == null || ds.Tables.Count == 0) return result;
+                Dictionary<int, List<TypingBankRow>> map = new Dictionary<int, List<TypingBankRow>>();
+                DataTable dt = ds.Tables[0];
+                for (int i = 0; i < dt.Rows.Count; i++)
+                {
+                    int lid = ToInt(dt.Rows[i]["Ewlist"]);
+                    string word = TypingActivityConfig.ToPlainContent(ToText(dt.Rows[i]["Ewword"])).Trim();
+                    if (word.Length == 0) continue;
+                    string meaning = TypingActivityConfig.ToPlainNote(ToText(dt.Rows[i]["Ewmeaning"])).Trim();
+                    TypingBankRow row = new TypingBankRow();
+                    row.Id = 0;
+                    row.Content = word;
+                    row.Note = meaning;
+                    row.Display = meaning.Length == 0 ? word : (word + " —— " + TypingActivityConfig.Flatten(meaning));
+                    if (!map.ContainsKey(lid)) map[lid] = new List<TypingBankRow>();
+                    map[lid].Add(row);
+                }
+                for (int i = 0; i < ids.Length; i++)
+                {
+                    List<TypingBankRow> one;
+                    if (map.TryGetValue(ids[i], out one) && one != null) result.AddRange(one);
+                }
+            }
+            catch
+            {
+                result = new List<TypingBankRow>();
+            }
+            return result;
+        }
+
+        private static string JoinInts(int[] ids)
+        {
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            for (int i = 0; i < ids.Length; i++)
+            {
+                if (i > 0) sb.Append(",");
+                sb.Append(ids[i].ToString());
+            }
+            return sb.ToString();
         }
 
         private static string BuildInWhere(string column, int[] ids)

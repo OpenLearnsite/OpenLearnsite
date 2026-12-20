@@ -65,6 +65,7 @@
                         <asp:DropDownList ID="DDLSource" runat="server" AutoPostBack="True" CssClass="content-add-select"
                             onselectedindexchanged="DDLSource_SelectedIndexChanged">
                             <asp:ListItem Value="bank">从题库挑选</asp:ListItem>
+                            <asp:ListItem Value="wordbank">词库跟打</asp:ListItem>
                             <asp:ListItem Value="custom">本课自拟</asp:ListItem>
                         </asp:DropDownList>
                     </div>
@@ -122,6 +123,21 @@
                             <asp:CheckBoxList ID="CBLBank" runat="server" RepeatColumns="2" RepeatLayout="Table" CssClass="typing-add-bank-list"></asp:CheckBoxList>
                         </div>
                         <asp:Label ID="bankEmpty" runat="server" Visible="false" CssClass="typing-add-bank-empty">当前筛选条件下没有内容，请调整级别或关键词。</asp:Label>
+                    </div>
+                </asp:Panel>
+
+                <asp:Panel ID="PanelWordBank" runat="server" Visible="False">
+                    <div class="typing-add-bank">
+                        <div class="typing-add-bank-toolbar">
+                            <div class="typing-add-inline">
+                                <label class="content-add-label" for="<%= DDLWordBank.ClientID %>">选择英文词表</label>
+                                <asp:DropDownList ID="DDLWordBank" runat="server" AutoPostBack="True" CssClass="content-add-select"
+                                    onselectedindexchanged="DDLWordBank_SelectedIndexChanged"></asp:DropDownList>
+                            </div>
+                            <a href="typeenglish.aspx" target="_blank" class="content-add-secondary" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">管理英文单词</a>
+                        </div>
+                        <p class="typing-add-note">词库跟打：直接选用 teacher/typeenglish.aspx「英文单词」里的词表，学生按词表顺序逐个跟打单词（带汉语意思）。</p>
+                        <asp:Label ID="LabelWordBankInfo" runat="server" CssClass="typing-add-note"></asp:Label>
                     </div>
                 </asp:Panel>
 

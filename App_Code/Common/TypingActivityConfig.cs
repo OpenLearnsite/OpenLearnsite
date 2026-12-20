@@ -18,8 +18,9 @@ namespace LearnSite.Common
         public const string ModeCnWord = "cn-word";   // 中文词语（带拼音，题库 Chinese）
         public const string ModeCnText = "cn-text";   // 中文短文（题库 Typer）
 
-        public const string SourceBank = "bank";      // 从题库挑选
-        public const string SourceCustom = "custom";  // 本课自拟
+        public const string SourceBank = "bank";          // 从题库挑选
+        public const string SourceWordBank = "wordbank";  // 词库跟打（teacher/typeenglish.aspx 英文词表）
+        public const string SourceCustom = "custom";      // 本课自拟
 
         public TypingActivityConfig()
         {
@@ -36,10 +37,10 @@ namespace LearnSite.Common
         /// <summary>题型：en-word / en-text / cn-word / cn-text</summary>
         public string Mode { get; set; }
 
-        /// <summary>内容来源：bank / custom</summary>
+        /// <summary>内容来源：bank / wordbank / custom</summary>
         public string Source { get; set; }
 
-        /// <summary>题库引用 ID（逗号分隔）</summary>
+        /// <summary>题库引用 ID（逗号分隔）；词库跟打时存英文词表 Egid</summary>
         public string Ids { get; set; }
 
         /// <summary>自拟内容（每行一条，格式：内容|注释）</summary>
@@ -122,7 +123,9 @@ namespace LearnSite.Common
         public static string NormalizeSource(string source)
         {
             string value = (source ?? String.Empty).Trim().ToLowerInvariant();
-            return value == SourceCustom ? SourceCustom : SourceBank;
+            if (value == SourceCustom) return SourceCustom;
+            if (value == SourceWordBank) return SourceWordBank;
+            return SourceBank;
         }
 
         public static string GetModeDisplayName(string mode)
@@ -147,7 +150,7 @@ namespace LearnSite.Common
             switch (NormalizeMode(mode))
             {
                 case ModeEnWord:
-                    return "照着英文单词打字，屏幕同步显示汉语意思。内容取自英文词库（按级别），也可本课自拟。";
+                    return "照着英文单词打字，屏幕同步显示汉语意思。内容可从英文词库（按级别）挑选、从「英文单词」词库跟打，也可本课自拟。";
                 case ModeEnText:
                     return "照着英文句子或段落打字，题库暂无英文短文，请在本课自拟或在题库录入后引用。";
                 case ModeCnWord:

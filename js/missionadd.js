@@ -552,7 +552,10 @@ var missionToastTimer = null;
                         
                         var xhr = new XMLHttpRequest();
                         xhr.timeout = 125000;
-                        xhr.open("POST", "aiprovider_api.ashx", true);
+                        var aiApiUrl = (window.__missionaddConfig && window.__missionaddConfig.aiUrl)
+                            ? window.__missionaddConfig.aiUrl
+                            : "aiprovider_api.ashx";
+                        xhr.open("POST", aiApiUrl, true);
                         xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
                         xhr.onreadystatechange = function() {
                             if (xhr.readyState === 2) {

@@ -234,6 +234,7 @@ public partial class Teacher_start : System.Web.UI.Page
         chkTypingEnabled.Checked = LearnSite.Common.RoomSwitch.Typing(Rgrade, Rclass);
         chkSummaryEnabled.Checked = LearnSite.Common.RoomSwitch.Summary(Rgrade, Rclass);
         chkHonorsEnabled.Checked = LearnSite.Common.RoomSwitch.Honors(Rgrade, Rclass);
+        CheckBoxLeaderCheck.Checked = LearnSite.Common.RoomSwitch.LeaderCheck(Rgrade, Rclass);
 
         string reat = rmodel.Rseat.Value.ToString();
         TBpwd.Text = rmodel.Rpwd;
@@ -2899,6 +2900,14 @@ public partial class Teacher_start : System.Web.UI.Page
     {
         // 课前检查：写入本教师所有任教班级（Room.Rpreclasscheck），website.xml 仅作未设置时的兜底
         UpdateHostSwitch(LearnSite.Common.RoomSwitch.ColPreClassCheck, CheckBoxPreClassCheck.Checked);
+    }
+
+    /// <summary>
+    /// 组长检查开关状态改变事件（Room.Rleadercheck，同步到本人所有任教班级）
+    /// </summary>
+    protected void CheckBoxLeaderCheck_CheckedChanged(object sender, EventArgs e)
+    {
+        UpdateHostSwitch(LearnSite.Common.RoomSwitch.ColLeaderCheck, CheckBoxLeaderCheck.Checked);
     }
 
     /// <summary>

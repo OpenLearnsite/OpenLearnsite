@@ -35,6 +35,8 @@ var mcounts = 0;
 var enext = 0;
 var rnd = 0;
 var order = 0;
+var wordBankRound = false;
+var wordBankFinished = false;
 var TypeWord = "";
 var TypeLengh = 0;
 var docurl = document.URL;
@@ -57,7 +59,19 @@ if (handshow) {
 }
 function nextword() {
     if (ewords != null) {
-        if (order == 0) {
+        if (wordBankRound) {
+            if (wordBankFinished) return;
+            if (enext >= ecounts) {
+                finishWordBankRound();
+                return;
+            }
+            pword = ewords[enext];
+            pmeaning = emeanings[enext];
+            if (typeof window.onWordBankProgress === 'function') {
+                try { window.onWordBankProgress(enext, ecounts); } catch (e) { }
+            }
+        }
+        else if (order == 0) {
             GetRandom(ecounts - 1);
             pword = ewords[rnd];
             pmeaning = emeanings[rnd];
@@ -95,10 +109,53 @@ document.onkeydown = function (event) {
 passsecond();
 
 function changelevel() {
+    if (window.__enBankMode === 'bank') return;
     lastsecond = 0;
     elevel = $('#levelselect').val();
     NewWords();
 }
+
+function finishWordBankRound() {
+    wordBankFinished = true;
+    TypeWord = "";
+    TypeLengh = 0;
+    eposition = 0;
+    $('#TextWord').html('');
+    $('#Meanword').html('');
+    if (typeof window.onWordBankRoundComplete === 'function') {
+        try { window.onWordBankRoundComplete(); } catch (e) { }
+    }
+}
+
+// 词库跟打：按词表顺序逐词出题，一轮结束由页面显示「再来一轮」
+window.startWordBankRound = function (words, meanings) {
+    if (!words || !words.length) return;
+    wordBankRound = true;
+    wordBankFinished = false;
+    order = 1;
+    enext = 0;
+    ewords = words.slice(0);
+    emeanings = (meanings || []).slice(0);
+    while (emeanings.length < ewords.length) emeanings.push("");
+    ecounts = ewords.length;
+    $('#InputWord').prop('disabled', false).val('').focus();
+    nextword();
+};
+
+window.stopWordBankRound = function () {
+    wordBankRound = false;
+    wordBankFinished = false;
+    order = 0;
+    ewords = null;
+    emeanings = null;
+    ecounts = 0;
+    enext = 0;
+    TypeWord = "";
+    TypeLengh = 0;
+    eposition = 0;
+    $('#TextWord').html('');
+    $('#Meanword').html('');
+};
 
 function passsecond() {
     if (victoryshow < 0)
@@ -143,6 +200,12 @@ function passsecond() {
     }
     if (lettercount == 0)
         lastsecond = 0;
+    var remainSecond = savecount * 60 - lastsecond;
+    if (remainSecond < 0) remainSecond = 0;
+    $('#tbCountdown').text(remainSecond + " 秒");
+    $('#tbRecordTip').html("记录规则：满 " + AntiCheatConfig.minMinutes + " 分钟或累计 " + AntiCheatConfig.minLetters
+        + " 个字母、正确率 ≥" + AntiCheatConfig.minAccuracy + "% 才会记录成绩（每满 1 分钟结算一次）；当前已打 <b>"
+        + lettercount + "</b> 个字母。");
     window.setTimeout(passsecond, 1000);
 }
 
@@ -235,6 +298,7 @@ function NewWords() {
         url: geturl,
         dataType: "html",
         success: function (data) {
+            if (window.__enBankMode === 'bank') return;
             if (data != "") {
                 var strwd = data.split("==");
                 var ew = strwd[0];

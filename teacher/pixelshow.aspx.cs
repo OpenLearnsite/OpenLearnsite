@@ -97,7 +97,9 @@ public partial class Teacher_pixelshow : System.Web.UI.Page
         {
             string Mcid = Request.QueryString["mcid"].ToString();
             string Mid = Request.QueryString["mid"].ToString();
-            string url = "~/teacher/pixeledit.aspx?mcid=" + Mcid + "&mid=" + Mid;
+            LearnSite.Model.Mission mission = new LearnSite.BLL.Mission().GetModel(Int32.Parse(Mid));
+            string editPage = (mission != null && mission.Mcategory == 33) ? "markdownedit.aspx" : "pixeledit.aspx";
+            string url = "~/teacher/" + editPage + "?mcid=" + Mcid + "&mid=" + Mid;
             Response.Redirect(url, false);
         }
     }

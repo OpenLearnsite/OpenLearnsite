@@ -885,6 +885,11 @@
     color: #b91c1c;
 }
 
+.course-show-tool-markdown .course-show-tool-icon {
+    background: #e2e8f0;
+    color: #334155;
+}
+
 .course-show-tool-mind .course-show-tool-icon {
     background: #ede9fe;
     color: #7c3aed;

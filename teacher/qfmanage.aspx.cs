@@ -111,9 +111,12 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
             sb.Append("</td>");
             sb.Append("<td>").Append(dataBll.CountByQid(qid)).Append("</td>");
             sb.Append("<td>").Append(dataBll.CountScoredByQid(qid)).Append("</td>");
+            bool collab = ToBitValue(row["Qcollab"]) == 1;
             sb.Append("<td>").Append(closed
                 ? "<span class=\"qf-chip qf-chip--off\">已停止收集</span>"
-                : "<span class=\"qf-chip\">开放收集</span>").Append("</td>");
+                : "<span class=\"qf-chip\">开放收集</span>")
+                .Append(collab ? " <span class=\"qf-chip\" title=\"同组学生共同编辑填空框并共享一份提交\">小组协作</span>" : "")
+                .Append("</td>");
             // 计入评价：勾了但没填满分 = 白勾（不参与计分），所以单独标成"缺满分"提醒老师
             sb.Append("<td>");
             if (!asWork)
@@ -171,6 +174,7 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         TBschema.Text = task.Qschema ?? "";
         ChkClosed.Checked = task.Qpublish == 1;
         ChkAsWork.Checked = task.Qaswork == 1;
+        ChkCollab.Checked = task.Qcollab == 1;
         TBfull.Text = task.Qfull > 0 ? task.Qfull.ToString() : "";
         BindFullHint(task.Qid);
         BindCourseSelect(task.Qcid);
@@ -292,6 +296,7 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         // 「计入评价」开关 + 标准满分。两者缺一不可：勾了但没满分 ⇒ 这张表不参与计分
         // （宁可不算，也不能拿一个错误的满分把全班分数算歪）。
         currentTask.Qaswork = ChkAsWork.Checked ? 1 : 0;
+        currentTask.Qcollab = ChkCollab.Checked ? 1 : 0;
         int oldFull = currentTask.Qfull;   // Page_Load 里刚 GetModel 出来的旧值
         int newFull;
         if (!int.TryParse((TBfull.Text ?? "").Trim(), out newFull))

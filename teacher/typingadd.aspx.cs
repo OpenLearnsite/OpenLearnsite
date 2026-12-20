@@ -17,7 +17,13 @@ public partial class Teacher_typingadd : System.Web.UI.Page
                 ShowMgid();
                 SyncPanels();
                 BindBankList();
+                BindWordBankList("");
                 SyncModeHint();
+            }
+            else
+            {
+                // 动态绑定的英文词表不会随 ViewState 保留，回发时按提交值重新绑定以保留当前选中项
+                BindWordBankList(Request.Form[DDLWordBank.UniqueID] ?? DDLWordBank.SelectedValue ?? "");
             }
         }
         else
@@ -71,22 +77,103 @@ public partial class Teacher_typingadd : System.Web.UI.Page
     /// <summary>按题型决定题库/自拟面板的显隐，并处理“英文短文暂无题库”的情况</summary>
     private void SyncPanels()
     {
+        bool isEnWord = CurrentMode == LearnSite.Common.TypingActivityConfig.ModeEnWord;
         bool supportsBank = LearnSite.Common.TypingBankHelper.SupportsBank(CurrentMode);
-        PanelLevel.Visible = CurrentMode == LearnSite.Common.TypingActivityConfig.ModeEnWord;
+        PanelLevel.Visible = isEnWord;
 
         ListItem bankItem = DDLSource.Items.FindByValue(LearnSite.Common.TypingActivityConfig.SourceBank);
         if (bankItem != null)
         {
             bankItem.Enabled = supportsBank;
         }
+        ListItem wordBankItem = DDLSource.Items.FindByValue(LearnSite.Common.TypingActivityConfig.SourceWordBank);
+        if (wordBankItem != null)
+        {
+            wordBankItem.Enabled = isEnWord;
+        }
         if (!supportsBank)
         {
             DDLSource.SelectedValue = LearnSite.Common.TypingActivityConfig.SourceCustom;
         }
+        else if (CurrentSource == LearnSite.Common.TypingActivityConfig.SourceWordBank && !isEnWord)
+        {
+            DDLSource.SelectedValue = LearnSite.Common.TypingActivityConfig.SourceBank;
+        }
 
         bool useBank = supportsBank && CurrentSource == LearnSite.Common.TypingActivityConfig.SourceBank;
+        bool useWordBank = isEnWord && CurrentSource == LearnSite.Common.TypingActivityConfig.SourceWordBank;
         PanelBank.Visible = useBank;
-        PanelCustom.Visible = !useBank;
+        PanelWordBank.Visible = useWordBank;
+        PanelCustom.Visible = !useBank && !useWordBank;
+    }
+
+    /// <summary>绑定「词库跟打」可选的英文词表（来自 teacher/typeenglish.aspx）</summary>
+    private void BindWordBankList(string desiredId)
+    {
+        string prev = (desiredId ?? "").Trim();
+        if (prev.Length == 0 && DDLWordBank.Items.Count > 0) prev = DDLWordBank.SelectedValue;
+
+        DDLWordBank.Items.Clear();
+        List<LearnSite.Common.TypingBankRow> lists = LearnSite.Common.TypingBankHelper.LoadEnglishWordLists(false);
+        bool found = false;
+        for (int i = 0; i < lists.Count; i++)
+        {
+            ListItem item = new ListItem(lists[i].Display, lists[i].Id.ToString());
+            if (item.Value == prev) { item.Selected = true; found = true; }
+            DDLWordBank.Items.Add(item);
+        }
+        if (!found && prev.Length > 0)
+        {
+            int oldId;
+            if (Int32.TryParse(prev, out oldId) && oldId > 0)
+            {
+                LearnSite.Common.TypingBankRow oldRow = LearnSite.Common.TypingBankHelper.LoadEnglishWordListById(oldId);
+                if (oldRow != null)
+                {
+                    ListItem oldItem = new ListItem(oldRow.Display, oldRow.Id.ToString());
+                    oldItem.Selected = true;
+                    DDLWordBank.Items.Insert(0, oldItem);
+                }
+            }
+        }
+        if (DDLWordBank.Items.Count > 0 && DDLWordBank.SelectedIndex < 0) DDLWordBank.SelectedIndex = 0;
+        DDLWordBank.Enabled = DDLWordBank.Items.Count > 0;
+        SyncWordBankInfo();
+    }
+
+    private void SyncWordBankInfo()
+    {
+        if (DDLWordBank.Items.Count == 0)
+        {
+            LabelWordBankInfo.Text = "当前还没有可用的英文词表，请先到「英文单词」页面新增词表、录入单词并启用词表。";
+            return;
+        }
+        int id;
+        if (!Int32.TryParse(DDLWordBank.SelectedValue, out id) || id <= 0)
+        {
+            LabelWordBankInfo.Text = "请选择要跟打的英文词表。";
+            return;
+        }
+        List<LearnSite.Common.TypingBankRow> words = LearnSite.Common.TypingBankHelper.LoadEnglishWordBankWords(id.ToString());
+        if (words.Count == 0)
+        {
+            LabelWordBankInfo.Text = "所选词表没有启用的单词，请到「英文单词」页面检查词表是否启用以及是否已录入单词。";
+            return;
+        }
+        List<string> preview = new List<string>();
+        for (int i = 0; i < words.Count && i < 8; i++)
+        {
+            string one = words[i].Content;
+            if (!String.IsNullOrEmpty(words[i].Note)) one += "（" + words[i].Note + "）";
+            preview.Add(one);
+        }
+        LabelWordBankInfo.Text = "共 " + words.Count.ToString() + " 个单词，学生将按以下顺序逐个跟打："
+            + String.Join("、", preview.ToArray()) + (words.Count > 8 ? " …" : "");
+    }
+
+    protected void DDLWordBank_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        SyncWordBankInfo();
     }
 
     private void SyncModeHint()
@@ -94,9 +181,16 @@ public partial class Teacher_typingadd : System.Web.UI.Page
         string mode = CurrentMode;
         pModeHint.InnerText = LearnSite.Common.TypingActivityConfig.GetModeHint(mode);
 
-        LabelBankInfo.Text = LearnSite.Common.TypingBankHelper.SupportsBank(mode)
-            ? "当前题库：" + LearnSite.Common.TypingBankHelper.GetBankTitle(mode) + "。"
-            : "本题型暂无题库，请使用本课自拟内容。";
+        if (CurrentSource == LearnSite.Common.TypingActivityConfig.SourceWordBank && mode == LearnSite.Common.TypingActivityConfig.ModeEnWord)
+        {
+            LabelBankInfo.Text = "当前来源：词库跟打（使用 teacher/typeenglish.aspx「英文单词」中的词表内容）。";
+        }
+        else
+        {
+            LabelBankInfo.Text = LearnSite.Common.TypingBankHelper.SupportsBank(mode)
+                ? "当前题库：" + LearnSite.Common.TypingBankHelper.GetBankTitle(mode) + "。"
+                : "本题型暂无题库，请使用本课自拟内容。";
+        }
 
         switch (mode)
         {
@@ -162,6 +256,7 @@ public partial class Teacher_typingadd : System.Web.UI.Page
         }
         SyncPanels();
         BindBankList();
+        BindWordBankList(DDLWordBank.SelectedValue);
         SyncModeHint();
     }
 
@@ -169,6 +264,7 @@ public partial class Teacher_typingadd : System.Web.UI.Page
     {
         SyncPanels();
         BindBankList();
+        BindWordBankList(DDLWordBank.SelectedValue);
         SyncModeHint();
     }
 
@@ -200,12 +296,8 @@ public partial class Teacher_typingadd : System.Web.UI.Page
         }
 
         string editorContent = Request.Form["textareaItem"] ?? "";
+        // 活动说明为选填：没有内容时按空说明保存，不阻止添加与跳转
         string content = LearnSite.Common.MarkdownContentGuard.NormalizeCodeFences(editorContent.Trim());
-        if (content.Length == 0)
-        {
-            Labelmsg.Text = "请填写活动说明！";
-            return;
-        }
 
         int seconds;
         if (!Int32.TryParse(TxtSeconds.Text.Trim(), out seconds) || seconds < 0)
@@ -260,6 +352,24 @@ public partial class Teacher_typingadd : System.Web.UI.Page
                 ids.Add(picked[i].Id);
             }
             config.Ids = LearnSite.Common.TypingActivityConfig.JoinIds(ids);
+            config.Text = String.Empty;
+        }
+        else if (config.Source == LearnSite.Common.TypingActivityConfig.SourceWordBank)
+        {
+            int wordBankId;
+            if (config.Mode != LearnSite.Common.TypingActivityConfig.ModeEnWord
+                || !Int32.TryParse(DDLWordBank.SelectedValue, out wordBankId) || wordBankId <= 0)
+            {
+                Labelmsg.Text = "请选择要跟打的英文词表（只能用于「英文单词」打字类型）。";
+                return;
+            }
+            List<LearnSite.Common.TypingBankRow> bankWords = LearnSite.Common.TypingBankHelper.LoadEnglishWordBankWords(wordBankId.ToString());
+            if (bankWords.Count == 0)
+            {
+                Labelmsg.Text = "所选英文词表没有启用的单词，请到「英文单词」页面添加单词并启用词表。";
+                return;
+            }
+            config.Ids = wordBankId.ToString();
             config.Text = String.Empty;
         }
         else

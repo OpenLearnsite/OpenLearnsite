@@ -68,14 +68,15 @@
             <section class="typing-admin-hero">
                 <div class="typing-admin-hero-content">
                     <div class="typing-admin-eyebrow">Typing Practice</div>
-                    <h1 class="typing-admin-title">中文打字设置</h1>
-                    <p class="typing-admin-subtitle">按「年级 + 上/下册」开放课文，点一下卡片就保存，不用再一篇篇勾。</p>
+                    <h1 class="typing-admin-title">打字设置</h1>
+                    <p class="typing-admin-subtitle">按年级开放中文文章课文级别与英文词库级别，点一下卡片就保存；中文默认本年级上下册和经典短文，英文默认全部内置级别。</p>
                 </div>
             </section>
 
             <div class="troc-nav">
                 <a href="typer.aspx">中文文章</a>
                 <a href="typechinese.aspx">拼音词语</a>
+                <a href="typeenglish.aspx">英文单词</a>
                 <a href="typerset.aspx" class="active">打字设置</a>
             </div>
 
@@ -83,7 +84,7 @@
                 <div class="typing-admin-toolbar">
                     <div>
                         <h2 class="typing-admin-section-title">开放哪些级别</h2>
-                        <p class="typing-admin-section-desc">点亮 = 学生能看到并练习该册课文；再点一次即可关闭。改完立刻生效，无需提交。</p>
+                        <p class="typing-admin-section-desc">点亮 = 任教班级的学生能看到并练习该册课文；再点一次即可关闭。仅对当前教师生效，改完立刻生效。</p>
                     </div>
                 </div>
 
@@ -101,10 +102,29 @@
                 </div>
             </section>
 
+            <section class="typing-admin-panel" style="margin-top:24px">
+                <div class="typing-admin-toolbar">
+                    <div>
+                        <h2 class="typing-admin-section-title">英文词库开放级别</h2>
+                        <p class="typing-admin-section-desc">点亮 = 该年级学生在 myfinger.aspx「词库跟打」中能看到对应级别下已启用的词表；再点一次即可关闭。仅对当前教师生效，改完立刻生效。</p>
+                    </div>
+                </div>
+
+                <div id="tsEnStat" class="ts-stat">正在读取…</div>
+                <div id="tsEnCards" class="ts-cards"></div>
+                <div id="tsEnMsg" class="ts-msg"></div>
+                <div class="typing-admin-action-row" style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <button type="button" id="tsEnReset" class="typing-admin-btn typing-admin-btn--secondary">恢复默认</button>
+                    <button type="button" id="tsEnAll" class="typing-admin-btn typing-admin-btn--secondary">全部开放</button>
+                    <a href="typeenglish.aspx" class="typing-admin-btn typing-admin-btn--secondary">管理英文单词</a>
+                </div>
+            </section>
+
             <p class="ts-foot">
-                默认 = <code>本年级上册 + 下册 + 经典短文</code>（初中默认六年级上册 + 下册 + 经典短文），所以新班级什么都不用设置就能用。<br />
-                这里的设置对「该年级的<b>所有班</b>」生效（不按班、不按老师分开）。<br />
-                「全部开放」会把 13 个级别、全部课文都放给学生，一般不建议在低年级使用。
+                中文默认推荐 = <code>本年级上册 + 下册 + 经典短文</code>（初中默认六年级上册 + 下册 + 经典短文），所以新班级什么都不用设置就能用；也可以自由勾选或取消任意级别。<br />
+                英文词库默认开放全部内置级别（小学 / 中考 / 高考 / 编程），自定义级别需要手动点亮；恢复默认会回到内置级别。<br />
+                这里的设置<b>按教师个人生效</b>：只作用于当前教师所教班级（同一年级多个班共用一份设置），其他教师互不影响。<br />
+                「全部开放」会把题库中的全部级别、所有课文/词表都放给学生，一般不建议在低年级使用。
             </p>
         </div>
     </div>
@@ -148,6 +168,7 @@
                     list[k].className = 'ts-grade' + (parseInt(list[k].getAttribute('data-grade'), 10) === cur ? ' on' : '');
                 }
                 load();
+                loadEn();
             };
         }
 
@@ -195,7 +216,7 @@
                 card.setAttribute('data-level', it.level);
                 card.innerHTML = '<span class="ts-short">' + it.short + '</span>'
                     + '<div class="ts-title">' + it.title + '</div>'
-                    + '<div class="ts-meta">共 ' + (it.count || 0) + ' 课</div>'
+                    + '<div class="ts-meta">共 ' + (it.count || 0) + ' 课' + (it.recommended ? ' · 默认推荐' : '') + '</div>'
                     + '<div class="ts-state">' + (it.on ? '✓ 已开放' : '已关闭') + '</div>';
                 box.appendChild(card);
             }
@@ -209,7 +230,7 @@
             var stat = $('tsStat');
             if (state.all) {
                 stat.innerHTML = '<span class="ts-pill">全部开放</span>'
-                    + '<span>' + cn(cur) + '年级学生可以看到<b>全部 13 个级别</b>的所有课文，共 ' + total + ' 课。</span>';
+                    + '<span>' + cn(cur) + '年级学生可以看到<b>全部 ' + items.length + ' 个级别</b>的所有课文，共 ' + total + ' 课。</span>';
             } else {
                 var tag = state.isDefault ? '<span class="ts-pill gray">默认</span>' : '<span class="ts-pill">已自定义</span>';
                 stat.innerHTML = tag + '<span><b>' + cn(cur) + '年级</b>当前开放：'
@@ -265,12 +286,135 @@
             }).catch(function (e) { msg('恢复失败：' + e.message, 'err'); });
         }
 
+        // ===== 英文词库开放设置 =====
+        var enState = { levels: '', all: false, isDefault: true, items: [] };
+
+        function enMsg(t, cls) {
+            var el = $('tsEnMsg');
+            if (!el) return;
+            el.textContent = t || '';
+            el.className = 'ts-msg' + (cls ? ' ' + cls : '');
+        }
+
+        function loadEn() {
+            enMsg('正在读取…');
+            fetch(API + '?action=englishget&grade=' + cur + '&t=' + Date.now(), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d || !d.ok) throw new Error((d && d.msg) ? d.msg : '读取失败');
+                    enApply(d);
+                    enMsg('');
+                })
+                .catch(function (e) {
+                    var s = $('tsEnStat');
+                    if (s) s.innerHTML = '<span class="ts-pill gray">未读取</span><span>英文词库读取失败，请刷新页面。</span>';
+                    enMsg('读取失败：' + e.message, 'err');
+                });
+        }
+
+        function enApply(d) {
+            enState.levels = d.levels || '';
+            enState.all = !!d.all;
+            enState.isDefault = !!d.isDefault;
+            enState.items = d.items || [];
+            enRender();
+        }
+
+        function enRender() {
+            var items = enState.items || [];
+            var onTotal = 0, wordTotal = 0, onNames = [];
+            var box = $('tsEnCards');
+            box.innerHTML = '';
+            for (var i = 0; i < items.length; i++) {
+                var it = items[i];
+                if (it.on) { onTotal += (it.lists || 0); wordTotal += (it.count || 0); onNames.push(it.title); }
+
+                var card = document.createElement('div');
+                card.className = 'ts-card ' + (it.on ? 'on' : 'off');
+                card.setAttribute('data-level', it.level);
+                card.innerHTML = '<span class="ts-short">' + it.short + '</span>'
+                    + '<div class="ts-title">' + it.title + '</div>'
+                    + '<div class="ts-meta">启用 ' + (it.lists || 0) + ' 个词表 / ' + (it.count || 0) + ' 个单词' + (it.recommended ? ' · 默认推荐' : '') + '</div>'
+                    + '<div class="ts-state">' + (it.on ? '✓ 已开放' : '已关闭') + '</div>';
+                box.appendChild(card);
+            }
+            box.onclick = function (ev) {
+                var t = ev.target;
+                while (t && t !== box && !t.getAttribute('data-level')) t = t.parentNode;
+                if (!t || t === box) return;
+                enToggle(parseInt(t.getAttribute('data-level'), 10));
+            };
+
+            var stat = $('tsEnStat');
+            if (enState.all) {
+                stat.innerHTML = '<span class="ts-pill">全部开放</span>'
+                    + '<span>' + cn(cur) + '年级学生可以看到<b>全部 ' + items.length + ' 个英文级别</b>，共启用 ' + onTotal + ' 个词表 / ' + wordTotal + ' 个单词。</span>';
+            } else {
+                var tag = enState.isDefault ? '<span class="ts-pill gray">默认</span>' : '<span class="ts-pill">已自定义</span>';
+                stat.innerHTML = tag + '<span><b>' + cn(cur) + '年级</b>当前开放：'
+                    + (onNames.length ? onNames.join(' ＋ ') : '无')
+                    + '，共启用 <b>' + onTotal + '</b> 个词表 / <b>' + wordTotal + '</b> 个单词。</span>';
+            }
+        }
+
+        function enToggle(lv) {
+            var items = enState.items || [];
+            var on = [];
+            var i;
+            if (enState.all) {
+                for (i = 0; i < items.length; i++) {
+                    if (parseInt(items[i].level, 10) !== lv) on.push(items[i].level);
+                }
+            } else {
+                var was = false;
+                for (i = 0; i < items.length; i++) {
+                    if (parseInt(items[i].level, 10) === lv) was = !!items[i].on;
+                    else if (items[i].on) on.push(items[i].level);
+                }
+                if (!was) on.push(lv);
+            }
+            if (!on.length) { enDoReset(); return; }
+            enSave(on.join(','));
+        }
+
+        function enSave(levels) {
+            enMsg('正在保存…');
+            fetch(API + '?action=englishsave', {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ grade: cur, levels: levels })
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (!d || !d.ok) throw new Error((d && d.msg) ? d.msg : '保存失败');
+                enApply(d);
+                enMsg('已保存，学生端刷新页面即可看到。', 'ok');
+            }).catch(function (e) { enMsg('保存失败：' + e.message, 'err'); });
+        }
+
+        function enDoReset() {
+            enMsg('正在恢复默认…');
+            fetch(API + '?action=englishreset', {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ grade: cur })
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (!d || !d.ok) throw new Error((d && d.msg) ? d.msg : '恢复失败');
+                enApply(d);
+                enMsg('已恢复默认：开放全部内置英文级别。', 'ok');
+            }).catch(function (e) { enMsg('恢复失败：' + e.message, 'err'); });
+        }
+
         buildGrades();
         load();
+        loadEn();
         $('tsReset').onclick = doReset;
         $('tsAll').onclick = function () {
-            if (!confirm('全部开放会把所有 13 个级别的课文都给学生，确定吗？')) return;
+            if (!confirm('全部开放会把题库中全部 ' + (state.items.length || '') + ' 个级别的课文都给学生，确定吗？')) return;
             save('*');
+        };
+        $('tsEnReset').onclick = enDoReset;
+        $('tsEnAll').onclick = function () {
+            if (!confirm('全部开放会把题库中全部 ' + (enState.items.length || '') + ' 个英文级别（含自定义级别）都给学生，确定吗？')) return;
+            enSave('*');
         };
     })();
     </script>

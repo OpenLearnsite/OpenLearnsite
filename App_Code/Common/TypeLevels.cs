@@ -6,7 +6,7 @@ namespace LearnSite.Common
     /// <summary>
     /// 打字文章的「级别」口径统一收口。
     /// 级别约定：1~12 = 一年级上册 … 六年级下册（(年级-1)*2+1 = 上册，+2 = 下册），13 = 经典短文。
-    /// 年级配置存 TypeGradeLevel：无行 / 空值 走默认（本年级上册 + 下册 + 经典短文），"*" = 全部级别。
+    /// 教师 + 年级配置存 TypeGradeLevel：无行 / 空值 走默认（本年级上册 + 下册 + 经典短文），"*" = 全部级别。
     /// </summary>
     public class TypeLevels
     {
@@ -39,20 +39,23 @@ namespace LearnSite.Common
         }
 
         /// <summary>
-        /// 取某年级实际生效的级别串（已归一，不含首尾逗号）。
-        /// 读库失败时退回默认，绝不抛错影响页面。
+        /// 取某教师某年级实际生效的级别串（已归一，不含首尾逗号）。
+        /// 读库失败或未配置时退回该年级默认，绝不抛错影响页面。
         /// </summary>
-        public static string ResolveFor(int grade)
+        public static string ResolveFor(int hid, int grade)
         {
             string raw = "";
-            try
+            if (hid > 0)
             {
-                LearnSite.BLL.TypeGradeLevel bl = new LearnSite.BLL.TypeGradeLevel();
-                raw = bl.Get(grade);
-            }
-            catch
-            {
-                raw = "";
+                try
+                {
+                    LearnSite.BLL.TypeGradeLevel bl = new LearnSite.BLL.TypeGradeLevel();
+                    raw = bl.Get(hid, grade);
+                }
+                catch
+                {
+                    raw = "";
+                }
             }
             raw = (raw == null ? "" : raw.Trim());
             if (raw == "")
@@ -60,6 +63,14 @@ namespace LearnSite.Common
             if (raw == "*")
                 return "*";
             return Normalize(raw);
+        }
+
+        /// <summary>
+        /// 兼容旧调用：没有教师上下文时只按年级默认级别返回。
+        /// </summary>
+        public static string ResolveFor(int grade)
+        {
+            return ResolveFor(0, grade);
         }
 
         /// <summary>

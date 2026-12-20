@@ -12,6 +12,7 @@
         <div class="troc-nav">
             <a href="typer.aspx" class="active">中文文章</a>
             <a href="typechinese.aspx">拼音词语</a>
+            <a href="typeenglish.aspx">英文单词</a>
             <a href="typerset.aspx">打字设置</a>
         </div>
 
@@ -55,7 +56,7 @@
         <div class="troc-add" id="trocAddBox" style="display:none">
             <h3>新增课（挂到第 <span id="trocAddLevel">1</span> 级）</h3>
             <div class="troc-add-row">
-                <label>课号</label><input type="number" class="troc-in" id="trocAddLesson" style="width:70px" min="1" max="99" />
+                <label>课号</label><input type="number" class="troc-in" id="trocAddLesson" style="width:70px" min="1" max="999" />
                 <label>标题</label><input type="text" class="troc-in" id="trocAddTitle" style="width:240px" maxlength="100" placeholder="例如：江南（汉乐府）" />
                 <span class="troc-cnt" id="trocAddCnt">0 / 200</span>
             </div>
@@ -185,7 +186,7 @@
                 html += '<span class="troc-level-wrap">'
                     + '<button type="button" class="troc-level' + (lv.level === curLevel ? ' active' : '') + '" data-level="' + lv.level + '">'
                     + '第 ' + lv.level + ' 级 ' + esc(lv.title) + '（' + on + '/' + keys.length + '）</button>'
-                    + '<button type="button" class="troc-mini troc-level-del" data-level="' + lv.level + '" title="删除该级别（连同里面的课）">✕</button>'
+                    + (lv.custom ? '<button type="button" class="troc-mini troc-level-del" data-level="' + lv.level + '" title="删除自定义级别（仅删除自己添加的课）">✕</button>' : '')
                     + '</span>';
             }
             var box = $('trocLevels');
@@ -244,7 +245,7 @@
                     + '<td><input type="text" class="troc-title troc-title-in" data-key="' + keys[i] + '" value="' + esc(c.title) + '" maxlength="100" /></td>'
                     + '<td class="troc-no"' + over + '>' + n + '</td>'
                     + '<td><button type="button" class="troc-words-btn troc-body-btn" data-key="' + keys[i] + '">编辑正文</button></td>'
-                    + '<td>' + (c.custom ? '<button type="button" class="troc-mini troc-del" data-key="' + keys[i] + '">删除</button>' : '') + '</td></tr>';
+                    + '<td>' + (c.canDel ? '<button type="button" class="troc-mini troc-del" data-key="' + keys[i] + '">删除</button>' : '') + '</td></tr>';
             }
             if (!keys.length) {
                 html = '<tr><td colspan="6" style="color:#94a3b8;padding:18px">这一级还没有课，点「＋ 新增课」加一门。</td></tr>';
@@ -371,7 +372,7 @@
 
         function delLevel(level) {
             var n = levelKeys(level).length;
-            if (!confirm('确定删除第 ' + level + ' 级？将连同里面的 ' + n + ' 门课一起删除，此操作不可恢复。')) return;
+            if (!confirm('确定删除第 ' + level + ' 级？将删除该自定义级别及里面你添加的课（内置课或其他教师添加的课会阻止删除），此操作不可恢复。')) return;
             fetch(API + '?action=leveldel', {
                 method: 'POST', credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
@@ -387,12 +388,12 @@
         }
 
         function delRow(ky) {
-            if (!confirm('确定删除这门后台新增的课？此操作不可恢复。')) return;
+            if (!confirm('确定删除这门你添加的课？此操作不可恢复。')) return;
             var c = cfgMap[ky];
             fetch(API + '?action=coursedel', {
                 method: 'POST', credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ level: c.level, lesson: c.lesson })
+                body: JSON.stringify({ tid: c.tid, level: c.level, lesson: c.lesson })
             }).then(function (r) { return r.json(); }).then(function (d) {
                 if (d && d.ok) { delete dirty[ky]; msg('已删除。', false); loadConfig(); }
                 else msg(d && d.msg ? d.msg : '删除失败', true);
@@ -429,7 +430,7 @@
                 if (d && d.ok) {
                     var saved = (typeof d.saved === 'number') ? d.saved : items.length;
                     if (saved < items.length) {
-                        msg('只保存了 ' + saved + ' / ' + items.length + ' 项：' + (d.err || '请检查课号（1~99）、正文是否超 200 字。'), true);
+                        msg('只保存了 ' + saved + ' / ' + items.length + ' 项：' + (d.err || '请检查课号（1~999）、正文是否超 200 字。'), true);
                     } else {
                         dirty = {};
                         msg('已保存 ' + saved + ' 项，学生端刷新页面后生效。', false);
@@ -461,7 +462,7 @@
             var lesson = Number($('trocAddLesson').value) || 0;
             var title = $('trocAddTitle').value.trim();
             var content = $('trocAddContent').value.replace(/\r\n/g, '\n').trim();
-            if (lesson < 1 || lesson > 99) { msg('课号需在 1~99 之间。', true); return; }
+            if (lesson < 1 || lesson > 999) { msg('课号需在 1~999 之间。', true); return; }
             if (!content) { msg('正文不能为空。', true); return; }
             if (chars(content) > MAXC) { msg('正文 ' + chars(content) + ' 字，超过 ' + MAXC + ' 字，请拆成两课。', true); return; }
             fetch(API + '?action=coursesave', {

@@ -169,7 +169,8 @@
 
     <script type="text/javascript">
         window.__missionaddConfig = {
-            myCid: '<%=myCid() %>'
+            myCid: '<%=myCid() %>',
+            aiUrl: '<%= ResolveUrl("~/teacher/aiprovider_api.ashx") %>'
         };
     </script>
     <script type="text/javascript" src="../js/missionadd.js"></script>

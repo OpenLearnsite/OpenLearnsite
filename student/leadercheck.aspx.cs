@@ -20,6 +20,7 @@ public partial class Student_leadercheck : System.Web.UI.Page
     private int MyGrade = 0;
     private int MyClass = 0;
     private bool IsLeader = false;
+    private bool LeaderEnabled = false;
     private bool Submitted = false;
 
     private static readonly string[] KEYS = LearnSite.BLL.Check.KEYS;
@@ -53,6 +54,16 @@ public partial class Student_leadercheck : System.Web.UI.Page
         lblMe.Text = MyGrade.ToString() + "年级" + MyClass.ToString() + "班 · " + name;
         lblMeSub.Text = mr["Snum"].ToString() + (IsLeader ? " · 组长" : "");
         lblAvatar.Text = name.Length > 0 ? name.Substring(0, 1) : "组";
+
+        // 教师上课页面「组长检查」开关控制：关闭时不允许填写或提交
+        LeaderEnabled = LearnSite.Common.RoomSwitch.LeaderCheck(MyGrade, MyClass);
+        if (!LeaderEnabled)
+        {
+            LitMsg.Text = "<div class=\"msg-warn\">老师未开启「组长检查」功能，请先在教师端上课页面打开「组长检查」开关后再使用。</div>";
+            rptMembers.Visible = false;
+            btnSubmit.Visible = false;
+            return;
+        }
 
         if (!IsLeader)
         {
@@ -260,7 +271,7 @@ public partial class Student_leadercheck : System.Web.UI.Page
 
     protected void btnSubmit_Click(object sender, EventArgs e)
     {
-        if (!IsLeader) { return; }
+        if (!LeaderEnabled || !IsLeader) { return; }
         if (Submitted)
         {
             Response.Redirect(Request.RawUrl, true);

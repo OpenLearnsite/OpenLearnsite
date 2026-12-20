@@ -214,17 +214,22 @@ public partial class Student_mylesson : System.Web.UI.Page
         {
             if (done)
             {
-                return "<span style=\"" + green + "\" title=\"已完成，无提交内容\">0</span>";
+                // 已完成但无提交内容，不标记 0，与未提交一样显示「—」，保留已完成绿色
+                return "<span style=\"" + green + "\" title=\"已完成，无提交内容\">—</span>";
             }
             return "<span style=\"" + gray + "\" title=\"未提交\">—</span>";
         }
 
-        if (scoreObj == null || scoreObj == DBNull.Value)
+        bool noScore = scoreObj == null || scoreObj == DBNull.Value;
+        int score = noScore ? 0 : Convert.ToInt32(scoreObj);
+        // 已提交未评分：作品分 0（Wscore 默认 0），数据收集为 -1（QfData.Dscore 的 0 已是 F 等第）
+        bool ungraded = noScore || ((ltype == "40") ? (score < 0) : (score <= 0));
+        if (ungraded)
         {
-            return "<span style=\"" + green + "\" title=\"已提交未评分\">0</span>";
+            // 标记与未提交一样为「—」，但保留「已提交未评分」原有的绿色
+            return "<span style=\"" + green + "\" title=\"已提交未评分\">—</span>";
         }
 
-        int score = Convert.ToInt32(scoreObj);
         if (score == 12)
         {
             return "<span style=\"" + purple + "\" title=\"收藏（12 分）\">" + score + "</span>";

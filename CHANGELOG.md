@@ -1,5 +1,48 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-12-21
+
+### 新功能
+- **数据收集网页小组协作**：教师端 `teacher/qfmanage.aspx` 新增「小组协作」开关，开启后同班同组学生进入 `student/qf.aspx` 可共同编辑收集页里的原生填空框，全组共用一份草稿与一份提交；任意成员提交即全组提交，未批阅前可继续修改并重新提交，同组其他成员实时看到提交状态；提交会同步写入组内每个成员的 `QfData` 并联动积分、课堂活动完成记录与今日提交计数，保持现有大屏、批阅、评价与统计兼容。填空框采用字段级暂时占用，聚焦时显示「某某正在填写」，失焦、断线或 15 秒无续锁自动释放，不同成员可同时填写不同空；教师 `teacher/qfdetail.aspx` 对小组任一成员打分或取消打分时整组同步并实时锁定/解除锁定。新增注入式协作层 `js/qf-collab.js` 自动识别模板中的原生 `input/textarea/select/radio/checkbox/contenteditable`，支持断线重连、模板事件触发、动态内容扫描与只读保护；未分组学生自动回退个人模式并提示，关闭开关时保持原有个人填写逻辑，模板无需额外编写协作代码。
+
+### 升级增强
+- **新增迁移 `1.9.4.54`**：为 `QfTask` 增加 `Qcollab` 开关列，并新增 `QfGroupDraft` 表保存小组共享草稿与最近一次共享提交（含字段快照、提交状态、提交人与版本号）；脚本带存在性判断可重复执行，兼容新装与老库升级，收集表数据清空或删除时同步清理草稿与内存协作房间。
+
+### 涉及文件
+- 数据收集小组协作：`sql/upgrade/20-qf-group-collab.sql`、`App_Code/Utility/DbMigration.cs`、`App_Code/Model/QfTask.cs`、`App_Code/Dal/QfTask.cs`、`App_Code/Bll/QfTask.cs`、`App_Code/Bll/QfData.cs`、`App_Code/Common/QfCollabStore.cs`、`App_Code/ChatServer/QfCollabHub.cs`、`App_Code/ChatServer/ChatServer.cs`、`teacher/qfmanage.aspx(.cs)`、`teacher/qfdetail.aspx.cs`、`student/qfc.ashx`、`student/qf.aspx.cs`、`js/qf-collab.js`
+
+## 2026-12-20
+
+### 新功能
+- **上课页面新增「组长检查」开关**：`teacher/start.aspx` 开关区新增「组长检查」复选框（原教师入口链接文字改为「组长检查页」），按教师同步写入本人所有任教班级 `Room.Rleadercheck`；开启后组长学生导航显示「组长检查」入口且 `student/leadercheck.aspx` 可正常填写提交；关闭时入口隐藏、直接访问页面提示未开启并禁止提交；默认关闭（NULL 按关闭处理）；数据库迁移 `1.9.4.53` 为 `Room` 增加 `Rleadercheck` 可空 bit 列；涉及 `RoomSwitch.cs`、`Dal/Room.cs`、`teacher/start.aspx(.cs)`、`student/Scm.master.cs`、`student/leadercheck.aspx.cs`。
+- **打字活动新增「词库跟打」内容来源**：`teacher/typingadd.aspx`（同步支持 `teacher/typingedit.aspx`）在「打字类型」选择「英文单词」时，「内容来源」新增「词库跟打」，从 `teacher/typeenglish.aspx`「英文单词」里的启用词表下拉选择，显示词表级别、单词数及前 8 个单词预览，附「管理英文单词」入口；非英文单词题型自动隐藏该来源并切回自拟；保存后在 `Mission.Mcase` 记录 `Source=wordbank` 与词表 `Ids`，编辑页正确回显；学生端 [student/typing.aspx] 通过 `TypingActivityContent` / `TypingBankHelper` 按词表顺序读取单词与中文释义，教师活动详情显示「词库跟打：英文单词词表，共 N 条」；只存词表引用，后续在英文单词页修改词表内容后活动内容随之更新，词表停用或删除后提示内容为空。
+- **英文打字新增「词库跟打」与英文词库管理**：新增英文词库按「级别/分类 → 词表 → 单词」组织（`TypeEnglishLevel` / `TypeEnglishList` / `TypeEnglishWord`），默认内置小学/中考/高考/编程 4 个级别；新增 `teacher/typeenglish.aspx(.cs)` 与 `teacher/typeenglishapi.ashx`，在 `teacher/typer.aspx`、`typechinese.aspx`、`typerset.aspx` 统一顶部导航增加「英文单词」页签，可按级别新增词表、批量录入/行内编辑单词（每行 `word | 中文释义`，支持空格短语、撇号、连字符，单表上限 500 词，自动去重与校验），内置级别/词表不可删除、后台新增级别/词表仅创建教师可删除，停用词表学生端不显示；`teacher/typerset.aspx` 新增「英文词库开放级别」区域，与中文文章按年级设置一致（按教师个人 + 年级保存于 `TypeEnglishGradeLevel`，默认开放全部内置级别，支持卡片开关、恢复默认、全部开放）；`student/myfinger.aspx` 保留原有随机单词模式，新增「词库跟打」模式与进度显示，学生按开放词表的顺序逐词输入、显示中文释义，完成一个自动进入下一个，一轮结束显示完成并可直接点「再来一轮」，随机与词库模式可反复切换；新增 `student/FingerBankHandler.ashx` 仅返回当前教师与年级开放且启用的词表，沿用现有英文打字计时、防作弊与成绩保存规则；`js/Finger.js` 增加词库顺序出题与一轮结束钩子；`App_Code/Common/TypeEnglishLevels.cs` 统一级别解析与默认口径。
+- **Markdown 写作小组实时协作**：`teacher/markdownadd.aspx(.cs)` 与 `teacher/markdownedit.aspx(.cs)` 新增「小组协作（同组共用一份 Markdown）」开关，复用现有 `Mission.Mgroup` 字段无需迁移；开启后 `student/markdown.aspx(.cs)` 按数据库 `Students` 分组进入协作（老师端/Cookie 组号以数据库为准），未分组学生给出提示并禁止编辑。同组共用一份标题与正文：站点内嵌 `ChatServer`（8188 端口）通过独立 JSON 房间消息 (`md-{lid}-{grade}-{class}-g{gid}`) 实时同步，`App_Code/ChatServer/MarkdownCollabHub.cs` 按房间串行应用文本 OT 操作并变换并发操作；共享文档按组持久化到 `markdown/coop/{学年}/{年级}/{班级}/{cid}/{mid}/_g{组号}.md` 与 `_g{组号}.meta.json`，`markdown/coop/web.config` 拒绝直接访问；WebSocket 不可用时自动降级为 `student/markdowncollab.ashx` 的 HTTP 轮询/提交，恢复后自动追平；`App_Code/ChatServer/MarkdownOt.cs` 与 `js/md-ot.js` 提供客户端与服务端一致的 diff/transform/apply。组员光标使用 CodeMirror bookmark 仅显示名字与彩色竖线，标题编辑实时同步。
+- **协作状态提示、本地草稿与只读保护**：协作页顶部状态条在未提交时明确显示「草稿已自动保存 · 尚未提交给老师」，保存成功后显示「已提交给老师（提交人）· 可继续修改」；`js/md-collab.js` 在 `localStorage` 持续保存本地草稿（刷新/断线后提示恢复，保存成功清除），中文输入法组合期间合并提交避免打断输入；教师给组内任一成员评分后全组自动进入只读状态，阻止继续编辑与提交。
+- **协作保存与评分联动**：`student/markdowncollab.ashx` 校验学生 Cookie 与数据库小组名单后签发协作令牌；协作保存以房间最新共享文档为准，首次保存直接覆盖成员已有个人作品（已评则整组拦截），为组内每位成员写入 Works 作品与 MenuWorks 完成记录（全组每人算已完成）；服务端加短暂保存锁，组员同时保存时提示「已有组员正在保存，请稍候再试」；`App_Code/Common/CoopScore.cs` 把 `Mcategory=33` 且 `Mgroup=1` 的 Markdown 活动识别为小组协作，教师评分/取消评分同步全组作品。
+- **Markdown 范例导入（半成品）**：`teacher/markdownadd.aspx(.cs)` 与 `teacher/markdownedit.aspx(.cs)` 新增「范例（半成品）」区域，可点选导入 `.md / .markdown / .txt` 文件（自动识别 UTF-8、限制 512KB）或直接粘贴/编辑 Markdown 半成品，随活动保存到 `Mission.Mcode`（复用迁移 1.9.4.26 已有列，内容上限 500KB；缺列时提示先执行迁移），支持编辑回显与清空；新增 `App_Code/Common/MarkdownTemplate.cs` 负责范例读写。个人写作学生没有历史作品时，`student/markdown.aspx(.cs)` 首次进入会自动以教师范例作为初始内容，已有作品则保留自己的作品，并在工具栏提供「导入范例」按钮（确认后可用半成品替换当前编辑区）；`MarkdownCollabHub` 在小组共享文档为空且组内无历史作品时自动以教师范例作为共享文档初始内容，协作模式不显示个人「导入范例」按钮。
+- **Markdown 写作新增「仅预览模式」开关**：`teacher/markdownadd.aspx(.cs)` 与 `teacher/markdownedit.aspx(.cs)` 新增「仅预览模式」勾选项，配置存于 `Mission.Mexample` 的 `previewonly=1`（无需数据库迁移，由 `App_Code/Common/MarkdownActivityOptions.cs` 统一解析）；开启后 `student/markdown.aspx` 自动进入全预览模式，隐藏源码区并固定工具栏在预览区上方，仅可在预览区直接编辑和使用工具栏按钮，关闭按钮、监听切换与预览图标均不会退出预览，个人模式与小组协作模式均生效；关闭开关后学生恢复正常分栏编辑，已有内容不受影响。
+- **在线 Office 活动编辑页界面与普通活动编辑页统一并接入富文本编辑器**：`vibeoffice/activityedit.aspx(.cs)` 改为使用 `teacher/Teach.master` 母版及 `course-content-add.css`、`missionedit.css` 样式，界面结构与 `teacher/missionedit.aspx` 一致（左侧导航、Hero 标题区、活动设置卡片、活动说明编辑器卡片、保存反馈区、底部操作栏）；保留原有标题、编辑器类型、界面主题、发布/协作开关、范例文件上传与范例锁定设置，活动说明改为与 `missionedit.aspx` 相同的 KindEditor / WangEditor / Vditor 三合一富文本编辑器（含 Markdown 导入确认、Vditor 粘贴选项和上传弹窗），原有富文本 HTML 正确回显，保存时通过 `syncContent()` 同步到 `editorContentPayload` 并按 HTML 存回 `Mission.Mcontent`，空标题等校验失败时显示反馈并保留编辑器内容；同时通过 `Form.Enctype` 为母版表单启用 `multipart/form-data`，保证上传/替换范例文件正常。
+- **在线 Office 活动新增页界面与普通活动新增页统一并接入富文本编辑器**：`vibeoffice/activityadd.aspx(.cs)` 改为使用 `teacher/Teach.master` 母版及 `course-content-add.css`、`missionadd.css` 样式，界面结构与 `teacher/missionadd.aspx` 一致（左侧导航、顶部 Hero 标题区、活动设置卡片、活动说明编辑器卡片、底部操作栏）；活动说明由纯文本改为复用 KindEditor / WangEditor / Vditor 三合一富文本编辑器（含编辑器切换、Vditor 粘贴选项、图片/文件上传弹窗和 AI 教学助手面板），提交时通过 `syncContent()` 把编辑器 HTML 同步到 `editorContentPayload`，后端按富文本 HTML 保存到 `Mission.Mcontent`，校验失败时保留已编辑内容；`js/missionadd.js` 的 AI 接口地址改为优先读取 `window.__missionaddConfig.aiUrl`（由页面按应用根路径解析），使 `/vibeoffice/` 与 `/teacher/` 下均可正常使用，`teacher/missionadd.aspx` 同步补充该配置。
+- **Word 范例锁定支持按颜色底纹限定可填写区域**：`vibeoffice/integration/word-lock.js` 在建立范例基线时识别带颜色底纹的文本（Word 高亮 `hl`，或字符底纹 `shd` 且填充色非 auto/白色）；只要范例中存在这类底纹文字（如 138.docx 中用黄色高亮标出的填空空白），范例锁定就自动切换为「只有带底纹的位置可以输入」：在无底纹的标题、说明、表格等位置输入/粘贴/选中输入都会被阻止并提示，在有底纹的空白位置输入或粘贴纯文本时会自动继承该底纹格式，原有底纹空白字符仍不可删除，自己新增的文字可删除；保存重开后仍保持底纹区域可写，顶部提示变为「范例锁定：仅可在有颜色底纹处补充文本」；范例没有任何文字底纹时保持原来的整篇正文/表格可补充规则；活动编辑页说明同步更新。
+- **在线 Office（Word）新增「范例锁定」开关**：`vibeoffice/activityedit.aspx(.cs)` 在范例文件区域新增「范例锁定」勾选项，配置存入 `Mission.Mexample` 的 `lock=1`（与主题、协作参数共用，长度不超过字段上限，无需迁移）；仅文字处理（Word 文档）可开启，开启前必须先上传范例文件，非 Word 编辑器勾选会被拒绝；同时给编辑页表单补上 `enctype="multipart/form-data"`，确保范例文件能正常上传/替换。学生端 `vibeoffice/open.aspx(.cs)` 把 `tplLock` 传给外壳并显示「范例锁定：仅可补充文本」提示；新增 `vibeoffice/integration/word-lock.js` 在文字编辑器里按范例逐段建立基线：学生只能在正文和表格单元格里补充纯文本，选中范例文字后输入只追加不覆盖，不能删除或覆盖范例文字（自己新增的文本可逐字删除或选中删除），不能回车新增段落/换行/分页、不能修改缩进、不能设置字体/加粗/段落格式、不能插入表格/图片/链接等对象、不能新建/打开/替换文档，富文本粘贴和拖拽转为纯文本或阻止，输入法组合前自动折叠选区避免覆盖；保存后重新进入仍保持锁定，关闭开关后恢复正常编辑。
+- **Markdown 新增「范例锁定」开关（学生只能补充纯文本内容）**：`teacher/markdownadd.aspx(.cs)` 与 `teacher/markdownedit.aspx(.cs)` 新增「范例锁定」勾选项，配置与仅预览模式一起存于 `Mission.Mexample`（`tpllock=1`，由 `MarkdownActivityOptions` 统一解析，开启时必须先填写范例）；学生端 `student/markdown.aspx(.cs)` 开启后自动固定在全预览模式，隐藏源码区、关闭按钮与导入范例，并隐藏除撤销/重做外的所有工具栏格式按钮；`js/md-preview-edit.js` 通过模板 DOM 骨架校验限制编辑：只能向范例补充纯文本，不能删除或覆盖范例文字、不能回车新建段落/元素、不能粘贴或拖入 HTML、不能输入或触发 Markdown 语法（输入的 `*`、`#`、`|` 等会转义为普通文本，模板内容中的链接/代码等受保护节点不可插入），删除自己新增的文本仍然允许，违规操作会被还原并弹出锁定提示；个人模式与小组协作模式均生效，协作下补充的文本通过 OT 实时同步；`js/md-collab.js` 在快照替换源码后立即刷新预览，避免协作加入时短暂显示旧内容。
+- **Markdown 学生预览区直接编辑（个人与小组协作）**：`student/markdown.aspx` 新增 `js/md-preview-edit.js`，个人模式与小组协作模式的右侧 editormd 预览区均可直接编辑：可直接修改文字、回车分段、Ctrl+B 加粗等，编辑后的 DOM 会转回 Markdown 增量写回左侧源码；聚焦预览期间暂停 editormd 自动重渲染避免光标被重置，失焦时同步并恢复正常渲染，粘贴转为纯文本、点击链接不跳转；支持标题、段落、加粗/斜体/删除线、链接、图片、列表、引用、行内代码、代码块、表格、分隔线等往返转换。保存、刷新后保留、导入范例后预览仍可编辑。小组协作模式下预览编辑通过 OT 合并进共享文档，远端更新先合并尚未同步的本地预览修改再刷新预览，并按文本上下文恢复光标；协作加入校验、只读或评分锁定、断线只读时预览同步切换为不可编辑，`Ctrl+Z / Ctrl+Y` 仍只撤销/重做自己的内容。
+- **预览区工具栏按钮生效**：光标或选区位于预览区时，点击 editormd 工具栏的加粗、斜体、标题 H1–H5、无序/有序列表、表格、链接、图片、撤销/重做等按钮，会直接作用于预览区当前选区并写回 Markdown 源码，同时保留预览区焦点与选区；插入链接/图片使用提示框输入地址并保持同段落文本，插入表格自动生成 2 列示例并选中表头；个人模式与小组协作模式均生效，小组协作下工具栏操作实时同步给组员且只撤销自己的操作；点击预览图标进入全预览模式时工具栏保持显示并固定在预览区上方，仍可继续使用格式化按钮，再次点击预览图标或关闭按钮可退出预览。
+- **Markdown 表格显示与双模式编辑修复**：修正 `student/markdown.aspx` 中 editormd 预览表格默认 `display:block` 导致列宽被挤压、空白处无法点中单元格的问题，改为 `display:table;width:100%` 并为空单元格补充占位高度；在页面加载时修补 marked 0.x 解析表格最后一行末尾空单元格丢列的缺陷；修复 `markdown/plugins/table-dialog/table-dialog.js` 源码模式表格对话框插入时缺少空行及与段落粘连的问题；`js/md-preview-edit.js` 预览模式插入表格不再在中间塞入多余空段落（仅文末保留光标占位），并让源码模式无序/有序列表按钮作用于整行而非仅光标处；编辑模式与全预览模式下加粗、斜体、H1–H5、列表、链接、图片、表格、撤销/重做及空单元格点击输入均已回归验证。
+- **协作模式撤销/重做只撤自己的内容**：`js/md-collab.js` 接管协作页撤销/重做（Ctrl+Z、Ctrl+Y、Ctrl+Shift+Z 及 editormd 工具栏撤销/重做），不再使用 CodeMirror 共享本地历史。改为每个学生维护自己的本地编辑历史：记录自己的每次编辑（连续输入在 800ms 内且中间无其他操作时合并为一步），并把每次自己/远端/撤销/重做变更写入有序操作日志；执行撤销或重做时先把该条历史操作按操作日志逐条做 OT 变换到当前文档坐标，再作为新的本地 OT 操作广播给服务端，因此只移除/恢复自己的内容，同时保留组员的远端编辑且最终收敛。远端操作与撤销/重做操作不再进入自己的可撤销栈；初始化、快照重同步、草稿恢复及刷新重新加入时清空撤销/重做历史和 CodeMirror 原生历史，避免刷新后 Ctrl+Z 回退旧内容；历史与操作日志做容量裁剪，超长会话不会无限增长。
+
+### 问题修复
+- **已学学案「已提交未评分」标记修正**：`student/myinfo.aspx.cs` 与 `student/mylesson.aspx.cs` 中，已提交但未评分的活动不再在进度/学分色块里显示 `0` 或等第 `O`，统一改为与未提交相同的「—」标记，同时保留「已提交未评分」原来的绿色背景；其中作品类按 `Wscore=0` 判定未评分，数据收集按 `QfData.Dscore=-1` 判定未评分（`Dscore=0` 仍按已评 F 等第显示）；`myinfo` 显分/等第开关开启时均如此，未提交仍为灰色「—」，已完成但无提交内容同样显示「—」并保留绿色。
+
+### 涉及文件
+- 英文词库：`sql/upgrade/18-english-wordbank.sql`、`App_Code/Common/TypeEnglishLevels.cs`、`teacher/typeenglish.aspx(.cs)`、`teacher/typeenglishapi.ashx`、`teacher/typerset.aspx`、`teacher/typersetapi.ashx`、`teacher/typer.aspx`、`teacher/typechinese.aspx`、`student/FingerBankHandler.ashx`、`student/myfinger.aspx`、`js/Finger.js`
+- 后端：`App_Code/ChatServer/MarkdownOt.cs`、`MarkdownCollabHub.cs`、`MarkdownCollabSave.cs`、`App_Code/ChatServer/ChatServer.cs`、`App_Code/Common/CoopScore.cs`、`App_Code/Common/MarkdownTemplate.cs`、`student/myinfo.aspx.cs`、`student/mylesson.aspx.cs`
+- 接口与页面：`student/markdowncollab.ashx`、`student/markdown.aspx(.cs)`、`teacher/markdownadd.aspx(.cs)`、`teacher/markdownedit.aspx(.cs)`
+- 前端脚本与配置：`js/md-ot.js`、`js/md-collab.js`、`js/md-preview-edit.js`、`markdown/coop/web.config`、`markdown/plugins/table-dialog/table-dialog.js`
+- 在线 Office：`vibeoffice/activityedit.aspx(.cs)`、`vibeoffice/open.aspx(.cs)`、`vibeoffice/integration/word-lock.js`、`vibeoffice/integration/shell.css`
+- 测试：`Tests/CommonLogicTests/ChatServer/MarkdownOtTests.cs`、`Tests/CommonLogicTests/CommonLogicTests.csproj`、`Tests/unit/md-ot.test.js`
+
 ## 2026-12-19
 
 ### 新功能
@@ -13,10 +56,25 @@
 - **自适应心跳与版本缓存（D4）**：协作在线心跳由固定 1 秒改为自适应——选区变化或有未保存修改时保持 1 秒，空闲 8 秒后降为 2 秒、空闲 25 秒后降为 3 秒，位置变化、保存成功（`vo:saved`）、页面重新可见时仍立即补发一次，8 秒在线 TTL 内不会掉线；`presence.aspx` 读取组文件版本 meta 改为经 `CoopVersionCache` 按 meta 路径缓存 2 秒，同组多人同时在线时读盘次数不再随人数线性增长，保存 / 历史版本重置 / 回滚写入 meta 后立即失效保证版本提示及时；教师可访问 `presence.aspx?lid=活动&stats=1` 查看当前在线人数与缓存命中/读盘统计。
 - **演示协作文档自动合并**：演示活动（pptx）保存遇到组员已更新时，冲突对话框同样提供「合并我的改动」：后端 `CoopPptxMerge` 以 base 版本为基准按幻灯片序列做三方合并——双方各自新增/删除/修改不同页都能合并（同一位置都新增时组员页在前、我的页在后）；同一页被双方修改时先尝试页内形状级合并（例如一人改标题、另一人改副标题），改到不同形状则都保留；页内形状或整页冲突时默认保留组员版本并提示重叠页码（如「第1页「…」」），勾选「两人都改过的页面用我的版本」则采用我的版本；合并时按需把客户端新增或替换的页及其图片/音视频等媒体资源复制进服务器包，并重排 `presentation.xml` 的页序、页 ID 与关系，保留服务器样式与母版；若合并内容包含图表、备注、内部页链接等复杂对象则拒绝自动合并并提示选择载入最新版或仍然覆盖。演示合并结果原地载入，载入完成后弹出合并结果提示。
 - **文字处理协作文档自动合并**：文字处理活动（docx）保存遇到组员已更新时，冲突对话框同样提供「合并我的改动」：后端 `CoopDocxMerge` 以 base 版本为基准按正文块（段落 / 表格）做三方合并——两人改不同段落或各自新增段落时两边内容都保留（同一位置都新增时组员内容在前、我的内容在后）；两人改同一段落时默认保留组员版本并提示重叠位置（如「第1段「…」」），勾选「两人都改过的段落用我的版本」则采用我的版本；合并只改 `word/document.xml`，其余 zip 条目原样保留；若合并内容含图片、链接等依赖关系对象则拒绝自动合并并提示选择载入最新版或仍然覆盖。文字处理合并结果原地载入，并在载入完成后弹出合并结果提示；表格与演示的原有行为保持不变。
+- **教师个人账号登录日志（v1）**：教师登录时记录日期、时间、IP、登录结果（成功/失败及失败原因）、设备/浏览器信息；教师端与管理端退出登录时回填退出时间与在线时长。教师信息中心 [teacher/infomation.aspx](teacher/infomation.aspx) 新增「账号登录日志」卡片，仅展示本人最近 20 条记录，并按日期、时间、IP 地址、登录结果、设备/浏览器、退出时间、时长分列展示，当前登录行高亮标记为「本次」；只记录日志所需信息，不保存密码、Cookie 或 Session 令牌，写日志失败不影响正常登录。系统设置页 [manager/setting.aspx](manager/setting.aspx) 同时新增「登录日志」按钮，跳转到 `manager/login_log.aspx` 分页查看当前管理员本人账号的登录记录（与教师日志共用同一张表，只查询不修改）。
+- **Markdown 写作独立为课堂内容入口**：`teacher/pixeladd.aspx` 不再提供「Markdown写作」自定义类型，改在 `teacher/courseshow.aspx` 的「Html网页」后面新增「Markdown写作」卡片；新增专属 `teacher/markdownadd.aspx` / `teacher/markdownedit.aspx`，默认使用 Vditor 编辑器（仍可切换到 WangEditor/KindEditor），标题与主题说明均为必填，保存后直接返回 `courseshow.aspx` 课程内容页。活动仍以 `Mcategory=33`、`Ltype=33`、`Mfiletype=markdown` 保存，已有 Markdown 活动无需迁移，可通过课程内容页编辑链接或 `pixelshow.aspx` 编辑按钮继续编辑；同时修复编辑器切换后 KindEditor 在表单提交时覆盖 Vditor/WangEditor 内容的问题。
+- **打字设置按教师个人生效与自定义课删除归属**：`TypeGradeLevel` 改为按「教师 + 年级」存储，教师修改打字开放级别只影响自己，同一教师所教同一年级的所有班级共用一份设置；学生端中文文章与拼音词语根据班级对应任教教师读取配置，其他教师互不影响。教师新增的文章/词语课程仍对所有教师共用；`Typer` 增加 `Towner`、`Chinese` 增加 `Nowner` 记录创建教师，页面仅在本人添加的课上显示删除按钮，接口也只允许创建教师本人删除，内置课与其他教师的课不可删除；内置级别不再显示删除入口，自定义级别内存在内置课或其他教师课程时也不能删除，避免误删共享内容。
 
 ### 问题修复
 - **表格合并后字体变成 220**：`CoopMerge.CloneStyle` 复制字体时把 NPOI 的 `FontHeight`（单位为 twips，11 号字读出来是 220）直接赋给目标字体，被当成 220 号字写进 xlsx，导致点「合并我的改动」刷新后自己的单元格字号变成 220；现改用 `FontHeightInPoints` 按磅复制字号，下划线为 `None` 时不再赋值（避免写出无效的 `<u val="5"/>` 给合并单元格凭空加下划线）。
 - **在线 Office 界面去除第三方品牌字样**：页头活动标签改为「文字处理 / 电子表格 / 演示文稿」；编辑器启动页、标题栏、菜单、对话框、提示语、欢迎示例文档、manifest 与 8 个语言字典中的 `Lectern`、`Ledger`、`Quire` 字样统一删除（字典键与翻译值同步替换，保留原有通用文案），同步清理删除后残留的多余空格与孤立标点；内部目录、URL 参数、代码标识、注释、许可证页与拼写词典保持不变，不影响文档读写与协作功能。
+- **打字课程课号上限放宽到 999**：内置「语文园地·日积月累」课程使用 `101～107` 课号，原有 `1～99` 校验导致编辑或启用这些课时整批保存报「课号越界」；现将文章打字与词语打字课程编辑页及对应接口的课号范围统一放宽为 `1～999`，保留原课号不动历史数据，新增课自动编号超过 99 也能正常保存。
+- **打字设置支持自由勾选全部级别**：`teacher/typerset.aspx` 的级别卡片改为按题库 `TypeTyperLevel` 动态展示全部级别（不再写死每级只显示 3 个），可任意勾选/取消并即时保存；仍保留本年级上下册 + 经典短文的「默认推荐」标记与默认开放逻辑，修复原固定列表遗漏自定义级别的问题。
+- **拼音打字页顶部「正确」和「速度」不变化**：`js/Chinese.js` 之前只累计正确字数用于保存，没有回写顶部统计及旧版 `oldspd` 元素，导致 `student/mychinese.aspx` 右上角「正确（词）」「速度」一直显示 0；现每打完一个正确词语更新正确词数，并按「本段正确字数 × 60 ÷ 本段秒数」实时刷新速度（字/分），同时保留原有 20 秒分段保存逻辑。
+- **添加打字活动时活动说明留空无法保存**：`teacher/typingadd.aspx(.cs)` 原先把活动说明作为必填校验，说明为空时提示并停留在当前页；现将活动说明改为选填（标题标注“活动说明（选填）”），留空时仍可正常添加打字活动并跳转回学案页面。
+- **打字活动页所有题型排版紧凑化**：`student/typing.aspx` 对英文单词、英文短文、中文词语、中文短文统一缩小显示区与输入框高度，移除输入框下方的操作提示文字，空消息区不占高度并收紧与手势键盘区域的上间距；所有题型（含中英文短文）显示区文字/当前字光标与输入框文字光标统一水平居中显示。
+- **英文指法页增加记录倒计时提示**：`student/myfinger.aspx` 顶部新增「距记录倒计时」统计与记录规则提示条，实时显示距离下次每满 1 分钟结算还剩多少秒、当前已打字母数，并说明需满 1 分钟或累计 50 个字母、正确率 ≥80% 才会记录成绩，避免学生不清楚要练多久/打多少。
+- **打字页本次成绩统计位置调整**：`student/myfinger.aspx` 与 `student/mychinese.aspx` 的本次成绩统计区（正确数、速度、正确率/拼音提示、单词数/累计苹果，以及英文指法的倒计时和记录提示）移到「选择级别」「选择词库」下方展示；同时移除两页输入法操作提示文字，并将「本次成绩 · 详细」「本次成绩 · 苹果」折叠区分别移到「英文英雄榜」「暂停」按钮所在行下方，原有实时统计与交互逻辑保持不变。两页「键盘显示 / 手势键盘 / 经典键盘」切换行移到键盘区域下方；英文指法页打字区改为与拼音页一致的紧凑排版（中文释义提示在上、英文单词在中、输入框在下），并移除输入框与键盘之间的多余空白（空消息区不占位、卡片底部间距收紧）。中文文章页 `student/mytype.aspx` 同步移除上方长操作提示文字，并将「键盘显示 / 手势键盘 / 经典键盘」切换行移到键盘区域下方，同时收起打字句子/蓝色区域与键盘之间的空白（空消息区不占位、主卡片底部间距收紧）。
+
+### 升级增强
+- 新增迁移 `1.9.4.52`：英文词库跟打结构，新增 `TypeEnglishLevel`、`TypeEnglishList`、`TypeEnglishWord`、`TypeEnglishGradeLevel` 四张表及索引，并内置 4 个英文级别（小学英语 / 中考英语 / 高考英语 / 编程英语）；脚本带存在性判断可重复执行，不修改原有 `English` 随机字典表与 `en.aspx` 导入功能。
+- 新增迁移 `1.9.4.50`：创建 `TeacherLoginLog` 表及 `(Hid, LoginTime DESC)`、`LoginTime DESC` 索引，用于保存教师账号登录日志；脚本带存在性判断可重复执行，兼容新装与老库升级，未执行迁移时按现有待迁移检测提示前往升级页。
+- 新增迁移 `1.9.4.51`：`TypeGradeLevel` 增加 `TgHid` 并把主键改为 `(TgHid, TgGrade)`，原按年级的全局配置自动复制给当前任教该年级的教师（旧 `TgHid=0` 行清理）；`Typer` 增加 `Towner`、`Chinese` 增加 `Nowner` 记录创建教师（历史自建课归属为 0，视为共享内容不可删除）；脚本可重复执行。
 
 ### 涉及文件
 - 活动与进入：`vibeoffice/activityedit.aspx(.cs)`、`vibeoffice/open.aspx(.cs)`、`vibeoffice/integration/shell.js`、`shell.css`、`collab.js`、`collab.css`
@@ -25,6 +83,9 @@
 - 协作页面：`vibeoffice/coopview.aspx(.cs)`、`coopview.css`、`vibeoffice/coophistory.aspx(.cs)`、`coophistory.css`
 - 公共逻辑：`App_Code/Common/CoopMerge.cs`、`CoopDocxMerge.cs`、`CoopPptxMerge.cs`、`CoopHistory.cs`、`CoopScore.cs`、`CoopAssign.cs`、`CoopVersionCache.cs`
 - 教师评分：`teacher/workcheck.aspx.cs`、`circleshow.aspx.cs`、`workshow.aspx.cs`、`worknoscore.aspx.cs`、`start.aspx.cs`
+- 登录日志：`teacher/index.aspx.cs`、`teacher/logout.aspx.cs`、`teacher/infomation.aspx(.cs)`、`manager/index.aspx.cs`、`manager/Manage.master.cs`、`manager/setting.aspx`、`manager/login_log.aspx(.cs)`、`App_Code/Model|Dal|Bll/TeacherLoginLog.cs`、`sql/upgrade/16-teacher-login-log.sql`、`App_Code/Utility/DbMigration.cs`
+- Markdown 写作：`teacher/pixeladd.aspx`、`teacher/courseshow.aspx(.cs)`、`css/theme/teacher/courseshow.css`、`teacher/markdownadd.aspx(.cs)`、`teacher/markdownedit.aspx(.cs)`、`teacher/pixelshow.aspx.cs`、`js/pixeladd.js`、`js/pixeledit.js`
+- 打字课程：`teacher/typer.aspx`、`teacher/typercourse.ashx`、`teacher/typechinese.aspx`、`teacher/typechineseapi.ashx`、`teacher/typerset.aspx`、`teacher/typersetapi.ashx`、`student/mytype.aspx.cs`、`student/mychinese.aspx(.cs)`、`student/myfinger.aspx`、`js/Chinese.js`、`js/Finger.js`、`App_Code/Common/TypeLevels.cs`、`App_Code/Dal|Bll/TypeGradeLevel.cs`、`sql/upgrade/17-typing-owner-levels.sql`
 
 ## 2026-12-18
 

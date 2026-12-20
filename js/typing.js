@@ -28,11 +28,8 @@
         return;
     }
 
-    // 单词 / 词语题型：显示框内容居中，与上方"汉语意思 / 拼音提示"对齐；
-    // 短文题型保持左对齐——多行段落居中会逐行参差，不利于逐行跟读。
-    if (task.itemMode) {
-        promptText.className = (promptText.className ? promptText.className + ' ' : '') + 'is-centered';
-    }
+    // 所有题型（含中文/英文短文）：显示框内容统一居中，与输入框光标位置保持一致；
+    promptText.className = (promptText.className ? promptText.className + ' ' : '') + 'is-centered';
 
     var items = [];
     for (var i = 0; i < task.items.length; i++) {

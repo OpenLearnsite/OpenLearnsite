@@ -3,12 +3,48 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 
 namespace LearnSite.ChatServer
 {
+    /// <summary>Markdown 协作 WS 处理器返回给 ChatServer 的投递结果</summary>
+    public class MdWsReply
+    {
+        public string RoomKey;
+        public List<string> Direct = new List<string>();
+    }
+
+    /// <summary>
+    /// Markdown 协作处理器接口：由 App_Code 中的 MarkdownCollabHub 实现，
+    /// ChatServer 独立编译（websocket/build.sh）时无此实现，则忽略 JSON 消息。
+    /// </summary>
+    public interface IMarkdownCollabHandler
+    {
+        MdWsReply HandleWsMessage(string clientId, string raw);
+        void OnClientDisconnect(string clientId);
+        Action<string, string, string> BroadcastSink { get; set; }
+    }
+
+    /// <summary>数据收集网页「小组协作」WS 处理器返回给 ChatServer 的投递结果</summary>
+    public class QfWsReply
+    {
+        public string RoomKey;
+        public List<string> Direct = new List<string>();
+    }
+
+    /// <summary>
+    /// 数据收集网页「小组协作」处理器接口：由 App_Code 中的 QfCollabHub 实现。
+    /// </summary>
+    public interface IQfCollabHandler
+    {
+        QfWsReply HandleWsMessage(string clientId, string raw);
+        void OnClientDisconnect(string clientId);
+        Action<string, string, string> BroadcastSink { get; set; }
+    }
+
     /// <summary>
     /// 小组聊天 WebSocket 服务器
     /// </summary>
@@ -21,6 +57,8 @@ namespace LearnSite.ChatServer
         private SensitiveFilter _filter;
         private ChatLogger _logger;
         private string _logDir;
+        private IMarkdownCollabHandler _mdHandler;
+        private IQfCollabHandler _qfHandler;
 
         public int Port { get; private set; }
         public bool IsRunning { get { return _running && _listener != null; } }
@@ -116,6 +154,8 @@ namespace LearnSite.ChatServer
             _listener.Start();
             _logger.LogEvent("ChatServer 已启动，监听端口 " + Port);
 
+            AttachMarkdownHandler();
+            AttachQfHandler();
             _acceptThread = new Thread(AcceptLoop) { IsBackground = true };
             _acceptThread.Start();
         }
@@ -127,7 +167,178 @@ namespace LearnSite.ChatServer
             foreach (var c in _clients.Values)
                 c.Context.Close();
             _clients.Clear();
+            if (_mdHandler != null)
+            {
+                try { _mdHandler.BroadcastSink = null; } catch { }
+                _mdHandler = null;
+            }
+            if (_qfHandler != null)
+            {
+                try { _qfHandler.BroadcastSink = null; } catch { }
+                _qfHandler = null;
+            }
             _logger.LogEvent("ChatServer 已停止");
+        }
+
+        /// <summary>
+        /// 通过反射绑定 App_Code 中的 MarkdownCollabHub（独立编译时不包含该类型，保持为空）
+        /// </summary>
+        private void AttachMarkdownHandler()
+        {
+            try
+            {
+                Type hubType = Type.GetType("LearnSite.ChatServer.MarkdownCollabHub");
+                if (hubType == null)
+                {
+                    Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
+                    for (int i = 0; i < assemblies.Length; i++)
+                    {
+                        try
+                        {
+                            Type t = assemblies[i].GetType("LearnSite.ChatServer.MarkdownCollabHub", false);
+                            if (t != null)
+                            {
+                                hubType = t;
+                                break;
+                            }
+                        }
+                        catch
+                        {
+                        }
+                    }
+                }
+                if (hubType == null)
+                {
+                    _logger.LogEvent("Markdown 协作处理器未找到（独立编译模式）");
+                    return;
+                }
+                FieldInfo field = hubType.GetField("Instance", BindingFlags.Public | BindingFlags.Static);
+                if (field == null)
+                {
+                    _logger.LogEvent("Markdown 协作处理器缺少 Instance 字段");
+                    return;
+                }
+                _mdHandler = field.GetValue(null) as IMarkdownCollabHandler;
+                if (_mdHandler != null)
+                {
+                    _mdHandler.BroadcastSink = BroadcastMarkdown;
+                    _logger.LogEvent("Markdown 协作处理器已挂载");
+                }
+            }
+            catch (Exception ex)
+            {
+                _mdHandler = null;
+                try { _logger.LogEvent("Markdown 协作处理器挂载失败: " + ex.Message); } catch { }
+            }
+        }
+
+        /// <summary>
+        /// 通过反射绑定 App_Code 中的 QfCollabHub（独立编译时不包含该类型，保持为空）
+        /// </summary>
+        private void AttachQfHandler()
+        {
+            try
+            {
+                Type hubType = Type.GetType("LearnSite.ChatServer.QfCollabHub");
+                if (hubType == null)
+                {
+                    Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
+                    for (int i = 0; i < assemblies.Length; i++)
+                    {
+                        try
+                        {
+                            Type t = assemblies[i].GetType("LearnSite.ChatServer.QfCollabHub", false);
+                            if (t != null)
+                            {
+                                hubType = t;
+                                break;
+                            }
+                        }
+                        catch
+                        {
+                        }
+                    }
+                }
+                if (hubType == null)
+                {
+                    _logger.LogEvent("数据收集协作处理器未找到（独立编译模式）");
+                    return;
+                }
+                FieldInfo field = hubType.GetField("Instance", BindingFlags.Public | BindingFlags.Static);
+                if (field == null)
+                {
+                    _logger.LogEvent("数据收集协作处理器缺少 Instance 字段");
+                    return;
+                }
+                _qfHandler = field.GetValue(null) as IQfCollabHandler;
+                if (_qfHandler != null)
+                {
+                    _qfHandler.BroadcastSink = BroadcastMarkdown;
+                    _logger.LogEvent("数据收集协作处理器已挂载");
+                }
+            }
+            catch (Exception ex)
+            {
+                _qfHandler = null;
+                try { _logger.LogEvent("数据收集协作处理器挂载失败: " + ex.Message); } catch { }
+            }
+        }
+
+        private bool HandleQfMessage(ClientInfo client, string message)
+        {
+            if (_qfHandler == null) return false;
+            try
+            {
+                QfWsReply reply = _qfHandler.HandleWsMessage(client.Context.ClientId, message);
+                if (reply == null) return false;
+                if (!string.IsNullOrEmpty(reply.RoomKey)) client.RoomKey = reply.RoomKey;
+                if (reply.Direct != null)
+                {
+                    for (int i = 0; i < reply.Direct.Count; i++)
+                    {
+                        try { client.Context.SendText(reply.Direct[i]); } catch { }
+                    }
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                try { _logger.LogEvent(string.Format("[{0}] 数据收集协作消息处理异常: {1}", client.Context.ClientId, ex.Message)); } catch { }
+                return false;
+            }
+        }
+
+        private void BroadcastMarkdown(string roomKey, string excludeClientId, string message)
+        {
+            if (string.IsNullOrEmpty(roomKey) || string.IsNullOrEmpty(message)) return;
+            foreach (var kv in _clients)
+            {
+                if (kv.Key == excludeClientId) continue;
+                if (!string.Equals(kv.Value.RoomKey, roomKey, StringComparison.Ordinal)) continue;
+                try { kv.Value.Context.SendText(message); } catch { }
+            }
+        }
+
+        private void HandleMarkdownMessage(ClientInfo client, string message)
+        {
+            if (_mdHandler == null) return;
+            try
+            {
+                MdWsReply reply = _mdHandler.HandleWsMessage(client.Context.ClientId, message);
+                if (reply == null) return;
+                if (!string.IsNullOrEmpty(reply.RoomKey)) client.RoomKey = reply.RoomKey;
+                if (reply.Direct != null)
+                {
+                    for (int i = 0; i < reply.Direct.Count; i++)
+                    {
+                        try { client.Context.SendText(reply.Direct[i]); } catch { }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                try { _logger.LogEvent(string.Format("[{0}] Markdown 协作消息处理异常: {1}", client.Context.ClientId, ex.Message)); } catch { }
+            }
         }
 
         private void AcceptLoop()
@@ -173,6 +384,16 @@ namespace LearnSite.ChatServer
                         continue;
                     }
 
+                    // 协作使用独立 JSON 消息，避开聊天过滤/日志/禁言流程：
+                    // 先尝试数据收集网页协作（scope=qf），不是则交给 Markdown 协作
+                    if (message.Length > 0 && message.TrimStart().StartsWith("{"))
+                    {
+                        string trimmed = message.Trim();
+                        if (HandleQfMessage(client, trimmed)) continue;
+                        HandleMarkdownMessage(client, trimmed);
+                        continue;
+                    }
+
                     ProcessMessage(client, message);
                 }
             }
@@ -195,6 +416,18 @@ namespace LearnSite.ChatServer
                         Broadcast(client.Group, leaveMsg, ctx.ClientId);
                     }
                     catch { }
+                }
+
+                // Markdown 小组协作：清理在线成员与光标并通知同组
+                if (_mdHandler != null && !string.IsNullOrEmpty(client.RoomKey) && client.RoomKey.StartsWith("md-", StringComparison.Ordinal))
+                {
+                    try { _mdHandler.OnClientDisconnect(ctx.ClientId); } catch { }
+                }
+
+                // 数据收集网页小组协作：释放该连接持有的字段锁并通知同组
+                if (_qfHandler != null && !string.IsNullOrEmpty(client.RoomKey) && client.RoomKey.StartsWith("qf-", StringComparison.Ordinal))
+                {
+                    try { _qfHandler.OnClientDisconnect(ctx.ClientId); } catch { }
                 }
 
                 ctx.Close();
@@ -465,6 +698,7 @@ namespace LearnSite.ChatServer
             public string Group;
             public string Sname;
             public string Snum;
+            public string RoomKey;
         }
 
         class ChatMessage

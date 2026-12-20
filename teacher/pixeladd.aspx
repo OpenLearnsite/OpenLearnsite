@@ -42,7 +42,6 @@
                             <asp:ListItem Value="30">声音分析</asp:ListItem>
                             <asp:ListItem Value="31">井字棋</asp:ListItem>
                             <asp:ListItem Value="32">手写数字识别</asp:ListItem>
-                            <asp:ListItem Value="33">Markdown写作</asp:ListItem>
                             <asp:ListItem Value="34">嵌入本地网页</asp:ListItem>
                             <asp:ListItem Value="35">文生图</asp:ListItem>
                         </asp:DropDownList>

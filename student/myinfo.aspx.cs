@@ -243,49 +243,56 @@ public partial class Student_myinfo : System.Web.UI.Page
                         bool submitted = (row["Submitted"] != DBNull.Value && Convert.ToInt32(row["Submitted"]) == 1)
                             || (row["Done"] != DBNull.Value && Convert.ToInt32(row["Done"]) == 1);
                         int s = -1;
+                        bool ungraded = false;
                         if (submitted)
                         {
-                            s = (row["Score"] == DBNull.Value) ? 0 : Convert.ToInt32(row["Score"]);
+                            bool noScore = row["Score"] == DBNull.Value;
+                            s = noScore ? 0 : Convert.ToInt32(row["Score"]);
+                            // 已提交未评分：作品分 0（Wscore 默认 0），数据收集为 -1（QfData.Dscore 的 0 已是 F 等第）
+                            ungraded = noScore || ((ltype == 40) ? (s < 0) : (s <= 0));
                         }
 
                         // 颜色口径：灰=未提交，绿=已提交未评分，蓝=已评分/优秀，紫=收藏或数据收集满分
                         string bg = "#E8E8E8";
                         string tip = "未提交";
-                        if (s >= 0)
+                        if (submitted)
                         {
                             bg = "#B4E7B4";
                             tip = "已提交未评分";
-                            if (ltype == 40)
+                            if (!ungraded)
                             {
-                                // 数据收集：分值来自 QfData.Dscore，满分取 QfTask.Qfull
-                                if (s > 0)
+                                if (ltype == 40)
                                 {
-                                    bg = (full > 0 && s >= full) ? "#A894DC" : "#5EA2EC";
-                                    tip = "数据收集 " + s + " 分" + (full > 0 ? "（满分 " + full + "）" : "");
+                                    // 数据收集：分值来自 QfData.Dscore，满分取 QfTask.Qfull
+                                    if (s > 0)
+                                    {
+                                        bg = (full > 0 && s >= full) ? "#A894DC" : "#5EA2EC";
+                                        tip = "数据收集 " + s + " 分" + (full > 0 ? "（满分 " + full + "）" : "");
+                                    }
                                 }
-                            }
-                            else if (s == 12)
-                            {
-                                bg = "#A894DC";
-                                tip = "收藏";
-                            }
-                            else if (s == 10)
-                            {
-                                bg = "#5EA2EC";
-                                tip = "优秀";
-                            }
-                            else if (s > 0)
-                            {
-                                bg = "#5EA2EC";
-                                tip = "已完成 " + s + " 分";
+                                else if (s == 12)
+                                {
+                                    bg = "#A894DC";
+                                    tip = "收藏";
+                                }
+                                else if (s == 10)
+                                {
+                                    bg = "#5EA2EC";
+                                    tip = "优秀";
+                                }
+                                else if (s > 0)
+                                {
+                                    bg = "#5EA2EC";
+                                    tip = "已完成 " + s + " 分";
+                                }
                             }
                         }
 
-                        // 已学显分：块内直接显示分值（未提交为「—」）；教师端「分数/等级」开启时改用等第
+                        // 已学显分：块内直接显示分值（未提交和已提交未评分均显示「—」，但保留各自背景色）；教师端「分数/等级」开启时改用等第
                         string text = "";
                         if (ShowScoreInProgress)
                         {
-                            if (s < 0)
+                            if (!submitted || ungraded)
                             {
                                 text = "—";
                             }

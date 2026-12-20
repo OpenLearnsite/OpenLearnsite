@@ -149,7 +149,12 @@
 
     /* ===== 键盘：裸行，不要边框分块（对齐 mychinese 截图样式） ===== */
     .ui-kb-block { margin-top:6px; }
-    .ui-vk-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 8px; }
+    .ui-vk-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:10px 0 0; }
+    /* 去掉打字句子/蓝色区域与键盘之间的空白 */
+    .tro-view[data-view="practice"] .tro-card { margin-bottom:0; padding-bottom:8px; }
+    #Labelmsg { height:auto !important; }
+    #Labelmsg:empty { display:none; }
+    .ui-kb-block { margin-top:0 !important; }
     .ui-vk-head b { font-size:13px; color:#0f172a; }
     .ui-vk { border:0 !important; background:transparent !important; padding:0 !important; overflow:hidden; }
     #vkContainer { width:100%; }
@@ -209,19 +214,11 @@
                         onpaste="return false;" ondragenter="return false;" ondrop="return false;"></textarea>
               <div id="PauseMask">⏸ 已暂停 · 未打的字已隐藏</div>
           </div>
-          <div class="ui-hint">直接在上方蓝色区域打字：已打对的字变浅灰，<span class="no">打错的字标红底</span>，<b style="color:#2563eb">蓝块是当前要打的字</b>；蓝色小条跟着当前字显示正在输入的完整拼音（如「词语」→ <b>ciyu</b>）。点「暂停」会遮住未打的字并锁定输入，再点「继续」恢复。黄色输入框已取消。</div>
           <label id="Labelmsg" class="text-red-500 font-bold font-sm block h-6"></label>
           <asp:Label ID="Labeltids" runat="server" Visible="False"></asp:Label>
       </div>
 
       <div class="ui-kb-block">
-          <div class="ui-vk-head">
-              <b>🖐 手势键盘</b>
-              <span class="tro-seg" id="KbSeg">
-                  <button type="button" class="active" data-kb="vk">🖐 手势键盘</button>
-                  <button type="button" data-kb="classic">⌨️ 经典键盘</button>
-              </span>
-          </div>
           <div id="KbPaneVk">
               <div class="ui-vk"><div id="vkContainer"></div></div>
               <div class="ui-vk-tip">按下哪个键就亮哪个键，伸出的手指 = 当前按下的那根手指；松开即复位。<b>不提前预告</b>下一个该打的键（入门页才有引导）。</div>
@@ -255,6 +252,13 @@
 <div class="alt keyText">Alt</div><div class="space keyText" id="keyKG"></div>
 <div class="alt keyText">Alt</div><div class="keymic keyText"></div><div class="ctrl keyText">Ctrl</div>
               </div>
+          </div>
+          <div class="ui-vk-head">
+              <b>⌨️ 键盘显示</b>
+              <span class="tro-seg" id="KbSeg">
+                  <button type="button" class="active" data-kb="vk">🖐 手势键盘</button>
+                  <button type="button" data-kb="classic">⌨️ 经典键盘</button>
+              </span>
           </div>
       </div>
   </div>

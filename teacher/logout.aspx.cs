@@ -11,6 +11,9 @@ public partial class Teacher_logout : System.Web.UI.Page
         if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
         {
             int Rhid = tcook.Hid;
+            // 退出前回填本次登录的退出时间与在线时长
+            LearnSite.BLL.TeacherLoginLog loginLog = new LearnSite.BLL.TeacherLoginLog();
+            loginLog.MarkSessionLogout(Session);
             LearnSite.BLL.Room bll = new LearnSite.BLL.Room();
             bll.UnlineClass(Rhid);
             LearnSite.Common.CookieHelp.ClearTeacherCookies();

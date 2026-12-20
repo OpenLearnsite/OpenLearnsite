@@ -62,11 +62,17 @@ public partial class Student_mytype : System.Web.UI.Page
         return "0";
     }
     /// <summary>
-    /// 取本班可练的级别（老师 typerset.aspx 设置的；没设置就是本年级上下册 + 经典短文）
+    /// 取本班可练的级别（任教教师在 typerset.aspx 按教师个人设置的；没设置就是本年级上下册 + 经典短文）
     /// </summary>
     private void showlimittids()
     {
-        levelStr = LearnSite.Common.TypeLevels.ResolveFor(cook.Sgrade);
+        int teacherHid = cook.Rhid;
+        if (teacherHid <= 0)
+        {
+            string rhid = new LearnSite.BLL.Room().GetRoomRhid(cook.Sgrade, cook.Sclass);
+            int.TryParse(rhid, out teacherHid);
+        }
+        levelStr = LearnSite.Common.TypeLevels.ResolveFor(teacherHid, cook.Sgrade);
         Labeltids.Text = levelStr;//留给排查用，页面上不显示
     }
 

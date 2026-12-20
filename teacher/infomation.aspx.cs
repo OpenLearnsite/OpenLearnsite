@@ -24,6 +24,47 @@ public partial class Teacher_infomation : System.Web.UI.Page
                 Response.Redirect("~/teacher/index.aspx", true);
             }
             ShowTimePass();
+            ShowLoginLogs();
+        }
+    }
+
+    /// <summary>
+    /// 显示当前教师最近的个人账号登录日志（含成功与失败记录）。
+    /// </summary>
+    private void ShowLoginLogs()
+    {
+        try
+        {
+            if (tcook.Hid <= 0)
+            {
+                PnlLogTable.Visible = false;
+                PnlNoLogs.Visible = true;
+                LblNoLogs.Text = "暂无登录日志";
+                return;
+            }
+            LearnSite.BLL.TeacherLoginLog bll = new LearnSite.BLL.TeacherLoginLog();
+            List<LearnSite.Model.TeacherLoginLog> list = bll.GetRecent(tcook.Hid, 20);
+
+            long currentLogId = 0;
+            object logObj = Session[LearnSite.BLL.TeacherLoginLog.SessionLogIdKey];
+            if (logObj != null)
+                long.TryParse(logObj.ToString(), out currentLogId);
+            foreach (LearnSite.Model.TeacherLoginLog item in list)
+                item.IsCurrent = currentLogId > 0 && item.LogId == currentLogId;
+
+            RptLoginLogs.DataSource = list;
+            RptLoginLogs.DataBind();
+            bool hasLogs = list.Count > 0;
+            PnlLogTable.Visible = hasLogs;
+            PnlNoLogs.Visible = !hasLogs;
+            LblNoLogs.Text = "暂无登录日志";
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine("Teacher_infomation.ShowLoginLogs: " + ex.Message);
+            PnlLogTable.Visible = false;
+            PnlNoLogs.Visible = true;
+            LblNoLogs.Text = "登录日志加载失败";
         }
     }
 
@@ -32,6 +73,9 @@ public partial class Teacher_infomation : System.Web.UI.Page
         if (Request.Cookies[LearnSite.Common.CookieHelp.teaCookieNname] != null)
         {
             int Rhid = tcook.Hid;
+            // 退出前回填本次登录的退出时间与在线时长
+            LearnSite.BLL.TeacherLoginLog loginLog = new LearnSite.BLL.TeacherLoginLog();
+            loginLog.MarkSessionLogout(Session);
             LearnSite.BLL.Room bll = new LearnSite.BLL.Room();
             bll.UnlineClass(Rhid);//将所教的当前上课班级变为不上课
             LearnSite.Common.CookieHelp.ClearTeacherCookies();

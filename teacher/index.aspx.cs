@@ -75,6 +75,11 @@ public partial class Teacher_index : System.Web.UI.Page
                 Request.Cookies.Clear();
                 if (LearnSite.Common.CookieHelp.SetTMCookies(Tmodel, hpermiss))
                 {
+                    // 记录登录日志（含设备/浏览器/IP），写日志失败不影响正常登录
+                    LearnSite.BLL.TeacherLoginLog loginLog = new LearnSite.BLL.TeacherLoginLog();
+                    long loginLogId = loginLog.LogLogin(Tmodel.Hid, Tmodel.Hname, true, "");
+                    if (loginLogId > 0)
+                        Session[LearnSite.BLL.TeacherLoginLog.SessionLogIdKey] = loginLogId;
                     System.Threading.Thread.Sleep(200);
                     if (hpermiss)
                     {
@@ -91,6 +96,9 @@ public partial class Teacher_index : System.Web.UI.Page
 
             else
             {
+                // 记录失败登录（不保存密码）
+                LearnSite.BLL.TeacherLoginLog loginLog = new LearnSite.BLL.TeacherLoginLog();
+                loginLog.LogLogin(0, Hname, false, "用户名或密码错误");
                 Labelmsg.Text = "用户名或密码错误！";
                 Textname.Text = "";
                 Textpwd.Text = "";

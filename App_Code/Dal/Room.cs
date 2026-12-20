@@ -723,9 +723,9 @@ namespace LearnSite.DAL
                 "Rnavpos", "Rpwdsee", "Rlogin", "Rstuask", "Rpointgame", "Rpointmine",
                 // 网盘总开关与小组网盘：按教师同步到所有任教班级
                 "Rshare", "Rgroupshare",
-                // 8 个「全局类」开关（原 website.xml，现按教师同步到所有任教班级）
+                // 9 个「全局类」开关（原 website.xml，现按教师同步到所有任教班级）
                 "Rpreclasscheck", "Rgames", "Rgroupchat", "Raichat",
-                "Rstudentpanel", "Rtyping", "Rsummary", "Rhonors",
+                "Rstudentpanel", "Rtyping", "Rsummary", "Rhonors", "Rleadercheck",
                 // 「已学显分」：myinfo 已学学案的学习进度列显示分值
                 "Rshowscore"
             };
@@ -762,7 +762,7 @@ namespace LearnSite.DAL
             System.Collections.Generic.Dictionary<string, bool?> result = new System.Collections.Generic.Dictionary<string, bool?>();
             string[] columns = new string[] {
                 "Rpreclasscheck", "Rgames", "Rgroupchat", "Raichat",
-                "Rstudentpanel", "Rtyping", "Rsummary", "Rhonors"
+                "Rstudentpanel", "Rtyping", "Rsummary", "Rhonors", "Rleadercheck"
             };
             try
             {

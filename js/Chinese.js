@@ -8,6 +8,8 @@ var picErr = ""; //键错误图
 var pos = 0;        //初始化当前位置为0 
 var apples = 0; //苹果数
 var chinaright = 0; //输入的正确字数
+var wordright = 0; //输入的正确词语数
+var currspeed = 0; //当前速度（字/分）
 var wordslist = new Array(); //定义数组
 var currentwords = "";
 var wordscount = 0;
@@ -133,6 +135,8 @@ function advanceWord() {
     if (mirAdvanceTimer) { clearTimeout(mirAdvanceTimer); mirAdvanceTimer = null; }
     var doneword = currentwords;
     chinaright = parseInt(chinaright) + parseInt(currentwords.length);
+    wordright++;
+    updateChineseStats();
     pos++;
     // 本课逐词记账（typecourse.js：本课进度条 + 「我的进度」）
     if (window.TC && window.TC.wordDone) {
@@ -239,6 +243,16 @@ function showapple() {
     $('#apples').html(applehtm);
 }
 
+//刷新顶部「正确（词）」「速度」及旧版成绩元素
+function updateChineseStats() {
+    if (chinaright > 0 && lastsecond > 0) {
+        currspeed = Math.round(parseInt(chinaright) * 60 / lastsecond);
+    }
+    $('#oldspd').text(currspeed);
+    $('#tbRightStat').text(wordright);
+    $('#tbSpeedStat').text(currspeed);
+}
+
 //自动保存成绩
 function SaveMspd() {
     if (chinaright > 0) {
@@ -271,6 +285,7 @@ function passsecond() {
     }
     if (lastsecond > 20)
         lastsecond = 0;
+    updateChineseStats();
     window.setTimeout("passsecond()", 1000); //秒定时
 }
 

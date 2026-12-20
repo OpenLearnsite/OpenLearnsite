@@ -29,6 +29,8 @@ public partial class Manage : System.Web.UI.MasterPage
     {
         if (Request.Cookies[LearnSite.Common.CookieHelp.mngCookieNname] != null)
         {
+            LearnSite.BLL.TeacherLoginLog loginLog = new LearnSite.BLL.TeacherLoginLog();
+            loginLog.MarkSessionLogout(Session);
             LearnSite.Common.CookieHelp.ClearManagerCookies();
             LearnSite.Common.Others.ClearClientPageCache();
         }

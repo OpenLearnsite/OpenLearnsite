@@ -45,7 +45,11 @@ public class qfc : IHttpHandler
                 return;
             }
 
-            if ("POST".Equals(context.Request.HttpMethod, StringComparison.OrdinalIgnoreCase))
+            bool isPost = "POST".Equals(context.Request.HttpMethod, StringComparison.OrdinalIgnoreCase);
+            string action = (context.Request["action"] ?? "").Trim().ToLowerInvariant();
+            if (!isPost && action == "collabjoin")
+                CollabJoin(context, task);
+            else if (isPost)
                 Submit(context, task);
             else
                 Read(context, task);
@@ -112,6 +116,13 @@ public class qfc : IHttpHandler
         string sname = context.Server.UrlDecode(cook.Sname ?? "");
 
         LearnSite.BLL.QfData dataBll = new LearnSite.BLL.QfData();
+
+        // 小组协作：全组共用一份提交，提交时同步写入组内每个成员的 QfData
+        if (task.Qcollab == 1 && cook.Sgroup > 0)
+        {
+            SubmitGroup(context, task, cook, sid, snum, sname, obj);
+            return;
+        }
 
         // 老师已在「详细收集页」给这份提交打了数据分（Dscore>=0）：锁定，学生不能再改
         LearnSite.Model.QfData exist = dataBll.GetModelByQidSid(task.Qid, sid);
@@ -181,6 +192,196 @@ public class qfc : IHttpHandler
             score = hasScore ? (int?)got : null,
             full = showFull,
             time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+        });
+    }
+
+    /// <summary>
+    /// 小组协作提交：全组共用一份数据，逐生写入 QfData 兼容现有大屏/批阅/评价/统计，
+    /// 保存共享草稿提交并广播给在线组员。
+    /// </summary>
+    private void SubmitGroup(HttpContext context, LearnSite.Model.QfTask task, LearnSite.Model.Cook cook,
+        int sid, string snum, string sname, JObject obj)
+    {
+        int grade = cook.Sgrade;
+        int cls = cook.Sclass;
+        int group = cook.Sgroup;
+
+        if (LearnSite.Common.QfCollabStore.IsGroupGraded(task.Qid, grade, cls, group))
+        {
+            WriteJson(context, new { success = false, code = "graded", msg = GradedMessage });
+            return;
+        }
+
+        string dataNorm = obj.ToString(Formatting.None);
+        List<LearnSite.Common.QfGroupMember> members = LearnSite.Common.QfCollabStore.GetMembers(grade, cls, group);
+        bool hasSelf = false;
+        for (int i = 0; i < members.Count; i++)
+        {
+            if (members[i].Sid == sid) { hasSelf = true; break; }
+        }
+        if (!hasSelf)
+        {
+            LearnSite.Common.QfGroupMember me = new LearnSite.Common.QfGroupMember();
+            me.Sid = sid;
+            me.Snum = snum;
+            me.Sname = sname;
+            me.Grade = grade;
+            me.ClassNum = cls;
+            me.Group = group;
+            members.Add(me);
+        }
+
+        int got = 0, full = 0;
+        bool hasScore = LearnSite.Common.QfScore.TryParse(dataNorm, out got, out full);
+        int showFull = full > 0 ? full : (task.Qfull > 0 ? task.Qfull : 0);
+        int lid = FindLidByQid(task.Qid, task.Qcid);
+        LearnSite.BLL.QfData dataBll = new LearnSite.BLL.QfData();
+        string ip = context.Request.UserHostAddress;
+
+        int currentDid = 0;
+        bool currentUpdated = false;
+        for (int i = 0; i < members.Count; i++)
+        {
+            LearnSite.Common.QfGroupMember m = members[i];
+            int did = 0;
+            bool updated = false;
+            try
+            {
+                updated = dataBll.Submit(task.Qid, m.Sid, m.Snum, m.Sname, m.Grade, m.ClassNum, m.Group,
+                    dataNorm, ip, out did);
+            }
+            catch (Exception ex)
+            {
+                if (m.Sid == sid)
+                {
+                    WriteJson(context, new { success = false, code = "error", msg = Sanitize(ex.Message) });
+                    return;
+                }
+                continue;
+            }
+            if (m.Sid == sid)
+            {
+                currentDid = did;
+                currentUpdated = updated;
+            }
+            // 积分 / 课堂活动完成记录 / 今日已提交作品计数：逐生同步
+            try
+            {
+                LearnSite.Common.PointEngine.OnQfSubmitted(m.Sid, task.Qcid, task.Qid, task.Qaswork == 1,
+                    hasScore ? got : -1, hasScore ? (full > 0 ? full : task.Qfull) : task.Qfull);
+            }
+            catch { }
+            try
+            {
+                if (lid > 0)
+                    new LearnSite.BLL.MenuWorks().MarkDone(m.Sid, lid, cook.LoginTime);
+            }
+            catch { }
+            try { new LearnSite.BLL.Signin().UpdateQworkByQf(m.Sid, task.Qid); }
+            catch { }
+        }
+
+        try
+        {
+            LearnSite.Common.QfCollabStore.SaveSubmission(task.Qid, grade, cls, group, dataNorm, null, sid, snum, sname);
+        }
+        catch { }
+        try
+        {
+            LearnSite.ChatServer.QfCollabHub.Instance.NotifySubmitted(task.Qid, grade, cls, group, snum, sname);
+        }
+        catch { }
+
+        WriteJson(context, new
+        {
+            success = true,
+            did = currentDid,
+            updated = currentUpdated,
+            graded = hasScore,
+            score = hasScore ? (int?)got : null,
+            full = showFull,
+            time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+            collab = true,
+            members = members.Count
+        });
+    }
+
+    /// <summary>
+    /// 小组协作加入：签发协作令牌并返回当前共享房间状态（字段/占用锁/在线成员/提交与只读状态）
+    /// </summary>
+    private void CollabJoin(HttpContext context, LearnSite.Model.QfTask task)
+    {
+        if (!LearnSite.Common.CookieHelp.IsStudentLogin())
+        {
+            WriteJson(context, new { success = false, code = "unauthorized", msg = "请先登录学生账号" });
+            return;
+        }
+        if (task.Qcollab != 1)
+        {
+            WriteJson(context, new { success = false, code = "collab_off", msg = "该收集表未开启小组协作" });
+            return;
+        }
+        LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+        if (cook.Sid <= 0)
+        {
+            WriteJson(context, new { success = false, code = "unauthorized", msg = "无法识别学生身份" });
+            return;
+        }
+        if (cook.Sgroup <= 0)
+        {
+            WriteJson(context, new { success = false, code = "no_group", msg = "你还没有被分配小组，当前按个人方式填写。" });
+            return;
+        }
+
+        int grade = cook.Sgrade;
+        int cls = cook.Sclass;
+        int group = cook.Sgroup;
+        string snum = context.Server.UrlDecode(cook.Snum ?? "");
+        string sname = context.Server.UrlDecode(cook.Sname ?? "");
+
+        bool readonlyFlag = false;
+        string readonlyMsg = "";
+        if (task.Qpublish == 1)
+        {
+            readonlyFlag = true;
+            readonlyMsg = "该收集表已停止收集。";
+        }
+        else if (LearnSite.Common.QfCollabStore.IsGroupGraded(task.Qid, grade, cls, group))
+        {
+            readonlyFlag = true;
+            readonlyMsg = GradedMessage;
+        }
+
+        string token;
+        JObject state = LearnSite.ChatServer.QfCollabHub.Instance.CollabJoinState(
+            task.Qid, grade, cls, group, cook.Sid, snum, sname, readonlyFlag, readonlyMsg, out token);
+
+        JObject draftData = null;
+        try
+        {
+            LearnSite.Common.QfDraftInfo draft = LearnSite.Common.QfCollabStore.LoadDraft(task.Qid, grade, cls, group);
+            if (!string.IsNullOrEmpty(draft.DataJson))
+                draftData = JObject.Parse(draft.DataJson);
+        }
+        catch { }
+
+        WriteJson(context, new
+        {
+            success = true,
+            token = token,
+            room = LearnSite.Common.QfCollabStore.RoomKey(task.Qid, grade, cls, group),
+            state = state,
+            data = draftData,
+            task = TaskJson(task),
+            me = new
+            {
+                sid = cook.Sid,
+                snum = snum,
+                sname = sname,
+                grade = grade,
+                cls = cls,
+                group = group
+            }
         });
     }
 
@@ -262,17 +463,44 @@ public class qfc : IHttpHandler
         LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
         LearnSite.Model.QfData mine = new LearnSite.BLL.QfData().GetModelByQidSid(task.Qid, cook.Sid);
 
-        object mineObj = null;
-        if (mine != null)
+        bool collabOn = task.Qcollab == 1 && cook.Sgroup > 0;
+        bool graded = mine != null && mine.Dscore >= 0;
+        string sharedData = null;
+        LearnSite.Common.QfDraftInfo draftInfo = null;
+        object collabObj = null;
+
+        if (collabOn)
         {
+            graded = LearnSite.Common.QfCollabStore.IsGroupGraded(task.Qid, cook.Sgrade, cook.Sclass, cook.Sgroup);
+            draftInfo = LearnSite.Common.QfCollabStore.LoadDraft(task.Qid, cook.Sgrade, cook.Sclass, cook.Sgroup);
+            if (!string.IsNullOrEmpty(draftInfo.DataJson))
+                sharedData = draftInfo.DataJson;
+            collabObj = new
+            {
+                enabled = true,
+                group = cook.Sgroup,
+                graded = graded,
+                submitted = draftInfo.Submitted || !string.IsNullOrEmpty(sharedData),
+                submittedAt = draftInfo.SubmittedAt.HasValue ? draftInfo.SubmittedAt.Value.ToString("yyyy-MM-dd HH:mm:ss") : "",
+                submittedBySname = draftInfo.LastSname ?? ""
+            };
+        }
+
+        object mineObj = null;
+        string dataSource = !string.IsNullOrEmpty(sharedData) ? sharedData : (mine != null ? mine.Ddata : null);
+        if (mine != null || !string.IsNullOrEmpty(sharedData))
+        {
+            string sharedTime = draftInfo != null && draftInfo.SubmittedAt.HasValue
+                ? draftInfo.SubmittedAt.Value.ToString("yyyy-MM-dd HH:mm:ss")
+                : "";
             mineObj = new
             {
-                did = mine.Did,
+                did = mine != null ? mine.Did : 0,
                 // 支架回填时能顺手显示"上次得分"：score 为 null 表示这张表没判分
-                score = mine.Dscore,
-                full = mine.Dfull,
-                time = mine.Dtime.ToString("yyyy-MM-dd HH:mm:ss"),
-                data = LearnSite.BLL.QfData.UnwrapData(mine.Ddata)
+                score = mine != null ? mine.Dscore : (int?)null,
+                full = mine != null ? mine.Dfull : 0,
+                time = mine != null ? mine.Dtime.ToString("yyyy-MM-dd HH:mm:ss") : sharedTime,
+                data = LearnSite.BLL.QfData.UnwrapData(dataSource)
             };
         }
 
@@ -280,9 +508,10 @@ public class qfc : IHttpHandler
         {
             success = true,
             task = TaskJson(task),
-            // 已批阅（Dscore>=0）时学生收集页要显示提示并禁止再提交
-            graded = mine != null && mine.Dscore >= 0,
+            // 已批阅（Dscore>=0）时学生收集页要显示提示并禁止再提交（协作模式按整组判断）
+            graded = graded,
             gradedMsg = GradedMessage,
+            collab = collabObj,
             me = new
             {
                 sid = cook.Sid,
@@ -428,7 +657,8 @@ public class qfc : IHttpHandler
             qid = task.Qid,
             title = task.Qtitle,
             cid = task.Qcid,
-            publish = task.Qpublish
+            publish = task.Qpublish,
+            collab = task.Qcollab
         };
     }
 

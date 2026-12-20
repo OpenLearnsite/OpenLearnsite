@@ -65,6 +65,10 @@ public partial class Teacher_typingshow : System.Web.UI.Page
             string bankTitle = LearnSite.Common.TypingActivityConfig.GetBankTableName(config.Mode);
             LabelSource.Text = "题库挑选：" + bankTitle + "，共 " + items.Count.ToString() + " 条（约 " + totalChars.ToString() + " 字）";
         }
+        else if (config.Source == LearnSite.Common.TypingActivityConfig.SourceWordBank)
+        {
+            LabelSource.Text = "词库跟打：英文单词词表，共 " + items.Count.ToString() + " 条（约 " + totalChars.ToString() + " 字）";
+        }
         else
         {
             LabelSource.Text = "本课自拟，共 " + items.Count.ToString() + " 条（约 " + totalChars.ToString() + " 字）";

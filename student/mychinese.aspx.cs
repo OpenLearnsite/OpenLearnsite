@@ -34,7 +34,13 @@ public partial class Student_mychinese : System.Web.UI.Page
     private void showChinese()
     {
         LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
-        levelStr = LearnSite.Common.TypeLevels.ResolveFor(cook.Sgrade);
+        int teacherHid = cook.Rhid;
+        if (teacherHid <= 0)
+        {
+            string rhid = new LearnSite.BLL.Room().GetRoomRhid(cook.Sgrade, cook.Sclass);
+            int.TryParse(rhid, out teacherHid);
+        }
+        levelStr = LearnSite.Common.TypeLevels.ResolveFor(teacherHid, cook.Sgrade);
 
         LearnSite.BLL.Chinese cbll = new LearnSite.BLL.Chinese();
         DataTable dt = cbll.ShowByLevels(levelStr);

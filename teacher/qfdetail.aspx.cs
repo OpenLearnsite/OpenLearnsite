@@ -589,9 +589,30 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         if (did <= 0)
             return current;
 
+        int grade = ToInt(row["Dgrade"]);
+        int cls = ToInt(row["Dclass"]);
+        int group = ToInt(row["Dgroup"]);
+        bool collabGroup = currentTask != null && currentTask.Qcollab == 1 && group > 0;
+
         // 取消打分：数据分退回 -1（未打分），学生解除锁定、可以重新提交
         if (Request.Form[UnscoreFieldName] != null)
         {
+            if (collabGroup)
+            {
+                List<int> affected = dataBll.UpdateGroupScoreByDid(currentQid, did, -1);
+                if (affected.Count == 0)
+                {
+                    ShowFeedback("取消打分失败，该条提交可能已被删除。", true);
+                    return current;
+                }
+                for (int i = 0; i < affected.Count; i++)
+                    LearnSite.Common.PointEngine.SyncQfWorkScore(currentQid, affected[i]);
+                SyncGroupScoreRows(grade, cls, group, -1);
+                NotifyCollabReadonly(grade, cls, group, false, "");
+                ShowFeedback("已取消打分，该小组学生可以重新提交。", false);
+                return -1;
+            }
+
             if (!dataBll.UpdateScore(did, -1))
             {
                 ShowFeedback("取消打分失败，该条提交可能已被删除。", true);
@@ -608,6 +629,23 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         if (score < 0)
             return current;
 
+        if (collabGroup)
+        {
+            List<int> affected = dataBll.UpdateGroupScoreByDid(currentQid, did, score);
+            if (affected.Count == 0)
+            {
+                ShowFeedback("保存失败，该条提交可能已被删除。", true);
+                return current;
+            }
+            for (int i = 0; i < affected.Count; i++)
+                LearnSite.Common.PointEngine.SyncQfWorkScore(currentQid, affected[i]);
+            SyncGroupScoreRows(grade, cls, group, score);
+            NotifyCollabReadonly(grade, cls, group, true, "老师已批阅，本组答案已锁定。");
+            graded = true;
+            ShowFeedback("数据分已保存并同步全组：" + LearnSite.BLL.QfData.ScoreGrade(score) + "。", false);
+            return score;
+        }
+
         if (!dataBll.UpdateScore(did, score))
         {
             ShowFeedback("保存失败，该条提交可能已被删除。", true);
@@ -619,6 +657,27 @@ public partial class Teacher_qfdetail : System.Web.UI.Page
         LearnSite.Common.PointEngine.SyncQfWorkScore(currentQid, ToInt(row["Dsid"]));
         ShowFeedback("数据分已保存：" + LearnSite.BLL.QfData.ScoreGrade(score) + "。", false);
         return score;
+    }
+
+    /// <summary>小组协作：整组同步内存中的数据分，便于批阅后本页立即刷新组员状态</summary>
+    private void SyncGroupScoreRows(int grade, int cls, int group, int score)
+    {
+        if (rows == null) return;
+        foreach (DataRow r in rows.Rows)
+        {
+            if (ToInt(r["Dgrade"]) == grade && ToInt(r["Dclass"]) == cls && ToInt(r["Dgroup"]) == group)
+                r["Dscore"] = score;
+        }
+    }
+
+    /// <summary>小组协作：批阅/取消批阅后通知在线组员切换只读或解除锁定</summary>
+    private void NotifyCollabReadonly(int grade, int cls, int group, bool readonlyFlag, string message)
+    {
+        try
+        {
+            LearnSite.ChatServer.QfCollabHub.Instance.NotifyReadonly(currentQid, grade, cls, group, readonlyFlag, message);
+        }
+        catch { }
     }
 
     /// <summary>按当前顺序移动到上一个 / 下一个学生</summary>

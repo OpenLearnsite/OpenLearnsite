@@ -13,19 +13,19 @@ namespace LearnSite.BLL
         public TypeGradeLevel()
         { }
 
-        public DataTable GetAll()
+        public DataTable GetAll(int hid)
         {
-            return dal.GetAll();
+            return dal.GetAll(hid);
         }
 
-        public string Get(int grade)
+        public string Get(int hid, int grade)
         {
-            return dal.Get(grade);
+            return dal.Get(hid, grade);
         }
 
-        public void Save(int grade, string levels)
+        public void Save(int hid, int grade, string levels)
         {
-            dal.Save(grade, levels);
+            dal.Save(hid, grade, levels);
         }
     }
 }

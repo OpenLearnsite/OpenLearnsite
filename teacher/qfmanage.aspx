@@ -112,6 +112,14 @@
                         </div>
                     </div>
                     <div class="qf-field">
+                        <asp:CheckBox ID="ChkCollab" runat="server" Text="小组协作（同组学生共同编辑学生收集页中的填空框，全组共享一份提交）" />
+                        <div class="qf-state">
+                            开启后，同一小组的学生打开学生收集页会进入同一个协作房间：可同时填写不同填空框，同一填空框同一时间由一名同学填写（失焦/超时自动释放），
+                            草稿实时同步并在刷新后恢复；任意成员提交即作为全组共同提交，老师批阅一次全组同步。<br />
+                            仅支持原生表单控件（input / textarea / select / contenteditable），未分组学生自动按个人模式填写。
+                        </div>
+                    </div>
+                    <div class="qf-field">
                         <label>学案</label>
                         <div class="qf-inline">
                             <asp:DropDownList ID="DDLcourse" runat="server" CssClass="qf-input" style="width:auto;min-width:220px;max-width:100%;" />
@@ -141,7 +149,7 @@
                         <div class="qf-state"><asp:Literal ID="LitH5State" runat="server" /></div>
                     </div>
 
-                    <p class="qf-note"><span class="qf-red">学生收集页生成提示词如下（同时上传交互式网页）：创建完页面后，不要写死提交地址：引入 <code>&lt;script src="/js/qf-client.js"&gt;&lt;/script&gt;</code>，提交调用 <code>QF.post(表单数据对象)</code>，打开时 <code>QF.load(function(e,r){ 用 r &amp;&amp; r.mine &amp;&amp; r.mine.data 回填表单 })</code>，学生信息用 <code>window.QF_ME</code>（含 sname/snum/grade/cls/group，不要让学生自己填姓名学号）。</span></p>
+                    <p class="qf-note"><span class="qf-red">学生收集页生成提示词如下（同时上传交互式网页）：创建完页面后，不要写死提交地址：引入 <code>&lt;script src="/js/qf-client.js"&gt;&lt;/script&gt;</code>，提交调用 <code>QF.post(表单数据对象)</code>，打开时 <code>QF.load(function(e,r){ 用 r &amp;&amp; r.mine &amp;&amp; r.mine.data 回填表单 })</code>，学生信息用 <code>window.QF_ME</code>（含 sname/snum/grade/cls/group，不要让学生自己填姓名学号）。如开启「小组协作」，填空框请使用原生 <code>input/textarea/select/contenteditable</code> 并保留稳定的 <code>name</code> 或 <code>id</code>（也可加 <code>data-qf-field</code>），不要用 canvas 自绘输入框；协作同步会自动注入，无需在模板里额外写协作代码。</span></p>
 
                     <div class="qf-field">
                         <label>大屏模板（AI 生成的单页 HTML，≤2MB；可含 &lt;!--QF_DATA--&gt; 标记）</label>

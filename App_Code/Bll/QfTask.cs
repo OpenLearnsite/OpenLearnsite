@@ -28,7 +28,13 @@ namespace LearnSite.BLL
 
         public bool Delete(int Qid)
         {
-            return dal.Delete(Qid);
+            bool ok = dal.Delete(Qid);
+            if (ok)
+            {
+                LearnSite.Common.QfCollabStore.DeleteDraftsByQid(Qid);
+                try { LearnSite.ChatServer.QfCollabHub.Instance.ClearRoomsByQid(Qid); } catch { }
+            }
+            return ok;
         }
 
         public LearnSite.Model.QfTask GetModel(int Qid)

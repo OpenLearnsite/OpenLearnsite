@@ -82,6 +82,13 @@
                                     <asp:Image ID="ImageLogin" runat="server" ImageUrl="~/images/green.gif" />
                                 </div>
                             </div>
+                            <div class="mgr-field-card mgr-field-card--full">
+                                <span class="mgr-label">账号登录日志</span>
+                                <div class="mgr-inline-row">
+                                    <asp:HyperLink ID="HLinkLoginLog" runat="server" NavigateUrl="~/manager/login_log.aspx" CssClass="mgr-btn mgr-btn--primary" ToolTip="查看当前管理员账号的登录日志">登录日志</asp:HyperLink>
+                                    <span class="mgr-help">查看当前管理员账号的登录时间、IP、设备与退出时长。</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
