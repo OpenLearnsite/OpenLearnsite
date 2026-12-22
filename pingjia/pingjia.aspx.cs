@@ -655,7 +655,7 @@ public partial class pingjia_pingjia : System.Web.UI.Page
 
     protected void Btnback_Click(object sender, EventArgs e)
     {
-        Response.Redirect("~/teacher/works.aspx", false);
+        Response.Redirect("~/teacher/teachermanage.aspx", false);
     }
 
     protected void DDLgrade_SelectedIndexChanged(object sender, EventArgs e)

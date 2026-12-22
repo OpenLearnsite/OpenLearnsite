@@ -44,8 +44,8 @@ export async function teacherLogin(page, hname, hpwd) {
   await page.fill('[id$="Textpwd"]', hpwd);
   await page.click('[id$="Btnlogin"]');
 
-  // 管理员跳 manager/index.aspx，普通教师跳 teacher/infomation.aspx
-  await page.waitForURL(/\/(manager\/index\.aspx|teacher\/infomation\.aspx)/, {
+  // 管理员跳 manager/index.aspx，普通教师跳 teacher/start.aspx
+  await page.waitForURL(/\/(manager\/index\.aspx|teacher\/start\.aspx)/, {
     timeout: 15000,
   });
 }
@@ -59,6 +59,7 @@ export function isLoggedIn(page) {
   const url = page.url();
   return (
     url.includes('/student/') ||
+    url.includes('/teacher/start') ||
     url.includes('/teacher/infomation') ||
     url.includes('/manager/')
   );

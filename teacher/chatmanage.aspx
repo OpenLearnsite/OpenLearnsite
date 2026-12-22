@@ -102,6 +102,7 @@
     <div class="chat-hero">
         <div class="chat-hero__content">
             <div>
+                <a href="teachermanage.aspx" class="manage-back-btn">返回</a>
                 <h1 class="chat-hero__title">聊天服务器管理</h1>
                 <p class="chat-hero__subtitle">管理课堂小组讨论的 WebSocket 实时聊天服务。可在此启动、停止服务并查看系统事件日志。</p>
             </div>

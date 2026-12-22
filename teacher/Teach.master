@@ -584,6 +584,24 @@
             .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
             .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
             .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+            .manage-back-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                margin-bottom: 12px;
+                padding: 6px 16px;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                background: #f8fafc;
+                color: #334155;
+                font-size: 14px;
+                font-weight: 600;
+                line-height: 1.5;
+                text-decoration: none;
+                cursor: pointer;
+                transition: background .15s ease, border-color .15s ease;
+            }
+            .manage-back-btn:hover { background: #f1f5f9; border-color: #cbd5e1; color: #1e293b; }
         </style>
         <script type="text/javascript">
         (function () {
@@ -598,7 +616,7 @@
                 'gaugeterm':  ['gaugeterm'],
                 'works':      ['works', 'workcheck', 'worklist'],
                 'roster':     ['student'],
-                'manage':     ['teachermanage', 'studentstats', 'signinmanage', 'postclasscheck', 'check', 'seatmanage', 'studentnumedit', 'honorboardmanage', 'skdjshow', 'chatmanage'],
+                'manage':     ['teachermanage', 'studentstats', 'signinmanage', 'postclasscheck', 'check', 'seatmanage', 'studentnumedit', 'honorboardmanage', 'skdjshow', 'chatmanage', 'signin', 'signshow', 'scoresettings', 'courseschedule', 'computers', 'mythware', 'pingjia'],
                 'exam':       ['examlist', 'exam'],
                 'soft':       ['soft', 'softlist'],
                 'typing':     ['typer', 'type', 'typechinese', 'printtyper'],
@@ -648,7 +666,9 @@
                     'gaugeterm': 'gaugeterm',
                     'gaugeitem': 'gauge',
                     // studentstats 属于「管理」，避免被「学生」的前缀误判
-                    'studentstats': 'manage'
+                    'studentstats': 'manage',
+                    // courseschedule 以 course 开头，避免被「课程备课」前缀抢走
+                    'courseschedule': 'manage'
                 };
                 if (exactSection[file]) {
                     isActive = (section === exactSection[file]);

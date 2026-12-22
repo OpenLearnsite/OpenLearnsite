@@ -3,6 +3,9 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="Content" Runat="Server">
     <div class="placehold">
+        <div style="text-align: left; margin-bottom: 12px;">
+            <a href="teachermanage.aspx" class="manage-back-btn">返回</a>
+        </div>
         <center>
             <br />
             <h2 style="color: #667eea; margin-bottom: 30px;">荣誉榜显示范围设置</h2>

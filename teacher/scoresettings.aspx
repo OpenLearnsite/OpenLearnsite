@@ -17,8 +17,6 @@
         .score-btn:hover { opacity: 0.8; }
         .score-msg { font-size: 12px; color: #dc3545; margin-top: 5px; }
         .score-msg.ok { color: #16a34a; }
-        .back-link { margin-bottom: 15px; font-size: 12px; color: #007bff; cursor: pointer; }
-        .back-link:hover { text-decoration: underline; }
         .score-emoji-btn { padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; background: #fff; cursor: pointer; font-size: 14px; line-height: 1; }
         .score-emoji-btn:hover { background: #f0f0f0; }
         .emoji-picker { position: absolute; z-index: 9999; display: none; max-width: 268px; padding: 6px; background: #fff; border: 1px solid #ddd; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
@@ -27,7 +25,7 @@
         .emoji-picker .emoji-clear { font-size: 12px; color: #666; }
     </style>
 
-    <div class="back-link" onclick="window.history.back();">← 返回上一页</div>
+    <a href="teachermanage.aspx" class="manage-back-btn">返回</a>
 
     <div class="score-settings-section">
         <div class="score-settings-title">当前评分项列表</div>

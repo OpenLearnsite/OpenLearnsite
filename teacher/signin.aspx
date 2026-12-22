@@ -10,6 +10,7 @@
             <div class="lesson-hero">
                 <div class="lesson-hero__content">
                     <div>
+                        <a href="teachermanage.aspx" class="manage-back-btn">返回</a>
                         <h1 class="lesson-hero__title">
                             <i class="bi bi-person-check-fill" style="color: #99f6e4;"></i> 学生签到记录
                         </h1>

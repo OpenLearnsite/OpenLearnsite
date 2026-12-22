@@ -8,6 +8,7 @@
     <div class="comp-page">
         <div class="comp-shell">
             <div class="comp-hero">
+                <a href="teachermanage.aspx" class="manage-back-btn">返回</a>
                 <h1 class="comp-hero__title">计算机管理</h1>
                 <p class="comp-hero__subtitle">管理电脑室IP地址、主机名绑定状态和学号分配。</p>
             </div>

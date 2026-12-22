@@ -8,6 +8,7 @@
     <div class="myth-page">
         <div class="myth-shell">
             <div class="myth-hero">
+                <a href="teachermanage.aspx" class="manage-back-btn">返回</a>
                 <h1 class="myth-hero__title">极域班级模型</h1>
                 <p class="myth-hero__subtitle">根据签到记录生成极域ClassModel班级模型文件，支持上传原有模型并自动匹配学生座位。</p>
             </div>

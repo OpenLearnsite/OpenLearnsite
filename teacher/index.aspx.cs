@@ -10,7 +10,7 @@ public partial class Teacher_index : System.Web.UI.Page
     {
         if (LearnSite.Common.CookieHelp.IsTeacherLogin())
         {
-            Response.Redirect("~/teacher/infomation.aspx", false);
+            Response.Redirect("~/teacher/start.aspx", false);
             Context.ApplicationInstance.CompleteRequest();
             return;
         }
@@ -89,7 +89,7 @@ public partial class Teacher_index : System.Web.UI.Page
                     {
                         LearnSite.Model.TeaCook tcook = new LearnSite.Model.TeaCook();
                         Session[tcook.Hid.ToString() + aaaastr] = DateTime.Now.ToString();
-                        Response.Redirect("~/teacher/infomation.aspx", false);
+                        Response.Redirect("~/teacher/start.aspx", false);
                     }
                 }
             }
