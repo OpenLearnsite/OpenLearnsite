@@ -1,5 +1,25 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-12-22
+
+### 新功能
+- **课堂测验「显示答案」「允许订正」开关统一**：`webform/exam.aspx` 的测验编辑器与 `webform/preview.aspx` 的模拟学生视图均新增「显示答案」「允许订正」开关，设置统一保存在试卷 `Eorder` JSON 的 `sa` / `ac` 键中；`exam.aspx` 模态预览会根据「显示答案」切换结果详情与仅成绩摘要，`preview.aspx` 的「允许订正」可实时隐藏/显示订正按钮并阻止订正操作，旧试卷缺少 `ac` 时默认允许订正以保持兼容。
+- **教师登录后直达上课监管页**：教师账号登录成功或已登录状态访问 `teacher/index.aspx` 时默认跳转 `teacher/start.aspx`，管理员仍进入管理端首页；同步更新 E2E 登录辅助函数。
+- **数据收集单页 HTML 上传上限提升至 10MB**：学生收集页与大屏模板的单文件上限由 2MB 调整为 10MB，上传大小校验、页面提示、帮助文档与模板说明同步更新，便于上传含内联图片/CSS/JS 的交互式页面。
+- **教师端导航与模板文档补齐**：新增 `docs/help/teacher-start-navigation.md`（按 `teacher/start.aspx` 18 个一级导航整理功能链接层级目录）与 `docs/help/teacher-qf-group-collab-template.md`（数据收集小组协作交互式网页制作与自检要求）。
+
+### 问题修复
+- **作品未评数统计口径修正**：`teacher/works.aspx` 的「未评数」及 `worknoscore.aspx` 详情列表统一排除 `Wtype='typing'` 的打字活动自动成绩记录，避免被误当成待批阅作品；同时把开启计入评价的数据收集表未评提交（`Qaswork=1`、`Qfull>0`、`Dscore IS NULL`）纳入未评数，老库缺少相关表字段时自动忽略。
+- **管理中心导航高亮与返回入口修正**：补充 `Teach.master` 管理中心页面清单与 `courseschedule` 精确归属，签到/签到查看/评分设置/课表管理/计算机管理/极域/期末总评等页面左侧高亮「管理中心」；新增统一「返回」按钮样式，并在荣誉榜设置、评分设置、签到查看、聊天管理、计算机管理、极域班级模型页面增加返回 `teachermanage.aspx` 的入口，期末总评返回目标改为 `teachermanage.aspx`。
+- **作品批阅入口与未评列表显示优化**：`works.aspx` 表头「评价」改为「批阅」，说明文字调整为红色「查看各个学案下各班级提交的作品，点击批阅图标进入详细批阅页面。」；`workcheck.aspx` 首行右侧新增红色 14px 提示「点击下方在线预览按钮进行手动批阅。」；`worknoscore.aspx` 班级筛选框加宽到 80px 使「全部」完整显示，「返回学案」按钮改用统一导航按钮样式避免文字截断。
+
+### 涉及文件
+- 测验设置：`webform/exam.aspx`、`webform/exam.js`、`webform/preview.aspx`、`webform/preview.js`
+- 作品与批阅：`App_Code/Dal/Works.cs`、`teacher/works.aspx`、`teacher/workcheck.aspx`、`teacher/worknoscore.aspx`
+- 教师导航与登录：`teacher/Teach.master`、`teacher/index.aspx.cs`、`Tests/e2e/auth.helper.js`、`teacher/chatmanage.aspx`、`teacher/computers.aspx`、`teacher/honorboardmanage.aspx`、`teacher/mythware.aspx`、`teacher/scoresettings.aspx`、`teacher/signin.aspx`、`pingjia/pingjia.aspx.cs`
+- 数据收集上传：`App_Code/Common/QfTemplateHelper.cs`、`teacher/qfmanage.aspx(.cs)`、`docs/help/02-teacher.md`、`docs/help/04-faq.md`
+- 文档：`docs/help/teacher-qf-group-collab-template.md`、`docs/help/teacher-start-navigation.md`
+
 ## 2026-12-21
 
 ### 新功能
