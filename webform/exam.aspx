@@ -11,7 +11,7 @@
     <script src="highlight.min.js"></script>    
     <link href="paper.css" rel="stylesheet">
     <style>
-        .shuffle-checkboxes { display: flex; gap: 0.5rem; padding: 0.5rem 0.75rem; border-top: 1px solid #e2e8f0; }
+        .shuffle-checkboxes { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem 0.75rem; border-top: 1px solid #e2e8f0; }
         .shuffle-cb-label { display: flex; align-items: center; gap: 0.3rem; font-size: 12px; color: #475569; cursor: pointer; }
         .shuffle-cb-label input { margin: 0; }
         /* HTML 模板弹窗 */
@@ -158,6 +158,8 @@
                         <div class="shuffle-checkboxes">
                             <label class="shuffle-cb-label"><input type="checkbox" id="shuffleQuestionsCb"> 题目乱序</label>
                             <label class="shuffle-cb-label"><input type="checkbox" id="shuffleOptionsCb"> 选项乱序</label>
+                            <label class="shuffle-cb-label" title="选中：学生交卷后显示答案与题目详情；不选：交卷后只显示成绩"><input type="checkbox" id="showAnswerCb"> 显示答案</label>
+                            <label class="shuffle-cb-label" title="选中：学生交卷后允许点击订正按钮修改答案；不选：交卷后隐藏订正按钮"><input type="checkbox" id="allowCorrectCb" checked> 允许订正</label>
                         </div>
                         <button type="button" class="floating-btn floating-btn-bank" id="importFromBankBtn" title="从题库导入">
                             <span class="btn-icon">📚</span>

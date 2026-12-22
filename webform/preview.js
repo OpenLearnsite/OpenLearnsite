@@ -30,6 +30,8 @@ var shuffleQuestions = eorderSetting.sq === true;
 var shuffleOptions = eorderSetting.so === true;
 // 显示答案：选中时学生交卷后显示答案与题目详情，未选中只显示成绩
 var showAnswerSetting = eorderSetting.sa === true;
+// 允许订正：缺省允许；未选中时隐藏订正按钮并禁止订正
+var allowCorrectSetting = eorderSetting.ac !== false;
 // 学生已完成答题时恢复原始顺序显示
 if (done === '1') {
     shuffleQuestions = false;
@@ -71,9 +73,11 @@ document.addEventListener('DOMContentLoaded', function() {
     var sqCb = document.getElementById('previewShuffleQuestionsCb');
     var soCb = document.getElementById('previewShuffleOptionsCb');
     var saCb = document.getElementById('previewShowAnswerCb');
+    var acCb = document.getElementById('previewAllowCorrectCb');
     if (sqCb) sqCb.checked = shuffleQuestions;
     if (soCb) soCb.checked = shuffleOptions;
     if (saCb) saCb.checked = showAnswerSetting;
+    if (acCb) acCb.checked = allowCorrectSetting;
     
     renderExam();
     setupEventListeners();
@@ -100,6 +104,13 @@ document.addEventListener('DOMContentLoaded', function() {
             saveEorderSetting();
         });
     }
+    if (acCb) {
+        acCb.addEventListener('change', function() {
+            allowCorrectSetting = this.checked;
+            saveEorderSetting();
+            syncCorrectButton();
+        });
+    }
     
     // 如果已答题，设置学生答案并检查订正状态
     if (done === '1') {
@@ -109,26 +120,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 setStudentAnswers(studentAnswers);
             }
             
-            // 检查是否已订正
+            // 检查是否已订正，并按「允许订正」开关同步订正按钮
             const hiddenIsRev = document.getElementById('HiddenIsRev');
             const isRev = hiddenIsRev ? hiddenIsRev.value : 'false';
+            syncCorrectButton();
             
-            const correctBtn = document.getElementById('correctBtn');
-            if (correctBtn) {
-                if (isRev === 'true') {
-                    // 显示已订正按钮
-                    correctBtn.innerHTML = '<span class="btn-icon">✓</span><span class="btn-text">已订正</span>';
-                    correctBtn.style.backgroundColor = '#22c55e';
-                    correctBtn.style.cursor = 'default';
-                    correctBtn.onclick = null;
-                    
-                    // 自动显示正确答案（仅开启「显示答案」时）
-                    if (showAnswerSetting) { showCorrectAnswers(); }
-                } else {
-                    // 显示订正按钮
-                    correctBtn.style.display = 'inline-flex';
-                }
-            }
+            // 自动显示正确答案（仅开启「显示答案」时）
+            if (isRev === 'true' && showAnswerSetting) { showCorrectAnswers(); }
         }, 500);
     }
 });
@@ -1193,10 +1191,12 @@ function saveEorderSetting() {
     var sqCb = document.getElementById('previewShuffleQuestionsCb');
     var soCb = document.getElementById('previewShuffleOptionsCb');
     var saCb = document.getElementById('previewShowAnswerCb');
+    var acCb = document.getElementById('previewAllowCorrectCb');
     var eorderVal = JSON.stringify({
         sq: sqCb ? sqCb.checked : false,
         so: soCb ? soCb.checked : false,
-        sa: saCb ? saCb.checked : false
+        sa: saCb ? saCb.checked : showAnswerSetting,
+        ac: acCb ? acCb.checked : allowCorrectSetting
     });
     var xhr = new XMLHttpRequest();
     xhr.open('POST', 'upimg.ashx?action=eorder', true);
@@ -1872,8 +1872,34 @@ function collectUserAnswers() {
     return userAnswers;
 }
 
+// 按「允许订正」开关与已订正状态同步按钮显示
+function syncCorrectButton() {
+    const correctBtn = document.getElementById('correctBtn');
+    if (!correctBtn) return;
+    if (done !== '1' || !allowCorrectSetting) {
+        correctBtn.style.display = 'none';
+        return;
+    }
+    const hiddenIsRev = document.getElementById('HiddenIsRev');
+    const isRev = hiddenIsRev ? hiddenIsRev.value === 'true' : false;
+    correctBtn.style.display = 'inline-flex';
+    if (isRev) {
+        correctBtn.innerHTML = '<span class="btn-icon">✓</span><span class="btn-text">已订正</span>';
+        correctBtn.style.backgroundColor = '#22c55e';
+        correctBtn.style.cursor = 'default';
+        correctBtn.onclick = null;
+    } else {
+        correctBtn.innerHTML = '<span class="btn-icon">✏</span><span class="btn-text">订正</span>';
+        correctBtn.style.backgroundColor = '';
+        correctBtn.style.cursor = '';
+    }
+}
+
 // 订正考试
 function correctExam() {
+    if (!allowCorrectSetting) return;
+    const hiddenIsRev = document.getElementById('HiddenIsRev');
+    if (hiddenIsRev && hiddenIsRev.value === 'true') return;
     // 收集学生当前的答案
     const userAnswers = collectUserAnswers();
     
@@ -1945,21 +1971,17 @@ function updateArevStatus() {
         .then(response => response.json())
         .then(data => {
             if (data.success) {
-                // 修改订正按钮为"已订正"
-                const correctBtn = document.getElementById('correctBtn');
-                if (correctBtn) {
-                    correctBtn.innerHTML = '<span class="btn-icon">✓</span><span class="btn-text">已订正</span>';
-                    correctBtn.style.backgroundColor = '#22c55e';
-                    correctBtn.style.cursor = 'default';
-                    correctBtn.onclick = null;
-                }
                 // 更新隐藏字段
                 const isRevField = document.getElementById('HiddenIsRev');
                 if (isRevField) {
                     isRevField.value = 'true';
                 }
-                // 自动显示正确答案
-                showCorrectAnswers();
+                // 修改订正按钮为"已订正"
+                syncCorrectButton();
+                // 自动显示正确答案（仅开启「显示答案」时）
+                if (showAnswerSetting) {
+                    showCorrectAnswers();
+                }
             }
         })
         .catch(() => {

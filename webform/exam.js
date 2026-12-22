@@ -22,6 +22,10 @@ let examData = {
     questions: []
 };
 
+// 交卷后是否显示答案（对应 Eorder.sa），以及是否允许学生订正（对应 Eorder.ac，缺省允许）
+var showAnswerSetting = false;
+var allowCorrectSetting = true;
+
 function getLocalStorageFlag() {
     return "examData_" + examData.cid + "_" + examData.eid;
 }
@@ -104,18 +108,25 @@ function readExamData() {
     syncEorderCheckboxes();
 }
 
-// 同步乱序复选框状态
+// 同步乱序 / 显示答案 / 允许订正复选框状态
 function syncEorderCheckboxes() {
     var eorderSettingRaw = (typeof EorderSettingRaw !== 'undefined' && EorderSettingRaw !== null) ? EorderSettingRaw : null;
+    var eo = {};
     if (eorderSettingRaw) {
         try {
-            var eo = typeof eorderSettingRaw === 'string' ? JSON.parse(eorderSettingRaw) : eorderSettingRaw;
-            var sqCb = document.getElementById('shuffleQuestionsCb');
-            var soCb = document.getElementById('shuffleOptionsCb');
-            if (sqCb) sqCb.checked = eo.sq === true;
-            if (soCb) soCb.checked = eo.so === true;
-        } catch(e) {}
+            eo = typeof eorderSettingRaw === 'string' ? JSON.parse(eorderSettingRaw) : eorderSettingRaw;
+        } catch(e) { eo = {}; }
     }
+    var sqCb = document.getElementById('shuffleQuestionsCb');
+    var soCb = document.getElementById('shuffleOptionsCb');
+    var saCb = document.getElementById('showAnswerCb');
+    var acCb = document.getElementById('allowCorrectCb');
+    if (sqCb) sqCb.checked = eo.sq === true;
+    if (soCb) soCb.checked = eo.so === true;
+    if (saCb) saCb.checked = eo.sa === true;
+    if (acCb) acCb.checked = eo.ac !== false;
+    showAnswerSetting = saCb ? saCb.checked : false;
+    allowCorrectSetting = acCb ? acCb.checked : true;
 }
 
 // 从localStorage加载试卷数据
@@ -171,6 +182,20 @@ function setupEventListeners() {
     const clearExamBtn = document.getElementById('clearExamBtn');
     if (clearExamBtn) {
         clearExamBtn.addEventListener('click', clearAllQuestions);
+    }
+
+    const showAnswerCb = document.getElementById('showAnswerCb');
+    if (showAnswerCb) {
+        showAnswerCb.addEventListener('change', function () {
+            showAnswerSetting = this.checked;
+        });
+    }
+
+    const allowCorrectCb = document.getElementById('allowCorrectCb');
+    if (allowCorrectCb) {
+        allowCorrectCb.addEventListener('change', function () {
+            allowCorrectSetting = this.checked;
+        });
     }
     
     const closeBtn = document.querySelector('.close');
@@ -3006,7 +3031,9 @@ function saveExamAsJson() {
     formData.append('exam_json', btoa(encodeURIComponent(jsonString)));// 解码decodeURIComponent(atob()) 编码btoa(encodeURIComponent())
     var sqChecked = document.getElementById('shuffleQuestionsCb') ? document.getElementById('shuffleQuestionsCb').checked : false;
     var soChecked = document.getElementById('shuffleOptionsCb') ? document.getElementById('shuffleOptionsCb').checked : false;
-    var eorderVal = JSON.stringify({ sq: sqChecked, so: soChecked });
+    var saChecked = document.getElementById('showAnswerCb') ? document.getElementById('showAnswerCb').checked : showAnswerSetting;
+    var acChecked = document.getElementById('allowCorrectCb') ? document.getElementById('allowCorrectCb').checked : allowCorrectSetting;
+    var eorderVal = JSON.stringify({ sq: sqChecked, so: soChecked, sa: saChecked, ac: acChecked });
     formData.append('eorder', eorderVal);
     
     // 通过服务器保存JSON文件
@@ -4357,32 +4384,47 @@ function showSubmissionResult(result) {
                 <div class="result-details-title">题目详情</div>
     `;
     
-    result.answers.forEach((answer, index) => {
-        const isCorrectClass = answer.isCorrect ? '' : 'incorrect';
-        const scoreClass = answer.earnedScore > 0 ? '' : 'zero';
-        const question = examData.questions.find(q => q.id === answer.questionId);
-        
-        // 对于连线题，在题目详情中只显示文本
-        let questionTitle = answer.questionTitle;
-        if (question && question.type === 'matching') {
-            // 移除图片相关的HTML内容，只保留纯文本
-            questionTitle = questionTitle.replace(/<img[^>]*>/g, '');
+    if (showAnswerSetting) {
+        result.answers.forEach((answer, index) => {
+            const isCorrectClass = answer.isCorrect ? '' : 'incorrect';
+            const scoreClass = answer.earnedScore > 0 ? '' : 'zero';
+            const question = examData.questions.find(q => q.id === answer.questionId);
+            
+            // 对于连线题，在题目详情中只显示文本
+            let questionTitle = answer.questionTitle;
+            if (question && question.type === 'matching') {
+                // 移除图片相关的HTML内容，只保留纯文本
+                questionTitle = questionTitle.replace(/<img[^>]*>/g, '');
+            }
+            
+            resultHTML += `
+                <div class="question-result ${isCorrectClass}">
+                    <div class="question-result-header">
+                        <div class="question-result-number">第${index + 1}题</div>
+                        <div class="question-result-score ${scoreClass}">${answer.earnedScore}/${answer.score}分</div>
+                    </div>
+                    <div class="question-result-title">${formatRichTextForPreview(questionTitle)}</div>
+                    <div class="question-result-answer">
+                        <strong>你的答案:</strong> ${answer.userAnswerText || formatAnswer(answer.userAnswer, answer.questionType, question)}<br>
+                        <strong>正确答案:</strong> ${answer.correctAnswerText || formatAnswer(answer.correctAnswer, answer.questionType, question)}
+                    </div>
+                </div>
+            `;
+        });
+        if (result.answers.length === 0) {
+            resultHTML += `
+                <div class="empty-exam-message">
+                    <p>试卷为空，没有题目需要作答。</p>
+                </div>
+            `;
         }
-        
+    } else {
         resultHTML += `
-            <div class="question-result ${isCorrectClass}">
-                <div class="question-result-header">
-                    <div class="question-result-number">第${index + 1}题</div>
-                    <div class="question-result-score ${scoreClass}">${answer.earnedScore}/${answer.score}分</div>
-                </div>
-                <div class="question-result-title">${formatRichTextForPreview(questionTitle)}</div>
-                <div class="question-result-answer">
-                    <strong>你的答案:</strong> ${answer.userAnswerText || formatAnswer(answer.userAnswer, answer.questionType, question)}<br>
-                    <strong>正确答案:</strong> ${answer.correctAnswerText || formatAnswer(answer.correctAnswer, answer.questionType, question)}
-                </div>
+            <div class="empty-exam-message">
+                <p>本次测验不显示答案与题目详情。</p>
             </div>
         `;
-    });
+    }
     
     resultHTML += `
             </div>
