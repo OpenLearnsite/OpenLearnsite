@@ -30,6 +30,7 @@
                     onselectedindexchanged="DDLclass_SelectedIndexChanged">
                 </asp:DropDownList>
                 <asp:Label ID="Labeltxt" runat="server"></asp:Label>
+                <span style="color: red; font-size: 14px; font-weight: 400; margin-left: 8px;">点击下方在线预览按钮进行手动批阅。</span>
             </div>
 
             <!-- Course & Activity selectors -->

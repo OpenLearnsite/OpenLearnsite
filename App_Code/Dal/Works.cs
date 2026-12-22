@@ -736,7 +736,8 @@ namespace LearnSite.DAL
             StringBuilder strSql = new StringBuilder();
             strSql.Append("select distinct Wid,Wnum,Wcid,Wmid,Wurl,Wscore,Sname,Wcheck,Wself");
             strSql.Append(" FROM Works,Students ");
-            strSql.Append(" where Wcheck=0 and  Wcid=@Wcid and Wsid=Sid and Wgrade=Sgrade");
+            // 打字活动（Wtype='typing'，Ltype=99）由系统自动记录成绩，不参与教师作品批阅
+            strSql.Append(" where Wcheck=0 and  Wcid=@Wcid and Wsid=Sid and Wgrade=Sgrade and isnull(Wtype,'')<>'typing'");
             if (Wclass > 0)
                 strSql.Append(" and Wclass=@Wclass");
 
@@ -760,7 +761,7 @@ namespace LearnSite.DAL
             StringBuilder strSql = new StringBuilder();
             strSql.Append("select distinct Sclass");
             strSql.Append(" FROM Works,Students ");
-            strSql.Append(" where Wcheck=0 and  Wcid=@Wcid and Wsid=Sid and Wgrade=Sgrade");
+            strSql.Append(" where Wcheck=0 and  Wcid=@Wcid and Wsid=Sid and Wgrade=Sgrade and isnull(Wtype,'')<>'typing'");
             SqlParameter[] parameters = {
 					new SqlParameter("@Wcid", SqlDbType.Int,4)};
             parameters[0].Value = Wcid;           
@@ -2561,8 +2562,31 @@ namespace LearnSite.DAL
         /// <returns></returns>
         public string ShowNotCheckCounts(int Wcid, int Sgrade)
         {
-            string mysql = "select count(*) from Works where Wcheck=0 and Wcid=" + Wcid + " and Wsid in ( select Sid from Students where Sgrade=" + Sgrade + ")";
-            return DbHelperSQL.FindString(mysql);
+            // 打字活动（Wtype='typing'）的成绩由活动自动记录，不计入作品未评数
+            string mysql = "select count(*) from Works where Wcheck=0 and isnull(Wtype,'')<>'typing' and Wcid=" + Wcid + " and Wsid in ( select Sid from Students where Sgrade=" + Sgrade + ")";
+            int total = 0;
+            int.TryParse(DbHelperSQL.FindString(mysql), out total);
+            try
+            {
+                // 数据收集作品（Qaswork=1 且 Qfull>0）的未评提交记在 QfData，Dscore 为空表示未判分
+                if (DbHelperSQL.TabExists("QfTask") && DbHelperSQL.TabExists("QfData")
+                    && DbHelperSQL.ColumnExists("QfTask", "Qaswork")
+                    && DbHelperSQL.ColumnExists("QfTask", "Qfull")
+                    && DbHelperSQL.ColumnExists("QfData", "Dscore"))
+                {
+                    string qfSql = "select count(*) from QfData d inner join QfTask t on t.Qid=d.Qid"
+                        + " where t.Qcid=" + Wcid + " and t.Qaswork=1 and t.Qfull>0 and d.Dscore is null"
+                        + " and d.Dsnum in ( select Snum from Students where Sgrade=" + Sgrade + ")";
+                    int qfCount;
+                    if (int.TryParse(DbHelperSQL.FindString(qfSql), out qfCount))
+                        total += qfCount;
+                }
+            }
+            catch
+            {
+                // 老库缺少收集表相关表或列时忽略，不影响普通作品未评数
+            }
+            return total.ToString();
         }
 
         /// <summary>

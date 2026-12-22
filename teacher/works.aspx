@@ -280,7 +280,7 @@
                 <div class="course-table-header">
                     <div>
                         <h2 class="course-table-title">学案列表</h2>
-                        <p class="course-table-desc">查看各个学案下各班级提交的作品，点击未评数或查看图标进入详细评价页面。</p>
+                        <p class="course-table-desc" style="color: red;">查看各个学案下各班级提交的作品，点击批阅图标进入详细批阅页面。</p>
                     </div>
                     <span class="course-table-chip">最多每页 20 条</span>
                 </div>
@@ -314,7 +314,7 @@
                                 </ItemTemplate>
                                 <ItemStyle HorizontalAlign="Center" />
                             </asp:TemplateField>
-                            <asp:TemplateField HeaderText="评价">
+                            <asp:TemplateField HeaderText="批阅">
                                 <ItemTemplate>
                                     <asp:HyperLink ID="HLCheck" runat="server" Target="_blank"
                                         NavigateUrl='<%# "workcheck.aspx?cid=" + Eval("Cid") + "&grade=" + Eval("Cobj") %>'

@@ -41,7 +41,7 @@
         <strong>
     <asp:Label  ID="LabeCtitle" runat="server" Font-Bold="True"></asp:Label>
     <asp:DropDownList 
-            ID="DDLclass" runat="server" Font-Size="9pt"  Width="50px" AutoPostBack="True" 
+            ID="DDLclass" runat="server" Font-Size="9pt"  Width="80px" AutoPostBack="True" 
                 onselectedindexchanged="DDLclass_SelectedIndexChanged" 
             Font-Bold="True" Height="24px">
     </asp:DropDownList>
@@ -106,8 +106,8 @@
         </div>
         </center>
         <br />
-    <asp:Button ID="Btnback" runat="server" BorderWidth="1px" Height="20px" Text="返回学案"
-                Width="60px" OnClick="Btnback_Click" CssClass="content-add-secondary" />
+    <asp:Button ID="Btnback" runat="server" Text="返回学案"
+                OnClick="Btnback_Click" CssClass="wn-nav-btn" />
 
     </div>
 </asp:Content>
