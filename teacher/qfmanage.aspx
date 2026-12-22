@@ -140,7 +140,7 @@
                 </div>
                 <div class="qf-card-body">
                     <div class="qf-field">
-                        <label>学生收集页（单文件 HTML，CSS/JS/图片需内联，≤2MB）</label>
+                        <label>学生收集页（单文件 HTML，CSS/JS/图片需内联，≤10MB）</label>
                         <div class="qf-inline">
                             <asp:FileUpload ID="FUh5" runat="server" />
                             <asp:Button ID="BtnUpH5" runat="server" Text="上传/替换" CssClass="qf-btn" OnClick="BtnUpH5_Click" />
@@ -152,7 +152,7 @@
                     <p class="qf-note"><span class="qf-red">学生收集页生成提示词如下（同时上传交互式网页）：创建完页面后，不要写死提交地址：引入 <code>&lt;script src="/js/qf-client.js"&gt;&lt;/script&gt;</code>，提交调用 <code>QF.post(表单数据对象)</code>，打开时 <code>QF.load(function(e,r){ 用 r &amp;&amp; r.mine &amp;&amp; r.mine.data 回填表单 })</code>，学生信息用 <code>window.QF_ME</code>（含 sname/snum/grade/cls/group，不要让学生自己填姓名学号）。如开启「小组协作」，填空框请使用原生 <code>input/textarea/select/contenteditable</code> 并保留稳定的 <code>name</code> 或 <code>id</code>（也可加 <code>data-qf-field</code>），不要用 canvas 自绘输入框；协作同步会自动注入，无需在模板里额外写协作代码。</span></p>
 
                     <div class="qf-field">
-                        <label>大屏模板（AI 生成的单页 HTML，≤2MB；可含 &lt;!--QF_DATA--&gt; 标记）</label>
+                        <label>大屏模板（AI 生成的单页 HTML，≤10MB；可含 &lt;!--QF_DATA--&gt; 标记）</label>
                         <div class="qf-inline">
                             <asp:FileUpload ID="FUtpl" runat="server" />
                             <asp:Button ID="BtnUpTpl" runat="server" Text="上传/替换" CssClass="qf-btn" OnClick="BtnUpTpl_Click" />

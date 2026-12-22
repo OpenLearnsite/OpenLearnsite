@@ -18,8 +18,8 @@ namespace LearnSite.Common
         /// <summary>大屏模板里可选的注入标记；有它在就替换它，否则插到 &lt;/head&gt; 前</summary>
         public const string DashMarker = "<!--QF_DATA-->";
 
-        /// <summary>上传单文件 HTML 的大小上限（2MB）</summary>
-        public const int MaxHtmlBytes = 2 * 1024 * 1024;
+        /// <summary>上传单文件 HTML 的大小上限（10MB）</summary>
+        public const int MaxHtmlBytes = 10 * 1024 * 1024;
 
         private const string DashRootName = "qftpl";
         private const string H5RootName = "qfh5";

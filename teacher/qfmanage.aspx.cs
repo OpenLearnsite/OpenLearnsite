@@ -576,7 +576,7 @@ public partial class Teacher_qfmanage : System.Web.UI.Page
         }
         if (upload.PostedFile != null && upload.PostedFile.ContentLength > LearnSite.Common.QfTemplateHelper.MaxHtmlBytes)
         {
-            err = "文件超过 2MB 上限。";
+            err = "文件超过 10MB 上限。";
             return false;
         }
 
