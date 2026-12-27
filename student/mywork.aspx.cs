@@ -120,6 +120,17 @@ public partial class Student_mywork : System.Web.UI.Page
         }
         if (e.Row.RowType == DataControlRowType.DataRow)
         {
+            // 兼容历史作品把作者姓名存成 URL 编码的情况（如 %e5%ad%a6...），显示时还原为中文
+            if (e.Row.Cells.Count > 1)
+            {
+                string wname = Convert.ToString(DataBinder.Eval(e.Row.DataItem, "Wname"));
+                if (!string.IsNullOrEmpty(wname) && wname.IndexOf('%') >= 0)
+                {
+                    string decodedName = HttpUtility.UrlDecode(wname);
+                    if (!string.IsNullOrEmpty(decodedName))
+                        e.Row.Cells[1].Text = HttpUtility.HtmlEncode(decodedName);
+                }
+            }
             //当鼠标放上去的时候 先保存当前行的背景颜色 并给附一颜色 
             e.Row.Attributes.Add("onmouseover", "currentcolor=this.style.backgroundColor;this.style.backgroundColor='#E1E8E1',this.style.fontWeight='';");
             //当鼠标离开的时候 将背景颜色还原的以前的颜色 
