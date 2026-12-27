@@ -146,7 +146,7 @@ public partial class exam_question_questionimport : System.Web.UI.Page
         //（如填空题两个空的答案写成“短|通信”，会把“通信”当成解析），故直接报错而不是导入出错误题目
         if (parts.Length > 8)
         {
-            throw new Exception("字段过多（应为8个），字段内容中不能使用竖线 |；填空题、多项填空的多个答案请用 @@ 分隔，如 答案1@@答案2");
+            throw new Exception("字段过多（应为8个），字段内容中不能使用竖线 |；多个空请用 @@ 分隔，同一空的多个答案请用 ## 分隔，如 3##三@@5");
         }
 
         int questionType;
@@ -166,8 +166,12 @@ public partial class exam_question_questionimport : System.Web.UI.Page
         string analysis = parts.Length > 4 ? parts[4].Trim() : "";
 
         // 填空题、多项填空：多个空在导入文本中用 @@ 分隔（竖线 | 已用作字段分隔符），
-        // 入库统一转成 |，与题库存储格式及服务端判分（ExamGrader）保持一致
-        if (questionType == 4 || questionType == 9)
+        // 填空题同一空内多个答案用 ## 分隔；入库统一转成 |，与题库存储格式及服务端判分（ExamGrader）保持一致
+        if (questionType == 4)
+        {
+            answer = NormalizeImportedFillBlankAnswer(answer);
+        }
+        else if (questionType == 9)
         {
             answer = answer.Replace("@@", "|");
         }
@@ -233,6 +237,49 @@ public partial class exam_question_questionimport : System.Web.UI.Page
         };
 
         return question;
+    }
+
+    /// <summary>
+    /// 解析并规范化导入的填空题答案：导入文本用 @@ 分隔不同空、## 分隔同一空的多个答案；
+    /// 入库格式为 | 分隔不同空、## 分隔同一空多个答案。
+    /// 规则：每空至少1个答案、最多10个、同一空内不能重复（忽略大小写和首尾空格），不同空之间允许相同。
+    /// </summary>
+    private string NormalizeImportedFillBlankAnswer(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            throw new Exception("填空题的答案不能为空");
+        }
+
+        string[] blanks = raw.Split(new[] { "@@" }, StringSplitOptions.None);
+        var normalizedBlanks = new List<string>();
+        for (int i = 0; i < blanks.Length; i++)
+        {
+            string[] answers = blanks[i].Split(new[] { "##" }, StringSplitOptions.None);
+            if (answers.Length > 10)
+            {
+                throw new Exception(string.Format("填空题第{0}空最多允许填写10个答案", i + 1));
+            }
+
+            var trimmedAnswers = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string answer in answers)
+            {
+                string trimmed = answer.Trim();
+                if (string.IsNullOrEmpty(trimmed))
+                {
+                    throw new Exception(string.Format("填空题第{0}空至少需要填写1个答案，且不能包含空答案", i + 1));
+                }
+                if (!seen.Add(trimmed))
+                {
+                    throw new Exception(string.Format("填空题第{0}空的答案「{1}」重复了", i + 1, trimmed));
+                }
+                trimmedAnswers.Add(trimmed);
+            }
+            normalizedBlanks.Add(string.Join("##", trimmedAnswers.ToArray()));
+        }
+
+        return string.Join("|", normalizedBlanks.ToArray());
     }
 
     private string ConvertOptionsToJson(string options, int questionType, string answer)
