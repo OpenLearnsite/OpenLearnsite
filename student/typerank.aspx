@@ -36,7 +36,7 @@
                 <span class="w-1.5 h-6 bg-emerald-500 rounded-full inline-block"></span> 中文输入擂台
             </h2>
             
-            <div class="mb-6">
+            <div class="mb-6" id="DivChineseSchool" runat="server" visible="false">
                 <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">🏆 全校榜</h3>
                 <div class="flex flex-wrap justify-center">
                     <asp:DataList ID="DataList_allc" runat="server" 
@@ -94,7 +94,7 @@
                 <span class="w-1.5 h-6 bg-blue-500 rounded-full inline-block"></span> 英文输入擂台
             </h2>
             
-            <div class="mb-6">
+            <div class="mb-6" id="DivEnglishSchool" runat="server" visible="false">
                 <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">🏆 全校榜</h3>
                 <div class="flex flex-wrap justify-center">
                     <asp:DataList ID="DataList_enall" runat="server" 
@@ -146,7 +146,7 @@
             </asp:DataList>
         </div>
         
-        <asp:Label ID="Labeltop" runat="server" Text="8" Visible="False"></asp:Label>
+        <asp:Label ID="Labeltop" runat="server" Text="50" Visible="False"></asp:Label>
     </div>
     </form>
 </body>

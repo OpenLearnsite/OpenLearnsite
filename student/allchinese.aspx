@@ -30,7 +30,6 @@
                 <asp:DropDownList ID="DDLselect" runat="server" AutoPostBack="True" 
                     onselectedindexchanged="DDLselect_SelectedIndexChanged"
                     CssClass="bg-slate-50 border border-slate-300 text-slate-700 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 cursor-pointer outline-none transition shadow-sm font-medium">
-                    <asp:ListItem Value="1">全校排行显示</asp:ListItem>
                     <asp:ListItem Value="2">年级排行显示</asp:ListItem>
                     <asp:ListItem Selected="True" Value="3">班级排行显示</asp:ListItem>
                 </asp:DropDownList>

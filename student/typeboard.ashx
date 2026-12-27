@@ -8,11 +8,13 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 /// <summary>
-/// 打字宝典英雄榜接口（学生端 mytype.aspx / mychinese.aspx 共用）。
-///   GET ?mod=pinyin|type &amp; scope=class|grade|school &amp; metric=...
+/// 打字宝典英雄榜接口（学生端 mytype.aspx / mychinese.aspx / myfinger.aspx 共用）。
+///   GET ?mod=pinyin|type|english &amp; scope=class|grade &amp; metric=...
+///   班级榜最多 20 人，年级榜最多 50 人；校级榜已隐藏，传 school 时按班级处理。
 /// 各模块沿用原成绩表与口径，不做换算合并：
-///   pinyin → Pchinese（苹果数 / 速度，按学期 ThisTerm 过滤）
-///   type   → Ptyper（速度 字每分 / 完成次数，按学号聚合）
+///   pinyin  → Pchinese（苹果数 / 速度，按学期 ThisTerm 过滤）
+///   type    → Ptyper（速度 字每分 / 完成次数，按学号聚合）
+///   english → Pfinger（英文打字速度 字母每分，按学号取最好成绩）
 /// 班级 / 年级范围一律取服务端 Cookie，不信任前端传参。
 /// 入门盲打榜依赖 TypeAloud，本环境未合入该模块，暂不提供。
 /// </summary>
@@ -47,9 +49,10 @@ public class typeboard : IHttpHandler
         }
 
         string mod = Get(context, "mod", "pinyin");
-        string scope = Get(context, "scope", "school");
+        string scope = Get(context, "scope", "class");
         string metric = Get(context, "metric", "");
-        if (scope != "class" && scope != "grade") scope = "school";
+        // 校级排行榜已隐藏：只保留班级/年级，其它范围一律按班级处理
+        if (scope != "class" && scope != "grade") scope = "class";
 
         try
         {
@@ -59,6 +62,10 @@ public class typeboard : IHttpHandler
             {
                 rows = Type(cook, scope, metric, out unit);
             }
+            else if (mod == "english")
+            {
+                rows = English(cook, scope, metric, out unit);
+            }
             else
             {
                 mod = "pinyin";
@@ -66,7 +73,9 @@ public class typeboard : IHttpHandler
             }
 
             rows.Sort(delegate (Row a, Row b) { return b.Val.CompareTo(a.Val); });
-            if (rows.Count > 30) rows.RemoveRange(30, rows.Count - 30);
+            // 班级榜只显示全班前20位，年级榜只显示全年级前50位
+            int limit = scope == "class" ? 20 : 50;
+            if (rows.Count > limit) rows.RemoveRange(limit, rows.Count - limit);
 
             JArray arr = new JArray();
             foreach (Row r in rows)
@@ -100,8 +109,8 @@ public class typeboard : IHttpHandler
     {
         bool bySpeed = (metric == "speed");
         unit = bySpeed ? "词/分" : "个";
-        // Dal.ShowAllChineseApple 的 area：默认=全校，"2"=年级，"3"=班级
-        string area = scope == "class" ? "3" : (scope == "grade" ? "2" : "1");
+        // Dal.ShowAllChineseApple 的 area："2"=年级，"3"=班级（校级已隐藏，不再使用 "1"）
+        string area = scope == "class" ? "3" : "2";
         LearnSite.BLL.Pchinese bll = new LearnSite.BLL.Pchinese();
         DataTable dt = bll.ShowAllChineseApple(area, cook.Sgrade, cook.Sclass, cook.ThisTerm);
         List<Row> list = new List<Row>();
@@ -127,8 +136,7 @@ public class typeboard : IHttpHandler
         LearnSite.BLL.Ptyper bll = new LearnSite.BLL.Ptyper();
         DataSet ds;
         if (scope == "class") ds = bll.ShowClassTypeScore(cook.Sgrade, cook.Sclass);
-        else if (scope == "grade") ds = bll.ShowAllTypeScore(cook.Sgrade);
-        else ds = bll.ShowSchoolTypeScore();
+        else ds = bll.ShowAllTypeScore(cook.Sgrade);
 
         Dictionary<string, Row> map = new Dictionary<string, Row>();
         if (ds != null && ds.Tables.Count > 0)
@@ -154,6 +162,40 @@ public class typeboard : IHttpHandler
                     double v = ToDouble(dr["Pscore"]);
                     if (v > r.Val) r.Val = v;
                 }
+            }
+        }
+        return new List<Row>(map.Values);
+    }
+
+    /// <summary>英文打字：Pfinger 按学号取最好速度（字母/分）</summary>
+    private List<Row> English(LearnSite.Model.Cook cook, string scope, string metric, out string unit)
+    {
+        unit = "字母/分";
+        LearnSite.BLL.Pfinger bll = new LearnSite.BLL.Pfinger();
+        DataSet ds;
+        if (scope == "class") ds = bll.ShowClassFingerScore(cook.Sgrade, cook.Sclass);
+        else ds = bll.ShowAllFingerScore(cook.Sgrade);
+
+        Dictionary<string, Row> map = new Dictionary<string, Row>();
+        if (ds != null && ds.Tables.Count > 0)
+        {
+            DataTable dt = ds.Tables[0];
+            foreach (DataRow dr in dt.Rows)
+            {
+                string num = ToStr(dr["Psnum"]);
+                if (num == "") continue;
+                Row r;
+                if (!map.TryGetValue(num, out r))
+                {
+                    r = new Row();
+                    r.Snum = num;
+                    r.Name = ToStr(dr["Sname"]);
+                    r.Grade = ToInt(dr["Sgrade"]);
+                    r.Class = ToInt(dr["Sclass"]);
+                    map[num] = r;
+                }
+                double v = ToDouble(dr["Pspd"]);
+                if (v > r.Val) r.Val = v;
             }
         }
         return new List<Row>(map.Values);

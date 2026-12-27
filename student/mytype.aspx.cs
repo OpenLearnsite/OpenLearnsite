@@ -138,7 +138,8 @@ public partial class Student_mytype : System.Web.UI.Page
         int Sgrade = cook.Sgrade;
         int Sclass = cook.Sclass;
         LearnSite.BLL.Ptyper pt = new LearnSite.BLL.Ptyper();
-        GVTyper.DataSource = pt.ShowClassTypeScore(Sgrade, Sclass);
+        // 班级排行榜只显示全班前20位同学（按学号去重）
+        GVTyper.DataSource = LimitByStudent(pt.ShowClassTypeScore(Sgrade, Sclass), 20);
         GVTyper.DataBind();
 
         string Tid = LTid.Text;
@@ -249,6 +250,26 @@ public partial class Student_mytype : System.Web.UI.Page
             }
         }
         return sb.ToString();
+    }
+
+    /// <summary>按学号去重并截取前 top 位同学</summary>
+    private static DataSet LimitByStudent(DataSet ds, int top)
+    {
+        if (ds == null || ds.Tables.Count == 0) return ds;
+        DataTable src = ds.Tables[0];
+        DataTable dst = src.Clone();
+        HashSet<string> seen = new HashSet<string>();
+        for (int i = 0; i < src.Rows.Count && seen.Count < top; i++)
+        {
+            string snum = src.Rows[i]["Psnum"] == DBNull.Value ? "" : src.Rows[i]["Psnum"].ToString().Trim();
+            string key = snum == "" ? ("__row" + i) : snum;
+            if (seen.Contains(key)) continue;
+            seen.Add(key);
+            dst.ImportRow(src.Rows[i]);
+        }
+        DataSet result = new DataSet();
+        result.Tables.Add(dst);
+        return result;
     }
 
     protected void GVTyper_PageIndexChanging(object sender, GridViewPageEventArgs e)

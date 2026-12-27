@@ -155,9 +155,8 @@
                     <button type="button" data-metric="acc" onclick="troSetMetric('acc')">正确率</button>
                 </div>
                 <div class="tro-seg" id="troScopeSeg">
-                    <button type="button" data-scope="class" onclick="troSetScope('class')">班级</button>
+                    <button type="button" class="active" data-scope="class" onclick="troSetScope('class')">班级</button>
                     <button type="button" data-scope="grade" onclick="troSetScope('grade')">年级</button>
-                    <button type="button" class="active" data-scope="school" onclick="troSetScope('school')">校级</button>
                 </div>
             </div>
             <div class="tro-rank-list" id="troRankList"><div class="tro-empty">加载中…</div></div>
@@ -173,7 +172,7 @@
 <script src="<%= ResolveUrl("~/student/typeraloud/app.js") %>?v=139"></script>
 <script type="text/javascript">
     var TRO_METRIC = 'progress';
-    var TRO_SCOPE = 'school';
+    var TRO_SCOPE = 'class';
     var TRO_PROGRESS = null;
 
     function troSetTab(name) {
@@ -264,6 +263,8 @@
     }
 
     function troSetScope(s) {
+        // 校级榜已隐藏：只保留班级/年级
+        if (s !== 'class' && s !== 'grade') s = 'class';
         TRO_SCOPE = s;
         var btns = document.querySelectorAll('#troScopeSeg button');
         for (var i = 0; i < btns.length; i++) btns[i].className = (btns[i].getAttribute('data-scope') === s) ? 'active' : '';

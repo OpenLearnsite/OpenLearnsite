@@ -1,8 +1,9 @@
 /* ============================================================
-   打字宝典英雄榜 · mytype.aspx / mychinese.aspx 共用
+   打字宝典英雄榜 · mytype.aspx / mychinese.aspx / myfinger.aspx 共用
    - 数据源：student/typeboard.ashx（各模块用各自成绩表，不混算）
-   - 班级 / 年级范围由服务端 Cookie 判定，前端只传 class|grade|school
+   - 班级 / 年级范围由服务端 Cookie 判定，前端只传 class|grade（校级榜已隐藏）
    - 视图切换：.tro-tabs[data-tab] ↔ .tro-view
+   - 单模块页面可在榜单视图容器上加 data-rank-mod="english" 指定默认模块
    - 入门盲打榜依赖 TypeAloud，本环境未合入该模块，暂不提供
    ============================================================ */
 (function () {
@@ -14,9 +15,13 @@
         type: [
             { k: 'speed', t: '速度', u: '字/分', note: '速度取 Ptyper.Pscore（字/分），同一学生多篇范文取最好成绩。' },
             { k: 'count', t: '次数', u: '次', note: '次数 = Ptyper 有效成绩条数，同一学生累计。数据源 Ptyper。' }
+        ],
+        english: [
+            { k: 'speed', t: '速度', u: '字母/分', note: '速度取 Pfinger.Pspd（字母/分），同一学生取最好成绩。' }
         ]
     };
-    var state = { mod: 'pinyin', scope: 'school', metric: 'apple' };
+    // 校级榜已隐藏：只保留班级/年级
+    var state = { mod: 'pinyin', scope: 'class', metric: 'apple' };
     var cache = {};
 
     function $(id) { return document.getElementById(id); }
@@ -83,6 +88,7 @@
     function load() {
         var box = $('tbList');
         if (!box) return;
+        if (state.scope !== 'class' && state.scope !== 'grade') state.scope = 'class';
         var key = state.mod + '|' + state.scope + '|' + state.metric;
         box.innerHTML = '<div class="tro-empty">加载中…</div>';
         var url = 'typeboard.ashx?mod=' + encodeURIComponent(state.mod)
@@ -131,6 +137,12 @@
         var tabs = document.querySelectorAll('.tro-tabs button[data-tab]');
         for (var i = 0; i < tabs.length; i++) {
             tabs[i].onclick = function () { showTab(this.getAttribute('data-tab')); };
+        }
+        // 单模块页面（如 myfinger 英文打字）可用 data-rank-mod 指定默认榜单模块
+        var rankHost = document.querySelector('[data-rank-mod]');
+        if (rankHost) {
+            var rm = rankHost.getAttribute('data-rank-mod');
+            if (rm && METRICS[rm]) state.mod = rm;
         }
         var modSeg = $('tbModuleSeg'), scopeSeg = $('tbScopeSeg');
         if (modSeg) {

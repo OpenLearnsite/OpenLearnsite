@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -26,8 +27,30 @@ public partial class Student_allchinese : System.Web.UI.Page
 
         LearnSite.BLL.Pchinese pcbll = new LearnSite.BLL.Pchinese();
         string sestr = DDLselect.SelectedValue;
-        GVFinger.DataSource = pcbll.ShowAllChineseApple(sestr, cook.Sgrade, cook.Sclass,cook.ThisTerm);
+        bool gradeScope = (sestr == "2");
+        // 校级榜已隐藏：只保留年级（前50）/班级（前20）；历史值 "1" 也按本班处理
+        string area = gradeScope ? "2" : "3";
+        int top = gradeScope ? 50 : 20;
+        DataTable dt = pcbll.ShowAllChineseApple(area, cook.Sgrade, cook.Sclass, cook.ThisTerm);
+        GVFinger.DataSource = LimitByStudent(dt, top);
         GVFinger.DataBind();
+    }
+
+    /// <summary>按学号去重并截取前 top 位同学</summary>
+    private static DataTable LimitByStudent(DataTable src, int top)
+    {
+        if (src == null) return null;
+        DataTable dst = src.Clone();
+        HashSet<string> seen = new HashSet<string>();
+        for (int i = 0; i < src.Rows.Count && seen.Count < top; i++)
+        {
+            string snum = src.Rows[i]["Psnum"] == DBNull.Value ? "" : src.Rows[i]["Psnum"].ToString().Trim();
+            string key = snum == "" ? ("__row" + i) : snum;
+            if (seen.Contains(key)) continue;
+            seen.Add(key);
+            dst.ImportRow(src.Rows[i]);
+        }
+        return dst;
     }
 
     protected void GVFinger_RowDataBound(object sender, GridViewRowEventArgs e)

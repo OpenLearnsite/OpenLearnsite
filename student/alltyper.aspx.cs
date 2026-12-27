@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -27,19 +28,37 @@ public partial class Student_alltyper : System.Web.UI.Page
         
         LearnSite.BLL.Ptyper pr = new LearnSite.BLL.Ptyper();
         string sestr = DDLselect.SelectedValue;
-        switch (sestr)
+        if (sestr == "2")
         {
-            case "1":
-                GVTyper.DataSource = pr.ShowSchoolTypeScore();
-                break;
-            case "2":
-                GVTyper.DataSource = pr.ShowAllTypeScore(cook.Sgrade);
-                break;
-            case "3":
-                GVTyper.DataSource = pr.ShowClassTypeScore(cook.Sgrade, cook.Sclass);
-                break;
-        }        
+            // 年级榜只显示全年级前50位同学
+            GVTyper.DataSource = LimitByStudent(pr.ShowAllTypeScore(cook.Sgrade), 50);
+        }
+        else
+        {
+            // 校级榜已隐藏：历史值 "1" 也按本班处理；班级榜只显示全班前20位同学
+            GVTyper.DataSource = LimitByStudent(pr.ShowClassTypeScore(cook.Sgrade, cook.Sclass), 20);
+        }
         GVTyper.DataBind();
+    }
+
+    /// <summary>按学号去重并截取前 top 位同学</summary>
+    private static DataSet LimitByStudent(DataSet ds, int top)
+    {
+        if (ds == null || ds.Tables.Count == 0) return ds;
+        DataTable src = ds.Tables[0];
+        DataTable dst = src.Clone();
+        HashSet<string> seen = new HashSet<string>();
+        for (int i = 0; i < src.Rows.Count && seen.Count < top; i++)
+        {
+            string snum = src.Rows[i]["Psnum"] == DBNull.Value ? "" : src.Rows[i]["Psnum"].ToString().Trim();
+            string key = snum == "" ? ("__row" + i) : snum;
+            if (seen.Contains(key)) continue;
+            seen.Add(key);
+            dst.ImportRow(src.Rows[i]);
+        }
+        DataSet result = new DataSet();
+        result.Tables.Add(dst);
+        return result;
     }
 
     protected void GVTyper_PageIndexChanging(object sender, GridViewPageEventArgs e)

@@ -26,7 +26,49 @@
         .tro-entry.cn { background:#faf5ff; border-color:#d8b4fe; color:#7e22ce; }
         @media (max-width:1100px){ .tro-entries { position:static; flex-direction:row; padding:6px; margin-bottom:8px; } .tro-entry { width:42px; height:42px; } }
 
+        /* ===== 顶部选项卡：练习台 / 我的进度 / 排行榜（与拼音、中文页一致） ===== */
+        .tro-tabs { display:inline-flex; gap:5px; background:#e2e8f0; padding:4px; border-radius:11px; margin-bottom:10px; }
+        .tro-tabs button { border:none; background:transparent; padding:7px 18px; border-radius:8px; font-size:13px; font-weight:600; color:#475569; cursor:pointer; }
+        .tro-tabs button.active { background:#fff; color:#0f172a; box-shadow:0 1px 3px rgba(15,23,42,.10); }
+        .tro-view { display:none; } .tro-view.active { display:block; }
+
         .tro-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; margin-bottom:14px; }
+        .tro-card h3 { margin:0 0 4px; font-size:15px; color:#0f172a; font-weight:700; }
+        .tro-card p.sub { margin:0 0 14px; font-size:13px; color:#64748b; }
+        .tro-rank-controls { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:14px 0; }
+        .tro-rank-list { display:flex; flex-direction:column; gap:8px; }
+        .tro-rank-item { display:grid; grid-template-columns:42px 34px minmax(0,1fr) 120px 96px; align-items:center; gap:12px;
+            padding:10px 12px; border:1px solid #e2e8f0; border-radius:11px; }
+        .tro-rank-item.me { border-color:#93c5fd; background:#f0f9ff; }
+        .tro-rank-no { text-align:center; font-weight:700; color:#94a3b8; font-size:15px; }
+        .tro-rank-no.t1 { color:#d97706; } .tro-rank-no.t2 { color:#64748b; } .tro-rank-no.t3 { color:#b45309; }
+        .tro-avatar { width:32px; height:32px; border-radius:50%; background:#e0e7ff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#4338ca; }
+        .tro-rank-name { font-size:14px; font-weight:600; color:#0f172a; }
+        .tro-rank-name small { display:block; font-size:11.5px; color:#94a3b8; font-weight:400; margin-top:2px; }
+        .tro-bar-wrap { height:6px; background:#e2e8f0; border-radius:99px; overflow:hidden; }
+        .tro-bar { height:100%; background:#22c55e; border-radius:99px; }
+        .tro-rank-val { text-align:right; font-size:14px; font-weight:700; color:#0f172a; }
+        .tro-rank-val small { font-size:11px; color:#94a3b8; font-weight:400; margin-left:3px; }
+        .tro-empty { text-align:center; color:#94a3b8; font-size:13px; padding:26px 0; }
+        .tro-note { margin-top:12px; font-size:12.5px; color:#64748b; line-height:1.7; }
+
+        /* ===== 我的进度：按级别分组，每个词表一个色块 ===== */
+        .tro-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+        @media (max-width:900px){ .tro-grid { grid-template-columns:1fr; } }
+        .tro-level { border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; }
+        .tro-level.cur { border-color:#fdba74; background:#fffbf5; }
+        .tro-level .hd { display:flex; justify-content:space-between; margin-bottom:8px; }
+        .tro-level .hd b { font-size:13.5px; color:#0f172a; }
+        .tro-level .hd span { font-size:12px; color:#64748b; }
+        .tro-dots { display:grid; grid-template-columns:repeat(12, 1fr); gap:4px; }
+        .tro-dot { display:block; height:12px; border-radius:3px; background:#e2e8f0; text-decoration:none; }
+        .tro-dot.done { background:#22c55e; }
+        .tro-dot.part { background:#f59e0b; }
+        .tro-dot.cur { box-shadow:0 0 0 2px #fdba74; }
+        .tro-dot:hover { outline:2px solid #93c5fd; }
+        .tro-level .ft { margin-top:7px; font-size:11.5px; color:#94a3b8; }
+        .tro-legend { display:flex; gap:16px; margin-top:12px; font-size:12px; color:#64748b; flex-wrap:wrap; }
+        .tro-legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
         .tro-more { margin-top:14px; border-top:1px solid #e2e8f0; padding-top:12px; }
         .tro-more summary { cursor:pointer; font-size:13px; color:#475569; font-weight:600; }
         .tro-score { background:#f8fafc; border:1px solid #e2e8f0; border-radius:11px; padding:12px; margin-bottom:10px; }
@@ -62,8 +104,8 @@
         #inputdiv { width:auto; margin:0; padding:0; }
         #Meanword.meandiv { width:auto; height:auto; margin:0; padding:0; min-height:28px; line-height:28px; font-family:inherit; font-size:18px; font-weight:700; color:#2563eb; letter-spacing:4px; }
         #TextWord.showtxt { height:auto; font-family:inherit; }
-        /* 去掉输入框与键盘之间的空白 */
-        .tro-card { margin-bottom:0; padding-bottom:8px; }
+        /* 去掉输入框与键盘之间的空白（仅练习台内卡片） */
+        .tro-view[data-view="practice"] .tro-card { margin-bottom:0; padding-bottom:8px; }
         #msg { height:auto !important; margin-top:6px !important; }
         #msg:empty { display:none; }
         .ui-kb-block { margin-top:0 !important; }
@@ -102,6 +144,14 @@
       <a class="tro-entry cn" href="mytype.aspx" title="中文">中文</a>
   </div>
 
+  <div class="tro-tabs">
+      <button type="button" class="active" data-tab="practice">练习台</button>
+      <button type="button" data-tab="progress">我的进度</button>
+      <button type="button" data-tab="rank">排行榜</button>
+  </div>
+
+  <!-- ============ 视图 1：练习台 ============ -->
+  <div class="tro-view active" data-view="practice">
   <div class="tro-card">
       <div class="ui-pick">
           <label for="modeSelect">练习模式</label>
@@ -123,8 +173,6 @@
               <select id="bankselect" onchange="changeBank()"></select>
           </span>
           <span id="wbProgress" class="wb-progress" style="display:none">第 0 / 0 个</span>
-          <asp:HyperLink ID="HLfinger" runat="server" NavigateUrl="~/student/allfinger.aspx" Target="_self"
-              CssClass="ui-btn-link">👑 英文英雄榜</asp:HyperLink>
       </div>
 
       <!-- Finger.js 依赖的成绩元素：DOM 全部保留，收进折叠避免默认大块空白 -->
@@ -243,6 +291,51 @@
   <div id="victory" style="display:none" class="w-full mt-4 flex justify-center">
       <img src="../js/images/v.gif" class="w-24 h-auto drop-shadow-md" alt="Victory"/>
   </div>
+  </div><!-- /视图 1：练习台 -->
+
+  <!-- ============ 视图 2：我的进度（按级别分组，一个词表一个色块） ============ -->
+  <div class="tro-view" data-view="progress">
+      <div class="tro-card">
+          <h3>词库进度 · 共 <span id="TroTotal">0</span> 个词表</h3>
+          <p class="sub" id="TroProgressSummary">正在读取进度…</p>
+          <div class="tro-grid" id="TroGrid"></div>
+          <div class="tro-legend">
+              <span><i style="background:#22c55e"></i>已通过</span>
+              <span><i style="background:#f59e0b"></i>学习中</span>
+              <span><i style="background:#e2e8f0"></i>未开始</span>
+          </div>
+          <div class="tro-note">
+              词库跟打中，本词表所有单词打完一轮即算通过；点色块可直接跳到该词表继续练习。
+              进度按学号记录，换电脑也能接上。
+          </div>
+      </div>
+  </div>
+
+  <!-- ============ 视图 3：排行榜 ============ -->
+  <div class="tro-view" data-view="rank" data-rank-mod="english">
+      <div class="tro-card">
+          <h3>英文打字 · 英雄榜</h3>
+          <p class="sub">速度取自英文打字成绩表 Pfinger，按字母/分统计，同一学生取最好成绩；与其他模块口径不同，单独展示。</p>
+          <div class="tro-rank-controls">
+              <div class="tro-seg" id="tbScopeSeg">
+                  <button type="button" class="active" data-scope="class">班级</button>
+                  <button type="button" data-scope="grade">年级</button>
+              </div>
+          </div>
+          <div class="tro-rank-controls"><div class="tro-seg" id="tbMetricSeg"></div></div>
+          <div class="tro-rank-list" id="tbList"><div class="tro-empty">加载中…</div></div>
+          <div class="tro-note" id="tbNote"></div>
+          <div class="tro-more">
+              <details>
+                  <summary>原榜入口</summary>
+                  <div style="margin-top:10px">
+                      <asp:HyperLink ID="HLfinger" runat="server" NavigateUrl="~/student/allfinger.aspx" Target="_blank"
+                          CssClass="ui-btn-link">👑 英文输入英雄榜（原页）</asp:HyperLink>
+                  </div>
+              </details>
+          </div>
+      </div>
+  </div>
 </div>
 
     <div id="tempdiv" style="display:none"></div>
@@ -251,6 +344,7 @@
     <script src="../js/Finger.js?v=20261219" type="text/javascript"></script>
     <script src="<%= ResolveUrl("~/student/typeraloud/vendor/vkeyboardhand/vkeyboardhand.umd.js") %>?v=131" type="text/javascript"></script>
     <script src="../js/vkreal.js?v=136" type="text/javascript"></script>
+    <script src="../js/typeboard.js?v=2" type="text/javascript"></script>
     <script type="text/javascript">
     (function ($) {
         // 手势键盘 / 经典键盘切换（与 mychinese.aspx 一致）
@@ -402,13 +496,174 @@
     <script type="text/javascript">
     (function () {
         var BANK_API = 'FingerBankHandler.ashx';
+        var COURSE_API = 'typecourse.ashx';
         var EnBank = {
             mode: 'random', lists: [], byId: {}, currentId: null,
-            title: '', words: [], meanings: [], index: 0, total: 0
+            title: '', words: [], meanings: [], index: 0, total: 0,
+            progress: {}, listsLoaded: false
         };
+        var progressLoaded = false;
+        var progressDirty = {};
+        var progressSaveTimer = null;
         window.__enBankMode = 'random';
 
         function el(id) { return document.getElementById(id); }
+        function escHtml(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function pad2(n) { n = parseInt(n, 10); return (n > 0 && n < 10) ? ('0' + n) : (n > 0 ? String(n) : ''); }
+
+        /* ---------- 词库进度：服务端 TypeCourseProgress（mod=en） ---------- */
+        function recProgress(id) {
+            id = String(id);
+            if (!EnBank.progress[id] || typeof EnBank.progress[id] !== 'object') {
+                EnBank.progress[id] = { done: 0, best: 0 };
+            }
+            return EnBank.progress[id];
+        }
+        function loadServerProgress(cb) {
+            if (progressLoaded) { if (cb) cb(); return; }
+            var finished = false;
+            function fin(txt) {
+                if (finished) return;
+                finished = true;
+                try {
+                    var d = JSON.parse(txt || '');
+                    if (d && d.ok && d.items) {
+                        for (var i = 0; i < d.items.length; i++) {
+                            var it = d.items[i];
+                            if (!it || !it.cid) continue;
+                            if (it.mod && it.mod !== 'en') continue;
+                            var r = recProgress(it.cid);
+                            if (it.done && !r.done) r.done = 1;
+                            if ((it.best || 0) > (r.best || 0)) r.best = it.best || 0;
+                        }
+                    }
+                } catch (e) { }
+                progressLoaded = true;
+                renderEnProgress();
+                if (cb) cb();
+            }
+            fetch(COURSE_API + '?action=get&mod=en&t=' + Date.now(), { credentials: 'same-origin' })
+                .then(function (r) { return r.text(); })
+                .then(fin)
+                .catch(function () { fin(''); });
+        }
+        function saveProgress(useBeacon) {
+            if (progressSaveTimer) { clearTimeout(progressSaveTimer); progressSaveTimer = null; }
+            var items = [];
+            for (var id in progressDirty) {
+                if (!progressDirty.hasOwnProperty(id)) continue;
+                var p = EnBank.progress[id];
+                if (!p) continue;
+                items.push({ cid: parseInt(id, 10), done: p.done ? 1 : 0, pos: 0, best: p.best || 0 });
+            }
+            progressDirty = {};
+            if (!items.length) return;
+            var body = JSON.stringify({ mod: 'en', items: items });
+            if (useBeacon && navigator.sendBeacon) {
+                try {
+                    if (navigator.sendBeacon(COURSE_API + '?action=save',
+                        new Blob([body], { type: 'application/json' }))) return;
+                } catch (e) { }
+            }
+            try {
+                fetch(COURSE_API + '?action=save', {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' }, body: body
+                }).catch(function () { });
+            } catch (e2) { }
+        }
+        function markProgressDirty(id) {
+            if (id === undefined || id === null) return;
+            progressDirty[String(id)] = true;
+            if (progressSaveTimer) clearTimeout(progressSaveTimer);
+            progressSaveTimer = setTimeout(function () { progressSaveTimer = null; saveProgress(false); }, 1000);
+        }
+        function touchBankProgress(id, index, total, completed) {
+            if (!id || !(total > 0)) return;
+            var p = recProgress(id);
+            var changed = false;
+            if (completed) {
+                if (!p.done) { p.done = 1; changed = true; }
+                if (p.best !== 100) { p.best = 100; changed = true; }
+            } else {
+                var pct = Math.floor((index || 0) * 100 / total);
+                if (pct < 0) pct = 0;
+                if (pct > 100) pct = 100;
+                if (pct > (p.best || 0)) { p.best = pct; changed = true; }
+            }
+            if (changed) {
+                markProgressDirty(id);
+                renderEnProgress();
+                if (completed) saveProgress(false);
+            }
+        }
+        function renderEnProgress() {
+            var grid = el('TroGrid');
+            if (!grid) return;
+            var lists = EnBank.lists || [];
+            var totalEl = el('TroTotal');
+            if (totalEl) totalEl.textContent = String(lists.length);
+            var sumEl = el('TroProgressSummary');
+            if (!EnBank.listsLoaded) {
+                grid.innerHTML = '<div class="tro-empty">正在读取词库…</div>';
+                if (sumEl) sumEl.textContent = '正在读取进度…';
+                return;
+            }
+            if (!lists.length) {
+                grid.innerHTML = '<div class="tro-empty">当前没有可跟打的英文词库，老师可能尚未开放词库。</div>';
+                if (sumEl) sumEl.textContent = '暂无可练习的词表';
+                return;
+            }
+            var groups = [], map = {}, i, j;
+            for (i = 0; i < lists.length; i++) {
+                var b = lists[i], k = String(b.level);
+                if (!map[k]) {
+                    map[k] = { title: b.levelTitle || ('第' + b.level + '级'), items: [] };
+                    groups.push(map[k]);
+                }
+                map[k].items.push(b);
+            }
+            var total = 0, allDone = 0, allPart = 0, html = '';
+            for (i = 0; i < groups.length; i++) {
+                var gr = groups[i], dn = 0, pt = 0, dots = '', isCur = false;
+                for (j = 0; j < gr.items.length; j++) {
+                    var it = gr.items[j], st = EnBank.progress[String(it.id)];
+                    var d1 = !!(st && st.done), p1 = (!d1 && st && (st.best || 0) > 0);
+                    if (d1) dn++; else if (p1) pt++;
+                    var cur = (EnBank.currentId && String(EnBank.currentId) === String(it.id));
+                    if (cur) isCur = true;
+                    var cls = 'tro-dot' + (d1 ? ' done' : (p1 ? ' part' : '')) + (cur ? ' cur' : '');
+                    var tip = pad2(it.lesson) + ' ' + it.title + ' · '
+                        + (d1 ? '已通过' : (p1 ? ('学习中 ' + (st.best || 0) + '%') : '未开始'));
+                    dots += '<a class="' + cls + '" href="myfinger.aspx?bank=' + encodeURIComponent(it.id)
+                        + '" title="' + escHtml(tip) + '"></a>';
+                }
+                total += gr.items.length; allDone += dn; allPart += pt;
+                html += '<div class="tro-level' + (isCur ? ' cur' : '') + '">'
+                    + '<div class="hd"><b>' + escHtml(gr.title) + '</b><span>已通过 ' + dn + ' / ' + gr.items.length + '</span></div>'
+                    + '<div class="tro-dots">' + dots + '</div>'
+                    + '<div class="ft">' + (pt > 0 ? ('学习中 ' + pt + ' 个词表') : (isCur ? '当前练习的词表' : '点色块可直接跳到该词表'))
+                    + '</div></div>';
+            }
+            grid.innerHTML = html;
+            if (sumEl) {
+                var pct = total > 0 ? Math.round(allDone * 100 / total) : 0;
+                var s = '共 ' + total + ' 个词表，已通过 ' + allDone + ' 个（' + pct + '%）';
+                if (allPart > 0) s += ' · 学习中 ' + allPart + ' 个';
+                var curList = EnBank.currentId ? EnBank.byId[EnBank.currentId] : null;
+                if (curList) s += '　｜　当前：' + pad2(curList.lesson) + ' ' + (curList.title || '');
+                sumEl.textContent = s;
+            }
+        }
+        function queryBankId() {
+            var m = /[?&]bank=([^&]+)/i.exec(window.location.search || '');
+            if (!m) return 0;
+            var v = parseInt(decodeURIComponent(m[1]), 10);
+            return v > 0 ? v : 0;
+        }
         function setModeUi() {
             var bank = EnBank.mode === 'bank';
             el('randomPick').style.display = bank ? 'none' : 'inline-flex';
@@ -458,10 +713,28 @@
                         opt.textContent = EnBank.lists.length ? '词库跟打' : '词库跟打（暂无可用词库）';
                     }
                     if (EnBank.lists.length) buildBankOptions();
+                    EnBank.listsLoaded = true;
+                    renderEnProgress();
+                    // 支持从「我的进度」色块跳转：myfinger.aspx?bank=词表ID 直接进入词库跟打
+                    var initialId = queryBankId();
+                    if (initialId && EnBank.byId[initialId]) {
+                        var modeSel = el('modeSelect');
+                        if (modeSel) modeSel.value = 'bank';
+                        EnBank.mode = 'bank';
+                        window.__enBankMode = 'bank';
+                        EnBank.currentId = initialId;
+                        setModeUi();
+                        var bs = el('bankselect');
+                        if (bs) bs.value = String(initialId);
+                        renderEnProgress();
+                        loadBank(initialId);
+                    }
                 })
                 .catch(function (e) {
                     var opt = el('modeBankOption');
                     if (opt) { opt.disabled = true; opt.textContent = '词库跟打（暂无可用词库）'; }
+                    EnBank.listsLoaded = true;
+                    renderEnProgress();
                 });
         }
 
@@ -475,6 +748,7 @@
             EnBank.words = [];
             EnBank.meanings = [];
             el('wbDone').style.display = 'none';
+            renderEnProgress();
             var msg = el('msg');
             if (msg) msg.textContent = '正在加载词库…';
             var input = document.getElementById('InputWord');
@@ -563,12 +837,18 @@
             EnBank.total = total || 0;
             EnBank.finished = false;
             updateProgress();
+            if (EnBank.mode === 'bank' && EnBank.currentId && EnBank.total > 0) {
+                touchBankProgress(EnBank.currentId, EnBank.index, EnBank.total, false);
+            }
         };
 
         window.onWordBankRoundComplete = function () {
             EnBank.finished = true;
             EnBank.index = EnBank.total;
             updateProgress();
+            if (EnBank.currentId && EnBank.total > 0) {
+                touchBankProgress(EnBank.currentId, EnBank.total, EnBank.total, true);
+            }
             var done = el('wbDone');
             var text = el('wbDoneText');
             if (text) text.textContent = (EnBank.title ? '本轮「' + EnBank.title + '」完成！' : '本轮词库跟打完成！');
@@ -577,7 +857,20 @@
             if (input) { input.value = ''; input.disabled = true; }
         };
 
+        // 「我的进度」选项卡：切过去时拉取服务端进度并重绘
+        var ptab = document.querySelector ? document.querySelector('.tro-tabs button[data-tab="progress"]') : null;
+        if (ptab && ptab.addEventListener) {
+            ptab.addEventListener('click', function () { renderEnProgress(); loadServerProgress(); }, false);
+        }
+        window.addEventListener('beforeunload', function () {
+            for (var k in progressDirty) {
+                if (progressDirty.hasOwnProperty(k)) { saveProgress(true); return; }
+            }
+        }, false);
+
         setModeUi();
+        renderEnProgress();
+        loadServerProgress();
         loadBankLists();
     })();
     </script>

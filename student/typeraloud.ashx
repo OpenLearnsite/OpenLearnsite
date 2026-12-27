@@ -13,7 +13,7 @@ using Newtonsoft.Json.Linq;
 ///   GET  ?action=load    取本人全部进度
 ///   POST ?action=save    保存一课进度（JSON body）
 ///   POST ?action=reset   清空本人进度
-///   GET  ?action=board   排行榜（scope=class|grade|school，metric=progress|speed|acc）
+///   GET  ?action=board   排行榜（scope=class|grade，metric=progress|speed|acc；班级前20、年级前50，校级已隐藏）
 /// 身份只认服务端学生 Cookie；前端传来的学号一律忽略，避免冒名。
 /// </summary>
 public class typeraloud : IHttpHandler
@@ -188,13 +188,16 @@ public class typeraloud : IHttpHandler
         Write(context, "{\"ok\":" + (ok ? "true" : "false") + "}");
     }
 
-    /// <summary>排行榜：班级/年级一律用服务端 Cookie 的当前值，不信任前端传参</summary>
+    /// <summary>排行榜：班级/年级一律用服务端 Cookie 的当前值，不信任前端传参；校级榜已隐藏</summary>
     private void Board(HttpContext context, LearnSite.BLL.TypeAloud bll, LearnSite.Model.Cook cook)
     {
-        string scope = (context.Request["scope"] == null ? "school" : context.Request["scope"]).Trim().ToLower();
+        string scope = (context.Request["scope"] == null ? "class" : context.Request["scope"]).Trim().ToLower();
         string metric = (context.Request["metric"] == null ? "progress" : context.Request["metric"]).Trim().ToLower();
+        // 校级榜隐藏，其它未知范围按班级处理；班级榜前20名，年级榜前50名
+        if (scope != "class" && scope != "grade") scope = "class";
+        int topN = scope == "class" ? 20 : 50;
 
-        DataTable dt = bll.GetBoard(scope, cook.Sgrade, cook.Sclass, metric, 30);
+        DataTable dt = bll.GetBoard(scope, cook.Sgrade, cook.Sclass, metric, topN);
         JArray arr = new JArray();
         foreach (DataRow row in dt.Rows)
         {

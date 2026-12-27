@@ -292,9 +292,8 @@
                   <button type="button" data-mod="pinyin">拼音打字</button>
               </div>
               <div class="tro-seg" id="tbScopeSeg">
-                  <button type="button" data-scope="class">班级</button>
+                  <button type="button" class="active" data-scope="class">班级</button>
                   <button type="button" data-scope="grade">年级</button>
-                  <button type="button" class="active" data-scope="school">校级</button>
               </div>
           </div>
           <div class="tro-rank-controls"><div class="tro-seg" id="tbMetricSeg"></div></div>
@@ -328,7 +327,7 @@
                   </div>
                   <div class="w-full flex flex-col gap-3 mt-4">
                       <asp:HyperLink ID="HyperLink1" runat="server" NavigateUrl="~/student/alltyper.aspx" Target="_self"
-                          CssClass="w-full flex items-center justify-center gap-2 py-2.5 text-sm bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl">👑 全校英雄榜（原页）</asp:HyperLink>
+                          CssClass="w-full flex items-center justify-center gap-2 py-2.5 text-sm bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl">👑 中文输入英雄榜（原页）</asp:HyperLink>
                       <asp:HyperLink ID="HyperLink2" runat="server" Target="_self"
                           CssClass="w-full flex items-center justify-center gap-2 py-2.5 text-sm bg-white border-2 border-indigo-400 text-indigo-600 font-bold rounded-xl">班级英雄榜（原页）</asp:HyperLink>
                   </div>

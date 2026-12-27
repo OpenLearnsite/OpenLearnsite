@@ -170,7 +170,7 @@ public class TypeCourse : IHttpHandler
     private static string NormMod(string mod)
     {
         mod = (mod == null ? "" : mod.Trim().ToLower());
-        if (mod == "py" || mod == "cn") return mod;
+        if (mod == "py" || mod == "cn" || mod == "en") return mod;
         return "";
     }
 

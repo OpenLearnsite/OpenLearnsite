@@ -59,10 +59,31 @@ public partial class Student_typerclass : System.Web.UI.Page
             if (!string.IsNullOrEmpty(sgrade) && !string.IsNullOrEmpty(sclass))
             {
                 LearnSite.BLL.Ptyper pbll=new LearnSite.BLL.Ptyper();
-                GVTyper.DataSource = pbll.ShowClassTidScore(Int32.Parse(sgrade), Int32.Parse(sclass), Ptid);
+                // 班级排行榜只显示全班前20位同学（按学号去重）
+                GVTyper.DataSource = LimitByStudent(pbll.ShowClassTidScore(Int32.Parse(sgrade), Int32.Parse(sclass), Ptid), 20);
                 GVTyper.DataBind();
             }
         }
+    }
+
+    /// <summary>按学号去重并截取前 top 位同学</summary>
+    private static System.Data.DataSet LimitByStudent(System.Data.DataSet ds, int top)
+    {
+        if (ds == null || ds.Tables.Count == 0) return ds;
+        System.Data.DataTable src = ds.Tables[0];
+        System.Data.DataTable dst = src.Clone();
+        System.Collections.Generic.HashSet<string> seen = new System.Collections.Generic.HashSet<string>();
+        for (int i = 0; i < src.Rows.Count && seen.Count < top; i++)
+        {
+            string snum = src.Rows[i]["Psnum"] == DBNull.Value ? "" : src.Rows[i]["Psnum"].ToString().Trim();
+            string key = snum == "" ? ("__row" + i) : snum;
+            if (seen.Contains(key)) continue;
+            seen.Add(key);
+            dst.ImportRow(src.Rows[i]);
+        }
+        System.Data.DataSet result = new System.Data.DataSet();
+        result.Tables.Add(dst);
+        return result;
     }
     protected void GVTyper_PageIndexChanging(object sender, GridViewPageEventArgs e)
     {

@@ -275,9 +275,8 @@
                   <button type="button" data-mod="type">中文文章</button>
               </div>
               <div class="tro-seg" id="tbScopeSeg">
-                  <button type="button" data-scope="class">班级</button>
+                  <button type="button" class="active" data-scope="class">班级</button>
                   <button type="button" data-scope="grade">年级</button>
-                  <button type="button" class="active" data-scope="school">校级</button>
               </div>
           </div>
           <div class="tro-rank-controls"><div class="tro-seg" id="tbMetricSeg"></div></div>
