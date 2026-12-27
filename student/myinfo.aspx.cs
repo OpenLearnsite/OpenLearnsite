@@ -479,6 +479,28 @@ public partial class Student_myinfo : System.Web.UI.Page
         int todayAttitude = sgll.GetTodayAttitudeBySnum(mysnum);
         lblTodayAttitude.Text = todayAttitude.ToString();
 
+        // 积分：仅当积分系统开放且本班教师在上课页开启「我的积分」时显示
+        bool showPoint = false;
+        int pointBalance = 0;
+        try
+        {
+            if (LearnSite.Common.PointEngine.BoolCfg("EnablePoints", true))
+            {
+                LearnSite.Model.Room room = new LearnSite.BLL.Room().GetModel(cook.Sgrade, cook.Sclass);
+                if (room != null && room.Rpointmine)
+                {
+                    pointBalance = LearnSite.Common.PointEngine.Balance(cook.Sid);
+                    showPoint = true;
+                }
+            }
+        }
+        catch
+        {
+            showPoint = false;
+        }
+        PlacePoint.Visible = showPoint;
+        lblPoint.Text = pointBalance.ToString();
+
         // 获取最近五条表现评语（评语、分值、日期、时间，按时间倒序）
         DataTable noteTable = sgll.GetLatestAttitudeNotes(mysnum, 5);
         // 导入类评语只显示导入表里的「评语名称」；没有评语名称时统一显示「老师统一评价」
@@ -498,6 +520,7 @@ public partial class Student_myinfo : System.Web.UI.Page
         PanelNoAttitudeNote.Visible = noteTable.Rows.Count == 0;
 
         // 从数据库实时获取最新学分和表现分
+        int creditScore = 0;//学分等级提示按 13 项原始分之和（GetCreditTotal 的 Credit）除以 3 计算
         LearnSite.BLL.Students dbll = new LearnSite.BLL.Students();
         DataSet ds = dbll.GetList("Sid=" + mySid);
         if (ds != null && ds.Tables[0].Rows.Count > 0)
@@ -511,11 +534,13 @@ public partial class Student_myinfo : System.Web.UI.Page
             DataTable dtCredit = dbll.GetCreditTotal(mySid);
             if (dtCredit != null && dtCredit.Rows.Count > 0)
             {
-                sscore.Text = Convert.ToInt32(dtCredit.Rows[0]["Credit"]).ToString();
+                creditScore = Convert.ToInt32(dtCredit.Rows[0]["Credit"]);
+                sscore.Text = creditScore.ToString();
                 lblTotalScore.Text = Convert.ToInt32(dtCredit.Rows[0]["Total"]).ToString();
             }
             else
             {
+                creditScore = dbSscore;
                 sscore.Text = dbSscore.ToString();
                 lblTotalScore.Text = "0";
             }
@@ -557,6 +582,7 @@ public partial class Student_myinfo : System.Web.UI.Page
         else
         {
             // 如果数据库查询失败，使用Cookie中的值
+            creditScore = cook.Sscore;
             sscore.Text = cook.Sscore.ToString();
             sattitude.Text = cook.Sattitude.ToString();
         }
@@ -608,7 +634,7 @@ public partial class Student_myinfo : System.Web.UI.Page
         string myrank = Server.UrlDecode(cook.RankImage);
         string grouprank = LearnSite.Common.Rank.RankImage(groupscore, false);
         LabelRank.Text = myrank + "<br/>" + grouprank;
-        string mytip = "你的学分等级为：" + cook.Sscore / 3 + "级";
+        string mytip = "你的学分等级为：" + creditScore / 3 + "级";
         string grouptip = "你的小组等级为：" + groupscore / 3 + "级";
         LabelRank.ToolTip = mytip + " \r " + grouptip;//tooltip换行原来是\r
     }
