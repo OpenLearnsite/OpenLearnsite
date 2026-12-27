@@ -170,36 +170,24 @@ public partial class Teacher_student : System.Web.UI.Page
 
     private void InitSortDropDown()
     {
-        ViewState["SortField"] = "Sseat";
+        ViewState["SortField"] = "Snum";
     }
 
     private void ShowStudents()
     {
         int Sgrade = Int32.Parse(DDLgrade.SelectedValue);
         int Sclass = Int32.Parse(DDLclass.SelectedValue);
-        string sortField = (ViewState["SortField"] as string) ?? "Sseat";
         LearnSite.BLL.Students stus = new LearnSite.BLL.Students();
         DataSet ds = stus.GetListStudents(Sgrade, Sclass);
 
         if (ds != null && ds.Tables.Count > 0)
         {
-            if (!ds.Tables[0].Columns.Contains("Sseat"))
-                ds.Tables[0].Columns.Add("Sseat", typeof(string));
-
-            foreach (DataRow row in ds.Tables[0].Rows)
-            {
-                string snum = row["Snum"].ToString();
-                row["Sseat"] = stus.GetActualSeat(snum);
-            }
-
-            if (sortField == "Sseat")
-            {
-                DataView dv = ds.Tables[0].DefaultView;
-                dv.Sort = "Sseat ASC";
-                DataTable sortedTable = dv.ToTable();
-                ds.Tables.Clear();
-                ds.Tables.Add(sortedTable.Copy());
-            }
+            // 学生名册按学号升序排列
+            DataView dv = ds.Tables[0].DefaultView;
+            dv.Sort = "Snum ASC";
+            DataTable sortedTable = dv.ToTable();
+            ds.Tables.Clear();
+            ds.Tables.Add(sortedTable.Copy());
         }
 
         DataTable sourceTable = ds.Tables[0];
