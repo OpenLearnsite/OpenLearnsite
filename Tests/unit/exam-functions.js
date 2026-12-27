@@ -25,6 +25,53 @@ export function getQuestionTypeText(type) {
 }
 
 /**
+ * 读取某个空的可接受答案数组（兼容旧数据 { answer: 'x' }）
+ */
+export function getBlankAnswers(blank) {
+  if (!blank) return [''];
+  let list = [];
+  if (Array.isArray(blank.answers)) {
+    list = blank.answers.slice();
+  } else if (blank.answer !== undefined && blank.answer !== null) {
+    list = [blank.answer];
+  }
+  list = list.map(v => (v == null ? '' : String(v)));
+  if (list.length === 0) list = [''];
+  return list;
+}
+
+/**
+ * 填空答案规范化（去首尾空格 + 忽略大小写）
+ */
+export function normalizeFillAnswer(text) {
+  return (text == null ? '' : String(text)).trim().toLowerCase();
+}
+
+/**
+ * 校验单道填空题（教师端）：每空至少1个答案、最多10个、同一空内不能重复；不同空之间允许相同
+ */
+export function validateFillBlankQuestion(question) {
+  if (!question || question.type !== 'fill_blank') return '';
+  const blanks = question.blanks || [];
+  if (blanks.length === 0) return '至少需要设置1个空白';
+  for (let i = 0; i < blanks.length; i++) {
+    const raw = getBlankAnswers(blanks[i]);
+    const nonEmpty = raw.map(v => String(v).trim()).filter(v => v !== '');
+    if (nonEmpty.length === 0) return `第${i + 1}空至少需要填写1个答案`;
+    if (raw.length > 10) return `第${i + 1}空最多允许填写10个答案`;
+    const seen = {};
+    for (let j = 0; j < raw.length; j++) {
+      const trimmed = String(raw[j]).trim();
+      if (trimmed === '') continue;
+      const key = trimmed.toLowerCase();
+      if (seen[key] !== undefined) return `第${i + 1}空的答案「${trimmed}」重复了`;
+      seen[key] = j;
+    }
+  }
+  return '';
+}
+
+/**
  * 检查答案是否正确 (来自 preview.js:1206 / exam.js:2818)
  */
 export function checkAnswer(question, userAnswer) {
@@ -45,22 +92,20 @@ export function checkAnswer(question, userAnswer) {
       const sortedCorrectAnswer = [...question.answer].sort((a, b) => a - b);
       return sortedUserAnswer.every((answer, index) => answer === sortedCorrectAnswer[index]);
 
-    case 'fill_blank':
+    case 'fill_blank': {
       if (!Array.isArray(userAnswer)) return false;
-      const correctAnswers = (question.blanks || []).map(blank =>
-        blank.answer.toString().trim().toLowerCase()
-      );
-      const userAnswers = userAnswer.map(answer =>
-        answer.toString().trim().toLowerCase()
-      ).filter(answer => answer !== '');
-      if (userAnswers.length !== correctAnswers.length) return false;
-      const correctAnswersCopy = [...correctAnswers];
-      for (let userAns of userAnswers) {
-        const index = correctAnswersCopy.indexOf(userAns);
-        if (index === -1) return false;
-        correctAnswersCopy.splice(index, 1);
+      const blanks = question.blanks || [];
+      if (blanks.length === 0) return false;
+      for (let i = 0; i < blanks.length; i++) {
+        const accepted = getBlankAnswers(blanks[i])
+          .map(normalizeFillAnswer)
+          .filter(a => a !== '');
+        if (accepted.length === 0) return false;
+        const studentAns = normalizeFillAnswer(userAnswer[i]);
+        if (studentAns === '' || accepted.indexOf(studentAns) === -1) return false;
       }
-      return correctAnswersCopy.length === 0;
+      return true;
+    }
 
     case 'matching':
       const userConnections = userAnswer;
@@ -180,26 +225,20 @@ export function calculateEarnedScore(question, userAnswer, isCorrect) {
   }
 
   if (question.type === 'fill_blank') {
-    // 填空：按空给部分分，忽略顺序（答案互换仍算对）
-    const correctAnswers = (question.blanks || [])
-      .map(blank => (blank.answer == null ? '' : blank.answer.toString()).trim().toLowerCase());
-    if (correctAnswers.length === 0) return 0;
-
-    const userAnswers = (Array.isArray(userAnswer) ? userAnswer : [])
-      .map(answer => (answer == null ? '' : answer.toString()).trim().toLowerCase())
-      .filter(answer => answer !== '');
-
-    const remaining = [...correctAnswers];
+    // 填空：按空位逐一匹配该空的可接受答案，按答对空数给部分分
+    const blanks = question.blanks || [];
+    if (blanks.length === 0) return 0;
+    const userAnswers = Array.isArray(userAnswer) ? userAnswer : [];
     let matched = 0;
-    for (const userAns of userAnswers) {
-      const index = remaining.indexOf(userAns);
-      if (index !== -1) {
-        matched++;
-        remaining.splice(index, 1);
-      }
+    for (let i = 0; i < blanks.length; i++) {
+      const accepted = getBlankAnswers(blanks[i])
+        .map(normalizeFillAnswer)
+        .filter(a => a !== '');
+      if (accepted.length === 0) continue;
+      const studentAns = normalizeFillAnswer(userAnswers[i]);
+      if (studentAns !== '' && accepted.indexOf(studentAns) !== -1) matched++;
     }
-
-    return Math.round(question.score * matched / correctAnswers.length);
+    return Math.round(question.score * matched / blanks.length);
   }
 
   if (question.type === 'table_question') {
@@ -247,7 +286,7 @@ export function createQuestionData(type) {
       newQuestion.answer = [0];
       break;
     case 'fill_blank':
-      newQuestion.blanks = [{ answer: '' }, { answer: '' }];
+      newQuestion.blanks = [{ answers: [''], answer: '' }, { answers: [''], answer: '' }];
       break;
     case 'true_false':
       newQuestion.answer = true;

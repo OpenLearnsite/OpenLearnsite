@@ -3794,7 +3794,7 @@ button.add-option-btn-new:hover {
 
 .fill-blank-answers-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 12px;
 }
 
@@ -3863,6 +3863,71 @@ button.add-option-btn-new:hover {
     border-color: var(--primary-color);
     outline: none;
     box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+}
+
+/* 填空每空多答案：答案行 + 添加/删除按钮 */
+.blank-answer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.blank-answer-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.blank-answer-row .blank-answer-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.blank-answer-del-btn {
+    width: 28px;
+    height: 34px;
+    flex-shrink: 0;
+    border: 1px solid #e1e8ed;
+    border-radius: 6px;
+    background: white;
+    color: #dc3545;
+    cursor: pointer;
+    font-size: 0.78rem;
+    transition: var(--transition);
+}
+
+.blank-answer-del-btn:hover:not(:disabled) {
+    background: #dc3545;
+    border-color: #dc3545;
+    color: white;
+}
+
+.blank-answer-del-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.blank-add-answer-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border: 1px dashed var(--primary-color);
+    border-radius: 6px;
+    background: rgba(52, 152, 219, 0.05);
+    color: var(--primary-color);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.blank-add-answer-btn:hover:not(:disabled) {
+    background: rgba(52, 152, 219, 0.12);
+}
+
+.blank-add-answer-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 .refresh-blanks-btn {

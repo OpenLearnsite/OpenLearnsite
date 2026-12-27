@@ -100,6 +100,7 @@ function readExamData() {
         if (typeof examData.enableAiAssessment !== 'boolean') {
             examData.enableAiAssessment = false;
         }
+        normalizeAllFillBlankQuestions();
         console.log("读取数据库",examData);
         saveExamData();
         // 数据加载完成后重新渲染页面
@@ -138,6 +139,7 @@ function loadExamData() {
         if (typeof examData.enableAiAssessment !== 'boolean') {
             examData.enableAiAssessment = false;
         }
+        normalizeAllFillBlankQuestions();
     }
 }
 
@@ -512,8 +514,8 @@ function createNewQuestion(type) {
             break;
         case 'fill_blank':
             newQuestion.blanks = [
-                { answer: '' },
-                { answer: '' }
+                { answers: [''], answer: '' },
+                { answers: [''], answer: '' }
             ];
             break;
         case 'true_false':
@@ -846,6 +848,7 @@ function renderQuestions() {
                         <div class="fill-blank-answers-grid" id="fill-blank-answers-${question.id}">
                 `;
                 (question.blanks || []).forEach((blank, index) => {
+                    const blankAnswers = getBlankAnswers(blank);
                     rightContentHTML += `
                         <div class="blank-answer-card">
                             <div class="blank-header">
@@ -855,9 +858,28 @@ function renderQuestions() {
                                     ✖
                                 </button>
                             </div>
-                            <input type="text" class="blank-answer-input" value="${blank.answer}"
-                                   onchange="updateFillBlankAnswer('${question.id}', ${index}, this.value)"
-                                   placeholder="标准答案">
+                            <div class="blank-answer-list">
+                    `;
+                    blankAnswers.forEach((ans, ansIndex) => {
+                        rightContentHTML += `
+                                <div class="blank-answer-row">
+                                    <input type="text" class="blank-answer-input" value="${escapeHtml(ans)}"
+                                           onchange="updateFillBlankAnswer('${question.id}', ${index}, ${ansIndex}, this.value)"
+                                           placeholder="${ansIndex === 0 ? '标准答案' : '备选答案（任一答案均可得分）'}">
+                                    <button type="button" class="blank-answer-del-btn"
+                                            onclick="deleteFillBlankAnswer('${question.id}', ${index}, ${ansIndex})"
+                                            ${blankAnswers.length <= 1 ? 'disabled' : ''}
+                                            title="删除该答案">✕</button>
+                                </div>
+                        `;
+                    });
+                    rightContentHTML += `
+                            </div>
+                            <button type="button" class="blank-add-answer-btn"
+                                    onclick="addFillBlankAnswer('${question.id}', ${index})"
+                                    ${blankAnswers.length >= 10 ? 'disabled' : ''}>
+                                ＋ 添加答案（${blankAnswers.length}/10）
+                            </button>
                         </div>
                     `;
                 });
@@ -870,7 +892,8 @@ function renderQuestions() {
                             从题目内容刷新空白
                         </button>
                         <div class="fill-blank-tip">
-                            💡 在题目内容中使用编辑工具“插入填空符” 标记空白处
+                            💡 在题目内容中使用编辑工具“插入填空符” 标记空白处；每个空可添加多个可接受答案（最多 10 个，同一空内答案不能重复，不同空的标准答案可以相同）。<br>
+                            文本/题库导入格式：不同空用 <code>|</code> 分隔，同一空的多个答案用 <code>##</code> 分隔，例如：<code>3##三##Three|5</code>
                         </div>
                     </div>
                 `;
@@ -2642,13 +2665,51 @@ function setMultipleChoiceAnswer(questionId, optionIndex, isChecked) {
     }
 }
 
-// 更新填空题答案
-function updateFillBlankAnswer(questionId, blankIndex, newAnswer) {
+// 更新填空题某个空的单个答案
+function updateFillBlankAnswer(questionId, blankIndex, answerIndex, newAnswer) {
     const question = examData.questions.find(q => q.id === questionId);
     if (question && question.blanks && question.blanks[blankIndex]) {
-        question.blanks[blankIndex].answer = newAnswer;
+        const blank = question.blanks[blankIndex];
+        const list = getBlankAnswers(blank);
+        list[answerIndex] = (newAnswer == null ? '' : newAnswer).trim();
+        blank.answers = list;
+        syncBlankPrimaryAnswer(blank);
         saveExamData();
     }
+}
+
+// 添加填空题某个空的备选答案（每个空最多10个）
+function addFillBlankAnswer(questionId, blankIndex) {
+    const question = examData.questions.find(q => q.id === questionId);
+    if (!question || !question.blanks || !question.blanks[blankIndex]) return;
+    const blank = question.blanks[blankIndex];
+    const list = getBlankAnswers(blank);
+    if (list.length >= 10) {
+        alert('每个空最多允许设置 10 个答案');
+        return;
+    }
+    list.push('');
+    blank.answers = list;
+    syncBlankPrimaryAnswer(blank);
+    saveExamData();
+    renderQuestions();
+}
+
+// 删除填空题某个空的某个答案（至少保留1个）
+function deleteFillBlankAnswer(questionId, blankIndex, answerIndex) {
+    const question = examData.questions.find(q => q.id === questionId);
+    if (!question || !question.blanks || !question.blanks[blankIndex]) return;
+    const blank = question.blanks[blankIndex];
+    const list = getBlankAnswers(blank);
+    if (list.length <= 1) {
+        alert('每个空至少需要保留 1 个答案');
+        return;
+    }
+    list.splice(answerIndex, 1);
+    blank.answers = list;
+    syncBlankPrimaryAnswer(blank);
+    saveExamData();
+    renderQuestions();
 }
 
 // 更新简答题答案
@@ -3014,6 +3075,12 @@ function saveExamAsJson() {
         alert('请先添加题目再保存试卷！');
         return;
     }
+    // 保存前校验填空题多答案配置（每空至少1个、最多10个、同空答案不能重复）
+    var fillBlankCheck = validateFillBlanksForSave();
+    if (!fillBlankCheck.ok) {
+        alert(fillBlankCheck.message);
+        return;
+    }
     // 创建JSON字符串
     const jsonString = JSON.stringify(examData);
     const total_score = examData.questions.reduce((sum, q) => sum + q.score, 0);
@@ -3108,6 +3175,7 @@ function handleImportJson(e) {
                 examData =importedData ;
                 examData.eid = myeid;//设定当前试卷ID，很重要
                 examData.cid = mycid; 
+                normalizeAllFillBlankQuestions();
                 
                 console.log("导入数据",examData);
                 saveExamData();
@@ -3151,7 +3219,10 @@ function showPreview() {
                 let textContent = tempDiv.textContent || tempDiv.innerText || '';
                 
                 (question.blanks || []).forEach((blank, blankIndex) => {
-                    const answerLength = blank.answer ? blank.answer.length : 5;
+                    const answerList = getBlankAnswers(blank);
+                    const answerLength = answerList.reduce(function (maxLen, ans) {
+                        return Math.max(maxLen, String(ans || '').length);
+                    }, 5);
                     const inputWidth = Math.max(60, Math.min(200, answerLength * 12 + 20));
                     const inputHtml = `<input type="text" class="fill-blank-input" id="fill-blank-${question.id}-${blankIndex}" 
                                               style="width: ${inputWidth}px;">`;
@@ -3940,6 +4011,17 @@ function resetMatching(questionId) {
 
 // 提交试卷
 function submitExam() {
+    for (let i = 0; i < examData.questions.length; i++) {
+        const q = examData.questions[i];
+        if (q.type !== 'fill_blank') continue;
+        const dup = findStudentFillBlankDuplicate(q);
+        if (dup) {
+            alert(`第${i + 1}题填空题的第${dup.firstIndex + 1}空与第${dup.duplicateIndex + 1}空填写了相同答案「${dup.answer}」，请修改后再提交。`);
+            const input = document.getElementById(`fill-blank-${q.id}-${dup.duplicateIndex}`);
+            if (input) { input.focus(); if (input.scrollIntoView) input.scrollIntoView({ block: 'center' }); }
+            return;
+        }
+    }
     const submissionData = collectSubmissionData();
     submissionResult = gradeExam(submissionData);
     showSubmissionResult(submissionResult);
@@ -3974,8 +4056,8 @@ function collectSubmissionData() {
         let correctAnswer;
         switch(question.type) {
             case 'fill_blank':
-                // 填空题的正确答案存储在 question.blanks 数组中
-                correctAnswer = (question.blanks || []).map(blank => blank.answer);
+                // 填空题的正确答案存储在 question.blanks 数组中（每空可多个可接受答案）
+                correctAnswer = (question.blanks || []).map(blank => getBlankAnswers(blank).filter(function (a) { return String(a).trim() !== ''; }));
                 break;
             case 'short_answer':
                 // 简答题的正确答案和关键词
@@ -4107,26 +4189,20 @@ function calculateEarnedScore(question, userAnswer, isCorrect) {
     }
     
     if (question.type === 'fill_blank') {
-        // 填空：按空给部分分，忽略顺序（答案互换仍算对）
-        const correctAnswers = (question.blanks || [])
-            .map(blank => (blank.answer == null ? '' : blank.answer.toString()).trim().toLowerCase());
-        if (correctAnswers.length === 0) return 0;
-
-        const userAnswers = (Array.isArray(userAnswer) ? userAnswer : [])
-            .map(answer => (answer == null ? '' : answer.toString()).trim().toLowerCase())
-            .filter(answer => answer !== '');
-
-        const remaining = [...correctAnswers];
+        // 填空：按空位逐一匹配该空的可接受答案，按答对空数给部分分
+        const blanks = question.blanks || [];
+        if (blanks.length === 0) return 0;
+        const userAnswers = Array.isArray(userAnswer) ? userAnswer : [];
         let matched = 0;
-        for (const userAns of userAnswers) {
-            const index = remaining.indexOf(userAns);
-            if (index !== -1) {
-                matched++;
-                remaining.splice(index, 1);
-            }
+        for (let i = 0; i < blanks.length; i++) {
+            const accepted = getBlankAnswers(blanks[i])
+                .map(normalizeFillAnswer)
+                .filter(function (a) { return a !== ''; });
+            if (accepted.length === 0) continue;
+            const studentAns = normalizeFillAnswer(userAnswers[i]);
+            if (studentAns !== '' && accepted.indexOf(studentAns) !== -1) matched++;
         }
-
-        return Math.round(question.score * matched / correctAnswers.length);
+        return Math.round(question.score * matched / blanks.length);
     }
     
     if (question.type === 'table_question') {
@@ -4259,35 +4335,21 @@ function checkAnswer(question, userAnswer) {
             return sortedUserAnswer.every((answer, index) => answer === sortedCorrectAnswer[index]);
             
             
-        case 'fill_blank':
+        case 'fill_blank': {
             if (!Array.isArray(userAnswer)) return false;
-            
-            // 获取所有正确答案
-            const correctAnswers = (question.blanks || []).map(blank => 
-                blank.answer.toString().trim().toLowerCase()
-            );
-            
-            // 获取所有用户答案（去除空白）
-            const userAnswers = userAnswer.map(answer => 
-                answer.toString().trim().toLowerCase()
-            ).filter(answer => answer !== '');
-            
-            // 如果用户答案数量不够，返回false
-            if (userAnswers.length !== correctAnswers.length) {
-                return false;
+            const blanks = question.blanks || [];
+            if (blanks.length === 0) return false;
+            // 按空位逐空校验：学生答案命中该空任一可接受答案即该空正确
+            for (let i = 0; i < blanks.length; i++) {
+                const accepted = getBlankAnswers(blanks[i])
+                    .map(normalizeFillAnswer)
+                    .filter(function (a) { return a !== ''; });
+                if (accepted.length === 0) return false;
+                const studentAns = normalizeFillAnswer(userAnswer[i]);
+                if (studentAns === '' || accepted.indexOf(studentAns) === -1) return false;
             }
-            
-            // 检查每个用户答案是否在正确答案中（不考虑顺序）
-            const correctAnswersCopy = [...correctAnswers];
-            for (let userAns of userAnswers) {
-                const index = correctAnswersCopy.indexOf(userAns);
-                if (index === -1) {
-                    return false; // 找不到匹配的答案
-                }
-                correctAnswersCopy.splice(index, 1); // 移除已匹配的答案
-            }
-            
-            return correctAnswersCopy.length === 0; // 所有答案都被匹配
+            return true;
+        }
             
         case 'matching':
             const userConnections = userAnswer;
@@ -4462,7 +4524,14 @@ function formatAnswer(answer, questionType, question) {
             return answer ? '正确' : '错误';
         case 'fill_blank':
             if (Array.isArray(answer)) {
-                return answer.map((ans, index) => `空白${index + 1}: ${ans || '未填写'}`).join('； ');
+                return answer.map((ans, index) => {
+                    if (Array.isArray(ans)) {
+                        var accepted = ans.map(function (v) { return v == null ? '' : String(v); })
+                            .filter(function (v) { return v.trim() !== ''; });
+                        return `第${index + 1}空：${accepted.length ? accepted.join(' 或 ') : '未设置'}`;
+                    }
+                    return `第${index + 1}空：${(ans == null || ans === '') ? '未填写' : ans}`;
+                }).join('； ');
             }
             return answer ? answer.toString() : '未作答';
         case 'matching':
@@ -4600,6 +4669,107 @@ function updateSortPreview(questionId) {
     }
 }
 
+// ========== 填空多答案公共辅助 ==========
+// 读取某个空的可接受答案数组（兼容旧数据 { answer: 'x' }）
+function getBlankAnswers(blank) {
+    if (!blank) return [''];
+    var list = [];
+    if (Array.isArray(blank.answers)) {
+        list = blank.answers.slice();
+    } else if (blank.answer !== undefined && blank.answer !== null) {
+        list = [blank.answer];
+    }
+    list = list.map(function (v) { return v == null ? '' : String(v); });
+    if (list.length === 0) list = [''];
+    return list;
+}
+
+// 填空答案规范化（去首尾空格 + 忽略大小写），用于判重和评分
+function normalizeFillAnswer(text) {
+    return (text == null ? '' : String(text)).trim().toLowerCase();
+}
+
+// 同步主答案字段 answer（取第一个答案），兼容旧版读取 blank.answer 的逻辑
+function syncBlankPrimaryAnswer(blank) {
+    if (!blank) return blank;
+    var list = getBlankAnswers(blank);
+    blank.answers = list;
+    blank.answer = list.length ? list[0] : '';
+    return blank;
+}
+
+// 规范化整道填空题的 blanks
+function normalizeFillBlankQuestion(question) {
+    if (!question || question.type !== 'fill_blank') return;
+    if (!Array.isArray(question.blanks) || question.blanks.length === 0) {
+        question.blanks = [{ answers: [''], answer: '' }];
+    }
+    question.blanks = question.blanks.map(function (blank) { return syncBlankPrimaryAnswer(blank); });
+}
+
+function normalizeAllFillBlankQuestions() {
+    if (examData && Array.isArray(examData.questions)) {
+        examData.questions.forEach(function (q) { normalizeFillBlankQuestion(q); });
+    }
+}
+
+// 校验单道填空题：每空至少1个答案、最多10个、同一空内不能重复（不同空之间允许相同）
+function validateFillBlankQuestion(question) {
+    if (!question || question.type !== 'fill_blank') return '';
+    var blanks = question.blanks || [];
+    if (blanks.length === 0) return '至少需要设置1个空白';
+    for (var i = 0; i < blanks.length; i++) {
+        var raw = getBlankAnswers(blanks[i]);
+        var nonEmpty = raw.map(function (v) { return String(v).trim(); })
+            .filter(function (v) { return v !== ''; });
+        if (nonEmpty.length === 0) return '第' + (i + 1) + '空至少需要填写1个答案';
+        if (raw.length > 10) return '第' + (i + 1) + '空最多允许填写10个答案';
+        var seen = {};
+        for (var j = 0; j < raw.length; j++) {
+            var trimmed = String(raw[j]).trim();
+            if (trimmed === '') continue;
+            var key = trimmed.toLowerCase();
+            if (seen[key] !== undefined) {
+                return '第' + (i + 1) + '空的答案「' + trimmed + '」重复了';
+            }
+            seen[key] = j;
+        }
+    }
+    return '';
+}
+
+// 保存前统一校验所有填空题
+function validateFillBlanksForSave() {
+    if (!examData || !Array.isArray(examData.questions)) return { ok: true, message: '' };
+    for (var i = 0; i < examData.questions.length; i++) {
+        var q = examData.questions[i];
+        if (q.type !== 'fill_blank') continue;
+        normalizeFillBlankQuestion(q);
+        var err = validateFillBlankQuestion(q);
+        if (err) {
+            return { ok: false, message: '第' + (i + 1) + '题（填空题）' + err + '，请修改后再保存。' };
+        }
+    }
+    return { ok: true, message: '' };
+}
+
+// 学生端提交校验：同一道填空题中，学生填写的非空答案不能相同
+function findStudentFillBlankDuplicate(question) {
+    if (!question || question.type !== 'fill_blank') return null;
+    var answers = getUserAnswer(question);
+    if (!Array.isArray(answers)) return null;
+    var seen = {};
+    for (var i = 0; i < answers.length; i++) {
+        var key = normalizeFillAnswer(answers[i]);
+        if (key === '') continue;
+        if (seen[key] !== undefined) {
+            return { firstIndex: seen[key], duplicateIndex: i, answer: String(answers[i]).trim() };
+        }
+        seen[key] = i;
+    }
+    return null;
+}
+
 // ========== 改进的填空题相关函数 ==========
 function refreshFillBlanks(questionId) {
     const question = examData.questions.find(q => q.id === questionId);
@@ -4622,12 +4792,14 @@ function refreshFillBlanks(questionId) {
             if (!question.blanks) question.blanks = [];
             for (let i = currentBlanks; i < blanks; i++) {
                 question.blanks.push({
+                    answers: [`答案${i + 1}`],
                     answer: `答案${i + 1}`
                 });
             }
         } else if (blanks < currentBlanks) {
             question.blanks = question.blanks.slice(0, blanks);
         }
+        normalizeFillBlankQuestion(question);
         
         saveExamData();
         renderQuestions();
@@ -4638,6 +4810,7 @@ function deleteFillBlank(questionId, blankIndex) {
     const question = examData.questions.find(q => q.id === questionId);
     if (question && question.blanks && question.blanks.length > 1) {
         question.blanks.splice(blankIndex, 1);
+        normalizeFillBlankQuestion(question);
         saveExamData();
         renderQuestions();
     } else {
@@ -5047,17 +5220,20 @@ function convertToExamQuestion(dbQuestion) {
             break;
         case 'fill_blank':
             newQuestion.blanks = [];
+            // 题库格式：| 分隔不同空，## 分隔同一空的多个答案
+            var pushFillBlankFromBank = function(ans) {
+                var list = (ans == null ? '' : String(ans)).split('##').map(function(v) { return v.trim(); });
+                if (list.length === 0) list = [''];
+                if (list.length > 10) list = list.slice(0, 10);
+                newQuestion.blanks.push({ answers: list, answer: list[0] || '' });
+            };
             if (Array.isArray(dbQuestion.answer)) {
-                dbQuestion.answer.forEach(function(ans) {
-                    newQuestion.blanks.push({ answer: ans });
-                });
+                dbQuestion.answer.forEach(function(ans) { pushFillBlankFromBank(ans); });
             } else if (typeof dbQuestion.answer === 'string') {
-                dbQuestion.answer.split('|').forEach(function(ans) {
-                    newQuestion.blanks.push({ answer: ans.trim() });
-                });
+                dbQuestion.answer.split('|').forEach(function(ans) { pushFillBlankFromBank(ans); });
             }
             if (newQuestion.blanks.length === 0) {
-                newQuestion.blanks = [{ answer: '' }];
+                newQuestion.blanks = [{ answers: [''], answer: '' }];
             }
             break;
         case 'short_answer':

@@ -273,7 +273,7 @@ public class ImportExamQuestionsToBank : IHttpHandler
         
         var answerList = new List<string>();
         
-        // 处理 ArrayList 或 Array
+        // 处理 ArrayList 或 Array；格式：| 分隔不同空，## 分隔同一空的多个答案
         var blanksEnumerable = blanks as System.Collections.IEnumerable;
         if (blanksEnumerable != null)
         {
@@ -282,13 +282,31 @@ public class ImportExamQuestionsToBank : IHttpHandler
                 var blankData = blank as Dictionary<string, object>;
                 if (blankData != null)
                 {
-                    string answer = blankData.ContainsKey("answer") ? blankData["answer"].ToString() : "";
-                    answerList.Add(answer);
+                    var blankAnswers = new List<string>();
+                    if (blankData.ContainsKey("answers"))
+                    {
+                        var answersEnumerable = blankData["answers"] as System.Collections.IEnumerable;
+                        if (answersEnumerable != null && !(blankData["answers"] is string))
+                        {
+                            foreach (var ans in answersEnumerable)
+                            {
+                                string text = ans == null ? "" : ans.ToString().Trim();
+                                if (!string.IsNullOrEmpty(text) && !blankAnswers.Contains(text))
+                                    blankAnswers.Add(text);
+                            }
+                        }
+                    }
+                    if (blankAnswers.Count == 0 && blankData.ContainsKey("answer") && blankData["answer"] != null)
+                    {
+                        string answer = blankData["answer"].ToString().Trim();
+                        if (!string.IsNullOrEmpty(answer)) blankAnswers.Add(answer);
+                    }
+                    answerList.Add(string.Join("##", blankAnswers.ToArray()));
                 }
             }
         }
         
-        return string.Join("|", answerList);
+        return string.Join("|", answerList.ToArray());
     }
     
     private string SerializeShortAnswerAnswer(object answer)

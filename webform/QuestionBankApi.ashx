@@ -273,6 +273,7 @@ public class QuestionBankApi : IHttpHandler
                 case 2:
                     return answerJson.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
                 case 4:
+                    // 填空题：| 分隔不同空，## 分隔同一空的多个答案（保留原始空白字符串，由前端拆分）
                     return answerJson.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries);
                 default:
                     return answerJson;

@@ -827,7 +827,7 @@ C.第三个选项
                         }
                     } else if (currentQuestion.type === 'fill_blank') {
                         const blanks = currentQuestion.title.match(/___/g) || [];
-                        currentQuestion.blanks = blanks.length > 0 ? blanks.map((_, i) => ({ answer: '' })) : [{ answer: '' }, { answer: '' }];
+                        currentQuestion.blanks = blanks.length > 0 ? blanks.map((_, i) => ({ answers: [''], answer: '' })) : [{ answers: [''], answer: '' }, { answers: [''], answer: '' }];
                     } else if (currentQuestion.type === 'short_answer') {
                         currentQuestion.answer = '';
                         currentQuestion.keywords = [];

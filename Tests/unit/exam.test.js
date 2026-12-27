@@ -17,6 +17,8 @@ import {
   createQuestionData,
   parseExamAiSseData,
   buildExamSseUrl,
+  getBlankAnswers,
+  validateFillBlankQuestion,
 } from './exam-functions.js';
 
 // ============================================================
@@ -140,8 +142,8 @@ describe('checkAnswer - 填空题', () => {
     expect(checkAnswer(question, ['Tcp', 'Ip'])).toBe(true);
   });
 
-  it('答案顺序无关（不考虑顺序匹配）', () => {
-    expect(checkAnswer(question, ['IP', 'TCP'])).toBe(true);
+  it('答案顺序不可互换（按空位匹配）', () => {
+    expect(checkAnswer(question, ['IP', 'TCP'])).toBe(false);
   });
 
   it('前后空格自动去除', () => {
@@ -158,6 +160,78 @@ describe('checkAnswer - 填空题', () => {
 
   it('错误答案返回 false', () => {
     expect(checkAnswer(question, ['UDP', 'IP'])).toBe(false);
+  });
+
+  it('每空支持多个可接受答案，命中任意一个即正确', () => {
+    const multi = {
+      type: 'fill_blank',
+      blanks: [
+        { answers: ['TCP', '传输控制协议'], answer: 'TCP' },
+        { answers: ['IP', '网际协议'], answer: 'IP' },
+      ],
+      score: 10,
+    };
+    expect(checkAnswer(multi, ['传输控制协议', 'IP'])).toBe(true);
+    expect(checkAnswer(multi, ['tcp', '网际协议'])).toBe(true);
+  });
+
+  it('某空未配置答案时返回 false', () => {
+    const invalid = { type: 'fill_blank', blanks: [{ answers: [''] }], score: 5 };
+    expect(checkAnswer(invalid, ['x'])).toBe(false);
+  });
+});
+
+// ============================================================
+// 填空题多答案校验
+// ============================================================
+describe('validateFillBlankQuestion - 填空题多答案校验', () => {
+  it('合法配置返回空字符串', () => {
+    expect(validateFillBlankQuestion({
+      type: 'fill_blank',
+      blanks: [
+        { answers: ['3', '三'] },
+        { answers: ['5'] },
+      ],
+    })).toBe('');
+  });
+
+  it('同一空内答案重复（忽略大小写/空格）报错', () => {
+    expect(validateFillBlankQuestion({
+      type: 'fill_blank',
+      blanks: [{ answers: ['TCP', ' tcp '] }],
+    })).toContain('重复');
+  });
+
+  it('不同空之间标准答案相同允许', () => {
+    expect(validateFillBlankQuestion({
+      type: 'fill_blank',
+      blanks: [{ answers: ['3'] }, { answers: ['3'] }],
+    })).toBe('');
+  });
+
+  it('每个空最多10个答案', () => {
+    const ten = Array.from({ length: 10 }, (_, i) => 'a' + i);
+    expect(validateFillBlankQuestion({
+      type: 'fill_blank',
+      blanks: [{ answers: ten }],
+    })).toBe('');
+    expect(validateFillBlankQuestion({
+      type: 'fill_blank',
+      blanks: [{ answers: ten.concat(['a10']) }],
+    })).toContain('最多允许');
+  });
+
+  it('空答案校验报错', () => {
+    expect(validateFillBlankQuestion({
+      type: 'fill_blank',
+      blanks: [{ answers: [''] }],
+    })).toContain('至少需要');
+  });
+
+  it('getBlankAnswers 兼容旧格式 answer 字段', () => {
+    expect(getBlankAnswers({ answer: 'TCP' })).toEqual(['TCP']);
+    expect(getBlankAnswers({ answers: ['A', 'B'] })).toEqual(['A', 'B']);
+    expect(getBlankAnswers({})).toEqual(['']);
   });
 });
 
@@ -398,7 +472,7 @@ describe('calculateEarnedScore - 得分计算', () => {
     });
   });
 
-  describe('填空题 - 按空给部分分，忽略顺序', () => {
+  describe('填空题 - 按空位匹配各空可接受答案，按空给部分分', () => {
     const q = {
       type: 'fill_blank',
       blanks: [{ answer: 'TCP' }, { answer: 'IP' }],
@@ -409,8 +483,8 @@ describe('calculateEarnedScore - 得分计算', () => {
       expect(calculateEarnedScore(q, ['TCP', 'IP'], true)).toBe(10);
     });
 
-    it('答案互换位置仍得满分', () => {
-      expect(calculateEarnedScore(q, ['IP', 'TCP'], true)).toBe(10);
+    it('答案互换位置不得分（按空位匹配）', () => {
+      expect(calculateEarnedScore(q, ['IP', 'TCP'], false)).toBe(0);
     });
 
     it('大小写与前后空格不影响', () => {
@@ -420,6 +494,19 @@ describe('calculateEarnedScore - 得分计算', () => {
     it('答对一空得一半分', () => {
       expect(calculateEarnedScore(q, ['TCP', ''], false)).toBe(5);
       expect(calculateEarnedScore(q, ['', 'IP'], false)).toBe(5);
+    });
+
+    it('多个可接受答案命中任一即该空正确', () => {
+      const multi = {
+        type: 'fill_blank',
+        blanks: [
+          { answers: ['TCP', '传输控制协议'] },
+          { answers: ['IP', '网际协议'] },
+        ],
+        score: 10,
+      };
+      expect(calculateEarnedScore(multi, ['传输控制协议', 'IP'], true)).toBe(10);
+      expect(calculateEarnedScore(multi, ['传输控制协议', '错误'], false)).toBe(5);
     });
 
     it('全部答错得0分', () => {
@@ -516,6 +603,7 @@ describe('createQuestionData - 题目数据结构创建', () => {
     const q = createQuestionData('fill_blank');
     expect(q.type).toBe('fill_blank');
     expect(q.blanks).toHaveLength(2);
+    expect(q.blanks[0]).toHaveProperty('answers');
     expect(q.blanks[0]).toHaveProperty('answer');
   });
 
