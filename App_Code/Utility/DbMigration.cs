@@ -220,6 +220,7 @@ new MigrationEntry { Version = "1.9.1.4", Description = "补齐 Students 座位�
             new MigrationEntry { Version = "1.9.4.52", Description = "英文词库跟打结构：新增英文级别/词表/单词表与按教师+年级的英文开放设置表", Apply = () => { SqlScriptRunner.Run("sql/upgrade/18-english-wordbank.sql"); } },
             new MigrationEntry { Version = "1.9.4.53", Description = "Room 增加组长检查开关 Rleadercheck（教师上课页开关控制学生组长检查入口与使用）", Apply = () => { SqlScriptRunner.Run("sql/upgrade/19-room-leadercheck-switch.sql"); } },
             new MigrationEntry { Version = "1.9.4.54", Description = "数据收集网页小组协作：QfTask 增加 Qcollab 开关，新增 QfGroupDraft 共享草稿/共享提交表", Apply = () => { SqlScriptRunner.Run("sql/upgrade/20-qf-group-collab.sql"); } },
+            new MigrationEntry { Version = "1.9.4.55", Description = "小组协作增加「允许他人编辑」开关 QfTask.Qallowedit 与动态添加字段归属 QfGroupDraft.Qowners", Apply = () => { SqlScriptRunner.Run("sql/upgrade/21-qf-collab-allow-edit.sql"); } },
         };
 
         // ---------------------------------------------------------------

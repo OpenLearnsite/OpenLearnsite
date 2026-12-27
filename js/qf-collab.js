@@ -48,6 +48,8 @@
   var confirmedFields = {};
   var baseline = {};
   var locks = {};        // field -> {snum, sname}
+  var owners = {};       // field -> {snum, sname} 动态添加字段的创建者
+  var allowOtherEdit = false; // 是否允许他人修改/删除自己先添加的内容（由服务端 collabjoin state 下发）
   var lockAt = {};       // field -> timestamp(ms)
   var localLocks = {};   // field -> true（本人正在占用）
   var pendingTimers = {}; // field -> timeout id
@@ -58,6 +60,9 @@
   var descriptors = {};  // field -> desc
   var allDescs = [];
   var fallbackCounter = 0;
+  var initialKeys = {};   // 首次扫描时页面已有的字段（模板原有字段，不登记创建者）
+  var initialScanDone = false;
+  var claimedFields = {}; // 已发送过归属登记的动态字段
 
   // ---- 浮层 UI ----
   var card = null;
@@ -402,6 +407,26 @@
         }
       }
     }
+    claimNewFields();
+  }
+
+  // 页面动态新增的字段：首次发现时向服务端登记为“本人先添加”，供「允许他人编辑」开关控制归属
+  function claimNewFields() {
+    if (!initialScanDone || !joined || readonly || applyingRemote) {
+      return;
+    }
+    for (var i = 0; i < allDescs.length; i++) {
+      var field = allDescs[i].key;
+      if (hasOwn(initialKeys, field) || claimedFields[field]) {
+        continue;
+      }
+      if (hasOwn(owners, field)) {
+        claimedFields[field] = true;
+        continue;
+      }
+      claimedFields[field] = true;
+      sendWs({ scope: "qf", action: "qf_claim", field: field });
+    }
   }
 
   function getValue(desc) {
@@ -691,7 +716,28 @@
     return !(meSnum && String(o.snum) === meSnum);
   }
 
-  function setControlBlocked(el, kind, blocked, owner) {
+  function ownerOf(field) {
+    return owners[field] || null;
+  }
+
+  // 自己先添加的内容：未开启「允许他人编辑」时，其他组员不能修改或删除
+  function isOwnedByOther(field) {
+    if (allowOtherEdit) {
+      return false;
+    }
+    var o = owners[field];
+    if (!o || !o.snum) {
+      return false;
+    }
+    return !(meSnum && String(o.snum) === meSnum);
+  }
+
+  function ownerBlockTip(field) {
+    var o = owners[field];
+    return (o && o.sname ? o.sname : "其他同学") + " 添加的内容，不允许修改或删除";
+  }
+
+  function setControlBlocked(el, kind, blocked, owner, customTip) {
     if (!el) {
       return;
     }
@@ -726,7 +772,7 @@
         }
       } catch (e) {
       }
-      var tip = owner ? ((owner.sname || "同学") + "正在填写") : (readonly ? (readonlyMsg || "当前已锁定") : "");
+      var tip = customTip ? customTip : (owner ? ((owner.sname || "同学") + "正在填写") : (readonly ? (readonlyMsg || "当前已锁定") : ""));
       if (tip) {
         el.title = tip;
       }
@@ -769,9 +815,11 @@
       var field = desc.key;
       var owner = locks[field] || null;
       var other = isLockedByOther(field);
-      var blocked = readonly || other;
+      var ownedByOther = isOwnedByOther(field);
+      var blocked = readonly || other || ownedByOther;
+      var customTip = ownedByOther ? ownerBlockTip(field) : "";
       for (var j = 0; j < desc.els.length; j++) {
-        setControlBlocked(desc.els[j], desc.kind, blocked, other ? owner : null);
+        setControlBlocked(desc.els[j], desc.kind, blocked, other ? owner : null, customTip);
       }
     }
   }
@@ -911,6 +959,7 @@
         // 首次加入后，把模板自行恢复（本机草稿/默认值）但共享草稿里还没有的空登记为共享草稿
         setTimeout(seedMissingFields, 900);
       }
+      setTimeout(claimNewFields, 200);
     } else if (action === "qf_members") {
       members = msg.members || [];
       renderCard();
@@ -918,6 +967,10 @@
       handleLockState(msg);
     } else if (action === "qf_lock_denied") {
       handleLockDenied(msg);
+    } else if (action === "qf_owner") {
+      handleOwnerState(msg);
+    } else if (action === "qf_owner_denied") {
+      handleOwnerDenied(msg);
     } else if (action === "qf_change") {
       handleChange(msg);
     } else if (action === "qf_submitted") {
@@ -973,6 +1026,22 @@
         delete localLocks[k];
       }
     }
+
+    // 「允许他人编辑」开关与动态添加字段归属
+    allowOtherEdit = (msg.allowEdit === true);
+    owners = {};
+    var incomingOwners = msg.owners && typeof msg.owners === "object" ? msg.owners : {};
+    for (k in incomingOwners) {
+      if (!hasOwn(incomingOwners, k)) {
+        continue;
+      }
+      var fieldOwner = incomingOwners[k];
+      if (!fieldOwner || !fieldOwner.snum) {
+        continue;
+      }
+      owners[k] = { snum: String(fieldOwner.snum), sname: fieldOwner.sname || "" };
+    }
+    labelCache = {};
 
     members = msg.members || [];
     submitted = !!msg.submitted;
@@ -1116,6 +1185,62 @@
     renderCard();
   }
 
+  function handleOwnerState(msg) {
+    var field = msg.field || "";
+    if (!field) {
+      return;
+    }
+    var owner = msg.owner;
+    if (!owner || !owner.snum) {
+      delete owners[field];
+    } else {
+      owners[field] = { snum: String(owner.snum), sname: owner.sname || "" };
+    }
+    labelCache[field] = "";
+    // 自己刚登记创建者时，可能存在本地正在编辑的值
+    if (isOwnedByOther(field)) {
+      var desc = descriptors[field];
+      if (desc) {
+        for (var i = 0; i < desc.els.length; i++) {
+          try { if (desc.els[i].blur) desc.els[i].blur(); } catch (e) { }
+        }
+      }
+    }
+    applyLockUI();
+    renderCard();
+  }
+
+  function handleOwnerDenied(msg) {
+    var field = msg.field || "";
+    if (!field) {
+      return;
+    }
+    var owner = msg.owner || { snum: "", sname: "" };
+    if (owner && owner.snum) {
+      owners[field] = { snum: String(owner.snum), sname: owner.sname || "" };
+    }
+    delete localLocks[field];
+    if (pendingTimers[field]) {
+      clearTimeout(pendingTimers[field]);
+      delete pendingTimers[field];
+    }
+    delete pendingValues[field];
+    var authoritative = (typeof msg.value !== "undefined" && msg.value !== null) ? String(msg.value)
+      : (confirmedFields[field] === undefined ? "" : confirmedFields[field]);
+    confirmedFields[field] = authoritative;
+    remoteFields[field] = authoritative;
+    revertField(field, authoritative);
+    var desc = descriptors[field];
+    if (desc) {
+      for (var i = 0; i < desc.els.length; i++) {
+        try { if (desc.els[i].blur) desc.els[i].blur(); } catch (e) { }
+      }
+    }
+    applyLockUI();
+    showToast(ownerBlockTip(field));
+    renderCard();
+  }
+
   function revertField(field, value) {
     var desc = descriptors[field];
     if (!desc) {
@@ -1175,9 +1300,57 @@
     return null;
   }
 
+  // 查找点击删除/移除按钮后是否会删除他人先添加的字段（向上找到最近的包含字段的容器）
+  function findOwnedDeleteBlock(target) {
+    if (allowOtherEdit || !target || target.nodeType !== 1 || isInsideCard(target)) {
+      return null;
+    }
+    var clickEl = target;
+    if (clickEl.closest) {
+      clickEl = clickEl.closest('button,a,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],[onclick]') || target;
+    }
+    var meta = " " + (clickEl.textContent || "") + " " + (clickEl.value || "") + " " +
+      (clickEl.className || "") + " " + (clickEl.id || "") + " " +
+      (clickEl.getAttribute ? (clickEl.getAttribute("title") || "") : "") + " " +
+      (clickEl.getAttribute ? (clickEl.getAttribute("aria-label") || "") : "") + " " +
+      (clickEl.getAttribute ? (clickEl.getAttribute("data-action") || "") : "") + " " +
+      (clickEl.getAttribute ? (clickEl.getAttribute("onclick") || "") : "") + " ";
+    if (!/(删除|移除|清除|清空|删|delete|remove|clear|reset|trash|\bdel\b|✕|✖|×|❌|🗑)/i.test(meta)) {
+      return null;
+    }
+    var p = clickEl.parentElement;
+    while (p && p !== document.body && p !== document.documentElement) {
+      var fields = p.querySelectorAll ? p.querySelectorAll("input,textarea,select,[contenteditable]") : [];
+      if (fields.length > 0) {
+        for (var i = 0; i < fields.length; i++) {
+          var k = fields[i].__qfKey;
+          if (k && isOwnedByOther(k)) {
+            return { owner: owners[k], field: k };
+          }
+        }
+        return null;
+      }
+      p = p.parentElement;
+    }
+    return null;
+  }
+
   function blockIfLocked(e) {
     if (!e.isTrusted || applyingRemote) {
       return;
+    }
+    if ((e.type === "click" || e.type === "mousedown") && !allowOtherEdit) {
+      var delBlock = findOwnedDeleteBlock(e.target);
+      if (delBlock) {
+        e.preventDefault();
+        if (e.stopImmediatePropagation) {
+          e.stopImmediatePropagation();
+        } else {
+          e.stopPropagation();
+        }
+        showToast((delBlock.owner && delBlock.owner.sname ? delBlock.owner.sname : "其他同学") + " 添加的内容，不允许修改或删除");
+        return;
+      }
     }
     var info = resolveTarget(e.target);
     if (!info) {
@@ -1198,6 +1371,25 @@
         }
       }
       showToast(readonlyMsg || "当前已锁定，无法编辑");
+      return;
+    }
+    if (isOwnedByOther(field)) {
+      e.preventDefault();
+      if (e.stopImmediatePropagation) {
+        e.stopImmediatePropagation();
+      } else {
+        e.stopPropagation();
+      }
+      if (e.type === "input" || e.type === "change") {
+        revertField(field, confirmedFields[field] === undefined ? "" : confirmedFields[field]);
+      }
+      if (info.el && info.el.blur && info.desc.kind !== "ce") {
+        try {
+          info.el.blur();
+        } catch (errOwner) {
+        }
+      }
+      showToast(ownerBlockTip(field));
       return;
     }
     if (isLockedByOther(field)) {
@@ -1230,6 +1422,14 @@
       return;
     }
     var field = info.field;
+    if (isOwnedByOther(field)) {
+      try {
+        info.el.blur();
+      } catch (errOwner) {
+      }
+      showToast(ownerBlockTip(field));
+      return;
+    }
     if (isLockedByOther(field)) {
       try {
         info.el.blur();
@@ -1280,6 +1480,11 @@
       return;
     }
     var field = info.field;
+    if (isOwnedByOther(field)) {
+      revertField(field, confirmedFields[field] === undefined ? "" : confirmedFields[field]);
+      showToast(ownerBlockTip(field));
+      return;
+    }
     if (isLockedByOther(field)) {
       revertField(field, confirmedFields[field] === undefined ? "" : confirmedFields[field]);
       return;
@@ -1304,6 +1509,11 @@
       return;
     }
     var field = info.field;
+    if (isOwnedByOther(field)) {
+      revertField(field, confirmedFields[field] === undefined ? "" : confirmedFields[field]);
+      showToast(ownerBlockTip(field));
+      return;
+    }
     if (isLockedByOther(field)) {
       revertField(field, confirmedFields[field] === undefined ? "" : confirmedFields[field]);
       return;
@@ -1341,7 +1551,7 @@
       if (hasOwn(remoteFields, field)) {
         continue;
       }
-      if (isLockedByOther(field)) {
+      if (isLockedByOther(field) || isOwnedByOther(field)) {
         continue;
       }
       var cur = getValue(desc);
@@ -1363,7 +1573,7 @@
       if (localLocks[field]) {
         continue;
       }
-      if (isLockedByOther(field)) {
+      if (isLockedByOther(field) || isOwnedByOther(field)) {
         continue;
       }
       var cur = getValue(desc);
@@ -1753,6 +1963,12 @@
     }
     ensureCard();
     scanFields();
+    for (var initKey in descriptors) {
+      if (hasOwn(descriptors, initKey)) {
+        initialKeys[initKey] = true;
+      }
+    }
+    initialScanDone = true;
     bindDomEvents();
     startHookPolling();
     observeDom();

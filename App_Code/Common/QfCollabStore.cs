@@ -20,6 +20,7 @@ namespace LearnSite.Common
     {
         public bool Exists;
         public string FieldsJson = "{}";
+        public string OwnersJson = "{}";
         public string DataJson = "";
         public int Version;
         public bool Submitted;
@@ -70,7 +71,7 @@ namespace LearnSite.Common
             QfDraftInfo info = new QfDraftInfo();
             try
             {
-                DataTable dt = Q(@"select top 1 Qfields,Qdata,Qversion,Qsubmitted,QsubmittedAt,Qsid,Qsnum,Qsname,Qupdated
+                DataTable dt = Q(@"select top 1 Qfields,Qowners,Qdata,Qversion,Qsubmitted,QsubmittedAt,Qsid,Qsnum,Qsname,Qupdated
                     from QfGroupDraft where Qid=@q and Qgrade=@g and Qclass=@c and Qgroup=@grp",
                     P("@q", qid), P("@g", grade), P("@c", classNum), P("@grp", group));
                 if (dt.Rows.Count > 0)
@@ -78,6 +79,7 @@ namespace LearnSite.Common
                     DataRow r = dt.Rows[0];
                     info.Exists = true;
                     info.FieldsJson = string.IsNullOrEmpty(ToStr(r["Qfields"])) ? "{}" : ToStr(r["Qfields"]);
+                    info.OwnersJson = string.IsNullOrEmpty(ToStr(r["Qowners"])) ? "{}" : ToStr(r["Qowners"]);
                     info.DataJson = ToStr(r["Qdata"]);
                     info.Version = ToInt(r["Qversion"]);
                     info.Submitted = ToBool(r["Qsubmitted"]);
@@ -113,7 +115,7 @@ namespace LearnSite.Common
             return info;
         }
 
-        public static void SaveFields(int qid, int grade, int classNum, int group, string fieldsJson, int sid, string snum, string sname)
+        public static void SaveFields(int qid, int grade, int classNum, int group, string fieldsJson, string ownersJson, int sid, string snum, string sname)
         {
             if (qid <= 0 || grade <= 0 || classNum <= 0 || group <= 0) return;
             try
@@ -122,18 +124,18 @@ namespace LearnSite.Common
                     P("@q", qid), P("@g", grade), P("@c", classNum), P("@grp", group)).Rows[0][0]);
                 if (exists > 0)
                 {
-                    DbHelperSQL.ExecuteSql(@"update QfGroupDraft set Qfields=@f,Qversion=Qversion+1,
+                    DbHelperSQL.ExecuteSql(@"update QfGroupDraft set Qfields=@f,Qowners=@o,Qversion=Qversion+1,
                         Qupdated=getdate(),Qsid=@sid,Qsnum=@snum,Qsname=@sname
                         where Qid=@q and Qgrade=@g and Qclass=@c and Qgroup=@grp",
-                        P("@f", fieldsJson ?? "{}"), P("@sid", sid), P("@snum", snum ?? ""), P("@sname", sname ?? ""),
+                        P("@f", fieldsJson ?? "{}"), P("@o", ownersJson ?? "{}"), P("@sid", sid), P("@snum", snum ?? ""), P("@sname", sname ?? ""),
                         P("@q", qid), P("@g", grade), P("@c", classNum), P("@grp", group));
                 }
                 else
                 {
-                    DbHelperSQL.ExecuteSql(@"insert into QfGroupDraft(Qid,Qgrade,Qclass,Qgroup,Qfields,Qversion,Qsubmitted,Qsid,Qsnum,Qsname,Qupdated)
-                        values(@q,@g,@c,@grp,@f,1,0,@sid,@snum,@sname,getdate())",
+                    DbHelperSQL.ExecuteSql(@"insert into QfGroupDraft(Qid,Qgrade,Qclass,Qgroup,Qfields,Qowners,Qversion,Qsubmitted,Qsid,Qsnum,Qsname,Qupdated)
+                        values(@q,@g,@c,@grp,@f,@o,1,0,@sid,@snum,@sname,getdate())",
                         P("@q", qid), P("@g", grade), P("@c", classNum), P("@grp", group),
-                        P("@f", fieldsJson ?? "{}"), P("@sid", sid), P("@snum", snum ?? ""), P("@sname", sname ?? ""));
+                        P("@f", fieldsJson ?? "{}"), P("@o", ownersJson ?? "{}"), P("@sid", sid), P("@snum", snum ?? ""), P("@sname", sname ?? ""));
                 }
             }
             catch { }

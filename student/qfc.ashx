@@ -354,7 +354,7 @@ public class qfc : IHttpHandler
 
         string token;
         JObject state = LearnSite.ChatServer.QfCollabHub.Instance.CollabJoinState(
-            task.Qid, grade, cls, group, cook.Sid, snum, sname, readonlyFlag, readonlyMsg, out token);
+            task.Qid, grade, cls, group, cook.Sid, snum, sname, readonlyFlag, readonlyMsg, task.Qcollab == 1 && task.Qallowedit == 1, out token);
 
         JObject draftData = null;
         try
@@ -658,7 +658,8 @@ public class qfc : IHttpHandler
             title = task.Qtitle,
             cid = task.Qcid,
             publish = task.Qpublish,
-            collab = task.Qcollab
+            collab = task.Qcollab,
+            allowEdit = task.Qcollab == 1 && task.Qallowedit == 1
         };
     }
 

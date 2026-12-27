@@ -22,6 +22,7 @@ namespace LearnSite.Model
         private int _qaswork;
         private int _qfull;
         private int _qcollab;
+        private int _qallowedit;
 
         /// <summary>
         /// 收集表ID（自增，对外即 qid）
@@ -111,6 +112,16 @@ namespace LearnSite.Model
         {
             set { _qcollab = value; }
             get { return _qcollab; }
+        }
+
+        /// <summary>
+        /// 小组协作时的「允许他人编辑」开关：0=他人不能修改或删除自己先添加的内容，1=允许
+        /// 仅在 Qcollab=1 时生效
+        /// </summary>
+        public int Qallowedit
+        {
+            set { _qallowedit = value; }
+            get { return _qallowedit; }
         }
         #endregion Model
     }

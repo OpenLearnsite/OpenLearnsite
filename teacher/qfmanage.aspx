@@ -112,13 +112,23 @@
                         </div>
                     </div>
                     <div class="qf-field">
-                        <asp:CheckBox ID="ChkCollab" runat="server" Text="小组协作（同组学生共同编辑学生收集页中的填空框，全组共享一份提交）" />
+                        <asp:CheckBox ID="ChkCollab" runat="server" Text="小组协作（同组学生共同编辑学生收集页中的填空框，全组共享一份提交）" onclick="toggleQfAllowEdit();" />
                         <div class="qf-state">
                             开启后，同一小组的学生打开学生收集页会进入同一个协作房间：可同时填写不同填空框，同一填空框同一时间由一名同学填写（失焦/超时自动释放），
                             草稿实时同步并在刷新后恢复；任意成员提交即作为全组共同提交，老师批阅一次全组同步。<br />
                             仅支持原生表单控件（input / textarea / select / contenteditable），未分组学生自动按个人模式填写。
                         </div>
                     </div>
+                    <asp:Panel ID="PnlAllowEdit" runat="server" CssClass="qf-field">
+                        <asp:CheckBox ID="ChkAllowEdit" runat="server" Text="允许他人编辑（勾选小组协作后生效）" />
+                        <div class="qf-state">
+                            勾选「小组协作」后才会出现本开关：<br />
+                            · 不勾选：同组其他同学不能修改或删除自己先添加的内容，只能修改/删除自己添加的内容；<br />
+                            · 勾选：允许同组其他同学修改或删除任意成员添加的内容；<br />
+                            · 未勾选「小组协作」时本开关隐藏且效果无效（按个人模式填写）；<br />
+                            · 仅针对页面中动态添加的字段/条目；模板原有固定填空框仍按字段暂时占用规则由同组共同填写。
+                        </div>
+                    </asp:Panel>
                     <div class="qf-field">
                         <label>学案</label>
                         <div class="qf-inline">
@@ -190,4 +200,13 @@
         </div>
     </asp:Panel>
 </div>
+<script type="text/javascript">
+    function toggleQfAllowEdit() {
+        var chkCollab = document.getElementById('<%= ChkCollab.ClientID %>');
+        var pnl = document.getElementById('<%= PnlAllowEdit.ClientID %>');
+        if (chkCollab && pnl) {
+            pnl.style.display = chkCollab.checked ? '' : 'none';
+        }
+    }
+</script>
 </asp:Content>

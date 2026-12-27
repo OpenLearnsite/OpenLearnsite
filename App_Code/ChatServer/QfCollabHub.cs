@@ -28,6 +28,13 @@ namespace LearnSite.ChatServer
         public DateTime At;
     }
 
+    public class QfFieldOwner
+    {
+        public string Snum;
+        public string Sname;
+        public DateTime At;
+    }
+
     public class QfWsClient
     {
         public string ClientId;
@@ -44,7 +51,9 @@ namespace LearnSite.ChatServer
         public int ClassNum;
         public int Group;
         public Dictionary<string, string> Fields = new Dictionary<string, string>();
+        public Dictionary<string, QfFieldOwner> Owners = new Dictionary<string, QfFieldOwner>();
         public Dictionary<string, QfFieldLock> Locks = new Dictionary<string, QfFieldLock>();
+        public bool AllowOtherEdit = false;
         public Dictionary<string, QfWsClient> Clients = new Dictionary<string, QfWsClient>();
         public int Version;
         public bool Submitted;
@@ -153,7 +162,7 @@ namespace LearnSite.ChatServer
         }
 
         /// <summary>HTTP collabjoin 用：签发令牌并返回当前快照（创建/加载房间）</summary>
-        public JObject CollabJoinState(int qid, int grade, int classNum, int group, int sid, string snum, string sname, bool readonlyFlag, string readonlyMsg, out string token)
+        public JObject CollabJoinState(int qid, int grade, int classNum, int group, int sid, string snum, string sname, bool readonlyFlag, string readonlyMsg, bool allowOtherEdit, out string token)
         {
             QfCollabSession s = CreateSession(qid, grade, classNum, group, sid, snum, sname, readonlyFlag, readonlyMsg);
             token = s.Token;
@@ -162,6 +171,7 @@ namespace LearnSite.ChatServer
             {
                 room.Readonly = s.Readonly;
                 room.ReadonlyMsg = s.ReadonlyMsg;
+                room.AllowOtherEdit = allowOtherEdit;
                 if (room.Readonly) room.Locks.Clear();
                 CleanupExpiredLocks(room);
                 return BuildState(room);
@@ -230,6 +240,19 @@ namespace LearnSite.ChatServer
                         room.Fields[p.Name] = p.Value.ToString();
                     }
                 }
+                if (!string.IsNullOrEmpty(info.OwnersJson))
+                {
+                    JObject o = JObject.Parse(info.OwnersJson);
+                    foreach (JProperty p in o.Properties())
+                    {
+                        JObject ov = p.Value as JObject;
+                        if (ov == null) continue;
+                        string snum = ov.Value<string>("snum") ?? "";
+                        string sname = ov.Value<string>("sname") ?? "";
+                        if (snum.Length == 0) continue;
+                        room.Owners[p.Name] = new QfFieldOwner { Snum = snum, Sname = sname, At = DateTime.UtcNow };
+                    }
+                }
             }
             catch { }
             room.PersistTimer = new Timer(PersistTimerCallback, room, 500, 900);
@@ -254,9 +277,15 @@ namespace LearnSite.ChatServer
         {
             try
             {
-                int sid; string snum; string sname;
-                lock (room.SyncRoot) { sid = room.LastSid; snum = room.LastSnum; sname = room.LastSname; }
-                LearnSite.Common.QfCollabStore.SaveFields(room.Qid, room.Grade, room.ClassNum, room.Group, json, sid, snum, sname);
+                int sid; string snum; string sname; string ownersJson;
+                lock (room.SyncRoot)
+                {
+                    sid = room.LastSid;
+                    snum = room.LastSnum;
+                    sname = room.LastSname;
+                    ownersJson = BuildOwnersJson(room);
+                }
+                LearnSite.Common.QfCollabStore.SaveFields(room.Qid, room.Grade, room.ClassNum, room.Group, json, ownersJson, sid, snum, sname);
             }
             catch { }
         }
@@ -317,6 +346,45 @@ namespace LearnSite.ChatServer
                 return reply;
             }
 
+            if (action == "qf_claim")
+            {
+                string field = obj.Value<string>("field") ?? "";
+                if (field.Length == 0) return reply;
+                if (field.Length > 120) field = field.Substring(0, 120);
+                string direct = null;
+                string msg = null;
+                lock (r.SyncRoot)
+                {
+                    if (r.Readonly)
+                    {
+                        direct = BuildError("readonly", r.ReadonlyMsg.Length > 0 ? r.ReadonlyMsg : "当前已锁定，无法编辑").ToString(Newtonsoft.Json.Formatting.None);
+                    }
+                    else
+                    {
+                        QfFieldOwner curOwner;
+                        if (!r.Owners.TryGetValue(field, out curOwner) || curOwner == null || string.IsNullOrEmpty(curOwner.Snum))
+                        {
+                            // 动态新增字段首次登记：记录创建者，后续按「允许他人编辑」决定是否允许其他组员修改/删除
+                            curOwner = new QfFieldOwner { Snum = ws.Snum ?? "", Sname = ws.Sname ?? "", At = DateTime.UtcNow };
+                            r.Owners[field] = curOwner;
+                            r.DirtyFields = true;
+                            r.LastSid = ws.Sid;
+                            r.LastSnum = ws.Snum;
+                            r.LastSname = ws.Sname;
+                            msg = BuildOwnerMessage(field, curOwner).ToString(Newtonsoft.Json.Formatting.None);
+                        }
+                        else if (!string.Equals(curOwner.Snum, ws.Snum, StringComparison.OrdinalIgnoreCase))
+                        {
+                            // 已有其他创建者：直接回传归属信息，让本端按规则锁定
+                            direct = BuildOwnerMessage(field, curOwner).ToString(Newtonsoft.Json.Formatting.None);
+                        }
+                    }
+                }
+                if (direct != null) reply.Direct.Add(direct);
+                else if (msg != null) Broadcast(r.RoomKey, clientId, msg);
+                return reply;
+            }
+
             if (action == "qf_lock")
             {
                 string field = obj.Value<string>("field") ?? "";
@@ -327,7 +395,12 @@ namespace LearnSite.ChatServer
                 {
                     CleanupExpiredLocks(r);
                     QfFieldLock cur;
-                    if (r.Locks.TryGetValue(field, out cur) && cur != null && !string.Equals(cur.Snum, ws.Snum, StringComparison.OrdinalIgnoreCase))
+                    QfFieldOwner fieldOwner;
+                    if (r.Owners.TryGetValue(field, out fieldOwner) && IsOwnedByOther(r, fieldOwner, ws.Snum))
+                    {
+                        denied = BuildOwnerDenied(field, fieldOwner, r).ToString(Newtonsoft.Json.Formatting.None);
+                    }
+                    else if (r.Locks.TryGetValue(field, out cur) && cur != null && !string.Equals(cur.Snum, ws.Snum, StringComparison.OrdinalIgnoreCase))
                     {
                         denied = BuildLockDenied(field, cur, r).ToString(Newtonsoft.Json.Formatting.None);
                     }
@@ -386,7 +459,12 @@ namespace LearnSite.ChatServer
                     else
                     {
                         QfFieldLock cur;
-                        if (r.Locks.TryGetValue(field, out cur) && cur != null && !string.Equals(cur.Snum, ws.Snum, StringComparison.OrdinalIgnoreCase))
+                        QfFieldOwner fieldOwner;
+                        if (r.Owners.TryGetValue(field, out fieldOwner) && IsOwnedByOther(r, fieldOwner, ws.Snum))
+                        {
+                            denied = BuildOwnerDenied(field, fieldOwner, r).ToString(Newtonsoft.Json.Formatting.None);
+                        }
+                        else if (r.Locks.TryGetValue(field, out cur) && cur != null && !string.Equals(cur.Snum, ws.Snum, StringComparison.OrdinalIgnoreCase))
                         {
                             denied = BuildLockDenied(field, cur, r).ToString(Newtonsoft.Json.Formatting.None);
                         }
@@ -548,6 +626,16 @@ namespace LearnSite.ChatServer
                 locks[kv.Key] = l;
             }
             o["locks"] = locks;
+            o["allowEdit"] = room.AllowOtherEdit;
+            JObject owners = new JObject();
+            foreach (var kv in room.Owners)
+            {
+                if (kv.Value == null || string.IsNullOrEmpty(kv.Value.Snum)) continue;
+                JObject ow = new JObject();
+                ow["snum"] = kv.Value.Snum; ow["sname"] = kv.Value.Sname;
+                owners[kv.Key] = ow;
+            }
+            o["owners"] = owners;
             o["members"] = BuildMembersArray(room);
             o["submitted"] = room.Submitted;
             o["submittedBySnum"] = room.SubmittedBySnum;
@@ -618,6 +706,49 @@ namespace LearnSite.ChatServer
             return m;
         }
 
+        private static bool IsOwnedByOther(QfRoom room, QfFieldOwner owner, string snum)
+        {
+            if (room == null || room.AllowOtherEdit) return false;
+            if (owner == null || string.IsNullOrEmpty(owner.Snum)) return false;
+            return !string.Equals(owner.Snum, snum ?? "", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private JObject BuildOwnerMessage(string field, QfFieldOwner owner)
+        {
+            JObject m = new JObject();
+            m["scope"] = "qf"; m["action"] = "qf_owner";
+            m["field"] = field;
+            if (owner == null || string.IsNullOrEmpty(owner.Snum)) m["owner"] = null;
+            else
+            {
+                JObject o = new JObject();
+                o["snum"] = owner.Snum; o["sname"] = owner.Sname;
+                m["owner"] = o;
+            }
+            return m;
+        }
+
+        private JObject BuildOwnerDenied(string field, QfFieldOwner owner, QfRoom room)
+        {
+            JObject m = new JObject();
+            m["scope"] = "qf"; m["action"] = "qf_owner_denied";
+            m["field"] = field;
+            if (owner != null)
+            {
+                JObject o = new JObject();
+                o["snum"] = owner.Snum; o["sname"] = owner.Sname;
+                m["owner"] = o;
+            }
+            string curValue = "";
+            if (room != null)
+            {
+                try { if (room.Fields.TryGetValue(field, out curValue) && curValue == null) curValue = ""; }
+                catch { curValue = ""; }
+            }
+            m["value"] = curValue ?? "";
+            return m;
+        }
+
         private void CleanupExpiredLocks(QfRoom room)
         {
             List<string> expired = null;
@@ -640,6 +771,19 @@ namespace LearnSite.ChatServer
         {
             JObject o = new JObject();
             foreach (var kv in room.Fields) o[kv.Key] = kv.Value;
+            return o.ToString(Newtonsoft.Json.Formatting.None);
+        }
+
+        private string BuildOwnersJson(QfRoom room)
+        {
+            JObject o = new JObject();
+            foreach (var kv in room.Owners)
+            {
+                if (kv.Value == null || string.IsNullOrEmpty(kv.Value.Snum)) continue;
+                JObject ow = new JObject();
+                ow["snum"] = kv.Value.Snum; ow["sname"] = kv.Value.Sname;
+                o[kv.Key] = ow;
+            }
             return o.ToString(Newtonsoft.Json.Formatting.None);
         }
 
