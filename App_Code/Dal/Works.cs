@@ -2568,14 +2568,14 @@ namespace LearnSite.DAL
             int.TryParse(DbHelperSQL.FindString(mysql), out total);
             try
             {
-                // 数据收集作品（Qaswork=1 且 Qfull>0）的未评提交记在 QfData，Dscore 为空表示未判分
+                // 数据收集作业的未评提交记在 QfData：Dscore 为空（或历史 -1）即未判分；
+                // 不论是否勾选「计入评价」，只要收集表绑定到本学案（或挂在学案导航 Ltype=40），都算未评作业
                 if (DbHelperSQL.TabExists("QfTask") && DbHelperSQL.TabExists("QfData")
-                    && DbHelperSQL.ColumnExists("QfTask", "Qaswork")
-                    && DbHelperSQL.ColumnExists("QfTask", "Qfull")
                     && DbHelperSQL.ColumnExists("QfData", "Dscore"))
                 {
                     string qfSql = "select count(*) from QfData d inner join QfTask t on t.Qid=d.Qid"
-                        + " where t.Qcid=" + Wcid + " and t.Qaswork=1 and t.Qfull>0 and d.Dscore is null"
+                        + " where (t.Qcid=" + Wcid + " or exists(select 1 from ListMenu m where m.Lcid=" + Wcid + " and m.Ltype=40 and m.Lxid=t.Qid))"
+                        + " and (d.Dscore is null or d.Dscore<0)"
                         + " and d.Dsnum in ( select Snum from Students where Sgrade=" + Sgrade + ")";
                     int qfCount;
                     if (int.TryParse(DbHelperSQL.FindString(qfSql), out qfCount))
