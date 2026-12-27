@@ -1,5 +1,30 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-12-28
+
+### 新功能
+- **填空题支持每空多个可接受答案**：`webform/exam.aspx` 填空题每个空可配置 1～10 个答案，同一空内答案不能重复（忽略大小写和首尾空格），不同空之间允许相同标准答案；学生填写任一备选答案即判该空正确，评分改为按空位逐一匹配，整题按正确空数比例给分；同一道题中学生填写的非空答案不能相同，提交/订正前会提示并定位重复输入框。题库添加页 `exam/question/questionadd.aspx` 与批量导入 `exam/question/questionimport.aspx` 同步支持（导入行用 `@@` 分隔不同空、`##` 分隔同空多个答案），并保留旧数据兼容。
+- **题库添加页共有题型样式与试卷编辑器统一**：`exam/question/questionadd.aspx` 中与 `webform/exam.aspx` 共有的单选、多选、判断、填空、简答、连线题改为一致的卡片式编辑界面（选项卡片、判断题卡片、多答案行、左右两列连线），独立题型保持原样。
+- **英文打字新增顶部「练习台 / 我的进度 / 排行榜」**：`student/myfinger.aspx` 顶部新增三个页签，保留原有单词练习与键盘/休闲区；「我的进度」按级别展示英文词库跟打状态（`TypeCourseProgress` 的 `mod=en`），「排行榜」展示英文打字速度榜并保留原榜入口。
+- **打字排行榜范围统一收敛**：各打字排行榜班级榜仅显示本班前 20 位同学、年级榜仅显示全年级前 50 位同学，按学号去重；校级榜入口全部隐藏，接口收到 `scope=school` 等历史值按班级处理。
+- **学生个人信息展示调整**：`student/myinfo.aspx` 右侧个人信息中「表现分」移到「今日表现」后同一行，「学分」后原「表现分」位置改为「积分」；仅当积分系统开放且教师在上课页开启「我的积分」时显示积分，关闭时只隐藏积分并保留学分；学分等级悬停提示改为按 `GetCreditTotal()` 的 13 项学分总和除以 3 计算。
+- **数据收集小组协作新增「允许他人编辑」开关**：`teacher/qfmanage.aspx` 勾选「小组协作」后显示该开关；不勾选时同组其他同学不能修改或删除自己先添加的动态字段/条目，勾选后允许其他组员修改或删除；未勾选「小组协作」时开关隐藏且保存强制关闭、效果无效。服务端记录动态字段创建者并持久化到共享草稿，跨刷新有效。
+
+### 问题修复
+- **作品未评数纳入全部数据收集未判分提交**：`teacher/works.aspx` 未评数统计放宽为绑定到本学案或挂在本学案导航（`ListMenu.Ltype=40`）的数据收集提交，只要 `QfData.Dscore` 为空或历史 `-1` 即计入，不再要求勾选「计入评价」或填写满分；同时继续排除 `Wtype='typing'` 打字活动记录。
+- **优秀作品推荐作者名乱码**：`student/mywork.aspx` 对历史 URL 编码的作者姓名（如 `%e5%ad%a6...`）显示时自动解码并做 HTML 编码，恢复中文显示。
+- **学生名册排序调整**：`teacher/student.aspx` 名册改为按学号 `Snum` 升序排列，不再按实际座位号排序。
+
+### 升级增强
+- **新增迁移 `1.9.4.55`**：`QfTask` 增加 `Qallowedit` 开关列（bit，默认 0），`QfGroupDraft` 增加 `Qowners` 动态字段归属 JSON 列；脚本带存在性判断可重复执行，兼容新装与老库升级。
+
+### 涉及文件
+- 填空题多答案：`webform/exam.js`、`webform/preview.js`、`webform/paper.css`、`webform/QuestionBankApi.ashx`、`webform/convertor.html`、`exam/ImportExamQuestionsToBank.ashx`、`exam/question/questionadd.aspx(.cs)`、`exam/question/questionimport.aspx(.cs)`、`Tests/unit/exam-functions.js`、`Tests/unit/exam.test.js`
+- 英文打字与排行榜：`student/myfinger.aspx`、`js/typeboard.js`、`student/typeboard.ashx`、`student/typecourse.ashx`、`student/allchinese.aspx(.cs)`、`student/allfinger.aspx(.cs)`、`student/alltyper.aspx(.cs)`、`student/mychinese.aspx`、`student/mytype.aspx(.cs)`、`student/typeraloud.aspx`、`student/typeraloud.ashx`、`student/typerank.aspx`、`student/typerclass.aspx.cs`
+- 个人信息与名册：`student/myinfo.aspx(.cs)`、`student/mywork.aspx.cs`、`teacher/student.aspx.cs`
+- 作品统计：`App_Code/Dal/Works.cs`
+- 数据收集小组协作：`sql/upgrade/21-qf-collab-allow-edit.sql`、`App_Code/Utility/DbMigration.cs`、`App_Code/Model/QfTask.cs`、`App_Code/Dal/QfTask.cs`、`App_Code/Common/QfCollabStore.cs`、`App_Code/ChatServer/QfCollabHub.cs`、`student/qfc.ashx`、`js/qf-collab.js`、`teacher/qfmanage.aspx(.cs)`
+
 ## 2026-12-22
 
 ### 新功能
