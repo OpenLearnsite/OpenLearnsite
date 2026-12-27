@@ -43,6 +43,11 @@
         .option-controls { display: flex; align-items: center; gap: 0.25rem; flex-shrink: 0; }
         .inline-choice { display: inline-flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
         .inline-choice label { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.6rem 0.85rem; border: 1px solid #dbeafe; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 500; }
+        /* 判断题：复用 exam.aspx 的卡片样式，隐藏原生 radio 由 .tf-radio 呈现 */
+        .form-group .true-false-options .tf-option { position: relative; display: flex; align-items: center; gap: 12px; margin: 0; }
+        .true-false-options .tf-native-radio { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+        .true-false-options .tf-radio { flex-shrink: 0; }
+        .true-false-options .tf-label { color: #0f172a; }
         .btn-sm { min-height: 2.25rem; padding: 0 0.85rem; }
         .btn-default { background: #ffffff; color: #475569; border: 1px solid #cbd5e1; }
         .form-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
@@ -243,32 +248,50 @@
         <asp:Panel ID="pnlOptions" runat="server" CssClass="form-group">
             <label><span class="required">*</span> 选项设置</label>
             <p class="help-text">勾选正确答案</p>
-            <div class="options-container">
-                <asp:PlaceHolder ID="phOptions" runat="server"></asp:PlaceHolder>
-                <asp:Button ID="btnAddOption" runat="server" Text="+ 添加选项" CssClass="page-btn btn-default btn-sm" OnClick="btnAddOption_Click" />
+            <div class="question-options-container">
+                <div class="options-list">
+                    <asp:PlaceHolder ID="phOptions" runat="server"></asp:PlaceHolder>
+                </div>
+                <asp:Button ID="btnAddOption" runat="server" Text="+ 添加选项" CssClass="add-option-btn-new" OnClick="btnAddOption_Click" />
             </div>
         </asp:Panel>
 
-        <!-- 判断题区域 -->
+        <!-- 判断题区域（样式与 webform/exam.aspx 一致） -->
         <asp:Panel ID="pnlJudge" runat="server" CssClass="form-group" Visible="false">
             <label><span class="required">*</span> 正确答案</label>
-            <div class="inline-choice">
-                <label style="margin-right: 20px;"><asp:RadioButton ID="rbTrue" runat="server" GroupName="judge" /> 正确</label>
-                <label><asp:RadioButton ID="rbFalse" runat="server" GroupName="judge" /> 错误</label>
+            <div class="true-false-options" id="questionaddTrueFalse">
+                <label class="tf-option">
+                    <asp:RadioButton ID="rbTrue" runat="server" GroupName="judge" CssClass="tf-native-radio" />
+                    <span class="tf-radio"></span>
+                    <span class="tf-label">正确</span>
+                </label>
+                <label class="tf-option">
+                    <asp:RadioButton ID="rbFalse" runat="server" GroupName="judge" CssClass="tf-native-radio" />
+                    <span class="tf-radio"></span>
+                    <span class="tf-label">错误</span>
+                </label>
             </div>
         </asp:Panel>
 
-        <!-- 填空题区域 -->
+        <!-- 填空题区域（样式与 webform/exam.aspx 一致） -->
         <asp:Panel ID="pnlFillBlank" runat="server" CssClass="form-group" Visible="false">
             <label><span class="required">*</span> 填空答案</label>
-            <p class="help-text">多个空用 | 分隔，例如：答案1|答案2|答案3</p>
-            <asp:TextBox ID="txtFillAnswer" runat="server" CssClass="form-control" placeholder="请输入填空答案，多个空用 | 分隔"></asp:TextBox>
+            <p class="help-text">
+                不同空用 <code>|</code> 分隔，同一空的多个答案用 <code>##</code> 分隔；每空最多 10 个答案，同一空内答案不能重复（忽略大小写和首尾空格），不同空的标准答案可以相同。<br>
+                例如：<code>3##三##Three|5</code>
+            </p>
+            <div id="questionaddFillBlank" class="fill-blank-settings"></div>
+            <asp:TextBox ID="txtFillAnswer" runat="server" CssClass="form-control" Style="display:none;"></asp:TextBox>
         </asp:Panel>
 
-        <!-- 简答题区域 -->
+        <!-- 简答题区域（样式与 webform/exam.aspx 一致） -->
         <asp:Panel ID="pnlTextAnswer" runat="server" CssClass="form-group" Visible="false">
-            <label>参考答案</label>
-            <asp:TextBox ID="txtRefAnswer" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="4" placeholder="请输入参考答案..."></asp:TextBox>
+            <div class="short-answer-settings">
+                <div class="form-group">
+                    <div class="form-label">参考答案</div>
+                    <asp:TextBox ID="txtRefAnswer" runat="server" CssClass="short-answer-input" TextMode="MultiLine" Rows="4" placeholder="请输入参考答案..."></asp:TextBox>
+                </div>
+            </div>
         </asp:Panel>
 
         <!-- 多项填空区域 -->
@@ -332,11 +355,12 @@
             </div>
         </asp:Panel>
 
-        <!-- 连线题区域 -->
+        <!-- 连线题区域（样式与 webform/exam.aspx 一致） -->
         <asp:Panel ID="pnlMatching" runat="server" CssClass="form-group" Visible="false">
             <label><span class="required">*</span> 连线设置</label>
-            <p class="help-text">每行一对，格式：左边项=右边项</p>
-            <asp:TextBox ID="txtMatching" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="4" placeholder="Python=Guido van Rossum&#10;Java=James Gosling&#10;C++=Bjarne Stroustrup"></asp:TextBox>
+            <p class="help-text">左右两侧项目一一对应，可添加或删除项目。</p>
+            <div id="questionaddMatching" class="matching-edit-container"></div>
+            <asp:TextBox ID="txtMatching" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="4" Style="display:none;"></asp:TextBox>
         </asp:Panel>
 
         <!-- 分类题区域 -->
@@ -522,8 +546,8 @@
                 var wrapper = document.querySelector('[data-label="' + label + '"]');
                 if (wrapper) {
                     var preview = wrapper.querySelector('.option-image-preview');
-                    var deleteBtn = wrapper.querySelector('.option-image-btn.delete-btn');
-                    var uploadBtn = wrapper.querySelector('.option-image-btn:not(.delete-btn)');
+                    var deleteBtn = wrapper.querySelector('.matching-image-btn.delete-btn');
+                    var uploadBtn = wrapper.querySelector('.matching-image-btn:not(.delete-btn)');
                     
                     if (preview) {
                         preview.src = imageUrl;
@@ -543,8 +567,8 @@
                 var wrapper = document.querySelector('[data-label="' + label + '"]');
                 if (wrapper) {
                     var preview = wrapper.querySelector('.option-image-preview');
-                    var deleteBtn = wrapper.querySelector('.option-image-btn.delete-btn');
-                    var uploadBtn = wrapper.querySelector('.option-image-btn:not(.delete-btn)');
+                    var deleteBtn = wrapper.querySelector('.matching-image-btn.delete-btn');
+                    var uploadBtn = wrapper.querySelector('.matching-image-btn:not(.delete-btn)');
                     
                     if (preview) {
                         preview.src = '';
@@ -559,6 +583,232 @@
                 }
             }
 
+            // 单选/多选：同步选项卡片选中高亮样式（与 exam.aspx 一致）
+            function syncOptionCardState(changed) {
+                var cards = document.querySelectorAll('.option-item-new');
+                cards.forEach(function(card) {
+                    var input = card.querySelector('input[type="radio"], input.option-checkbox');
+                    if (input) {
+                        card.classList.toggle('correct-option', input.checked);
+                    }
+                });
+            }
+
+            // ================= 判断题：同步卡片选中状态（与 exam.aspx 一致） =================
+            function syncTrueFalseState() {
+                var root = document.getElementById('questionaddTrueFalse');
+                if (!root) return;
+                var options = root.querySelectorAll('.tf-option');
+                options.forEach(function(label) {
+                    var input = label.querySelector('input[type="radio"]');
+                    var checked = !!(input && input.checked);
+                    label.classList.toggle('selected', checked);
+                    var dot = label.querySelector('.tf-radio');
+                    if (dot) dot.classList.toggle('checked', checked);
+                });
+            }
+
+            // ================= 填空题：答案卡片（与 exam.aspx 一致） =================
+            var qaFillBlanks = [];
+            function qaFillInput() {
+                return document.getElementById('<%= txtFillAnswer.ClientID %>');
+            }
+            function qaFillParse(raw) {
+                if (!raw || !raw.trim()) {
+                    return [{ answers: [''] }, { answers: [''] }];
+                }
+                return raw.split('|').map(function(part) {
+                    var list = part.split('##').map(function(s) { return s.trim(); });
+                    if (list.length === 0) list = [''];
+                    return { answers: list };
+                });
+            }
+            function qaFillLoad() {
+                var input = qaFillInput();
+                qaFillBlanks = qaFillParse(input ? input.value : '');
+                qaFillRender();
+                qaFillSync();
+            }
+            function qaFillSync() {
+                var input = qaFillInput();
+                if (!input) return;
+                input.value = qaFillBlanks.map(function(blank) {
+                    return (blank.answers || ['']).join('##');
+                }).join('|');
+            }
+            function qaFillRender() {
+                var box = document.getElementById('questionaddFillBlank');
+                if (!box) return;
+                var html = '<div class="fill-blank-answers-grid">';
+                qaFillBlanks.forEach(function(blank, bi) {
+                    var answers = (blank.answers && blank.answers.length) ? blank.answers : [''];
+                    html += '<div class="blank-answer-card">';
+                    html += '<div class="blank-header">'
+                        + '<span class="blank-number">' + (bi + 1) + '</span>'
+                        + '<button type="button" class="blank-delete-btn" onclick="qaFillDeleteBlank(' + bi + ')" '
+                        + (qaFillBlanks.length <= 1 ? 'disabled' : '') + ' title="删除该空白">✖</button>'
+                        + '</div><div class="blank-answer-list">';
+                    answers.forEach(function(ans, ai) {
+                        html += '<div class="blank-answer-row">'
+                            + '<input type="text" class="blank-answer-input" value="' + qadEsc(ans) + '" '
+                            + 'oninput="qaFillUpdate(' + bi + ',' + ai + ',this.value)" '
+                            + 'placeholder="' + (ai === 0 ? '标准答案' : '备选答案（任一答案均可得分）') + '">'
+                            + '<button type="button" class="blank-answer-del-btn" onclick="qaFillDeleteAnswer(' + bi + ',' + ai + ')" '
+                            + (answers.length <= 1 ? 'disabled' : '') + ' title="删除该答案">✕</button>'
+                            + '</div>';
+                    });
+                    html += '</div>'
+                        + '<button type="button" class="blank-add-answer-btn" onclick="qaFillAddAnswer(' + bi + ')" '
+                        + (answers.length >= 10 ? 'disabled' : '') + '>＋ 添加答案（' + answers.length + '/10）</button>'
+                        + '</div>';
+                });
+                html += '</div>'
+                    + '<button type="button" class="refresh-blanks-btn" onclick="qaFillRefreshFromContent()">'
+                    + '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">'
+                    + '<path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>'
+                    + '</svg>从题目内容刷新空白</button>'
+                    + '<div class="fill-blank-tip">💡 在题目内容中使用编辑工具“插入填空符” 标记空白处；每个空可添加多个可接受答案（最多 10 个，同一空内答案不能重复，不同空的标准答案可以相同）。<br>'
+                    + '文本/题库导入格式：不同空用 <code>|</code> 分隔，同一空的多个答案用 <code>##</code> 分隔，例如：<code>3##三##Three|5</code></div>';
+                box.innerHTML = html;
+            }
+            function qaFillUpdate(bi, ai, value) {
+                if (!qaFillBlanks[bi]) return;
+                qaFillBlanks[bi].answers[ai] = value;
+                qaFillSync();
+            }
+            function qaFillAddAnswer(bi) {
+                if (!qaFillBlanks[bi]) return;
+                if (qaFillBlanks[bi].answers.length >= 10) {
+                    alert('每个空最多允许设置 10 个答案');
+                    return;
+                }
+                qaFillBlanks[bi].answers.push('');
+                qaFillSync();
+                qaFillRender();
+            }
+            function qaFillDeleteAnswer(bi, ai) {
+                if (!qaFillBlanks[bi]) return;
+                if (qaFillBlanks[bi].answers.length <= 1) {
+                    alert('每个空至少需要保留 1 个答案');
+                    return;
+                }
+                qaFillBlanks[bi].answers.splice(ai, 1);
+                qaFillSync();
+                qaFillRender();
+            }
+            function qaFillDeleteBlank(bi) {
+                if (qaFillBlanks.length <= 1) {
+                    alert('至少需要保留 1 个空白');
+                    return;
+                }
+                qaFillBlanks.splice(bi, 1);
+                qaFillSync();
+                qaFillRender();
+            }
+            function qaFillRefreshFromContent() {
+                var content = '';
+                try {
+                    content = $('#summernote-content-question').summernote('code') || '';
+                } catch (e) {
+                    var hf = document.getElementById('<%= hfContent.ClientID %>');
+                    content = hf ? hf.value : '';
+                }
+                var tmp = document.createElement('div');
+                tmp.innerHTML = content;
+                var text = tmp.textContent || tmp.innerText || '';
+                var count = (text.match(/___/g) || []).length;
+                if (count === 0) {
+                    alert('题目内容中未找到填空符 ___，请先使用编辑工具“插入填空符”');
+                    return;
+                }
+                while (qaFillBlanks.length < count) qaFillBlanks.push({ answers: [''] });
+                if (qaFillBlanks.length > count) qaFillBlanks = qaFillBlanks.slice(0, count);
+                qaFillSync();
+                qaFillRender();
+            }
+
+            // ================= 连线题：左右两列编辑（与 exam.aspx 一致） =================
+            var qaMatchingPairs = [];
+            function qaMatchingInput() {
+                return document.getElementById('<%= txtMatching.ClientID %>');
+            }
+            function qaMatchingLoad() {
+                var input = qaMatchingInput();
+                var raw = input ? input.value : '';
+                qaMatchingPairs = [];
+                if (raw && raw.trim()) {
+                    raw.split(/\r?\n/).forEach(function(line) {
+                        if (!line.trim()) return;
+                        var idx = line.indexOf('=');
+                        var left = idx >= 0 ? line.substring(0, idx).trim() : line.trim();
+                        var right = idx >= 0 ? line.substring(idx + 1).trim() : '';
+                        qaMatchingPairs.push({ left: left, right: right });
+                    });
+                }
+                if (qaMatchingPairs.length === 0) {
+                    qaMatchingPairs = [{ left: '', right: '' }, { left: '', right: '' }, { left: '', right: '' }];
+                }
+                qaMatchingRender();
+                qaMatchingSync();
+            }
+            function qaMatchingSync() {
+                var input = qaMatchingInput();
+                if (!input) return;
+                var lines = [];
+                qaMatchingPairs.forEach(function(pair) {
+                    if ((pair.left || '').trim() !== '' || (pair.right || '').trim() !== '') {
+                        lines.push((pair.left || '').trim() + '=' + (pair.right || '').trim());
+                    }
+                });
+                input.value = lines.join('\n');
+            }
+            function qaMatchingRender() {
+                var box = document.getElementById('questionaddMatching');
+                if (!box) return;
+                var html = '<div class="matching-edit-column"><div class="matching-edit-title">左侧项目</div>';
+                qaMatchingPairs.forEach(function(pair, i) {
+                    html += '<div class="matching-item-input-container">'
+                        + '<input type="text" class="matching-item-text-input" value="' + qadEsc(pair.left) + '" '
+                        + 'oninput="qaMatchingUpdate(' + i + ',\'left\',this.value)" placeholder="项目名称">'
+                        + '<div class="matching-item-controls">'
+                        + '<button type="button" class="delete-matching-item-btn" onclick="qaMatchingDelete(' + i + ')" '
+                        + (qaMatchingPairs.length <= 1 ? 'disabled' : '') + ' title="删除项目">✖</button>'
+                        + '</div></div>';
+                });
+                html += '<button type="button" class="add-option-btn" onclick="qaMatchingAdd()"><span>+ 添加左侧项目</span></button></div>';
+                html += '<div class="matching-edit-column"><div class="matching-edit-title">右侧项目</div>';
+                qaMatchingPairs.forEach(function(pair, i) {
+                    html += '<div class="matching-item-input-container">'
+                        + '<input type="text" class="matching-item-text-input" value="' + qadEsc(pair.right) + '" '
+                        + 'oninput="qaMatchingUpdate(' + i + ',\'right\',this.value)" placeholder="项目名称">'
+                        + '<div class="matching-item-controls">'
+                        + '<button type="button" class="delete-matching-item-btn" onclick="qaMatchingDelete(' + i + ')" '
+                        + (qaMatchingPairs.length <= 1 ? 'disabled' : '') + ' title="删除项目">✖</button>'
+                        + '</div></div>';
+                });
+                html += '<button type="button" class="add-option-btn" onclick="qaMatchingAdd()"><span>+ 添加右侧项目</span></button></div>';
+                box.innerHTML = html;
+            }
+            function qaMatchingUpdate(index, side, value) {
+                if (!qaMatchingPairs[index]) return;
+                qaMatchingPairs[index][side] = value;
+                qaMatchingSync();
+            }
+            function qaMatchingAdd() {
+                qaMatchingPairs.push({ left: '', right: '' });
+                qaMatchingSync();
+                qaMatchingRender();
+            }
+            function qaMatchingDelete(index) {
+                if (qaMatchingPairs.length <= 1) {
+                    alert('至少需要保留 1 组连线项目');
+                    return;
+                }
+                qaMatchingPairs.splice(index, 1);
+                qaMatchingSync();
+                qaMatchingRender();
+            }
+
             function collectCorrectAnswers() {
                 var hfContent = document.getElementById('<%= hfContent.ClientID %>');
                 if (hfContent) {
@@ -569,6 +819,10 @@
                 if (hfImages) {
                     hfImages.value = JSON.stringify(optionImages);
                 }
+
+                // 同步填空题卡片与连线题左右列到隐藏域
+                qaFillSync();
+                qaMatchingSync();
 
                 var allRadios = document.querySelectorAll('input[type="radio"]');
                 var allCheckboxes = document.querySelectorAll('input[type="checkbox"]');
@@ -1295,6 +1549,19 @@
                     shortcuts: false,
                     followingToolbar: false
                 });
+
+                // 共享题型初始化：判断题卡片、填空题答案卡片、连线题左右列
+                var tfBox = document.getElementById('questionaddTrueFalse');
+                if (tfBox) {
+                    tfBox.addEventListener('change', syncTrueFalseState);
+                    syncTrueFalseState();
+                }
+                if (document.getElementById('questionaddFillBlank')) {
+                    qaFillLoad();
+                }
+                if (document.getElementById('questionaddMatching')) {
+                    qaMatchingLoad();
+                }
 
                 var btnSave = document.getElementById('<%= btnSave.ClientID %>');
                 var btnSaveAdd = document.getElementById('<%= btnSaveAdd.ClientID %>');

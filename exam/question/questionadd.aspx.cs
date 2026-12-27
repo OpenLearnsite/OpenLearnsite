@@ -407,31 +407,44 @@ public partial class exam_question_questionadd : System.Web.UI.Page
 
     private void AddOptionControlWithLabel(string label, string content, bool isCorrect, int type, string imageUrl)
     {
+        // 与 webform/exam.aspx 选项卡片样式保持一致
         var div = new HtmlGenericControl("div");
-        div.Attributes["class"] = "option-item-wrapper";
+        div.Attributes["class"] = "option-item-new" + (isCorrect ? " correct-option" : "");
         div.Attributes["data-label"] = label;
 
-        var labelCtrl = new Label { Text = label + ".", CssClass = "option-label" };
-        div.Controls.Add(labelCtrl);
+        var controlDiv = new HtmlGenericControl("div");
+        controlDiv.Attributes["class"] = "option-control";
 
         if (type == 1)
         {
-            var rb = new RadioButton { ID = "rb_" + label, GroupName = "correctAnswer", Checked = isCorrect };
+            var rb = new HtmlInputRadioButton { ID = "rb_" + label, Name = "correctAnswer", Checked = isCorrect };
             rb.EnableViewState = false;
+            rb.Attributes["class"] = "option-radio";
             rb.Attributes["value"] = label;
-            div.Controls.Add(rb);
+            rb.Attributes["onchange"] = "syncOptionCardState(this)";
+            controlDiv.Controls.Add(rb);
         }
         else if (type == 2)
         {
-            var cb = new CheckBox { ID = "cb_" + label, Checked = isCorrect };
+            var cb = new HtmlInputCheckBox { ID = "cb_" + label, Name = "cb_" + label, Checked = isCorrect };
             cb.EnableViewState = false;
+            cb.Attributes["class"] = "option-checkbox";
             cb.Attributes["value"] = label;
-            div.Controls.Add(cb);
+            cb.Attributes["onchange"] = "syncOptionCardState(this)";
+            controlDiv.Controls.Add(cb);
         }
 
-        var txt = new TextBox { ID = "txt_" + label, Text = content, CssClass = "option-input" };
+        var labelCtrl = new Label { Text = label, CssClass = "option-letter" };
+        controlDiv.Controls.Add(labelCtrl);
+        div.Controls.Add(controlDiv);
+
+        var contentDiv = new HtmlGenericControl("div");
+        contentDiv.Attributes["class"] = "option-content-container";
+
+        var txt = new TextBox { ID = "txt_" + label, Text = content, CssClass = "option-input-new" };
         txt.EnableViewState = false;
-        div.Controls.Add(txt);
+        txt.Attributes["placeholder"] = "选项内容";
+        contentDiv.Controls.Add(txt);
 
         var imgPreview = new HtmlImage { ID = "img_" + label };
         imgPreview.Attributes["class"] = "option-image-preview";
@@ -440,29 +453,32 @@ public partial class exam_question_questionadd : System.Web.UI.Page
         {
             imgPreview.Src = GetImageUrl(imageUrl);
         }
-        div.Controls.Add(imgPreview);
+        contentDiv.Controls.Add(imgPreview);
+        div.Controls.Add(contentDiv);
 
         var controlsDiv = new HtmlGenericControl("div");
-        controlsDiv.Attributes["class"] = "option-controls";
+        controlsDiv.Attributes["class"] = "option-controls-right";
 
         var uploadBtn = new HtmlButton();
         uploadBtn.Attributes["type"] = "button";
-        uploadBtn.Attributes["class"] = "option-image-btn";
+        uploadBtn.Attributes["class"] = "matching-image-btn";
         uploadBtn.InnerText = string.IsNullOrEmpty(imageUrl) ? "📷" : "更换";
+        uploadBtn.Attributes["title"] = "上传图片";
         uploadBtn.Attributes["onclick"] = "handleOptionImageUpload('" + label + "')";
         controlsDiv.Controls.Add(uploadBtn);
 
-        var deleteBtn = new HtmlButton();
-        deleteBtn.Attributes["type"] = "button";
-        deleteBtn.Attributes["class"] = "option-image-btn delete-btn";
-        deleteBtn.InnerText = "🗑️";
-        deleteBtn.Style["display"] = string.IsNullOrEmpty(imageUrl) ? "none" : "inline-block";
-        deleteBtn.Attributes["onclick"] = "removeOptionImage('" + label + "')";
-        controlsDiv.Controls.Add(deleteBtn);
+        var deleteImgBtn = new HtmlButton();
+        deleteImgBtn.Attributes["type"] = "button";
+        deleteImgBtn.Attributes["class"] = "matching-image-btn delete-btn";
+        deleteImgBtn.InnerText = "🗑️";
+        deleteImgBtn.Attributes["title"] = "删除图片";
+        deleteImgBtn.Style["display"] = string.IsNullOrEmpty(imageUrl) ? "none" : "inline-block";
+        deleteImgBtn.Attributes["onclick"] = "removeOptionImage('" + label + "')";
+        controlsDiv.Controls.Add(deleteImgBtn);
 
         div.Controls.Add(controlsDiv);
 
-        var btn = new Button { Text = "×", CssClass = "btn btn-sm btn-default", CausesValidation = false };
+        var btn = new Button { Text = "X", CssClass = "option-delete-btn", CausesValidation = false };
         btn.Click += (s, e) => { div.Visible = false; };
         div.Controls.Add(btn);
 
@@ -557,9 +573,15 @@ public partial class exam_question_questionadd : System.Web.UI.Page
         }
     }
 
+    private bool _lastSaveSucceeded = false;
+
     protected void btnSave_Click(object sender, EventArgs e)
     {
         SaveQuestion();
+        if (!_lastSaveSucceeded)
+        {
+            return;
+        }
         // 如果保存成功（没有错误消息），延迟1.5秒后跳转
         string script = @"setTimeout(function() {{
             window.location.href = 'questionlist.aspx?bankId=" + BankId + @"';
@@ -570,6 +592,10 @@ public partial class exam_question_questionadd : System.Web.UI.Page
     protected void btnSaveAdd_Click(object sender, EventArgs e)
     {
         SaveQuestion();
+        if (!_lastSaveSucceeded)
+        {
+            return;
+        }
         // 清空表单继续添加
         hfContent.Value = "";
         txtAnalysis.Text = "";
@@ -598,8 +624,64 @@ public partial class exam_question_questionadd : System.Web.UI.Page
         catch { return null; }
     }
 
+    /// <summary>
+    /// 解析并校验填空题多答案格式：不同空用 | 分隔，同一空的多个答案用 ## 分隔。
+    /// 规则：每空至少1个答案、最多10个、同一空内不能重复（忽略大小写和首尾空格），不同空之间允许相同。
+    /// </summary>
+    private bool TryNormalizeFillBlankAnswer(string raw, out string normalized, out string error)
+    {
+        normalized = "";
+        error = "";
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            error = "请填写填空答案！";
+            return false;
+        }
+
+        string[] blanks = raw.Split('|');
+        var normalizedBlanks = new List<string>();
+        for (int i = 0; i < blanks.Length; i++)
+        {
+            string[] answers = blanks[i].Split(new[] { "##" }, StringSplitOptions.None);
+            if (answers.Length > 10)
+            {
+                error = string.Format("第{0}空最多允许填写10个答案！", i + 1);
+                return false;
+            }
+
+            var trimmedAnswers = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string answer in answers)
+            {
+                string trimmed = answer.Trim();
+                if (string.IsNullOrEmpty(trimmed))
+                {
+                    error = string.Format("第{0}空至少需要填写1个答案，且不能包含空答案！", i + 1);
+                    return false;
+                }
+                if (!seen.Add(trimmed))
+                {
+                    error = string.Format("第{0}空的答案「{1}」重复了！", i + 1, trimmed);
+                    return false;
+                }
+                trimmedAnswers.Add(trimmed);
+            }
+            normalizedBlanks.Add(string.Join("##", trimmedAnswers.ToArray()));
+        }
+
+        normalized = string.Join("|", normalizedBlanks.ToArray());
+        return true;
+    }
+
+    private void ShowSaveAlert(string message)
+    {
+        string escaped = message.Replace("\\", "\\\\").Replace("'", "\\'").Replace("\r", "").Replace("\n", "\\n");
+        ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('" + escaped + "');", true);
+    }
+
     private void SaveQuestion()
     {
+        _lastSaveSucceeded = false;
         string content = hfContent.Value.Trim();
         if (string.IsNullOrEmpty(content))
         {
@@ -700,7 +782,14 @@ public partial class exam_question_questionadd : System.Web.UI.Page
                 break;
 
             case 4: // 填空
-                answer = txtFillAnswer.Text.Trim();
+                string normalizedFillAnswer;
+                string fillAnswerError;
+                if (!TryNormalizeFillBlankAnswer(txtFillAnswer.Text, out normalizedFillAnswer, out fillAnswerError))
+                {
+                    ShowSaveAlert(fillAnswerError);
+                    return;
+                }
+                answer = normalizedFillAnswer;
                 break;
 
             case 5: // 简答
@@ -827,5 +916,6 @@ public partial class exam_question_questionadd : System.Web.UI.Page
             var bankBll = new LearnSite.BLL.ExamQuestionBank();
             bankBll.UpdateQuestionCount(BankId);
         }
+        _lastSaveSucceeded = true;
     }
 }
