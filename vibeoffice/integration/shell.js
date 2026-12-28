@@ -203,7 +203,14 @@
         (function step() {
             var A = win.L && win.L.app;
             var ready = !!A && (!A.docs || (A.cur >= 0 && A.docs.length > 0));
-            if (ready || ++tries > 60) {
+            // 演示文稿（Lectern）没有 docs 列表，需等初始化挂载好 sorter/notesView 面板后再喂文件，
+            // 否则慢电脑上 openFile 会抢在 init 前执行，出现 classList of undefined
+            if (ready && A.ready === false) ready = false;
+            if (ready && win.L.panes) {
+                if (win.L.panes.sorter && !win.L.panes.sorter.el) ready = false;
+                if (win.L.panes.notesView && !win.L.panes.notesView.el) ready = false;
+            }
+            if (ready || ++tries > 300) {
                 setTimeout(done, 250);
                 return;
             }

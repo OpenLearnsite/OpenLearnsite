@@ -2325,6 +2325,7 @@ addEventListener('resize',fit);fit();show(0);`;
 
   /* ================= init ================= */
   A.init = async function () {
+    A.ready = false;
     A.loadOpts();
     if (window.VO) VO.setIcon(L.icons.app(32));
     buildMenus();
@@ -2394,6 +2395,7 @@ addEventListener('resize',fit);fit();show(0);`;
       message: (t) => ui.msg(t, { icon: 'warn' }),
       templates: () => L.templates.list().map(({ id, name }) => ({ id, name })),
     });
+    A.ready = true;
   };
 
   /* once the page and the UI's dictionary are here (common/i18n.js) */
