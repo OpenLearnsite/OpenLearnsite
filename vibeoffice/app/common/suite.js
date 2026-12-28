@@ -18,6 +18,67 @@
  */
 (function () {
   'use strict';
+  /* 兼容旧版浏览器（如 Chrome < 93 / 旧版 Edge）：补齐 Object.hasOwn，避免打开 Office 文件时报
+     “Object.hasOwn is not a function” */
+  if (typeof Object.hasOwn !== 'function') {
+    Object.defineProperty(Object, 'hasOwn', {
+      value: function (obj, prop) {
+        if (obj == null) throw new TypeError('Cannot convert undefined or null to object');
+        return Object.prototype.hasOwnProperty.call(Object(obj), prop);
+      },
+      configurable: true,
+      writable: true,
+      enumerable: false
+    });
+  }
+  /* 兼容旧浏览器缺少的新版数组/字符串/Element API，避免打开文档时初始化中断 */
+  if (typeof Array.prototype.at !== 'function') {
+    Object.defineProperty(Array.prototype, 'at', {
+      value: function (n) {
+        n = Math.trunc(n) || 0;
+        if (n < 0) n += this.length;
+        return n < 0 || n >= this.length ? undefined : this[n];
+      },
+      configurable: true,
+      writable: true
+    });
+  }
+  if (typeof String.prototype.at !== 'function') {
+    Object.defineProperty(String.prototype, 'at', {
+      value: function (n) {
+        n = Math.trunc(n) || 0;
+        if (n < 0) n += this.length;
+        return n < 0 || n >= this.length ? undefined : this.charAt(n);
+      },
+      configurable: true,
+      writable: true
+    });
+  }
+  if (typeof Object.fromEntries !== 'function') {
+    Object.fromEntries = function (iterable) {
+      var obj = {};
+      for (var pair of iterable) obj[pair[0]] = pair[1];
+      return obj;
+    };
+  }
+  if (typeof Element !== 'undefined' && !Element.prototype.replaceChildren) {
+    Element.prototype.replaceChildren = function () {
+      while (this.firstChild) this.removeChild(this.firstChild);
+      for (var i = 0; i < arguments.length; i++) {
+        var n = arguments[i];
+        this.appendChild(n instanceof Node ? n : document.createTextNode(String(n)));
+      }
+    };
+  }
+  if (typeof String.prototype.replaceAll !== 'function') {
+    String.prototype.replaceAll = function (search, replacement) {
+      if (search instanceof RegExp) {
+        if (!search.global) throw new TypeError('replaceAll must be called with a global RegExp');
+        return this.replace(search, replacement);
+      }
+      return this.split(String(search)).join(String(replacement));
+    };
+  }
   const VO = (window.VO = window.VO || {});   // keep the language choice made before the first paint
   VO.VERSION = 'dev';   // the published copy says v<yyyy>.<mm>.<dd>-<6 hex> (tools/current-tree-version.sh, stamped by the sync script)
   if (window.__VO_HOST__ && window.__VO_HOST__.appVersion) VO.VERSION = window.__VO_HOST__.appVersion;   // the desktop app's build
