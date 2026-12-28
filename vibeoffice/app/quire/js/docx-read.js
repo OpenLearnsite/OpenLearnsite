@@ -45,21 +45,33 @@
     const pkg = await K.open(zip, { recover: true, defer: true });
     const xmlCache = new Map();
     const xmlParts = new WeakMap();
-    const xml = async (p) => {
+    const xml = async (p, quiet) => {
       p = pkg.find(p);
       if (!p) return null;
       if (xmlCache.has(p)) return xmlCache.get(p);
       let x = null;
-      try { x = X.parse(pkg.text(p), L.preserve.captureProperties); } catch (err) { warnings.push('Part ' + p + ' could not be read.'); }
+      try { x = X.parse(pkg.text(p), L.preserve.captureProperties); } catch (err) { if (!quiet) warnings.push('Part ' + p + ' could not be read.'); }
       xmlCache.set(p, x);
       if (x) xmlParts.set(x.ownerDocument || x, p);
       return x;
     };
     /* ---- main part ---- */
-    const mainPath = pkg.find(pkg.main) || pkg.find('word/document.xml') || pkg.names.find(k => /(^|\/)document\d*\.xml$/i.test(k));
-    if (!mainPath) throw new Error('This file does not contain a Word document.');
-    const docX = await xml(mainPath);
-    if (!docX) throw new Error('The document body could not be read; the file may be damaged.');
+    const mainCandidates = [];
+    const addMainCandidate = (p) => { if (p && mainCandidates.indexOf(p) < 0) mainCandidates.push(p); };
+    addMainCandidate(pkg.find(pkg.main));
+    addMainCandidate(pkg.find('word/document.xml'));
+    addMainCandidate(pkg.names.find(k => /(^|\/)document\d*\.xml$/i.test(k)));
+    if (!mainCandidates.length) throw new Error('This file does not contain a Word document.');
+    let mainPath = null, docX = null;
+    for (let i = 0; i < mainCandidates.length && !docX; i++) {
+      const parsed = await xml(mainCandidates[i], true);
+      if (parsed) { mainPath = mainCandidates[i]; docX = parsed; }
+    }
+    if (!docX) {
+      const problems = pkg.problems ? pkg.problems() : [];
+      const why = problems.length ? ' (' + problems.slice(0, 3).map(p => p.part + ': ' + p.why).join('; ') + ')' : '';
+      throw new Error('The document body could not be read; the file may be damaged.' + why);
+    }
     const docRels = pkg.readLinks(mainPath);
     const relOfType = (t) => Object.values(docRels).find((r) => K.relKind(r) === t && !r.external);
 

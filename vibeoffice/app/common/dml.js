@@ -21,7 +21,22 @@
     let d = new DOMParser().parseFromString(s, 'application/xml');
     if (d.getElementsByTagName('parsererror').length) {
       d = new DOMParser().parseFromString(strip(s), 'application/xml');
-      if (d.getElementsByTagName('parsererror').length) throw new Error('XML parse error');
+      if (d.getElementsByTagName('parsererror').length) {
+        /* 部分部署环境/文档生成器写出的 document.xml 含未转义字符、未声明前缀或轻微标签不匹配，
+           DOMParser 会直接判为损坏；退回内置宽容解析器再试一次，尽量读出正文 */
+        if (L.xmlTree) {
+          let el = null;
+          try { el = L.xmlTree.parse(strip(s), { source: true }); } catch (e2) { el = null; }
+          if (el && el.parentNode) {
+            if (beforeResolve) {
+              try { beforeResolve(el.parentNode); } catch (e3) { }
+            }
+            X.resolveAC(el.parentNode, s);
+            return el.parentNode.children[0];
+          }
+        }
+        throw new Error('XML parse error');
+      }
     }
     if (beforeResolve) beforeResolve(d);
     X.resolveAC(d, s);
