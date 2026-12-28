@@ -1,5 +1,15 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-12-29
+
+### 问题修复
+- **Word 文档正文解析容错增强**：`vibeoffice` 打开 `.docx` 时若浏览器严格 XML 解析失败，回退到内置宽容解析器 `L.xmlTree` 再尝试读取正文；主文档路径依次尝试关系指向部件、`word/document.xml` 及其他 `documentN.xml`，全部失败时附带具体损坏部件信息，解决部分模板报 `The document body could not be read; the file may be damaged.` 的问题。
+- **旧版浏览器 Office 编辑器兼容**：`vibeoffice/app/common/suite.js` 补齐旧浏览器缺少的 `Object.hasOwn`、`Array/String.prototype.at`、`Object.fromEntries`、`Element.prototype.replaceChildren`、`String.prototype.replaceAll`，解决电子表格打开老师范例文件时报 `Object.hasOwn is not a function` 及旧浏览器初始化中断的问题。
+- **演示文稿打开范例文件时序修复**：Lectern 编辑器增加初始化完成标志 `A.ready`，外层 `shell.js` 等待 `sorter` / `notesView` 面板挂载完成后再打开老师范例文件，解决慢电脑上打开 `.pptx` 时报 `Cannot read property 'classList' of undefined` 的问题。
+
+### 涉及文件
+- 编辑器兼容与打开流程：`vibeoffice/app/common/dml.js`、`vibeoffice/app/common/suite.js`、`vibeoffice/app/quire/js/docx-read.js`、`vibeoffice/app/lectern/js/app.js`、`vibeoffice/integration/shell.js`
+
 ## 2026-12-28
 
 ### 新功能
