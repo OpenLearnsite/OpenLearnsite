@@ -46,13 +46,9 @@ namespace LearnSite.Common
                 error = "服务器上还没有这份演示文稿，无法合并。";
                 return false;
             }
-            if (baseVersion <= 0)
-            {
-                error = "缺少可比较的历史版本，无法自动合并，请选择载入最新版或仍然覆盖。";
-                return false;
-            }
             string basePath = Path.Combine(dir, "_g" + gid + ".v" + baseVersion + ".pptx");
-            if (!File.Exists(basePath))
+            bool hasBase = File.Exists(basePath);
+            if (!hasBase && baseVersion > 0)
             {
                 error = "缺少第 " + baseVersion + " 版的快照，无法比较改动。";
                 return false;
@@ -62,13 +58,24 @@ namespace LearnSite.Common
             {
                 ZipBag srvBag = ReadZip(File.ReadAllBytes(serverPath));
                 ZipBag cliBag = ReadZip(incoming);
-                ZipBag basBag = ReadZip(File.ReadAllBytes(basePath));
 
-                XmlDocument srvPresDoc, srvRelsDoc, basPresDoc, basRelsDoc, cliPresDoc, cliRelsDoc;
-                XmlElement srvSldIdLst, basSldIdLst, cliSldIdLst;
+                XmlDocument srvPresDoc, srvRelsDoc, cliPresDoc, cliRelsDoc;
+                XmlElement srvSldIdLst, cliSldIdLst;
                 List<SlideInfo> srvSlides = ParseSlides(srvBag, out srvPresDoc, out srvRelsDoc, out srvSldIdLst);
-                List<SlideInfo> basSlides = ParseSlides(basBag, out basPresDoc, out basRelsDoc, out basSldIdLst);
                 List<SlideInfo> cliSlides = ParseSlides(cliBag, out cliPresDoc, out cliRelsDoc, out cliSldIdLst);
+                List<SlideInfo> basSlides;
+                if (hasBase)
+                {
+                    ZipBag basBag = ReadZip(File.ReadAllBytes(basePath));
+                    XmlDocument basPresDoc, basRelsDoc;
+                    XmlElement basSldIdLst;
+                    basSlides = ParseSlides(basBag, out basPresDoc, out basRelsDoc, out basSldIdLst);
+                }
+                else
+                {
+                    // 没有基准快照（首个版本保存前打开的页面）：按空演示文稿处理，双方页面都作为新增页保留
+                    basSlides = new List<SlideInfo>();
+                }
 
                 if (basSlides.Count > MaxSlides || srvSlides.Count > MaxSlides || cliSlides.Count > MaxSlides)
                 {
@@ -1254,6 +1261,24 @@ namespace LearnSite.Common
                             }
                             srvBag.Set(dest, media);
                             EnsureDefaultType(ctDoc, cliCtDoc, ExtensionOf(dest));
+                            AddPackageRelationship(newRels, id, type, RelativePath(targetDir, dest), false);
+                        }
+                        else if (type.EndsWith("/tags", StringComparison.OrdinalIgnoreCase)
+                            && resolved.StartsWith("ppt/tags/", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // 标记（tags）是 WPS 等工具写在页上的附属 XML，随页一起复制即可
+                            byte[] tagBytes;
+                            if (!cliBag.TryGet(resolved, out tagBytes))
+                            {
+                                throw new MergeAbortException("演示文稿的页标记文件缺失，无法自动合并，请选择载入最新版或仍然覆盖。");
+                            }
+                            string dest = resolved;
+                            if (srvBag.Has(dest) && !BytesEqual(srvBag.Get(dest), tagBytes))
+                            {
+                                dest = UniqueMediaPath(srvBag, resolved);
+                            }
+                            srvBag.Set(dest, tagBytes);
+                            EnsureSlideOverride(ctDoc, cliCtDoc, "/" + dest, "/" + resolved);
                             AddPackageRelationship(newRels, id, type, RelativePath(targetDir, dest), false);
                         }
                         else

@@ -306,6 +306,7 @@ public partial class vibeoffice_api_save : System.Web.UI.Page
 
         string target = Path.Combine(dir, "_g" + gid + "." + ext);
         string metaPath = Path.Combine(dir, "_g" + gid + ".meta.json");
+        string tplPath = Path.Combine(Server.MapPath("~/vibeoffice/data/_tpl"), lxid + "." + ext);
         int baseVersion = ParseNonNegative(Request.QueryString["baseVersion"]);
         bool mergeRequested = Request.QueryString["merge"] == "1";
         bool preferMine = string.Equals(Request.QueryString["prefer"], "client", StringComparison.OrdinalIgnoreCase);
@@ -331,6 +332,10 @@ public partial class vibeoffice_api_save : System.Web.UI.Page
         try
         {
             MetaInfo cur = ReadMeta(metaPath);
+
+            // 留一份初始基准快照 v0：组员在首个版本保存前就打开页面（baseVersion=0）时，
+            // 保存冲突后才能以同一份初始内容（范例/早期组文件）为 base 做三方合并。
+            EnsureBaseSnapshot(dir, gid, ext, cur.Version, target, tplPath);
 
             // 组长区间分工（D2）：表格文档且本人被分配了区域时，只接受分工区域内的改动
             List<LearnSite.Common.CoopAssign.CellRange> myRanges = null;
@@ -651,6 +656,31 @@ public partial class vibeoffice_api_save : System.Web.UI.Page
         LearnSite.DBUtility.DbHelperSQL.ExecuteSql(
             "update Works set Wpass=1 where Wid=@Wid",
             new SqlParameter[] { new SqlParameter("@Wid", wid) });
+    }
+
+    /// <summary>
+    /// 记录协作基准快照 _g{组号}.v0.{扩展名}：首个版本保存前优先复制已有组文件（兼容早期没有 meta 的文档），
+    /// 否则复制活动范例；已有 v0 时不再改动。失败不影响正常保存。
+    /// </summary>
+    private static void EnsureBaseSnapshot(string dir, int gid, string ext, int curVersion, string target, string tplPath)
+    {
+        try
+        {
+            string snap = Path.Combine(dir, "_g" + gid + ".v0." + ext);
+            if (File.Exists(snap)) return;
+            if (curVersion == 0 && File.Exists(target))
+            {
+                File.Copy(target, snap, true);
+                return;
+            }
+            if (!string.IsNullOrEmpty(tplPath) && File.Exists(tplPath))
+            {
+                File.Copy(tplPath, snap, true);
+            }
+        }
+        catch
+        {
+        }
     }
 
     private static MetaInfo ReadMeta(string metaPath)

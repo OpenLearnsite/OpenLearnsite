@@ -3,9 +3,11 @@
 ## 2026-12-31
 
 ### 问题修复
+- **协作文档保存合并缺少历史版本基准**：`vibeoffice` 小组协作保存前自动记录初始基准快照 `_g{组号}.v0.{扩展名}`（优先已有组文件，否则活动范例）；组员在首个版本保存前就打开页面导致 `baseVersion=0` 时，文字、表格、演示三种类型均以 v0 快照或空基准做三方合并，不再提示“缺少可比较的历史版本，无法自动合并，请选择载入最新版或仍然覆盖”；历史版本列表不展示 v0，快照轮转保留 v0；同时兼容演示文稿页面中的 `tags` 附属关系，避免 WPS 等模板修改页面后无法合并。
 - **学生端 AI 助手开关与上课页勾选不一致**：`student/aichat.ashx` 改为按当前学生班级读取 `Room.Raichat`（`RoomSwitch.AIChat`），与 `teacher/start.aspx` 的「AI助手」勾选实时一致；关闭时学生首页隐藏 AI 助手入口，不再受旧 Application / Session / website.xml 开关影响。
 
 ### 涉及文件
+- 协作保存与合并：`vibeoffice/api/save.aspx.cs`、`App_Code/Common/CoopMerge.cs`、`App_Code/Common/CoopDocxMerge.cs`、`App_Code/Common/CoopPptxMerge.cs`、`App_Code/Common/CoopHistory.cs`
 - 学生端 AI 助手：`student/aichat.ashx`
 
 ## 2026-12-29

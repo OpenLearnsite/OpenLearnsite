@@ -41,13 +41,9 @@ namespace LearnSite.Common
                 error = "服务器上还没有这份文档，无法合并。";
                 return false;
             }
-            if (baseVersion <= 0)
-            {
-                error = "缺少可比较的历史版本，无法自动合并，请选择载入最新版或仍然覆盖。";
-                return false;
-            }
             string basePath = Path.Combine(dir, "_g" + gid + ".v" + baseVersion + ".docx");
-            if (!File.Exists(basePath))
+            bool hasBase = File.Exists(basePath);
+            if (!hasBase && baseVersion > 0)
             {
                 error = "缺少第 " + baseVersion + " 版的快照，无法比较改动。";
                 return false;
@@ -57,14 +53,11 @@ namespace LearnSite.Common
             {
                 ZipBag srvBag = ReadZip(File.ReadAllBytes(serverPath));
                 ZipBag cliBag = ReadZip(incoming);
-                ZipBag basBag = ReadZip(File.ReadAllBytes(basePath));
 
                 byte[] srvDocBytes;
                 byte[] cliDocBytes;
-                byte[] basDocBytes;
                 if (!srvBag.TryGet("word/document.xml", out srvDocBytes)
-                    || !cliBag.TryGet("word/document.xml", out cliDocBytes)
-                    || !basBag.TryGet("word/document.xml", out basDocBytes))
+                    || !cliBag.TryGet("word/document.xml", out cliDocBytes))
                 {
                     error = "文档结构不完整，无法自动合并。";
                     return false;
@@ -72,7 +65,27 @@ namespace LearnSite.Common
 
                 XmlDocument srvDoc = LoadXml(srvDocBytes);
                 XmlDocument cliDoc = LoadXml(cliDocBytes);
-                XmlDocument basDoc = LoadXml(basDocBytes);
+                XmlDocument basDoc;
+                if (hasBase)
+                {
+                    byte[] basDocBytes;
+                    ZipBag basBag = ReadZip(File.ReadAllBytes(basePath));
+                    if (!basBag.TryGet("word/document.xml", out basDocBytes))
+                    {
+                        error = "文档结构不完整，无法自动合并。";
+                        return false;
+                    }
+                    basDoc = LoadXml(basDocBytes);
+                }
+                else
+                {
+                    // 没有基准快照（首个版本保存前打开的页面）：按空文档处理，双方内容都作为新增块保留
+                    basDoc = new XmlDocument();
+                    XmlElement wRoot = basDoc.CreateElement("w", "document", W_NS);
+                    XmlElement wBody = basDoc.CreateElement("w", "body", W_NS);
+                    wRoot.AppendChild(wBody);
+                    basDoc.AppendChild(wRoot);
+                }
 
                 XmlElement srvBody = FindBody(srvDoc);
                 XmlElement cliBody = FindBody(cliDoc);

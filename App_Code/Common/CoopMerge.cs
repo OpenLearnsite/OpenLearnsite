@@ -84,15 +84,15 @@ namespace LearnSite.Common
             {
                 srv = new XSSFWorkbook(new MemoryStream(File.ReadAllBytes(serverPath)));
                 cli = new XSSFWorkbook(new MemoryStream(incoming));
-                if (baseVersion > 0)
+                string basePath = Path.Combine(dir, "_g" + gid + ".v" + baseVersion + "." + ext);
+                if (File.Exists(basePath))
                 {
-                    string basePath = Path.Combine(dir, "_g" + gid + ".v" + baseVersion + "." + ext);
-                    if (!File.Exists(basePath))
-                    {
-                        error = "缺少第 " + baseVersion + " 版的快照，无法比较改动。";
-                        return false;
-                    }
                     bas = new XSSFWorkbook(new MemoryStream(File.ReadAllBytes(basePath)));
+                }
+                else if (baseVersion > 0)
+                {
+                    error = "缺少第 " + baseVersion + " 版的快照，无法比较改动。";
+                    return false;
                 }
 
                 // 工作表被增删时不自动合并，避免把新增内容合丢
@@ -183,13 +183,10 @@ namespace LearnSite.Common
             {
                 srv = new XSSFWorkbook(new MemoryStream(File.ReadAllBytes(serverPath)));
                 cli = new XSSFWorkbook(new MemoryStream(incoming));
-                if (baseVersion > 0)
+                string basePath = Path.Combine(dir, "_g" + gid + ".v" + baseVersion + "." + ext);
+                if (File.Exists(basePath))
                 {
-                    string basePath = Path.Combine(dir, "_g" + gid + ".v" + baseVersion + "." + ext);
-                    if (File.Exists(basePath))
-                    {
-                        bas = new XSSFWorkbook(new MemoryStream(File.ReadAllBytes(basePath)));
-                    }
+                    bas = new XSSFWorkbook(new MemoryStream(File.ReadAllBytes(basePath)));
                 }
                 if (bas == null)
                 {
@@ -852,6 +849,7 @@ namespace LearnSite.Common
                     if (dot <= 0) continue;
                     int ver;
                     if (!int.TryParse(mid.Substring(0, dot), out ver)) continue;
+                    if (ver <= 0) continue;   // 保留初始基准快照 v0，不参与轮转清理
                     list.Add(new KeyValuePair<int, string>(ver, file));
                 }
                 if (list.Count <= KeepSnapshots) return;

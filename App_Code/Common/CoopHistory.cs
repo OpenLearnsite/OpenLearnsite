@@ -250,6 +250,7 @@ namespace LearnSite.Common
                     if (dot <= 0) continue;
                     int version;
                     if (!int.TryParse(mid.Substring(0, dot), out version)) continue;
+                    if (version <= 0) continue;   // v0 是合并基准快照，不作为历史版本展示
                     if (version == current) continue;
 
                     Dictionary<string, string> meta = ReadMeta(Path.Combine(dir, "_g" + gid + ".v" + version + ".meta.json"));
