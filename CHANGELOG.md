@@ -1,5 +1,13 @@
 ﻿# 更新日志 (CHANGELOG)
 
+## 2026-12-31
+
+### 问题修复
+- **学生端 AI 助手开关与上课页勾选不一致**：`student/aichat.ashx` 改为按当前学生班级读取 `Room.Raichat`（`RoomSwitch.AIChat`），与 `teacher/start.aspx` 的「AI助手」勾选实时一致；关闭时学生首页隐藏 AI 助手入口，不再受旧 Application / Session / website.xml 开关影响。
+
+### 涉及文件
+- 学生端 AI 助手：`student/aichat.ashx`
+
 ## 2026-12-29
 
 ### 问题修复

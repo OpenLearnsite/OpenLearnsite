@@ -825,31 +825,22 @@ public class aichat : IHttpHandler, IRequiresSessionState
     }
 
     /// <summary>
-    /// 读取学生端 AI 助手开关：优先 Application（老师实时切换），其次 Session，最后 website.xml（默认开启）。
+    /// 读取学生端 AI 助手开关：与 teacher/start.aspx 的「AI助手」勾选保持一致，按本班 Room.Raichat 取值（默认关闭）。
     /// </summary>
     private bool IsAIChatEnabled(HttpContext context)
     {
         try
         {
-            if (context.Application["AIChatEnabled"] != null)
+            LearnSite.Model.Cook cook = new LearnSite.Model.Cook();
+            if (cook.Sgrade > 0 && cook.Sclass > 0)
             {
-                return Convert.ToBoolean(context.Application["AIChatEnabled"]);
+                return LearnSite.Common.RoomSwitch.AIChat(cook.Sgrade, cook.Sclass);
             }
         }
         catch
         {
         }
-        try
-        {
-            if (context.Session != null && context.Session["AIChatEnabled"] != null)
-            {
-                return Convert.ToBoolean(context.Session["AIChatEnabled"]);
-            }
-        }
-        catch
-        {
-        }
-        return LearnSite.Common.XmlHelp.GetAIChat();
+        return false;
     }
 
     private void WriteJson(HttpContext context, object data)
